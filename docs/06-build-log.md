@@ -430,13 +430,13 @@ Plus, in a real browser: we closed the page and checked the Pi had really signed
 **Tested:** typos on 3 questions, the checker on 4 answers (right, right without capitals, a changed word, and an answer instead of a fix), 4 teacher replies (2 good, 2 thrown away), and 12 practice rounds with a pretend model, including the notebook examples and the Chat tab picking up the practice's examples.
 
 ### 49. Getting ready for a Raspberry Pi 5
-**Goal:** move everything to a new Pi 5 with 16 GB of memory, on a fresh SD card, with a bigger AI model.
+**Goal:** move the Self-Learning AI to a new Pi 5 with 16 GB of memory, on a fresh SD card, with a bigger AI model.
 **Problems found while planning:**
 - **The AI model program was built for a 32-bit system.** Our Pi 4 runs 32-bit Raspberry Pi OS, so `setup-llamacpp.sh` always built llama.cpp as a 32-bit program, with settings for the Pi 4's processor (a Cortex-A72). A Pi 5 runs 64-bit Raspberry Pi OS, and its newer processor (a Cortex-A76) has extra instructions for the exact kind of math AI models do. Now the script checks the system: on 64-bit, it builds with every feature of the processor it's on (`GGML_NATIVE=ON`), and on 32-bit it builds the old way.
 - **Moving an SD card to a new board kept the old build.** The script only built llama.cpp if it wasn't there yet, so moving a card from a Pi 4 to a Pi 5 would keep the slower Pi 4 build forever. Now it writes down which board it built for (like "Raspberry Pi 5 Model B, 64-bit"), and builds again if that changes.
 - **Building is faster with more memory:** 4 jobs at a time with 8 GB or more (2 on smaller Pis, so they don't run out of memory).
 - **Longer chats fit:** with 8 GB or more, the model reads up to 4,096 tokens at once instead of 2,048.
 - **A bigger model:** `bash setup-llamacpp.sh 3b` (Qwen 2.5 3B, 6 times bigger than the 0.5B), for Pis with 8 GB or more.
-- **Moving four projects:** the Space Station Tracker and Stock Tracker keep their Python packages in a `venv` folder built for the system they're on, so the guide makes fresh ones on the Pi 5 instead of copying them. Everything they *learned or saved* is copied over with `rsync`. The guide also turns the old copies off on the Pi 4, or every ISS and stock alert would arrive twice.
+- **Splitting the work between two Pis:** only the Self-Learning AI moves to the Pi 5, because it's the one that needs lots of memory and processing (an AI model, math training and chatbot practice, all at once). The Space Station Tracker, Stock Tracker and Docking AI run fine on the Pi 4, so they stay there, and the Pi 4 gets faster too, because it no longer shares its processor with the AI model. The guide copies everything the AI *learned or saved* with `rsync`, and then switches off only the Self-Learning AI and its model on the Pi 4.
 
 See [9. Moving to a Raspberry Pi 5](09-pi5.md).

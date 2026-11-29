@@ -37,7 +37,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 6 | [Build log](docs/06-build-log.md) | The real problems we hit while building it |
 | 7 | [Chat with it](docs/07-chat.md) | How the Chat tab fixes spelling, splits questions and checks math |
 | 8 | [Accounts and Settings](docs/08-accounts.md) | Signing in, setting up email codes, two-step verification, and how your data is kept private |
-| 9 | [Moving to a Raspberry Pi 5](docs/09-pi5.md) | A fresh SD card for a Pi 5, a bigger AI model, and copying everything your projects learned |
+| 9 | [Moving to a Raspberry Pi 5](docs/09-pi5.md) | Running this project on a Pi 5 with a bigger AI model (other projects stay on the Pi 4), and copying everything it learned |
 
 ## Quick install
 ```bash
