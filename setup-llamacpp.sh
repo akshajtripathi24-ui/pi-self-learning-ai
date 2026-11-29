@@ -1,41 +1,68 @@
 #!/bin/bash
-# For 32-bit Raspberry Pi OS (where Ollama can't run): builds llama.cpp, downloads a small chat model,
-# and runs it in the background on port 8099 for the chatbot.
-# Takes about 30 minutes on a Pi 4 (it took 30 on ours), almost all of it building. Tip: pause the Docking AI first
-# (sudo systemctl stop dockingai), so the build has all the memory and processor it needs.
+# Builds llama.cpp, downloads a chat model, and runs it in the background on port 8099 for the chatbot and the Chat tab.
+# Works on a Pi 4 (32-bit or 64-bit Raspberry Pi OS) and a Pi 5 (64-bit). It builds for the board it's on, and if you
+# move the SD card to a different board, running it again builds it again for that board.
 #
-# Bigger model (an experiment): bash setup-llamacpp.sh 1.5b   Back to the small one: bash setup-llamacpp.sh 0.5b
+#   bash setup-llamacpp.sh          the small 0.5B model (about 490 MB): the one to use on a Pi 4
+#   bash setup-llamacpp.sh 1.5b     3 times bigger and smarter (about 1.1 GB): great on a Pi 5
+#   bash setup-llamacpp.sh 3b       6 times bigger, the smartest (about 2 GB): Pi 5 with 8 GB or more
+#
+# Building takes about 30 minutes on a Pi 4 and about 10 on a Pi 5. Tip: stop the Docking AI first
+# (sudo systemctl stop dockingai), so the build gets all the memory and processor.
 set -e
 SIZE="${1:-0.5b}"
-if [ "$SIZE" != "0.5b" ] && [ "$SIZE" != "1.5b" ]; then
-  echo "Use: bash setup-llamacpp.sh 0.5b   or   bash setup-llamacpp.sh 1.5b"; exit 1
-fi
+case "$SIZE" in
+  0.5b|1.5b|3b) ;;
+  *) echo "Use: bash setup-llamacpp.sh 0.5b   or   1.5b   or   3b"; exit 1 ;;
+esac
 LLAMA_VERSION=5fddd0b99888a90260736e0f734fa8e160064e03      # the exact version that was tested
+BITS="$(getconf LONG_BIT)"                                   # 32 or 64: what kind of programs this Raspberry Pi OS runs
+BOARD="$(tr -d '\0' 2>/dev/null < /proc/device-tree/model || uname -m), ${BITS}-bit"
+MEM_GB="$(awk '/MemTotal/ {printf "%d", $2 / 1000000}' /proc/meminfo)"
+STAMP="$HOME/llama.cpp/build/built-for.txt"                  # which board it was built for
+echo "This is a $BOARD system with about $MEM_GB GB of memory."
+if [ "$SIZE" = "3b" ] && [ "$MEM_GB" -lt 7 ]; then
+  echo "Note: the 3B model works best with 8 GB or more. It will still run, but it may be slow."
+fi
+
 sudo apt update
 sudo apt install -y git cmake build-essential wget
 
-if [ ! -x "$HOME/llama.cpp/build/bin/llama-server" ]; then
+if [ ! -x "$HOME/llama.cpp/build/bin/llama-server" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$BOARD" ]; then
+  echo "Building llama.cpp for this board: $BOARD"
   rm -rf "$HOME/llama.cpp"
   mkdir -p "$HOME/llama.cpp" && cd "$HOME/llama.cpp"
   git init -q
   git remote add origin https://github.com/ggml-org/llama.cpp
   git fetch -q --depth 1 origin $LLAMA_VERSION
   git checkout -q FETCH_HEAD
-  # Build it as a 32-bit program. (On a Pi with a 64-bit kernel and 32-bit programs, it would otherwise
-  # think it's 64-bit and fail.) These flags turn on the Pi 4's fast NEON math instructions.
-  FLAGS="-mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard"
-  cmake -B build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=armv7l -DGGML_NATIVE=OFF \
-        -DLLAMA_OPENSSL=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
-        -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_BUILD_TYPE=Release
-  echo "Building llama.cpp. This is the slow part (about 30 minutes)..."
-  cmake --build build --target llama-server -j2      # 2 at a time, so it doesn't run out of memory
+  COMMON="-DLLAMA_OPENSSL=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release"
+  if [ "$BITS" = "64" ]; then
+    # 64-bit (like a Pi 5 with 64-bit Raspberry Pi OS): use every feature this processor has. A Pi 5's processor has
+    # extra instructions for the exact kind of math AI models do, so this makes it a lot faster.
+    cmake -B build -DGGML_NATIVE=ON $COMMON
+  else
+    # 32-bit (like our Pi 4): build it as a 32-bit program. (On a Pi with a 64-bit kernel and 32-bit programs, it
+    # would otherwise think it's 64-bit and fail.) These flags turn on the Pi 4's fast NEON math instructions.
+    FLAGS="-mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard"
+    cmake -B build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=armv7l -DGGML_NATIVE=OFF $COMMON \
+          -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS"
+  fi
+  JOBS=2                                                     # 2 at a time, so it doesn't run out of memory...
+  if [ "$MEM_GB" -ge 7 ]; then JOBS=4; fi                    # ...or 4 with plenty of memory (much faster)
+  echo "Building llama.cpp. This is the slow part (about 30 minutes on a Pi 4, about 10 on a Pi 5)..."
+  cmake --build build --target llama-server -j$JOBS
+  echo "$BOARD" > "$STAMP"
 fi
 "$HOME/llama.cpp/build/bin/llama-server" --version
 
 mkdir -p "$HOME/models"
-MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"           # 0.5b is about 490 MB, 1.5b about 1.1 GB
+MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
 REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"
 wget -c -O "$MODEL" "https://huggingface.co/Qwen/$REPO/resolve/main/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
+
+CTX=2048                                                     # how much text it can read at once (in tokens)
+if [ "$MEM_GB" -ge 7 ]; then CTX=4096; fi                    # more memory: longer chats fit
 
 sudo tee /etc/systemd/system/llamaserver.service > /dev/null << SERVICE
 [Unit]
@@ -44,7 +71,7 @@ After=network.target
 
 [Service]
 User=$USER
-ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c 2048
+ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX
 Restart=always
 RestartSec=10
 Nice=5
