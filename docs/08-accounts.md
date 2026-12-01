@@ -44,31 +44,28 @@ journalctl -u selflearning -n 5
 That's fine for testing, because only someone with the Pi can read its log.
 
 ### Setting up email (ask a parent to help)
-The Pi needs an email account to send codes *from*. With Gmail, that's an **app password**: a special 16-letter password just for the Pi, which can't be used to sign in to the account itself.
+The Pi needs a Gmail account to send codes *from*, with an **app password**: a special 16-letter password just for the Pi, which can't be used to sign in to the account itself.
 
-1. Use a Google account for the Pi, with **2-Step Verification** turned on (a parent's account, or a new one they make).
-2. Go to **myaccount.google.com/apppasswords**, make an app password called "Pi AI", and copy the 16 letters.
-3. On the Pi, open the settings file:
-
-   ```bash
-   nano ~/selflearning/config.json
-   ```
-
-   Add these lines inside the `{ }` (with your email and app password, and a comma after the line before):
-
-   ```json
-   "smtp_host": "smtp.gmail.com",
-   "smtp_port": 587,
-   "smtp_user": "the.pi.email@gmail.com",
-   "smtp_password": "abcdefghijklmnop",
-   "smtp_from": "Pi AI <the.pi.email@gmail.com>"
-   ```
-
-4. Save (Ctrl + O, Enter, Ctrl + X), then restart:
+1. **A Gmail account for the Pi.** Best is a new one just for the Pi (like `yourname.pi.ai@gmail.com`), so your main email stays separate. It must be a personal account: school accounts don't allow app passwords.
+2. **Turn on 2-Step Verification** for it, at **myaccount.google.com/security**. App passwords only exist with it on.
+3. **Make an app password** at **myaccount.google.com/apppasswords**. Name it "Pi AI", and copy the 16 letters it shows. (It's shown only once. If you lose it, delete it and make a new one.)
+4. **On the Pi**, run the helper:
 
    ```bash
-   sudo systemctl restart selflearning
+   cd ~/selflearning && python3 setup-email.py
    ```
+
+   It asks for the Pi's Gmail address, the app password (hidden as you type, and the spaces don't matter) and your own email. It sends you a **test email** first, and only saves the settings if that works. Then it restarts the AI to use them. It may ask for your Pi password.
+
+**Or by hand:** add these lines to `~/selflearning/config.json`, inside the `{ }`, with a comma after the line before. Then restart with `sudo systemctl restart selflearning`, and do it straight away: the AI saves its own settings from time to time, and could write over yours if it's still running with the old ones.
+
+```json
+"smtp_host": "smtp.gmail.com",
+"smtp_port": 587,
+"smtp_user": "the.pi.email@gmail.com",
+"smtp_password": "abcdefghijklmnop",
+"smtp_from": "Pi AI <the.pi.email@gmail.com>"
+```
 
 `config.json` never goes to GitHub, and the Pi makes it readable only by you. **Never put the app password in a video or screenshot.**
 

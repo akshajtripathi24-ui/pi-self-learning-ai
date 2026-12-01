@@ -451,3 +451,24 @@ See [9. Moving to a Raspberry Pi 5](09-pi5.md).
 
 **Result:** everything it learned came across: the three math AIs' brains, the accounts and their key, the chats, the Chatbot's notebook and experiments, and the settings. The bigger 1.5B model is running, and the answers come back noticeably faster.
 
+### 51. Sign-in codes by email, the easy way
+**Problem:** on the Pi 5, sign-in codes only showed up in the Pi's log (test mode), because no email account was set up. Setting it up meant editing `config.json` by hand, and that was risky in two ways:
+- one missing comma breaks the whole file;
+- the running AI saves its own settings from time to time, and could write over the new email settings if it wasn't restarted straight away.
+
+**Fix:** a helper, `python3 setup-email.py`:
+- It asks for the Pi's Gmail address, the app password (hidden as you type, with Google's spaces removed) and your own email.
+- It sends a **test email** using the same code the AI uses, and saves nothing unless that works. When Google refuses, it explains the usual reasons.
+- Then it pauses the AI, adds the settings without touching the others, makes the file readable only by you, and starts the AI again.
+
+**Tested:** 13 of 13 checks with a pretend Gmail server:
+- a working setup;
+- a refused password, where nothing was saved;
+- an app password pasted with spaces;
+- a too-short password, which gets a warning;
+- a broken `config.json`, which was left alone;
+- no `config.json` yet;
+- the password never appearing on screen.
+
+Plus pressing Ctrl + C, which changes nothing.
+

@@ -68,7 +68,8 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `server.py` | Runs everything and serves the website |
 | `index.html` | The website |
 | `setup-autostart.sh` | Makes it start by itself when the Pi boots |
-| `setup-llamacpp.sh` | For 32-bit Pi OS: builds llama.cpp and downloads the chat model |
+| `setup-llamacpp.sh` | Builds llama.cpp for this Pi and downloads the chat model (0.5B, 1.5B or 3B) |
+| `setup-email.py` | Sets up email, so sign-in codes are emailed instead of written in the log |
 | `data/` | Made on your Pi: the math AI's brain, its progress, the experiments and the chatbot's notebook. Never uploaded to GitHub |
 
 ## Good to know
