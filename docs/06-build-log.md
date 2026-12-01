@@ -440,3 +440,14 @@ Plus, in a real browser: we closed the page and checked the Pi had really signed
 - **Splitting the work between two Pis:** only the Self-Learning AI moves to the Pi 5, because it's the one that needs lots of memory and processing (an AI model, math training and chatbot practice, all at once). The Space Station Tracker, Stock Tracker and Docking AI run fine on the Pi 4, so they stay there, and the Pi 4 gets faster too, because it no longer shares its processor with the AI model. The guide copies everything the AI *learned or saved* with `rsync`, and then switches off only the Self-Learning AI and its model on the Pi 4.
 
 See [9. Moving to a Raspberry Pi 5](09-pi5.md).
+
+### 50. Moving day: the AI runs on the Pi 5
+**Goal:** follow guide 9 on the real Pi 5 (16 GB), with a new 128 GB card.
+**What happened:**
+- **"Unable to locate package."** On the brand-new card, `sudo apt install` couldn't find any packages, because the Pi didn't have its list of packages yet. **Fix:** run `sudo apt update` first. Step 3 of the guide now runs it in the same command.
+- **"Unit not loaded."** The command to stop the AI on the Pi 4 was typed on the Pi 5, where the AI wasn't installed yet. **Fix:** check the start of the prompt before typing. `akshaj@pi5` means the Pi 5, and the Pi 4's prompt looks different. The guide now shows how to hop to the Pi 4 with `ssh`, stop it, and come back with `exit`.
+- **"Permission denied," with the right password.** The Pi 4's username is `pi`, not the new `akshaj` from the Pi 5, so every password was refused. **Fix:** use each Pi's own username. The guide now says so.
+- **Two typos in the copy command:** a space in `raspberrypi.local`, and the `PI4-` from the guide's placeholder left in front of the address. **Fix:** paste commands instead of typing them.
+
+**Result:** everything it learned came across: the three math AIs' brains, the accounts and their key, the chats, the Chatbot's notebook and experiments, and the settings. The bigger 1.5B model is running, and the answers come back noticeably faster.
+
