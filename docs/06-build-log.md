@@ -472,3 +472,17 @@ See [9. Moving to a Raspberry Pi 5](09-pi5.md).
 
 Plus pressing Ctrl + C, which changes nothing.
 
+### 52. The Pi 5 got to 83 °C
+**Problem:** on the Pi 5, the temperature reached 83 °C, even with the Active Cooler. The math AI did what it was built to do: it rested at 78 °C ("🌡️ Cooling down"). But **the Chatbot's practice had no heat rest**, so it kept the AI model working flat out, and the Pi stayed hot.
+**Fix:**
+- The practice now rests like the math AI: it stops at 78 °C and starts again under 70 °C. The website shows "🌡️ Cooling down" with the temperature. The Chat tab still answers you while it cools.
+- A Pi 5 with a working Active Cooler should stay well under 78 °C, so the guide also says how to check the fan is really spinning.
+
+**Tested:** 6 of 6 checks with a pretend thermometer:
+- 60 °C practices;
+- 83 °C rests;
+- 75 °C keeps resting until it's under 70 °C;
+- 69 °C practices again;
+- 77 °C keeps practicing;
+- no thermometer, like on a computer, practices.
+

@@ -489,6 +489,15 @@ class Interrupted(Exception):
 DEFAULT_SETTINGS = {"pages": 3, "strict": False, "model": None, "topics": ["arithmetic"]}   # what each experiment changes
 
 
+def pi_temperature():
+    """The Pi's processor temperature in °C (None on a computer that doesn't say)."""
+    try:
+        with open("/sys/class/thermal/thermal_zone0/temp") as f:
+            return round(int(f.read().strip()) / 1000, 1)
+    except (OSError, ValueError):
+        return None
+
+
 class Chatbot:
     def __init__(self, data_dir, cfg):
         self.file = os.path.join(data_dir, "chatbot.json")
@@ -500,6 +509,7 @@ class Chatbot:
         self.feed = deque(maxlen=30)
         self.stage, self.stage_since = None, 0      # what it's doing right now, for the web page
         self.hold_until = 0                         # the Chat tab pauses practice until this time
+        self.hot = False                            # resting because the Pi is too hot (like the math AI)
         self.rng = random.Random()
         try:
             with open(self.file) as f:
@@ -611,6 +621,12 @@ class Chatbot:
         while True:
             if not self.running or time.time() < self.hold_until:     # stopped, or paused while you chat
                 time.sleep(1)
+                continue
+            temp = pi_temperature()
+            if temp is not None:                    # rest if the Pi gets hot, until it's 8 °C cooler (like the math AI).
+                self.hot = temp >= 78 or (self.hot and temp > 70)     # The Chat tab still answers you meanwhile.
+            if self.hot:
+                time.sleep(5)
                 continue
             self.connection = self.llm.check()
             if not self.connection[0]:

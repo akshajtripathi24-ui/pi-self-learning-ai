@@ -298,7 +298,7 @@ class Lab:
                     "with": st["with"], "without": st["without"], "history": st["history"][-300:], "feed": list(b.feed)[:15],
                     "notebook": st["notebook"][-8:][::-1], "notebook_size": len(st["notebook"]), "model": self.cfg["model"],
                     "stage": b.stage, "stage_seconds": round(time.time() - b.stage_since) if b.stage else None, "speed": b.llm.speed,
-                    "paused_for_chat": time.time() < b.hold_until,
+                    "paused_for_chat": time.time() < b.hold_until, "hot": b.hot, "temp": selfmath.pi_temperature(),
                     "load": round(os.getloadavg()[0], 1), "cores": os.cpu_count() or 4,
                     "settings": st["settings"], "result": compare(st["with"], st["without"]),
                     "runs": [dict(r, result=compare(r["with"], r["without"])) for r in st["runs"]]}
