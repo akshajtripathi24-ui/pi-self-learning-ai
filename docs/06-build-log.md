@@ -478,6 +478,8 @@ Plus pressing Ctrl + C, which changes nothing.
 - The practice now rests like the math AI: it stops at 78 °C and starts again under 70 °C. The website shows "🌡️ Cooling down" with the temperature. The Chat tab still answers you while it cools.
 - A Pi 5 with a working Active Cooler should stay well under 78 °C, so the guide also says how to check the fan is really spinning.
 
+**The real cause:** the Pi was in its case **with the lid on**. The fan was just stirring hot air around inside a closed box. With the lid off, it cooled down straight away, and the fan slowed down because it didn't need to work as hard. **Lesson:** a fan moves heat, but it needs somewhere to send it. The guide now says to run the Pi with the case lid off.
+
 **Tested:** 6 of 6 checks with a pretend thermometer:
 - 60 °C practices;
 - 83 °C rests;
