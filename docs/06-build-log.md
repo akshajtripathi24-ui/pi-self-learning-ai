@@ -488,3 +488,33 @@ Plus pressing Ctrl + C, which changes nothing.
 - 77 °C keeps practicing;
 - no thermometer, like on a computer, practices.
 
+### 53. Making the 3B faster, without changing the model
+**Goal:** the 3B gives the smartest answers, but it's slow. Can it be faster and still be the same model?
+**First, what it already does:** this llama.cpp version (from 24 November 2026) already uses the Pi 5's fast math instructions for our model file, and keeps recent conversations in memory (up to 8 GB), so it doesn't re-read a whole chat for every question. Downloading a different version of the same model file wouldn't help.
+
+**How we tested:** on a 4-core computer with 15 GB of memory, with the Pi's exact llama.cpp version and the same model files. That computer is faster than a Pi, so its numbers aren't the Pi's, but the *changes* show what works. The questions used the chat's own instructions and its usual setting (temperature 0.4).
+
+**Idea 1: a helper model ("speculative decoding") ✅ kept for the 3B**
+- The tiny 0.5B model guesses the next few words, and the 3B checks them all at once. Checking 3 words costs it about the same as writing 1.
+- The 3B still decides every word: with randomness off, **8 of 8 answers were word for word the same**.
+- Writing went from 11.4 to **13.6 tokens a second (about 19% faster)**. It works best guessing 3 words at a time:
+
+  | Words guessed | Tokens a second |
+  |---|---|
+  | 2 | 11.9 |
+  | **3** | **13.6** |
+  | 5 | 12.4 |
+  | 8 | 11.1 |
+
+  More guesses mean more wrong ones to throw away.
+- **Two traps found in this llama.cpp version:**
+  - The setting most guides use, `--draft-max`, has been **removed**. Using it would stop the model from starting.
+  - With only the helper given (`-md`), llama.cpp **loads it but never uses it**. It also needs `--spec-type draft-simple`.
+
+**Idea 2: reading with all 4 cores ❌ left out**
+- With nothing else running, the wait before the first word went from 10.9 to 7.6 seconds (42% faster).
+- But when the math AI was busy, the same wait went from 10.2 to **19.7 seconds**: 5 jobs fighting over 4 cores.
+- The practice and the math AI run all day, so this would have made the background work much slower.
+
+**Tested:** the setup script for the 3B (with the helper), the 3B with `HELPER=no`, and the 1.5B (no helper), with pretend system tools. Then the 3B started from the exact settings the Pi uses, talking to the project's own chat code: it found the model by the same name (so no surprise "new experiment"), and live typing worked with the helper.
+

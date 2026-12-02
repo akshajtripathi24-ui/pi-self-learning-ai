@@ -7,6 +7,10 @@
 #   bash setup-llamacpp.sh 1.5b     3 times bigger and smarter (about 1.1 GB): great on a Pi 5
 #   bash setup-llamacpp.sh 3b       6 times bigger, the smartest (about 2 GB): Pi 5 with 8 GB or more
 #
+# The 3B gets a helper: the tiny 0.5B model (about 430 MB more) guesses the next few words, and the 3B checks them all
+# at once. The 3B still decides every word, so the answers stay the same, just written faster. To leave it out:
+#   HELPER=no bash setup-llamacpp.sh 3b
+#
 # Building takes about 30 minutes on a Pi 4 and about 10 on a Pi 5. Tip: stop the Docking AI first
 # (sudo systemctl stop dockingai), so the build gets all the memory and processor.
 set -e
@@ -61,6 +65,17 @@ MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
 REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"
 wget -c -O "$MODEL" "https://huggingface.co/Qwen/$REPO/resolve/main/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
 
+# The 3B's helper ("speculative decoding"): the 0.5B guesses 3 words ahead, and the 3B checks all 3 in one go, which
+# costs it about the same as writing 1. Right guesses are kept, and the first wrong one is replaced by the 3B's own word.
+# Tested: the same 8 answers word for word, written about 19% faster. --spec-type is needed: with only -md, llama.cpp
+# loads the helper but never uses it.
+HELPER_ARGS=""
+if [ "$SIZE" = "3b" ] && [ "${HELPER:-yes}" != "no" ]; then
+  HELPER_MODEL="$HOME/models/qwen2.5-0.5b-instruct-q4_0.gguf"
+  wget -c -O "$HELPER_MODEL" "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_0.gguf"
+  HELPER_ARGS="-md $HELPER_MODEL --spec-type draft-simple"
+fi
+
 CTX=2048                                                     # how much text it can read at once (in tokens)
 if [ "$MEM_GB" -ge 7 ]; then CTX=4096; fi                    # more memory: longer chats fit
 
@@ -71,7 +86,7 @@ After=network.target
 
 [Service]
 User=$USER
-ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX
+ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX $HELPER_ARGS
 Restart=always
 RestartSec=10
 Nice=5
@@ -84,4 +99,5 @@ sudo systemctl enable llamaserver
 sudo systemctl restart llamaserver
 echo
 echo "Done! The $SIZE chat model is starting on port 8099 (give it a minute to load)."
+if [ -n "$HELPER_ARGS" ]; then echo "It has the 0.5B helper, to write faster (same answers)."; fi
 echo "Check it:  curl http://127.0.0.1:8099/health"
