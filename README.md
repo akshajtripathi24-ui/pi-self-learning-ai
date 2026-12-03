@@ -1,5 +1,7 @@
 # 🧠 Pi Self-Learning AI
 
+**🌐 [Project page](https://akshajtripathi24-ui.github.io/pi-self-learning-ai/): train a tiny AI and run the collapse experiment, right in your browser.**
+
 Three ways an AI can **teach itself**, all running on a Raspberry Pi:
 
 | | Part | What happens |
