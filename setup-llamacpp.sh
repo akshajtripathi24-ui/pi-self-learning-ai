@@ -5,7 +5,9 @@
 #
 #   bash setup-llamacpp.sh          the small 0.5B model (about 490 MB): the one to use on a Pi 4
 #   bash setup-llamacpp.sh 1.5b     3 times bigger and smarter (about 1.1 GB): great on a Pi 5
-#   bash setup-llamacpp.sh 3b       6 times bigger, the smartest (about 2 GB): Pi 5 with 8 GB or more
+#   bash setup-llamacpp.sh 3b       6 times bigger (about 2 GB): Pi 5 with 8 GB or more
+#   bash setup-llamacpp.sh 4b       the newest and smartest: Qwen3.5 4B from 2026 (about 2.7 GB). Pi 5 with 8 GB or more,
+#                                   64-bit Raspberry Pi OS. Smarter and newer than the 3B, but it writes more slowly.
 #
 # The 3B gets a helper: the tiny 0.5B model (about 430 MB more) guesses the next few words, and the 3B checks them all
 # at once. The 3B still decides every word, so the answers stay the same, just written faster. To leave it out:
@@ -16,17 +18,20 @@
 set -e
 SIZE="${1:-0.5b}"
 case "$SIZE" in
-  0.5b|1.5b|3b) ;;
-  *) echo "Use: bash setup-llamacpp.sh 0.5b   or   1.5b   or   3b"; exit 1 ;;
+  0.5b|1.5b|3b|4b) ;;
+  *) echo "Use: bash setup-llamacpp.sh 0.5b   or   1.5b   or   3b   or   4b"; exit 1 ;;
 esac
-LLAMA_VERSION=5fddd0b99888a90260736e0f734fa8e160064e03      # the exact version that was tested
+LLAMA_VERSION=5fddd0b99888a90260736e0f734fa8e160064e03      # the exact version that was tested (it runs the 4B too)
 BITS="$(getconf LONG_BIT)"                                   # 32 or 64: what kind of programs this Raspberry Pi OS runs
+if [ "$SIZE" = "4b" ] && [ "$BITS" != "64" ]; then
+  echo "The 4B needs a 64-bit Raspberry Pi OS (like on a Pi 5). On this Pi, use 0.5b, 1.5b or 3b."; exit 1
+fi
 BOARD="$(tr -d '\0' 2>/dev/null < /proc/device-tree/model || uname -m), ${BITS}-bit"
 MEM_GB="$(awk '/MemTotal/ {printf "%d", $2 / 1000000}' /proc/meminfo)"
 STAMP="$HOME/llama.cpp/build/built-for.txt"                  # which board it was built for
 echo "This is a $BOARD system with about $MEM_GB GB of memory."
-if [ "$SIZE" = "3b" ] && [ "$MEM_GB" -lt 7 ]; then
-  echo "Note: the 3B model works best with 8 GB or more. It will still run, but it may be slow."
+if { [ "$SIZE" = "3b" ] || [ "$SIZE" = "4b" ]; } && [ "$MEM_GB" -lt 7 ]; then
+  echo "Note: the $SIZE model works best with 8 GB or more. It will still run, but it may be slow."
 fi
 
 sudo apt update
@@ -61,9 +66,18 @@ fi
 "$HOME/llama.cpp/build/bin/llama-server" --version
 
 mkdir -p "$HOME/models"
-MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
-REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"
-wget -c -O "$MODEL" "https://huggingface.co/Qwen/$REPO/resolve/main/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
+EXTRA_ARGS=""
+if [ "$SIZE" = "4b" ]; then
+  # Qwen3.5 4B (Apache 2.0), as a GGUF file made by Unsloth. It "thinks" out loud before answering unless that's
+  # switched off; on a Pi, thinking would take minutes, so --reasoning off makes it answer straight away.
+  MODEL="$HOME/models/qwen3.5-4b-q4_k_m.gguf"
+  wget -c -O "$MODEL" "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf"
+  EXTRA_ARGS="--reasoning off"
+else
+  MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
+  REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"
+  wget -c -O "$MODEL" "https://huggingface.co/Qwen/$REPO/resolve/main/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
+fi
 
 # The 3B's helper ("speculative decoding"): the 0.5B guesses 3 words ahead, and the 3B checks all 3 in one go, which
 # costs it about the same as writing 1. Right guesses are kept, and the first wrong one is replaced by the 3B's own word.
@@ -86,7 +100,7 @@ After=network.target
 
 [Service]
 User=$USER
-ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX $HELPER_ARGS
+ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX $HELPER_ARGS $EXTRA_ARGS
 Restart=always
 RestartSec=10
 Nice=5

@@ -518,3 +518,32 @@ Plus pressing Ctrl + C, which changes nothing.
 
 **Tested:** the setup script for the 3B (with the helper), the 3B with `HELPER=no`, and the 1.5B (no helper), with pretend system tools. Then the 3B started from the exact settings the Pi uses, talking to the project's own chat code: it found the model by the same name (so no surprise "new experiment"), and live typing worked with the helper.
 
+
+### 54. It didn't know anything recent, and made things up
+**Problem:** the chat model only knows what it learned in training, which stops well before today. Asked 12 questions about recent things, the 3B said the newest Raspberry Pi is the Pi 4, **made up** France as the 2026 World Cup winner, and got Artemis II wrong.
+
+**Fix 1: look it up on Wikipedia (`lookup.py`).**
+- Questions about facts ("who won…", "how tall…", "tell me about…") and anything recent ("latest", "this year", "2026") are looked up first. The page's best sentences go into the prompt, and the answer shows a 🔎 link to the page.
+- Live things (the weather, the time, prices, scores) are not looked up, because Wikipedia doesn't have them.
+- Only the question's main words are sent to Wikipedia, nothing else. Turn it off with `"lookup": false` in `config.json`.
+
+**Fix 2: a smarter model, Qwen3.5 4B (`bash setup-llamacpp.sh 4b`).**
+- On the same 12 questions it got the three above right, with 2 small slips. It's about half as fast as the 3B with its helper. Its own helper model didn't make it any faster on my test PC, so it's left out.
+- The llama.cpp version the Pi already has runs it, so there's nothing to rebuild.
+
+**Problems with the lookup itself, found on real Wikipedia pages:**
+- "What's the newest Raspberry Pi?" found the **Orange Pi** page, because "newest" was searched for too. Words like newest, latest and today are now left out of the search.
+- For "Who won the 2026 World Cup?" it picked sentences about the venues, not the winner. Fix: rare words in the page count more than common ones, and "won" also looks for "winner", "champion", "final" and "defeated". It now picks "Spain won the final against defending champion Argentina 1–0 after extra time".
+- For "How tall is Mount Everest?" it picked the 1850s measurement (29,002 ft). There were 3 causes:
+  - Units like "feet" counted as question words.
+  - "height" and "elevation" each added to the score.
+  - The page's own name ("Everest") counted, though the right sentence says "Its height…".
+  - Fix: each question word counts once with its synonyms, the page's name doesn't count, and sentences from the page's opening summary score 1.5 times as much. It now says 8,848.86 m (measured in 2020).
+- "a new era" counted as "newest". "new" is no longer a synonym.
+- Wikipedia sometimes answers **"429: too many requests"**. My test computer shares its internet address with lots of others, so it happened a lot there. Now it's one request per question instead of two, with one retry. If it still fails, the answer says it couldn't look it up, rather than guessing.
+
+**Tested:** 5 of 5 sentence picks right on saved pages (Everest's height, deaths on Everest, the World Cup winner, the newest Pi, Artemis II's dates). Through the real chat with the 4B: Everest (8,848.86 m) and Artemis II (April 1–11, 2026) were answered from Wikipedia, with the link. "What's the weather?" wasn't looked up.
+
+### 55. Told it was December 2026, it still said the World Cup "hasn't happened yet"
+**Problem:** when a lookup failed, the 4B said the 2026 World Cup "hasn't happened yet". It reasons from its training, as if it were still that year.
+**Fix:** every prompt now says today's date, that its training stops before today, and that it must never say something hasn't happened yet: it should say it doesn't have the newest information. Tested with the lookup failing: "I don't have the newest information about the 2026 World Cup… I can't tell you who won."

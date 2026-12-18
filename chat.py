@@ -21,6 +21,7 @@ import time
 
 import shutil
 
+import lookup
 import mathengine
 from accounts import seal, unseal
 from chatbot import FIX_PROMPT, similar
@@ -29,6 +30,12 @@ ANSWER_SYSTEM = """You are a friendly helper for a student who loves robotics, s
 Answer the question clearly in 2 to 4 short sentences. If you're not sure about something, say so.
 Don't make up facts about people, and don't guess someone's reasons or feelings as if you knew them.
 If you can't help with something, say why in one sentence, and suggest something related you can help with."""
+
+# Models don't know what day it is, or that their training stopped at some point (their "knowledge cutoff").
+DATE_NOTE = """
+Today is %s. What you learned in training stops before today, so things have happened since then that you don't
+know about. Never say something "hasn't happened yet" or "is scheduled" just because you don't know about it: if it
+might have happened since your training, say you don't have the newest information about it."""
 
 # questions where one confident answer would be a guess: why someone feels or does something, and opinions
 WHY_PERSON = re.compile(r"\bwhy (?:do|does|did|is|are|was|were|would|wouldn'?t|won'?t|can'?t|doesn'?t|don'?t|didn'?t|isn'?t|aren'?t|wasn'?t)\b"
@@ -669,9 +676,21 @@ class Chat:
                     examples = self._examples(q)
                 guess = None if found else guess_kind(q)          # would one confident answer just be a guess?
                 guess_note = {"why": WHY_NOTE, "opinion": OPINION_NOTE}.get(guess, "")
+                looked, look_note = None, ""                          # a fact about the world? look it up first
+                earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
+                if not found and not guess and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier):
+                    self._set("looking")
+                    try:
+                        looked = lookup.lookup(q, earlier)
+                    except Exception:
+                        looked = False                               # no internet, or Wikipedia didn't answer
+                    if looked:
+                        look_note = lookup.note(looked)
+                    self._set("answering")
+                date_note = DATE_NOTE % lookup.today()               # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
-                system = (ANSWER_SYSTEM + self.notes.get(chat.get("owner"), "") + math_note + guess_note
-                          + (FOLLOWUPS if wants_next else ""))
+                system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
+                          + look_note + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
@@ -689,6 +708,7 @@ class Chat:
                     convo += [{"role": "user", "content": eq}, {"role": "assistant", "content": ea[:400]}]
                 convo.append({"role": "user", "content": q})
                 entry = {"q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
+                         "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values())}
                 with self.lock:
                     msg["answers"].append(entry)
@@ -701,7 +721,7 @@ class Chat:
                     first = entry["a"]
                     with self.lock:
                         entry["a"], entry["writing"], entry["retried"] = "", True, True
-                    simple = [{"role": "system", "content": RETRY_SYSTEM + math_note}, {"role": "user", "content": q}]
+                    simple = [{"role": "system", "content": RETRY_SYSTEM + date_note + math_note + look_note}, {"role": "user", "content": q}]
                     stopped = self._write(entry, simple, 0.7)
                     if not stopped and is_refusal(entry["a"]):
                         with self.lock:
