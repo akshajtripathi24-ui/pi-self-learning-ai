@@ -54,6 +54,11 @@ No wiring: just a Raspberry Pi 5 and its extras.
 | Micro-HDMI cable | Only for the first start, if you don't set up Wi-Fi and SSH in Raspberry Pi Imager | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
 | Home Wi-Fi | For the website, the sign-in emails and the Wikipedia lookups | |
 
+### 🧰 Or buy it as a kit
+- [CanaKit Raspberry Pi 5 Starter Kit PRO, Turbine Black (128GB) ↗](https://www.amazon.com/dp/B0CRSNCJ6Y): a Raspberry Pi 5 (8 GB), a 128GB microSD card with Raspberry Pi OS, a case with a fan and a heatsink (they do the Active Cooler's job), a 45 W power supply and two micro-HDMI cables. 8 GB is plenty; mine has 16 GB.
+
+*Kits change what's inside from time to time, so check the listing before you buy.*
+
 ## Quick install
 ```bash
 sudo apt update
