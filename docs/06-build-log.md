@@ -596,3 +596,8 @@ Plus pressing Ctrl + C, which changes nothing.
 - **The message box said "Enter to send, Shift + Enter for a new line" on phones**, which have no Shift key. On touch screens it just says "Ask anything…", and the Send button is narrower on small phones, so there's more room to type.
 **Tested:** all 18 devices, every tab, no errors, nothing sticking out or covered, and the answer, its links and Google's suggestions fit on every screen. (Emulated with Chrome's engine: real Safari on an iPhone can still differ a little, so it's worth a look on your own phone.)
 
+### 59. Taking Google out again: Wikipedia only
+**Why:** Google's terms say you must be 18 or older to use the Gemini API, and I'm not, so I can't make the key that #57 needs.
+**What changed:** `google.py` and `setup-google.py` are deleted, and the chat looks things up on Wikipedia only, like after #56. (They're still in the project's history on GitHub, with no key in them, if I want them back when I'm 18.) What #57 and #58 fixed stays: the AI only uses looked-up facts (and writes less "creatively" when it has them), Wikipedia problems are written in the Pi's log, and the 4 layout fixes from testing on 18 devices.
+**Tested:** the 37 lookup checks and 5 sentence picks still pass, the real chat with the 4B model answered from Wikipedia with its links, and the 18 devices still pass on every tab.
+

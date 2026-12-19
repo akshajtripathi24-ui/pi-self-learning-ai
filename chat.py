@@ -21,7 +21,6 @@ import time
 
 import shutil
 
-import google
 import lookup
 import mathengine
 from accounts import seal, unseal
@@ -466,8 +465,7 @@ class Chat:
                     "busy": self.busy, "busy_chat": self.busy_chat if mine else None, "someone_else": self.busy and not mine,
                     "stage": self.stage if mine else None,
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
-                    "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
-                    "search": ("google" if google.available(self.bot.cfg) else "wikipedia") if self.bot.cfg.get("lookup", True) else "off"}
+                    "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner)}
 
     def _new(self, owner):
         cid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
@@ -684,35 +682,18 @@ class Chat:
                     examples = self._examples(q)
                 guess = None if found else guess_kind(q)          # would one confident answer just be a guess?
                 guess_note = {"why": WHY_NOTE, "opinion": OPINION_NOTE}.get(guess, "")
-                looked, look_note, google_problem = None, "", None    # look it up first: Google, or Wikipedia
+                looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
-                cfg = self.bot.cfg
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and guess != "why" and cfg.get("lookup", True):
-                    use_google = google.available(cfg) and google.should_search(q, earlier)
-                    if use_google:                                   # Google: for almost any question
-                        self._set("searching")
-                        try:
-                            looked = google.search(q, cfg, earlier)
-                        except google.GoogleError as e:
-                            google_problem = e.why                   # (then Wikipedia, below)
-                            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Google search didn't work:", e.why, e.detail[:200], flush=True)
-                        except Exception as e:
-                            google_problem = "other"
-                            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Google search didn't work:", repr(e)[:200], flush=True)
-                        if looked:
-                            look_note = google.note(looked)
-                    if not looked and lookup.needs_lookup(q, earlier):   # Wikipedia: no key, or Google couldn't
-                        self._set("looking")
-                        try:
-                            looked = lookup.lookup(q, earlier)
-                        except Exception as e:
-                            looked = False                           # no internet, or Wikipedia didn't answer
-                            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Wikipedia lookup didn't work:", repr(e)[:200], flush=True)
-                        if looked:
-                            look_note = lookup.note(looked)
-                    elif not looked and google_problem:
-                        looked = False                               # Google couldn't, and Wikipedia can't help with this one
+                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier):
+                    self._set("looking")
+                    try:
+                        looked = lookup.lookup(q, earlier)
+                    except Exception as e:
+                        looked = False                               # no internet, or Wikipedia didn't answer
+                        print(time.strftime("%Y-%m-%d %H:%M:%S"), "Wikipedia lookup didn't work:", repr(e)[:200], flush=True)
+                    if looked:
+                        look_note = lookup.note(looked)
                     self._set("answering")
                 date_note = (DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
@@ -737,8 +718,6 @@ class Chat:
                 entry = {"q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
                          "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
-                         "provider": looked.get("provider", "wikipedia") if looked else None,
-                         "search_html": looked.get("search_html", "") if looked else "", "google_problem": google_problem,
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values())}
                 with self.lock:
                     msg["answers"].append(entry)

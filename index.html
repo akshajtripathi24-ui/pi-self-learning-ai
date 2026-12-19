@@ -136,7 +136,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:22px;font-fam
 .bubble.ai::before{content:"◉ PI·AI";display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--accent);margin-bottom:5px;opacity:.85}
 .bubble.you::before{content:"YOU ◉";display:block;text-align:right;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:#c4b5fd;margin-bottom:5px;opacity:.85}
 .bubble .fix{font-size:12px;color:var(--muted);margin-top:7px;white-space:normal}
-.gsearch{display:block;width:100%;max-width:100%;height:64px;border:0;margin-top:6px;background:transparent;color-scheme:light}
 .chatbox{display:flex;gap:8px;margin-top:6px;align-items:stretch}.chatbox textarea{min-width:0}
 @media (max-width:420px){.chatbox>button{padding-left:12px;padding-right:12px}}
 .chatwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;margin-top:8px}
@@ -377,7 +376,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:22px;font-fam
 <main id="page-chat" class="hide">
   <section class="card full">
     <h2>🗨️ Talk to the AI</h2>
-    <p class="muted" style="margin-top:0">Ask anything, even with spelling mistakes. ✏️ It fixes your message, 🧮 a math engine works out any arithmetic, decimals, algebra or calculus exactly, 🧠 your trained math AI has a go too, 📒 checked practice problems help with word problems, 🔗 it remembers related things from your other chats, and 🔎 it looks up the newest facts on <b id="chatsearchwith">Google</b>. Your chats are saved on the Pi, locked so only you can read them (as a guest, nothing is saved). It's the same small AI as the Chatbot tab (<b id="chatmodel">not connected yet</b>), so it can still be wrong about facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener" style="color:var(--accent)">How it works</a></p>
+    <p class="muted" style="margin-top:0">Ask anything, even with spelling mistakes. ✏️ It fixes your message, 🧮 a math engine works out any arithmetic, decimals, algebra or calculus exactly, 🧠 your trained math AI has a go too, 📒 checked practice problems help with word problems, 🔗 it remembers related things from your other chats, and 🔎 it looks up the newest facts on Wikipedia. Your chats are saved on the Pi, locked so only you can read them (as a guest, nothing is saved). It's the same small AI as the Chatbot tab (<b id="chatmodel">not connected yet</b>), so it can still be wrong about facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener" style="color:var(--accent)">How it works</a></p>
     <div class="chatwrap">
       <aside class="chatside">
         <button id="chatnew" style="width:100%">➕ New chat</button>
@@ -650,7 +649,6 @@ async function loadChat() {
   if (chatId && !c.chat) { chatId = null; store.set('chat', ''); }          // it was deleted
   $('chatmodel').textContent = c.model || 'not connected yet';
   if (matchMedia('(pointer: coarse)').matches) $('chatin').placeholder = 'Ask anything…';   // (phones have no Shift + Enter)
-  $('chatsearchwith').textContent = c.search === 'google' ? 'Google' : c.search === 'off' ? 'nothing (looking things up is switched off)' : 'Wikipedia (add a Google key with setup-google.py to search Google)';
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => !q || x.title.toLowerCase().includes(q));
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
@@ -673,17 +671,8 @@ async function loadChat() {
       if (a.tutor) notes += `<div class="fix">🧠 Your tiny math AI (course ${a.tutor.course}, trained on this Pi) says: <b>${esc(a.tutor.answer == null ? '?' : a.tutor.answer)}</b> ${a.tutor.ok ? '✅' : `❌ (it's still learning: ${a.tutor.mastered ? 'mastered the course, but not this one' : 'level ' + a.tutor.level + ' of ' + a.tutor.levels})`}</div>`;
       const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
       const links = srcs.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(', ');
-      const gwhy = {key: "the Google key isn't working (run setup-google.py again)", limit: "today's free Google searches are used up", offline: "it couldn't reach Google", other: "Google didn't answer properly"}[a.google_problem];
-      if (a.provider === 'google') {
-        notes += `<div class="fix">🔎 Searched Google${links ? ': ' + links : ''}</div>`;
-        // Google's rules: its search suggestions are shown with every answer that used Google, exactly as Google sent
-        // them. They're in a sealed-off frame (no scripts), and open in a new tab.
-        if (a.search_html) notes += `<iframe class="gsearch" title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="${esc('<base target="_blank">' + a.search_html)}"></iframe>`;
-      } else if (srcs.length) {
-        notes += `<div class="fix">🔎 Looked it up on Wikipedia${gwhy ? ' (Google couldn\'t be used: ' + gwhy + ')' : ''}: ${links}</div>`;
-      } else if (a.lookup_failed) {
-        notes += `<div class="fix">🔎 It tried to look this up, but ${gwhy || "couldn't reach Wikipedia"}, so this answer is from its memory (it may be out of date)</div>`;
-      }
+      if (srcs.length) notes += `<div class="fix">🔎 Looked it up on Wikipedia: ${links}</div>`;
+      else if (a.lookup_failed) notes += `<div class="fix">🔎 It tried to look this up, but couldn't reach Wikipedia, so this answer is from its memory (it may be out of date)</div>`;
       if (a.examples) notes += `<div class="fix">📒 Used ${a.examples} checked example${a.examples > 1 ? 's' : ''} from the Chatbot's practice</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
       if (a.engine && a.engine.steps && a.engine.steps.length) notes += `<details class="steps"><summary>📝 Show the steps</summary><ol>${a.engine.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol></details>`;
@@ -741,7 +730,7 @@ async function loadChat() {
   const speed = c.speed ? ` · ${c.speed} tokens a second` : '';
   const here = !c.someone_else && (!c.busy_chat || c.busy_chat === chatId);
   $('chatstage').textContent = !c.busy || c.stage === 'suggesting' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
-    (c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'searching' ? '🔎 Searching Google… ' : c.stage === 'looking' ? '🔎 Looking it up on Wikipedia… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
+    (c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up on Wikipedia… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
   const suggesting = c.busy && ['suggesting', 'titling'].includes(c.stage);   // you can already send your next question
   $('chatsend').disabled = c.busy && !suggesting;
   $('chatsend').classList.toggle('hide', c.busy && here && !suggesting);
@@ -803,7 +792,7 @@ $('chatexport').onclick = () => {
       out += `\n**AI:** ${a.a}\n`;
       if (a.b) out += a.pick ? `- (You picked this answer over another one)\n` : `\n**AI (answer 2):** ${a.b}\n`;
       const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
-      if (srcs.length) out += `\n- ${a.provider === 'google' ? 'Searched Google' : 'Looked up on Wikipedia'}: ${srcs.map(s => `[${s.title}](${s.url})`).join(', ')}\n`;
+      if (srcs.length) out += `\n- Looked up on Wikipedia: ${srcs.map(s => `[${s.title}](${s.url})`).join(', ')}\n`;
       if (a.engine) out += `\n- Math engine: ${a.engine.text}\n` + (a.engine.steps || []).map((st, k) => `  ${k + 1}. ${st}\n`).join('');
       if (a.tutor) out += `- Your math AI said: ${a.tutor.answer == null ? 'no answer' : a.tutor.answer} ${a.tutor.ok ? '(right)' : '(wrong)'}\n`;
     }
