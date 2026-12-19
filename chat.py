@@ -36,6 +36,12 @@ DATE_NOTE = """
 Today is %s. What you learned in training stops before today, so things have happened since then that you don't
 know about. Never say something "hasn't happened yet" or "is scheduled" just because you don't know about it: if it
 might have happened since your training, say you don't have the newest information about it."""
+# ...but after a lookup it DOES have the newest information. With the note above, it said "I don't have the newest
+# information about these unreleased phones" and then used the iPhone 18 facts it had just been given.
+DATE_NOTE_LOOKED = """
+Today is %s. What you learned in training stops before today, but you just looked this up, so you do have newer
+information below. Answer from it. Don't say you don't have the newest information, and don't call things "unreleased",
+"rumored" or "upcoming" if what you looked up says they've been announced or released."""
 
 # questions where one confident answer would be a guess: why someone feels or does something, and opinions
 WHY_PERSON = re.compile(r"\bwhy (?:do|does|did|is|are|was|were|would|wouldn'?t|won'?t|can'?t|doesn'?t|don'?t|didn'?t|isn'?t|aren'?t|wasn'?t)\b"
@@ -678,7 +684,8 @@ class Chat:
                 guess_note = {"why": WHY_NOTE, "opinion": OPINION_NOTE}.get(guess, "")
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
-                if not found and not guess and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier):
+                # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
+                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier):
                     self._set("looking")
                     try:
                         looked = lookup.lookup(q, earlier)
@@ -687,7 +694,7 @@ class Chat:
                     if looked:
                         look_note = lookup.note(looked)
                     self._set("answering")
-                date_note = DATE_NOTE % lookup.today()               # models don't know what day it is
+                date_note = (DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
                           + look_note + (FOLLOWUPS if wants_next else ""))
@@ -709,6 +716,7 @@ class Chat:
                 convo.append({"role": "user", "content": q})
                 entry = {"q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
+                         "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values())}
                 with self.lock:
                     msg["answers"].append(entry)

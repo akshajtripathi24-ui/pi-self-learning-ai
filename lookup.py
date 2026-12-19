@@ -21,6 +21,7 @@ WIKI = "https://en.wikipedia.org/w/api.php"
 PAGE = "https://en.wikipedia.org/wiki/"
 AGENT = "PiSelfLearningAI/1.0 (a student project on a Raspberry Pi)"   # Wikipedia asks programs to say who they are
 MOST_CHARS = 900             # how much looked-up text the AI reads (more text = a longer wait on a Pi)
+MOST_TOPICS = 3              # "the iPhone 17 and 18" is 2 things to look up; at most 3 (each gets 650 characters)
 
 # questions about something that changes, or that happened recently
 RECENT = re.compile(r"\b(?:latest|newest|current|currently|recent|recently|right now|nowadays|today|this year|this month|"
@@ -50,18 +51,31 @@ def today():
     return "%s, %s %d, %d" % (d.strftime("%A"), d.strftime("%B"), d.day, d.year)
 
 
+def _named(w, first=False):
+    """Is this word part of a name? A capital letter (not just the question's first letter), a capital inside the word
+    ("iPhone", "eBay", "macOS": these start with a small letter, so they used to be missed), letters mixed with numbers,
+    or a year."""
+    return bool((not first and w[0].isupper()) or any(c.isupper() for c in w[1:])
+                or (re.search(r"\d", w) and re.search(r"[A-Za-z]", w)) or YEAR.fullmatch(w))
+
+
 def _has_name(q):
-    """A name of something, like "Artemis II", "FIFA", "Raspberry Pi" or "R2-D2": a capital letter not at the start,
-    letters mixed with numbers, or a year. (Plain numbers, like in "12 times 7", don't count.)"""
+    """A name of something, like "Artemis II", "FIFA", "Raspberry Pi", "R2-D2" or "iPhone 17". (Plain numbers, like in
+    "12 times 7", don't count.)"""
     words = re.findall(r"[A-Za-z0-9][\w'-]*", q)
-    return any(w[0].isupper() or (re.search(r"\d", w) and re.search(r"[A-Za-z]", w)) or YEAR.fullmatch(w) for w in words[1:])
+    return any(_named(w, i == 0) for i, w in enumerate(words))
+
+
+# asking what it knows about something is a fact question, not a question about the AI ("you")
+ABOUT = re.compile(r"^\s*(?:can you |could you |please )?(?:tell me (?:more )?about|what (?:do|can) you (?:know|tell me) about|"
+                   r"do you know (?:anything |much )?about|have you heard (?:of|about))\b", re.I)
 
 
 def needs_lookup(question, earlier=""):
     """Would looking it up help? Facts about the world, yes. Math, opinions, coding or questions about you, no.
     A follow-up like "When did it launch?" is looked up if the question before it was."""
     q = question.strip()
-    if len(q) < 8 or LIVE.search(q) or NOT_FACT.search(re.sub(r"^\s*(?:can you |please )?tell me (?:about|more about)\b", "about", q, flags=re.I)):
+    if len(q) < 8 or LIVE.search(q) or NOT_FACT.search(ABOUT.sub("about", q)):
         return False
     if RECENT.search(q):
         return True
@@ -81,19 +95,74 @@ ALSO = {"tall": "height elevation", "high": "height elevation",
         "big": "size area largest", "large": "size area largest", "long": "length",
         "newest": "latest announced released launched", "latest": "newest announced released launched",
         "current": "currently incumbent", "launch": "launched lifted", "invented": "invention inventor created",
-        "made": "created built developed", "died": "death", "born": "birth"}
+        "made": "created built developed", "died": "death", "born": "birth",
+        "out": "released release launched announced available", "come": "release released launch announced",
+        "release": "released launched announced", "specs": "display chip camera battery storage processor screen",
+        "features": "display chip camera battery feature", "price": "priced cost costs", "cost": "price priced costs",
+        "better": "improved upgraded faster larger brighter", "difference": "unlike compared improved upgraded"}
 MONTH = re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b")
+
+
+def _keep(text):
+    return [w for w in re.findall(r"[\w'-]+", text) if w.lower().strip("'") not in LITTLE and not TIME_WORDS.match(w)]
 
 
 def search_words(question, earlier=""):
     """The question without its little words (or time words). A follow-up like "when did it launch?" borrows words from
     the question before."""
-    def keep(text):
-        return [w for w in re.findall(r"[\w'-]+", text) if w.lower().strip("'") not in LITTLE and not TIME_WORDS.match(w)]
+    keep = _keep
+    question = ABOUT.sub("", question)                   # ("do you know anything about X": search for X, not "you anything")
     words = keep(question)
     if earlier and (PRONOUN.search(question) or len(words) < 2):
         words = keep(earlier)[:5] + words
     return " ".join(words[:10])
+
+
+def _name_run(words, starts_question=False):
+    """The longest run of name words (or numbers next to them): "specs iPhone 17" -> "iPhone 17". (The question's first
+    word has a capital only because it starts the sentence: "Compare the iPhone 17" isn't about "Compare".)"""
+    best, run = [], []
+    for i, w in enumerate(words):
+        if _named(w, starts_question and i == 0) or (run and w.isdigit()):
+            run.append(w)
+        else:
+            run = []
+        if len(run) > len(best):
+            best = list(run)
+    return best
+
+
+JOIN = re.compile(r"\s*(?:,|\band\b|\bor\b|\bvs\.?|\bversus\b|\bcompared (?:to|with)\b|&)\s*", re.I)
+
+
+def topics(question, earlier=""):
+    """What to look up: usually one thing, but "the iPhone 17 and 18" or "iPhone 17 vs Pixel 10" is two (one page each).
+    Only split when it's things with model numbers or versions: "France and England" stays one search, because the
+    question is about both together."""
+    whole = search_words(question, earlier)
+    raw = [p for p in JOIN.split(ABOUT.sub("", question)) if p.strip()]
+    parts = [(_keep(p), i == 0 and _keep(p)[:1] == re.findall(r"[\w'-]+", p)[:1]) for i, p in enumerate(raw)]
+    parts = [(p, first) for p, first in parts if p]
+    if len(parts) < 2:
+        return [whole]
+    found, head = [], None
+    for p, first in parts:
+        if p[0].isdigit() and head:                       # "... and 18": the 18 belongs to the name before ("iPhone")
+            name = head + p
+        else:
+            name = _name_run(p, first)
+            if head and len(name) == 1 and not re.search(r"\d", name[0]):
+                name = head + name                        # "the iPhone 17 and Air": the Air is an iPhone too
+        if not name:
+            if not found:                                 # "Which is better, the iPhone 17 or 18?": skip "Which is better"
+                continue
+            return [whole]
+        if head is None or not p[0].isdigit():
+            head = [w for w in name if not w.isdigit()] or head
+        found.append(" ".join(name))
+    if len(found) < 2 or not any(re.search(r"\d", t) for t in found) or any(t.isdigit() for t in found):
+        return [whole]
+    return list(dict.fromkeys(found))[:MOST_TOPICS]
 
 
 def _stem(w):
@@ -144,43 +213,113 @@ def best_sentences(text, question, recent, most=MOST_CHARS, title=""):
             continue
         picked.append(s)
         size += len(s)
+    # "What is the iPhone 17?" has no words but the page's name, so nothing scored, and the AI got one sentence
+    # ("a smartphone made by Apple") and said it didn't have the details. Fill up with the opening summary, in order.
+    for s in [s for s in sents if s in intro]:
+        if size >= most * 0.6:
+            break
+        if s not in picked and size + len(s) <= most:
+            picked.append(s)
+            size += len(s)
     order = {s: i for i, s in enumerate(sents)}
     return " ".join(sorted(picked, key=lambda s: order[s]))
 
 
+_cache = {}                  # the same request in the last 10 minutes (a follow-up question): no need to ask Wikipedia again
+
+
 def _get(params, timeout):
     url = WIKI + "?" + urllib.parse.urlencode(dict(params, format="json", formatversion="2", utf8="1"))
+    hit = _cache.get(url)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    data = _fetch(url, timeout)
+    if len(_cache) > 50:
+        _cache.clear()
+    _cache[url] = (time.time(), data)
+    return data
+
+
+def _fetch(url, timeout):
     req = urllib.request.Request(url, headers={"User-Agent": AGENT})
-    for attempt in (1, 2):
+    for attempt in (1, 2, 3, 4):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt == 2:      # 429 = "too many requests": wait a second and try once more
-                raise
-            time.sleep(1.5)
+            if e.code != 429 or attempt == 4:      # 429 = "too many requests": wait a little and try again (3 times:
+                raise                              # 1.5, 3 and 6 seconds)
+            time.sleep(1.5 * 2 ** (attempt - 1))
+
+
+def _query(params, timeout):
+    return _get(dict(params, action="query", prop="extracts|pageprops", explaintext="1", exsectionformat="wiki",
+                     redirects="1"), timeout).get("query", {})
+
+
+def _usable(page):
+    return page and not page.get("missing") and "disambiguation" not in page.get("pageprops", {})
+
+
+def _title_name(words):
+    """A name with a number or a capital inside it ("iPhone 17", "Artemis II", "2026 World Cup"), tried as a page title
+    first: searching for "iPhone 17 18" found the general "iPhone" page, but the page called "iPhone 17" is exactly right."""
+    name = _name_run(words.split())
+    if name and any(re.search(r"\d", w) or any(c.isupper() for c in w[1:]) for w in name):
+        return " ".join(name)
+    return None
+
+
+def find_pages(asked, timeout=6):
+    """A Wikipedia page for each thing asked about (None where nothing fits): the page with that name if there is one,
+    otherwise Wikipedia's search. One request per page (Wikipedia only sends one whole page's text per request), and
+    pages from the last 10 minutes aren't asked for again."""
+    pages = {}
+    for words in asked:
+        name, page = _title_name(words), None
+        if name:
+            found = _query({"titles": name}, timeout).get("pages", [])
+            page = found[0] if found and _usable(found[0]) else None
+        if page is None:
+            found = _query({"generator": "search", "gsrsearch": words, "gsrlimit": "1", "gsrwhat": "text"}, timeout).get("pages", [])
+            page = found[0] if found and _usable(found[0]) else None
+        pages[words] = page
+    return pages
 
 
 def lookup(question, earlier="", timeout=6):
-    """Looks it up on Wikipedia. Returns {"title", "url", "text"}, or None if nothing fitted. Raises OSError if offline."""
-    words = search_words(question, earlier)
-    if not words:
+    """Looks it up on Wikipedia. Returns {"title", "url", "text", "sources"}, or None if nothing fitted. Raises OSError if
+    offline. A question about 2 or 3 things ("the iPhone 17 and 18") gets a page for each."""
+    asked = topics(question, earlier)
+    if not asked or not asked[0]:
         return None
-    # one request: search, and get the top page's text (as plain text) in the same go
-    page = _get({"action": "query", "generator": "search", "gsrsearch": words, "gsrlimit": "1", "gsrwhat": "text",
-                 "prop": "extracts", "explaintext": "1", "exsectionformat": "wiki", "redirects": "1"}, timeout)
-    pages = page.get("query", {}).get("pages", [])
-    if not pages:
+    each = MOST_CHARS if len(asked) == 1 else 650
+    found = []
+    pages = find_pages(asked, timeout)
+    for words in asked:
+        page = pages.get(words)
+        if not page or any(f["title"] == page.get("title") for f in found):
+            continue
+        title = page.get("title", "")
+        # each page is searched only with its own name: on the iPhone 17 page, the "18" of "iPhone 17 and 18"
+        # matched "an 18 MP camera"
+        others = {w.lower() for t in asked if t != words for w in t.split()} - {w.lower() for w in words.split()}
+        own = " ".join(w for w in re.findall(r"[\w'-]+", question) if w.lower() not in others)
+        text = best_sentences(page.get("extract", ""), own + " " + words, bool(RECENT.search(question)), most=each, title=title)
+        if text:
+            found.append({"title": title, "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text})
+    if not found:
         return None
-    text, title = pages[0].get("extract", ""), pages[0].get("title", "")
-    text = best_sentences(text, question + " " + words, bool(RECENT.search(question)), title=title)
-    if not text:
-        return None
-    return {"title": title, "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text}
+    if len(found) == 1:
+        return dict(found[0], sources=found)
+    return {"title": " + ".join(f["title"] for f in found), "url": found[0]["url"], "sources": found,
+            "text": "\n".join('From the page "%s": %s' % (f["title"], f["text"]) for f in found)}
 
 
 def note(found):
     """What the AI is told about what was looked up."""
-    return ("\nYou looked this up on Wikipedia just now (the page \"%s\"). It is newer than what you learned in training, so "
+    return ("\nYou looked this up on Wikipedia just now (%s). It is newer than what you learned in training, so "
             "if it answers the question, trust it over your memory and say it's from Wikipedia. If it doesn't answer the "
-            "question, say you couldn't find it, instead of guessing:\n%s" % (found["title"], found["text"]))
+            "question, say you couldn't find it, instead of guessing. If the page has a slightly different name than "
+            "what was asked (like \"iPhone 18 Pro\" for \"iPhone 18\"), say so:\n%s"
+            % (", ".join('the page "%s"' % f["title"] for f in found.get("sources") or [found]), found["text"]))

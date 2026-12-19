@@ -547,3 +547,28 @@ Plus pressing Ctrl + C, which changes nothing.
 ### 55. Told it was December 2026, it still said the World Cup "hasn't happened yet"
 **Problem:** when a lookup failed, the 4B said the 2026 World Cup "hasn't happened yet". It reasons from its training, as if it were still that year.
 **Fix:** every prompt now says today's date, that its training stops before today, and that it must never say something hasn't happened yet: it should say it doesn't have the newest information. Tested with the lookup failing: "I don't have the newest information about the 2026 World Cup… I can't tell you who won."
+
+### 56. "I don't have the specific info" about the iPhone 17 and 18
+**Problem (found on the Pi):** asked about the iPhone 17 and 18, it said it didn't have specific information about them, though Wikipedia has a page for each.
+**Why:** five problems, all found by trying real questions against real Wikipedia:
+- **It never looked iPhones up.** It decides to look something up when the question has a *name* in it, and a name meant a capital letter or letters mixed with numbers in one word. "iPhone" starts with a small letter, and "17" is a separate word, so "iPhone 17" wasn't a name. Same for iPad, eBay and macOS.
+- **"What do you know about…" was skipped,** because questions with "you" in them are treated as questions about the AI.
+- **"The iPhone 17 and 18" is two things,** but it looked up one page. Searching "iPhone 17 18" found the general "iPhone" page.
+- **"What is the iPhone 17?" got one sentence** ("a smartphone made by Apple"). It picks sentences with the question's words, but that question has no words except the page's name, so nothing else was picked.
+- **It said "I don't have the newest information about these unreleased phones"** even when the lookup worked, because the date note (#55) told it to say that about anything newer than its training.
+**Fix:**
+- A capital *inside* a word counts as a name ("iPhone"), and "what do you know about", "do you know about" and "have you heard of" are fact questions.
+- A name with a number ("iPhone 17", "2026 World Cup") is tried as a page name first. Wikipedia sends "iPhone 18" to "iPhone 18 Pro", and the AI is told to say so.
+- Two or three things with model numbers ("the iPhone 17 and 18", "iPhone 17 vs Pixel 10", "the 17, 17 Pro and Air") get a page each. Each page is searched only with its own name: on the iPhone 17 page, the "18" matched "an 18 MP camera".
+- If few sentences fit, it fills up with the page's opening summary. "Is it out?" also looks for released, announced and launched, and "specs" for display, chip, camera and battery.
+- After a lookup that worked, the date note says it **does** have newer information, and not to call things "unreleased" or "rumored" if they've been released.
+- Comparisons ("Which is better, the iPhone 17 or 18?") are looked up too. They used to be skipped as opinions, but you need the facts to compare.
+- The answer shows a 🔎 link for every page it used.
+- Pages are kept for 10 minutes (a follow-up doesn't ask Wikipedia again), and on "too many requests" it waits 1.5, 3 and 6 seconds. I first tried asking for both phones' pages in one request, but Wikipedia only sends one whole page's text per request, so the iPhone 18 came back empty. Back to one page per request.
+**Bug found while testing:** on a phone, the Chat tab scrolled sideways as soon as you had a chat (its list was 472 px wide on a 390 px screen), and the Chatbot tab's table was too wide too. Now the column can't grow past the screen, long chat names wrap, and wide tables scroll inside themselves.
+**Tested:** 37 of 37 checks on when and what to look up (19 that should be looked up, 10 that shouldn't, like math, jokes and the weather, and 8 on splitting). The 5 sentence picks from #54 still pass. On real Wikipedia, 10 of 10 questions found the right pages, including the older ones (Everest, the 2026 World Cup, the newest Raspberry Pi, Artemis II). Through the real chat with the 4B model:
+- "Tell me about the iPhone 17 and 18": the iPhone 17 was announced on September 9, 2025; the iPhone 18 Pro and Pro Max were announced on September 9, 2026 and released on September 18, 2026. With both links.
+- "Is the iPhone 18 out?": yes, but only the Pro models; the plain iPhone 18 wasn't announced with them.
+- "Which is better?": it compared the 17's 6.3-inch 120 Hz display and 40 W charging with the 18 Pro's faster chip.
+- One slip: it said the 18 Pro "uses the A19 Pro chip". Wikipedia says it's 40% faster *than* the A19 Pro. Small models can still mix up a detail, which is why every answer links its pages.
+
