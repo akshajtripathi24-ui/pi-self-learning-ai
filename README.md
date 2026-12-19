@@ -50,7 +50,7 @@ No wiring: just a Raspberry Pi 5 and its extras.
 | **128GB microSD card** | Raspberry Pi OS (64-bit), the AI models (up to 2.7 GB each), the saved brains and the chats | [Raspberry Pi SD cards ↗](https://www.raspberrypi.com/products/sd-cards/) |
 | **Active Cooler** | The AI practices all day, so it needs the fan. Practice also rests at 78 °C. | [Active Cooler ↗](https://www.raspberrypi.com/products/active-cooler/) |
 | Case with a fan | Leave the lid open while the AI works: a closed lid trapped the heat (it hit 83 °C) | [Official Pi 5 case ↗](https://www.raspberrypi.com/products/raspberry-pi-5-case/) |
-| USB-C power supply | Mine gives 3 A. The official 27 W one gives the 5 A a Pi 5 likes best. | [27 W power supply ↗](https://www.raspberrypi.com/products/27w-power-supply/) |
+| **Official 15 W power supply** | Mine is the official 15 W (3 A) one, and it works. The official 27 W one gives the 5 A a Pi 5 likes best. | [15 W power supply ↗](https://www.raspberrypi.com/products/type-c-power-supply/) · [27 W power supply ↗](https://www.raspberrypi.com/products/27w-power-supply/) |
 | Micro-HDMI cable | Only for the first start, if you don't set up Wi-Fi and SSH in Raspberry Pi Imager | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
 | Home Wi-Fi | For the website, the sign-in emails and the Wikipedia lookups | |
 
