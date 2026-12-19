@@ -601,3 +601,13 @@ Plus pressing Ctrl + C, which changes nothing.
 **What changed:** `google.py` and `setup-google.py` are deleted, and the chat looks things up on Wikipedia only, like after #56. (They're still in the project's history on GitHub, with no key in them, if I want them back when I'm 18.) What #57 and #58 fixed stays: the AI only uses looked-up facts (and writes less "creatively" when it has them), Wikipedia problems are written in the Pi's log, and the 4 layout fixes from testing on 18 devices.
 **Tested:** the 37 lookup checks and 5 sentence picks still pass, the real chat with the 4B model answered from Wikipedia with its links, and the 18 devices still pass on every tab.
 
+### 60. Answers kept saying "According to Wikipedia"
+**Problem:** every looked-up answer started with "According to Wikipedia…" or ended with "This information comes from the Wikipedia page…", and the page said "Looked it up on Wikipedia". I wanted the answer to just answer.
+**Why:** the AI was told to "say it's from Wikipedia" (#54).
+**Fix:**
+- The AI is now told not to say where the facts came from (not Wikipedia, a page, an article or a search). Two things at once are given to it as "About iPhone 17: …" instead of "From the page …".
+- In case a small model says it anyway, phrases like "According to Wikipedia," and sentences like "This information comes from the Wikipedia page…" are taken out as the answer is written (not when the question is about Wikipedia itself, like "What is Wikipedia?").
+- The page says "🔎 Looking it up…" and "🔎 Sources:", with the links. The links stay, so you can check a fact when the small AI mixes something up.
+- The source names use your spelling: Wikipedia always starts with a capital ("IPhone 17"), so they now say "iPhone 17" (but "mount everest" still shows as "Mount Everest").
+**Tested:** 9 of 9 checks on removing those phrases (and leaving normal sentences alone). With the 4B model, 5 looked-up answers (the iPhone 17 and 18, the iPhone 18, Everest, Artemis II, the newest Raspberry Pi) didn't mention Wikipedia once, and "What is Wikipedia?" was still answered normally. All 18 devices pass. The small AI can still garble a detail (it said the iPhone 18 was "intentionally skipped", which the page doesn't say), which is why the source links are there.
+

@@ -287,6 +287,16 @@ def find_pages(asked, timeout=6):
     return pages
 
 
+def _as_asked(title, question):
+    """The page's name, spelled the way the question spells it: Wikipedia always starts with a capital ("IPhone 17"),
+    but the question says "iPhone"."""
+    first = title.split(" ")[0]
+    m = re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(first), question, re.I)
+    if m and m.group(0) != first and any(c.isupper() for c in m.group(0)):   # ("mount everest" stays "Mount Everest")
+        return m.group(0) + title[len(first):]
+    return title
+
+
 def lookup(question, earlier="", timeout=6):
     """Looks it up on Wikipedia. Returns {"title", "url", "text", "sources"}, or None if nothing fitted. Raises OSError if
     offline. A question about 2 or 3 things ("the iPhone 17 and 18") gets a page for each."""
@@ -307,20 +317,21 @@ def lookup(question, earlier="", timeout=6):
         own = " ".join(w for w in re.findall(r"[\w'-]+", question) if w.lower() not in others)
         text = best_sentences(page.get("extract", ""), own + " " + words, bool(RECENT.search(question)), most=each, title=title)
         if text:
-            found.append({"title": title, "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text})
+            found.append({"title": _as_asked(title, question), "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text})
     if not found:
         return None
     if len(found) == 1:
         return dict(found[0], sources=found)
     return {"title": " + ".join(f["title"] for f in found), "url": found[0]["url"], "sources": found,
-            "text": "\n".join('From the page "%s": %s' % (f["title"], f["text"]) for f in found)}
+            "text": "\n".join('About %s: %s' % (f["title"], f["text"]) for f in found)}
 
 
 def note(found):
     """What the AI is told about what was looked up."""
-    return ("\nYou looked this up on Wikipedia just now (%s). It is newer than what you learned in training, so "
-            "if it answers the question, trust it over your memory and say it's from Wikipedia. If it doesn't answer the "
-            "question, say you couldn't find it, instead of guessing. Only use facts that are in it: don't add other facts, numbers "
-            "or dates from memory. If the page has a slightly different name than "
-            "what was asked (like \"iPhone 18 Pro\" for \"iPhone 18\"), say so:\n%s"
-            % (", ".join('the page "%s"' % f["title"] for f in found.get("sources") or [found]), found["text"]))
+    # (it doesn't say where the facts are from: the answer just answers, and the page shows the sources as links)
+    return ("\nYou just looked this up, so here are facts that are newer than what you learned in training. If they "
+            "answer the question, answer from them and trust them over your memory. Only use facts that are in them: "
+            "don't add other facts, numbers or dates from memory. Don't say where the facts came from: never mention "
+            "Wikipedia, a page, an article or a search, just answer. If they don't answer the question, say you don't "
+            "know, instead of guessing. If they're about something with a slightly different name than what was asked "
+            "(like the iPhone 18 Pro for \"iPhone 18\"), say so.\n%s" % found["text"])

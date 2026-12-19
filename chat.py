@@ -72,6 +72,27 @@ WHY_SOMEONE = re.compile(r"\bwhy (?:do|does|did|is|are|was|were|would|won'?t|can
                          r"grandparents|family|uncle|aunt|neighbou?rs?|kids|boys|girls|people|someone|somebody|everyone|he|she)\b", re.I)
 
 
+# Answers don't say "According to Wikipedia": the AI is told not to, and in case a small model does anyway, these
+# take it out (unless the question is about Wikipedia itself).
+SOURCE_SENTENCE = re.compile(r"(?:(?<=[.!?])\s+|^)[^.!?]*\b(?:information|facts?|details?|this|it|that)\b[^.!?]*\b(?:comes?|came|is|are|was)\s+"
+                             r"(?:from|based on)\s+(?:the\s+|a\s+)?(?:wikipedia|page|article)\b[^.!?]*[.!?]?", re.I)
+SOURCE_LEAD = re.compile(r"\b(?:according to|based on|as per|per|from|as stated (?:in|on))\s+(?:the\s+|my\s+|a\s+)?(?:wikipedia|wiki)"
+                         r"(?:\s+(?:page|article|entry|pages|articles))?(?:\s+(?:on|about|for)\s+[^,.:]{1,50})?\s*[,:]\s*", re.I)
+SOURCE_INLINE = re.compile(r"\s*,?\s*\(?\b(?:according to|on|from|per|in)\s+(?:the\s+)?wikipedia(?:\s+(?:page|article|entry))?\b\)?", re.I)
+
+
+def hide_source(text):
+    text = SOURCE_SENTENCE.sub("", text)
+
+    def lead(m):                                           # "According to Wikipedia, the iPhone..." -> "The iPhone..."
+        start = m.start() == 0 or text[:m.start()].rstrip().endswith((".", "!", "?"))
+        return "\0CAP" if start else ""
+    text = SOURCE_LEAD.sub(lead, text)
+    text = re.sub(r"\0CAP\s*(\w)", lambda m: m.group(1).upper(), text).replace("\0CAP", "")
+    text = SOURCE_INLINE.sub("", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -834,6 +855,8 @@ class Chat:
         return stopped
 
     def _write(self, entry, convo, temperature, stage="writing", field="a", ends_message=False):
+        # (answers don't say where looked-up facts came from: the sources are links under the answer)
+        tidy = (lambda t: t) if re.search(r"wiki", entry.get("q", ""), re.I) else hide_source
         """Live typing: stream the answer into entry[field]. Returns True if you pressed Stop."""
         self._set(stage)
         flag = "writing" if field == "a" else "writing_b"
@@ -843,7 +866,7 @@ class Chat:
             raw[0] += piece
             shown, nxt = split_next(raw[0])
             with self.lock:
-                entry[field] = shown
+                entry[field] = tidy(shown)
                 if nxt is not None and field == "a":
                     if "next" not in entry and ends_message:
                         self._set("suggesting")         # the answer is done: you can already send your next question
