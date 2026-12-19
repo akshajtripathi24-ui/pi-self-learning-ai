@@ -41,6 +41,19 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 8 | [Accounts and Settings](docs/08-accounts.md) | Signing in, setting up email codes, two-step verification, and how your data is kept private |
 | 9 | [Moving to a Raspberry Pi 5](docs/09-pi5.md) | Running this project on a Pi 5 with a bigger AI model (other projects stay on the Pi 4), and copying everything it learned |
 
+## What you need
+No wiring: just a Raspberry Pi 5 and its extras.
+
+| Part | Why | Where to get it |
+|---|---|---|
+| **Raspberry Pi 5 (16 GB)** | Runs everything: the math AIs, the chatbot and the website. 8 GB is enough for the 3B model. | [Raspberry Pi 5 ↗](https://www.raspberrypi.com/products/raspberry-pi-5/) |
+| **128GB microSD card** | Raspberry Pi OS (64-bit), the AI models (up to 2.7 GB each), the saved brains and the chats | [Raspberry Pi SD cards ↗](https://www.raspberrypi.com/products/sd-cards/) |
+| **Active Cooler** | The AI practices all day, so it needs the fan. Practice also rests at 78 °C. | [Active Cooler ↗](https://www.raspberrypi.com/products/active-cooler/) |
+| Case with a fan | Leave the lid open while the AI works: a closed lid trapped the heat (it hit 83 °C) | [Official Pi 5 case ↗](https://www.raspberrypi.com/products/raspberry-pi-5-case/) |
+| USB-C power supply | Mine gives 3 A. The official 27 W one gives the 5 A a Pi 5 likes best. | [27 W power supply ↗](https://www.raspberrypi.com/products/27w-power-supply/) |
+| Micro-HDMI cable | Only for the first start, if you don't set up Wi-Fi and SSH in Raspberry Pi Imager | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
+| Home Wi-Fi | For the website, the sign-in emails and the Wikipedia lookups | |
+
 ## Quick install
 ```bash
 sudo apt update
