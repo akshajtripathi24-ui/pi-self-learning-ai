@@ -320,6 +320,7 @@ def note(found):
     """What the AI is told about what was looked up."""
     return ("\nYou looked this up on Wikipedia just now (%s). It is newer than what you learned in training, so "
             "if it answers the question, trust it over your memory and say it's from Wikipedia. If it doesn't answer the "
-            "question, say you couldn't find it, instead of guessing. If the page has a slightly different name than "
+            "question, say you couldn't find it, instead of guessing. Only use facts that are in it: don't add other facts, numbers "
+            "or dates from memory. If the page has a slightly different name than "
             "what was asked (like \"iPhone 18 Pro\" for \"iPhone 18\"), say so:\n%s"
             % (", ".join('the page "%s"' % f["title"] for f in found.get("sources") or [found]), found["text"]))

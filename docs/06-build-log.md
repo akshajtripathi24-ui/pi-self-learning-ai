@@ -572,3 +572,27 @@ Plus pressing Ctrl + C, which changes nothing.
 - "Which is better?": it compared the 17's 6.3-inch 120 Hz display and 40 W charging with the 18 Pro's faster chip.
 - One slip: it said the 18 Pro "uses the A19 Pro chip". Wikipedia says it's 40% faster *than* the A19 Pro. Small models can still mix up a detail, which is why every answer links its pages.
 
+### 57. Google instead of Wikipedia, for any question
+**Asked for:** use Google instead of Wikipedia, so it's accurate and works for any question.
+**What I found first:** Google blocks programs from reading its search page (and its rules forbid it), and its old search API (the Custom Search JSON API) closed to new users in 2026 and shuts down on January 1, 2027. The official way that still works is the **Gemini API with "Grounding with Google Search"**: Google searches the web, and its Gemini model writes the facts with the websites it used. It needs a free API key, and Google's terms say you must be 18 or older, so a parent makes the key.
+**What it does now (`google.py`):**
+- With a key, **almost any question** is searched on Google: news, prices, the weather, scores, how-to, products. Not math (the math engine does it exactly), writing or coding requests, questions to the AI itself, or about your own chats. 52 of 52 checks on which questions are searched.
+- Gemini 2.5 Flash writes up to about 1,000 letters of facts, then the Pi's AI answers from them. The answer shows the websites, and **Google's search suggestions**, which Google's rules say must be shown with every answer that used its search (exactly as Google sent them, in a sealed-off box).
+- Only the question (and the question before, for a follow-up like "when did it come out?") and today's date go to Google. The key is sent in a header, not in the web address, so it doesn't end up in logs.
+- If Google can't be used (no key, the key stops working, the day's free searches are used up, or no internet), it uses **Wikipedia**, and the answer says why. Every problem is written in the Pi's log.
+- `setup-google.py` asks for the key, does a test search, and only saves it if it works.
+**Problems found while testing:**
+- **The AI added a "fact" that wasn't in the search:** for the 2026 World Cup it said it was "Spain's first title in 44 years" (wrong: Spain also won in 2010). Now it's told to only use facts from what it looked up, and it writes less "creatively" when it has (temperature 0.25 instead of 0.4).
+- **My first fix made it worse:** I quoted that exact sentence as an example of what not to say, and then it said it every time. The rule is now general, with no example. 3 of 3 World Cup answers then stuck to the facts.
+- **Wikipedia errors weren't logged**, so a failed lookup didn't say why. Now they are (here it was "429: too many requests", because my test computer shares its internet address with lots of others).
+**Tested with a pretend Gemini API** that answers in the same shape as the real one (I have no key, so the real Google hasn't been tried yet): with the real chat and the 4B model, the iPhone 17 and 18, the price of a Domino's pizza (Wikipedia couldn't answer that) and the 2026 World Cup were answered from "Google", with the websites and search suggestions shown; a joke and a math question weren't searched; with the free searches "used up", the World Cup was answered from Wikipedia instead; with a wrong key, the answer said the key isn't working. **The real test is with your key on the Pi.**
+
+### 58. Tested on 18 devices: 4 layout bugs
+**What I did:** opened every tab (and the sign-in page) on 18 emulated devices, from the smallest iPhone (320 px) and a folding phone's outer screen to iPads and a 2560 px screen, and asked a question in the Chat on each. A script looked for errors, sideways scrolling, anything sticking out, and buttons covered by something else; then I looked at the screenshots.
+**Found and fixed:**
+- **On a 1024 px laptop and on small phones, the Math AI tab's "What it trains" menu stuck out** of its box ("Automatic: the next course it hasn't mastered" is long). Menus can't be wider than their box now.
+- **On phones, the chat's name was squeezed to one letter** ("N") by the Export, Rename and Delete buttons. On narrow screens, the name has its own line now.
+- **On a 320 px phone, the clock at the top was cut off.** Below 380 px it's hidden.
+- **The message box said "Enter to send, Shift + Enter for a new line" on phones**, which have no Shift key. On touch screens it just says "Ask anything…", and the Send button is narrower on small phones, so there's more room to type.
+**Tested:** all 18 devices, every tab, no errors, nothing sticking out or covered, and the answer, its links and Google's suggestions fit on every screen. (Emulated with Chrome's engine: real Safari on an iPhone can still differ a little, so it's worth a look on your own phone.)
+

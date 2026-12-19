@@ -8,7 +8,7 @@ Three ways an AI can **teach itself**, all running on a Raspberry Pi:
 |---|---|---|
 | 🧮 | **The self-taught math AI** | A tiny GPT (the same kind of AI as ChatGPT, a million times smaller) starts knowing nothing. It writes its own quiz questions, mostly about what it's worst at, answers them, and a checker marks every answer. **Course 1:** adding and subtracting up to 999. **Course 2:** multiplying, algebra (solve for x) and calculus (derivatives), with a second, bigger brain. **Course 3:** decimals, quadratic equations, integrals and longer derivatives, with a third brain. All by itself. |
 | 💬 | **The self-quizzing chatbot** | A small ready-made AI language model writes its own math problems (arithmetic, decimals, algebra and calculus), a math engine checks them, then it answers them. Wrong answers go into a notebook, and experiments test whether reading the notebook helps. |
-| 🗨️ | **Chat with it** | Saved chats with AI-written titles, like other chatbots, and it remembers related things from your other chats. Type any question, even with spelling mistakes. It fixes your message, **looks up facts on Wikipedia** (so it knows about things newer than the AI), knows today's date, answers each question, and a math engine works out any arithmetic, decimals, percentages, algebra or calculus exactly. If the AI wrongly says "I can't help with that", it tries again with simpler instructions. Your trained math AI has a go too, and the chatbot's checked practice problems help with word problems. It suggests follow-up questions, sometimes shows two answers to pick from, and gives possible reasons instead of guessing. |
+| 🗨️ | **Chat with it** | Saved chats with AI-written titles, like other chatbots, and it remembers related things from your other chats. Type any question, even with spelling mistakes. It fixes your message, **looks things up on Google** (or Wikipedia, so it knows about things newer than the AI), knows today's date, answers each question, and a math engine works out any arithmetic, decimals, percentages, algebra or calculus exactly. If the AI wrongly says "I can't help with that", it tries again with simpler instructions. Your trained math AI has a go too, and the chatbot's checked practice problems help with word problems. It suggests follow-up questions, sometimes shows two answers to pick from, and gives possible reasons instead of guessing. |
 | 🔐 | **Accounts and Settings** | Or 👻 use it as a guest: nothing is saved, and it's all deleted when you close the website. Sign in with a code sent to your email (it never asks for your email password), then pick your account and type its password, with optional two-step verification. Each account has its own private chats, a profile picture (upload one, pick an emoji, or let the AI make one) and a "what I use the AI for" description the AI reads before answering. Passwords are hashed with scrypt, and profiles and chats are locked with AES-GCM encryption. |
 | 🔬 | **The model-collapse experiment** | What happens when an AI learns only from its own writing? Round after round, its sentences get stranger and more repetitive, unless you keep real writing in the mix. |
 
@@ -52,7 +52,7 @@ No wiring: just a Raspberry Pi 5 and its extras.
 | Case with a fan | Leave the lid open while the AI works: a closed lid trapped the heat (it hit 83 °C) | [Official Pi 5 case ↗](https://www.raspberrypi.com/products/raspberry-pi-5-case/) |
 | **Official 15 W power supply** | Mine is the official 15 W (3 A) one, and it works. The official 27 W one gives the 5 A a Pi 5 likes best. | [15 W power supply ↗](https://www.raspberrypi.com/products/type-c-power-supply/) · [27 W power supply ↗](https://www.raspberrypi.com/products/27w-power-supply/) |
 | Micro-HDMI cable | Only for the first start, if you don't set up Wi-Fi and SSH in Raspberry Pi Imager | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
-| Home Wi-Fi | For the website, the sign-in emails and the Wikipedia lookups | |
+| Home Wi-Fi | For the website, the sign-in emails and looking things up (Google or Wikipedia) | |
 
 ### 🧰 Or buy it as a kit
 - [RasTech Raspberry Pi 5 16GB Kit (64GB edition) ↗](https://www.amazon.com/dp/B0DSP2FVY8): a Raspberry Pi 5 with 16 GB (like mine), a 64GB microSD card, the Active Cooler, a Pi 5 case, a 27 W power supply and two micro-HDMI cables. The card is smaller than my 128GB one, but 64GB is plenty.
@@ -89,14 +89,16 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `index.html` | The website |
 | `setup-autostart.sh` | Makes it start by itself when the Pi boots |
 | `setup-llamacpp.sh` | Builds llama.cpp for this Pi and downloads the chat model (0.5B, 1.5B or 3B, or the newer Qwen3.5 4B on a Pi 5; the 3B gets a helper that makes it write faster) |
-| `lookup.py` | Looks facts up on Wikipedia for the Chat tab, and picks the sentences that fit the question |
 | `setup-email.py` | Sets up email, so sign-in codes are emailed instead of written in the log |
+| `setup-google.py` | Sets up Google search for the Chat tab (a free Gemini API key; Google's terms say 18+, so ask a parent) |
+| `google.py` | Looks things up with Google Search, through Google's Gemini API ("Grounding with Google Search") |
+| `lookup.py` | Looks things up on Wikipedia (when Google isn't set up or can't be used) |
 | `data/` | Made on your Pi: the math AI's brain, its progress, the experiments and the chatbot's notebook. Never uploaded to GitHub |
 
 ## Good to know
-- **No accounts and no internet needed** for parts 1 and 3. Part 2 downloads a model once (about 400 MB to 2.7 GB), then runs on the Pi. The Chat tab uses the internet only to look facts up on Wikipedia (only the search words are sent), and works without it.
+- **No accounts and no internet needed** for parts 1 and 3. Part 2 downloads a model once (about 400 MB to 2.7 GB), then runs on the Pi. The Chat tab uses the internet only to look things up: on Google if you set it up (it sends the question, nothing else; on Google's free tier, Google may use it to improve its products), otherwise on Wikipedia (only the search words). It works without the internet too.
 - **Keep it on your home network.** Don't forward ports on your router.
-- A student learning project. The chat model in part 2 is [Qwen 2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct), or [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) on a Pi 5 (both Apache 2.0 license). Looked-up facts come from [Wikipedia](https://en.wikipedia.org) (CC BY-SA).
+- A student learning project. The chat model in part 2 is [Qwen 2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct), or [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) on a Pi 5 (both Apache 2.0 license). Looked-up facts come from Google Search through the [Gemini API](https://ai.google.dev) (with your own free key), or from [Wikipedia](https://en.wikipedia.org) (CC BY-SA).
 
 ## License
 MIT. See [LICENSE](LICENSE).
