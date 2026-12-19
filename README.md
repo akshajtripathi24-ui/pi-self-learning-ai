@@ -55,7 +55,7 @@ No wiring: just a Raspberry Pi 5 and its extras.
 | Home Wi-Fi | For the website, the sign-in emails and the Wikipedia lookups | |
 
 ### 🧰 Or buy it as a kit
-- [CanaKit Raspberry Pi 5 Starter Kit PRO, Turbine Black (128GB) ↗](https://www.amazon.com/dp/B0CRSNCJ6Y): a Raspberry Pi 5 (8 GB), a 128GB microSD card with Raspberry Pi OS, a case with a fan and a heatsink (they do the Active Cooler's job), a 45 W power supply and two micro-HDMI cables. 8 GB is plenty; mine has 16 GB.
+- [RasTech Raspberry Pi 5 16GB Kit (64GB edition) ↗](https://www.amazon.com/dp/B0DSP2FVY8): a Raspberry Pi 5 with 16 GB (like mine), a 64GB microSD card, the Active Cooler, a Pi 5 case, a 27 W power supply and two micro-HDMI cables. The card is smaller than my 128GB one, but 64GB is plenty.
 
 *Kits change what's inside from time to time, so check the listing before you buy.*
 
