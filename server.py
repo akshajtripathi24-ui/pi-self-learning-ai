@@ -434,7 +434,10 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
             if n > 300000:                                   # (a profile picture is about 60 KB; nothing needs more)
                 return self._send(413, {"error": "That's too big to send."})
-            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            except ValueError:                               # (broken JSON is the sender's mistake, not a server crash)
+                return self._send(400, {"error": "That request couldn't be read. Reload the page and try again."})
             if not isinstance(body, dict):
                 body = {}
             if path in ("/api/math/pause", "/api/math/resume"):

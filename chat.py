@@ -22,26 +22,30 @@ import time
 import shutil
 
 import lookup
+import tools
 import mathengine
 from accounts import seal, unseal
 from chatbot import FIX_PROMPT, similar
 
-ANSWER_SYSTEM = """You are a friendly helper for a student who loves robotics, space and coding.
-Answer the question clearly in 2 to 4 short sentences. If you're not sure about something, say so.
-Don't make up facts about people, and don't guess someone's reasons or feelings as if you knew them.
-If you can't help with something, say why in one sentence, and suggest something related you can help with."""
+# (The 2B kept adding "...or we could dive into some Python projects!" and "just like a robot's code!": so no
+# interests to work in, and no offers of other help unless it really can't answer.)
+ANSWER_SYSTEM = """You are a friendly helper for a high school student. Answer the question directly in 2 to 4 short
+sentences, with no extra offers or jokes. If you're not sure about something, say so. Don't make up facts about people,
+and don't guess someone's reasons or feelings as if you knew them. If you can't help, say why in one sentence."""
+# with an exact answer (math or Python), only the date: the note about training made it add "since my training ended,
+# I can't verify..." to Roman numerals
+DATE_ONLY = "\nToday is %s."
 
 # Models don't know what day it is, or that their training stopped at some point (their "knowledge cutoff").
+# (short: on a Pi, every word of instructions is read before the first word of the answer, about 30% of the wait)
 DATE_NOTE = """
-Today is %s. What you learned in training stops before today, so things have happened since then that you don't
-know about. Never say something "hasn't happened yet" or "is scheduled" just because you don't know about it: if it
-might have happened since your training, say you don't have the newest information about it."""
+Today is %s. Your training ended before today. If something may have happened since then, say you don't have the
+newest information (never say it "hasn't happened yet")."""
 # ...but after a lookup it DOES have the newest information. With the note above, it said "I don't have the newest
 # information about these unreleased phones" and then used the iPhone 18 facts it had just been given.
 DATE_NOTE_LOOKED = """
-Today is %s. What you learned in training stops before today, but you just looked this up, so you do have newer
-information below. Answer from it. Don't say you don't have the newest information, and don't call things "unreleased",
-"rumored" or "upcoming" if what you looked up says they've been announced or released."""
+Today is %s. Your training ended before today, but the facts below are new, so answer from them. Don't call
+something "unreleased" or "upcoming" if they say it's out."""
 
 # questions where one confident answer would be a guess: why someone feels or does something, and opinions
 WHY_PERSON = re.compile(r"\bwhy (?:do|does|did|is|are|was|were|would|wouldn'?t|won'?t|can'?t|doesn'?t|don'?t|didn'?t|isn'?t|aren'?t|wasn'?t)\b"
@@ -79,6 +83,24 @@ SOURCE_SENTENCE = re.compile(r"(?:(?<=[.!?])\s+|^)[^.!?]*\b(?:information|facts?
 SOURCE_LEAD = re.compile(r"\b(?:according to|based on|as per|per|from|as stated (?:in|on))\s+(?:the\s+|my\s+|a\s+)?(?:wikipedia|wiki)"
                          r"(?:\s+(?:page|article|entry|pages|articles))?(?:\s+(?:on|about|for)\s+[^,.:]{1,50})?\s*[,:]\s*", re.I)
 SOURCE_INLINE = re.compile(r"\s*,?\s*\(?\b(?:according to|on|from|per|in)\s+(?:the\s+)?wikipedia(?:\s+(?:page|article|entry))?\b\)?", re.I)
+
+
+LATEX = [(r"\\times|\\cdot", "×"), (r"\\div", "÷"), (r"\\pm", "±"), (r"\\le(?:q)?\b", "≤"), (r"\\ge(?:q)?\b", "≥"), (r"\\neq?\b", "≠"),
+         (r"\\approx", "≈"), (r"\\pi\b", "π"), (r"\\degree|\^\{?\\circ\}?", "°"), (r"\\sqrt\{([^{}]*)\}", r"√(\1)"),
+         (r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2"), (r"\^\{?2\}?(?![\d])", "²"), (r"\^\{?3\}?(?![\d])", "³"),
+         (r"\\(?:left|right|,|;|!|quad)", ""), (r"\\text\{([^{}]*)\}", r"\1"), (r"\\\(|\\\)|\\\[|\\\]", "")]
+
+
+def plain_math(text):
+    """Math written the way small AIs write it ("$47 \\times 38$", "\\frac{1}{2}") turned into plain text ("47 × 38",
+    "1/2"), so the page doesn't show code-like symbols."""
+    if "\\" not in text and "$" not in text:
+        return text
+    # (only around real math: "$5 for a pizza and $10 for drinks" keeps its dollar signs)
+    text = re.sub(r"\$\$?([^$\n]{0,200}?[\\^_={}][^$\n]{0,200}?|\d[\d.,]*)\$\$?", r"\1", text)
+    for pat, new in LATEX:
+        text = re.sub(pat, new, text)
+    return text
 
 
 def hide_source(text):
@@ -123,8 +145,7 @@ Answer: {answer}
 Follow-ups:"""
 
 FOLLOWUPS = """
-After your answer, on a new line, write "Next questions:" and then 2 short follow-up questions the student might ask
-next, separated by " | ". For example:
+Then, on a new line, write "Next questions:" and 2 short follow-up questions, separated by " | ". Like:
 Next questions: How do astronauts sleep in space? | Can I see the ISS from my house?"""
 NEXT_MARK = re.compile(r"(?:^|\n|(?<=[.!?)])\s)[\s*#_]*(?:next questions?|follow[- ]?up questions?|follow[- ]?ups?)[\s*_]*:", re.I)
 MARK_WORDS = ("next questions:", "follow-up questions:", "follow up questions:", "followups:")
@@ -647,6 +668,53 @@ class Chat:
                 return False
         return True
 
+    # ------------------------------------------------------------ checking the answer
+    def _check(self, entry, q, engine, looked, notes):
+        """Is the answer right? With an exact answer (the math engine or Python's helpers), the answer has to say it.
+        With looked-up facts, every number in the answer has to be in them. If not, it writes it once more, carefully;
+        if an exact answer is still wrong, Python's answer is used. Returns True if you pressed Stop."""
+        if engine and (engine.get("tool") or engine["kind"] in ("arithmetic", "percent", "sqrt", "solve")):
+            r = {"kind": engine["kind"] if engine.get("tool") else "math", "text": engine["text"] if engine.get("tool") else
+                 "%s = %s" % (engine["what"], re.sub(r"\s*\(.*", "", engine["answer"]))}
+            if tools.verify(r, entry["a"]):
+                with self.lock:
+                    entry["checked"] = "exact"
+                return False
+            first = entry["a"]
+            with self.lock:
+                entry["a"], entry["writing"], entry["rechecked"] = "", True, True
+            convo = [{"role": "system", "content": RETRY_SYSTEM + notes + "\nYour first answer was wrong. The right answer is: %s." % engine["text"]},
+                     {"role": "user", "content": q}]
+            stopped = self._write(entry, convo, 0.0, stage="checking")
+            if stopped:
+                return True
+            if tools.verify(r, entry["a"]):
+                with self.lock:
+                    entry["checked"] = "exact"
+            else:
+                with self.lock:                                  # wrong twice: Python's exact answer, said plainly
+                    entry["a"], entry["checked"], entry["wrong"] = engine["text"].rstrip(".") + ".", "replaced", first
+            return False
+        if looked:
+            bad = lookup.unsupported_numbers(entry["a"], looked["text"], q)
+            if not bad:
+                with self.lock:
+                    entry["checked"] = "facts"
+                return False
+            with self.lock:
+                entry["a"], entry["writing"], entry["rechecked"] = "", True, True
+            convo = [{"role": "system", "content": RETRY_SYSTEM + notes + "\nOnly use numbers and dates that are in the facts above. "
+                      "These aren't, so leave them out: %s." % ", ".join(bad)}, {"role": "user", "content": q}]
+            stopped = self._write(entry, convo, 0.0, stage="checking")
+            still = lookup.unsupported_numbers(entry["a"], looked["text"], q)
+            with self.lock:
+                if still:
+                    entry["unchecked"] = still
+                else:
+                    entry["checked"] = "facts"
+            return stopped
+        return False
+
     def _set(self, stage):
         self.stage, self.stage_since = stage, time.time()
         self.bot.hold_until = time.time() + 120               # pause the practice while we chat
@@ -699,6 +767,16 @@ class Chat:
                     if engine["steps"]:
                         math_note += "\nThe steps: " + " ".join("%d) %s." % (i + 1, st.rstrip(".")) for i, st in enumerate(engine["steps"]))
                     tutor = self.tutor(kind, what) if self.tutor else None   # ...and your trained math AI has a go too
+                elif (tool := tools.find(q)):                           # 3b. Python's exact helpers (letters, dates, units...)
+                    engine = {"kind": tool["kind"], "what": q, "answer": tool["text"], "text": tool["text"], "steps": tool["steps"], "tool": True}
+                    math_note = ("\nPython worked this out exactly, so it's right (even if you remember something else): %s. "
+                                 "Say this answer first." % tool["text"])
+                    if tool["steps"]:
+                        math_note += " Then explain it using only these steps: " + " ".join(
+                            "%d) %s." % (i + 1, st.rstrip(".")) for i, st in enumerate(tool["steps"]))
+                    else:                                          # (it made up reasons, like "July 20, 2026 is a Sunday")
+                        math_note += " Say it in 1 or 2 sentences, and don't explain how it was worked out."
+                    found = ("tool", tool)
                 elif re.search(r"\d", q):                                # a word problem: use checked practice problems
                     examples = self._examples(q)
                 guess = None if found else guess_kind(q)          # would one confident answer just be a guess?
@@ -716,7 +794,7 @@ class Chat:
                     if looked:
                         look_note = lookup.note(looked)
                     self._set("answering")
-                date_note = (DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
+                date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
                           + look_note + (FOLLOWUPS if wants_next else ""))
@@ -769,6 +847,8 @@ class Chat:
                         entry["a"], entry["writing"], entry["balanced"] = "", True, True
                     simple = [{"role": "system", "content": ANSWER_SYSTEM + guess_note}, {"role": "user", "content": q}]
                     stopped = self._write(entry, simple, 0.6, stage="balancing")
+                if not stopped and not self.stop_asked and entry["a"] and not entry.get("refused"):
+                    stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note)
                 if (compare and len(questions) == 1 and not found and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
                         and not entry.get("balanced") and random.random() < COMPARE_CHANCE):
                     stopped = self._second(entry, convo)                  # sometimes: a second answer to choose from
@@ -856,7 +936,7 @@ class Chat:
 
     def _write(self, entry, convo, temperature, stage="writing", field="a", ends_message=False):
         # (answers don't say where looked-up facts came from: the sources are links under the answer)
-        tidy = (lambda t: t) if re.search(r"wiki", entry.get("q", ""), re.I) else hide_source
+        tidy = plain_math if re.search(r"wiki", entry.get("q", ""), re.I) else (lambda t: plain_math(hide_source(t)))
         """Live typing: stream the answer into entry[field]. Returns True if you pressed Stop."""
         self._set(stage)
         flag = "writing" if field == "a" else "writing_b"

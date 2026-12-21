@@ -71,6 +71,12 @@ ABOUT = re.compile(r"^\s*(?:can you |could you |please )?(?:tell me (?:more )?ab
                    r"do you know (?:anything |much )?about|have you heard (?:of|about))\b", re.I)
 
 
+# "the largest planet", "the fastest animal", "the first person to...": a fact to look up, even with no name in it (the
+# 2B answered "What is the largest planet?" from memory, and said Jupiter is "more than twice the size of Earth")
+SUPERLATIVE = re.compile(r"\b(?:largest|biggest|smallest|tallest|shortest|longest|fastest|slowest|highest|lowest|deepest|oldest|"
+                         r"youngest|heaviest|lightest|hottest|coldest|richest|most|least|first|last)\b", re.I)
+
+
 def needs_lookup(question, earlier=""):
     """Would looking it up help? Facts about the world, yes. Math, opinions, coding or questions about you, no.
     A follow-up like "When did it launch?" is looked up if the question before it was."""
@@ -79,7 +85,7 @@ def needs_lookup(question, earlier=""):
         return False
     if RECENT.search(q):
         return True
-    if FACT.search(q) and _has_name(q):
+    if FACT.search(q) and (_has_name(q) or SUPERLATIVE.search(q)):
         return True
     return bool(earlier and FACT.search(q) and PRONOUN.search(q) and needs_lookup(earlier))
 
@@ -173,6 +179,16 @@ def _stem(w):
     return w
 
 
+VERB = re.compile(r"\b(?:is|are|was|were|be|been|has|have|had|will|would|can|could|may|might|does|did|do|became|made|won|"
+                  r"held|led|took|gave|began|came|went|said|says)\b|\w(?:ed|es)\b", re.I)
+
+
+def _fragment(s):
+    """A broken piece of a sentence (from a list or a table in the page), like "10-inch version release in July
+    2026." or "The models in bold are devices of the latest generation:". The AI turned those into wrong facts."""
+    return len(s.split()) < 5 or s.rstrip().endswith(":") or not VERB.search(s)
+
+
 def best_sentences(text, question, recent, most=MOST_CHARS, title=""):
     """The sentences that fit the question best: the most question words in them (and the newest years, if the question
     is about something recent). The page's first sentence always comes first, since it says what the page is about."""
@@ -180,6 +196,7 @@ def best_sentences(text, question, recent, most=MOST_CHARS, title=""):
     intro = text[:intro_end] if intro_end > 0 else text
     paras = [p.strip() for p in text.split("\n") if p.strip() and not p.strip().startswith("==")]
     sents = [s.strip() for p in paras for s in SENTENCE.split(p) if 25 <= len(s.strip()) <= 400]
+    sents = sents[:1] + [s for s in sents[1:] if not _fragment(s)]
     if not sents:
         return ""
     asked = [w.lower() for w in re.findall(r"[\w'-]+", question) if w.lower() not in LITTLE]
@@ -208,8 +225,11 @@ def best_sentences(text, question, recent, most=MOST_CHARS, title=""):
             score += max(years) / 100000.0       # (and between two equal sentences, the newer year wins)
         scored.append((score, -i, s))
     picked, size = [sents[0]], len(sents[0])
+    top = max([sc for sc, _, _ in scored] or [0])
     for score, _, s in sorted(scored, reverse=True):
-        if score <= 0 or size + len(s) > most:
+        # (only clearly on-topic sentences: for Everest's height, "start from this coastline" scored a little, and
+        # the AI then mixed it into the answer)
+        if score <= 0 or score < top * 0.4 or size + len(s) > most:
             continue
         picked.append(s)
         size += len(s)
@@ -233,7 +253,7 @@ def _get(params, timeout):
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < 600:
         return hit[1]
-    data = _fetch(url, timeout)
+    data = _fetch(url, timeout)                          # (only real answers get here: errors raise, so they're never kept)
     if len(_cache) > 50:
         _cache.clear()
     _cache[url] = (time.time(), data)
@@ -241,15 +261,25 @@ def _get(params, timeout):
 
 
 def _fetch(url, timeout):
+    """Wikipedia's answer. "Too many requests" (429) and "Search is currently too busy" are retried after 1.5, 3 and
+    6 seconds. If it's still busy, it raises OSError, so the chat says it couldn't look it up (instead of quietly
+    answering from memory, as if Wikipedia had found nothing)."""
     req = urllib.request.Request(url, headers={"User-Agent": AGENT})
     for attempt in (1, 2, 3, 4):
+        busy = None
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.loads(r.read().decode("utf-8"))
+                data = json.loads(r.read().decode("utf-8"))
+            if "error" not in data:
+                return data
+            busy = "%s: %s" % (data["error"].get("code"), data["error"].get("info", ""))   # e.g. "cirrussearch-too-busy-error"
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt == 4:      # 429 = "too many requests": wait a little and try again (3 times:
-                raise                              # 1.5, 3 and 6 seconds)
-            time.sleep(1.5 * 2 ** (attempt - 1))
+            if e.code != 429:
+                raise
+            busy = "429 too many requests"
+        if attempt == 4:
+            raise OSError("Wikipedia didn't answer: " + busy)
+        time.sleep(1.5 * 2 ** (attempt - 1))
 
 
 def _query(params, timeout):
@@ -270,7 +300,64 @@ def _title_name(words):
     return None
 
 
-def find_pages(asked, timeout=6):
+# (exact phrases: "single" and "series" alone matched "Series of low-cost single-board computers", the Raspberry Pi)
+MEDIA = re.compile(r"\b(?:film|movie|album|song|novel|band|(?:tv|television|web|animated|anime|book|comic) series|video game|episode|"
+                   r"musical|opera|poem|play by|single by|short story)\b", re.I)
+
+
+ASKS = {"book": r"\b(?:wrote|write|written|writer|author|authors|book|books|read|novel|poem|poet|chapter|published)\b",
+        "screen": r"\b(?:watch|watched|film|films|movie|movies|starred|starring|actor|actress|directed|director|cast|season|episode|show)\b",
+        "music": r"\b(?:sing|sang|sung|singer|song|songs|album|band|music|lyrics|rapper|concert)\b",
+        "game": r"\b(?:game|games|play|played|gaming|level|console)\b"}
+KIND = {"novel": "book", "poem": "book", "short story": "book", "book series": "book", "comic series": "book", "play by": "book",
+        "film": "screen", "movie": "screen", "tv series": "screen", "television series": "screen", "web series": "screen",
+        "animated series": "screen", "anime series": "screen", "episode": "screen", "musical": "screen", "opera": "music",
+        "album": "music", "song": "music", "single by": "music", "band": "music", "video game": "game"}
+
+
+def _asks_for(media, question):
+    """Does the question want this kind of thing? ("Who wrote Pride and Prejudice?" wants the novel.)"""
+    return bool(re.search(ASKS.get(KIND.get(media.lower(), ""), r"$^"), question, re.I))
+
+
+def _search(words, question, timeout):
+    """Wikipedia's search, but not just its first result: the top 5 are ranked by how well their one-line description,
+    title and first sentence match the question. (For "Who was the first person to walk on the Moon?", Wikipedia's
+    first result was "A Walk on the Moon", a 1999 film; "Apollo 11: First crewed Moon landing" was 5th. For "What is
+    the capital of Australia?", "Canberra: Capital city of Australia" was 5th.) Then that page's whole text."""
+    r = _get({"action": "query", "generator": "search", "gsrsearch": words, "gsrlimit": "5", "gsrwhat": "text", "prop": "extracts|pageprops",
+              "exintro": "1", "explaintext": "1", "exlimit": "5", "redirects": "1"}, timeout).get("query", {})
+    want = {_stem(w) for w in re.findall(r"[\w'-]+", words.lower()) if w not in LITTLE}
+    def score(p):
+        has = lambda text: len(want & {_stem(w) for w in re.findall(r"[\w'-]+", (text or "").lower())})
+        desc = (p.get("pageprops") or {}).get("wikibase-shortdesc", "")
+        first = re.split(r"(?<=[.!?])\s", p.get("extract", "").strip(), maxsplit=1)[0]
+        title = {_stem(w) for w in re.findall(r"[\w'-]+", re.sub(r"\(.*?\)", "", p.get("title", "")).lower()) if w not in LITTLE}
+        extra = len(title - want)                            # title words you didn't ask about: "1996 Mount Everest disaster"
+        new_in_desc = len((want - title) & {_stem(w) for w in re.findall(r"[\w'-]+", desc.lower())})   # (not just its title again)
+        # (weights picked by trying 288 settings on 21 questions: these got every one right, and so did the settings
+        # around them. A heavier description weight picked "Milwaukee Deep: Deepest part of the Atlantic Ocean" for
+        # "the deepest part of the ocean", over Wikipedia's own first result, the Challenger Deep.)
+        sc = new_in_desc + has(p.get("title")) + has(first) - 0.8 * (p.get("index", 1) - 1) - 0.5 * min(extra, 4)
+        if title and not extra:
+            sc += 2                                          # every word of its name is in the question: "Mount Everest"
+        media = MEDIA.search(desc)
+        if media and not MEDIA.search(question) and not _asks_for(media.group(0), question):
+            sc -= 6                                          # a film or a song with the same words, when you didn't ask about one
+        bracket = re.search(r"\((.*?)\)", p.get("title", ""))
+        if bracket and not want & {_stem(w) for w in re.findall(r"[\w'-]+", bracket.group(1).lower())}:
+            sc -= 2                                          # "Pride and Prejudice (1995 TV series)", when you didn't say TV
+        if p.get("title", "").startswith("List of"):
+            sc -= 3
+        return sc
+    ranked = sorted((p for p in r.get("pages", []) if _usable(p)), key=score, reverse=True)
+    if not ranked:
+        return None
+    found = _query({"titles": ranked[0]["title"]}, timeout).get("pages", [])
+    return found[0] if found and _usable(found[0]) else None
+
+
+def find_pages(asked, timeout=6, question=""):
     """A Wikipedia page for each thing asked about (None where nothing fits): the page with that name if there is one,
     otherwise Wikipedia's search. One request per page (Wikipedia only sends one whole page's text per request), and
     pages from the last 10 minutes aren't asked for again."""
@@ -281,8 +368,7 @@ def find_pages(asked, timeout=6):
             found = _query({"titles": name}, timeout).get("pages", [])
             page = found[0] if found and _usable(found[0]) else None
         if page is None:
-            found = _query({"generator": "search", "gsrsearch": words, "gsrlimit": "1", "gsrwhat": "text"}, timeout).get("pages", [])
-            page = found[0] if found and _usable(found[0]) else None
+            page = _search(words, question, timeout)
         pages[words] = page
     return pages
 
@@ -305,7 +391,7 @@ def lookup(question, earlier="", timeout=6):
         return None
     each = MOST_CHARS if len(asked) == 1 else 650
     found = []
-    pages = find_pages(asked, timeout)
+    pages = find_pages(asked, timeout, question)
     for words in asked:
         page = pages.get(words)
         if not page or any(f["title"] == page.get("title") for f in found):
@@ -316,6 +402,9 @@ def lookup(question, earlier="", timeout=6):
         others = {w.lower() for t in asked if t != words for w in t.split()} - {w.lower() for w in words.split()}
         own = " ".join(w for w in re.findall(r"[\w'-]+", question) if w.lower() not in others)
         text = best_sentences(page.get("extract", ""), own + " " + words, bool(RECENT.search(question)), most=each, title=title)
+        desc = (page.get("pageprops") or {}).get("wikibase-shortdesc", "")
+        if text and desc:                                    # Wikipedia's one-line description: "Smartphone made by Apple"
+            text = "%s: %s. %s" % (_as_asked(title, question), desc.rstrip("."), text)
         if text:
             found.append({"title": _as_asked(title, question), "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text})
     if not found:
@@ -327,11 +416,34 @@ def lookup(question, earlier="", timeout=6):
 
 
 def note(found):
-    """What the AI is told about what was looked up."""
-    # (it doesn't say where the facts are from: the answer just answers, and the page shows the sources as links)
-    return ("\nYou just looked this up, so here are facts that are newer than what you learned in training. If they "
-            "answer the question, answer from them and trust them over your memory. Only use facts that are in them: "
-            "don't add other facts, numbers or dates from memory. Don't say where the facts came from: never mention "
-            "Wikipedia, a page, an article or a search, just answer. If they don't answer the question, say you don't "
-            "know, instead of guessing. If they're about something with a slightly different name than what was asked "
-            "(like the iPhone 18 Pro for \"iPhone 18\"), say so.\n%s" % found["text"])
+    """What the AI is told about what was looked up. (Short: on a Pi, it's read before the first word of the answer.
+    It doesn't say where the facts are from: the answer just answers, and the page shows the sources as links.)"""
+    # (1 or 2 sentences: the 2B's extra sentences were where it made things up, like Armstrong "becoming commander
+    # on August 5, 1969", his birthday)
+    return ("\nFacts you just looked up. Answer in 1 or 2 sentences: the answer, and at most one more fact from them. "
+            "Use only their facts, numbers and dates. Don't say where they "
+            "came from. If they don't answer the question, say you don't know. If they're about something with a slightly "
+            "different name than asked (like the iPhone 18 Pro for \"iPhone 18\"), say so.\n%s" % found["text"])
+
+
+def unsupported_numbers(answer, facts, question=""):
+    """Numbers in the answer that aren't in the looked-up facts (or the question, or today's date): the AI may have
+    made them up. Small numbers (0 to 10) are skipped, and a rounded number counts (8,849 for 8,848.86)."""
+    def nums(t):
+        out = []
+        for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", t or ""):
+            try:
+                out.append(float(x.replace(",", "").rstrip(".")))
+            except ValueError:
+                pass
+        return out
+    today = datetime.date.today()
+    known = nums(facts) + nums(question) + [today.year, today.day]
+    bad = []
+    for x in nums(answer):
+        if x <= 10 or x in bad:
+            continue
+        if not any(abs(x - k) <= max(abs(k) * 0.006, 0.5) for k in known):
+            bad.append(x)
+    return [str(int(x)) if x == int(x) and 1000 <= x <= 2100 else "{:,}".format(int(x)) if x == int(x) else str(x) for x in bad]
+

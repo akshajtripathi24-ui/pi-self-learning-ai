@@ -611,3 +611,50 @@ Plus pressing Ctrl + C, which changes nothing.
 - The source names use your spelling: Wikipedia always starts with a capital ("IPhone 17"), so they now say "iPhone 17" (but "mount everest" still shows as "Mount Everest").
 **Tested:** 9 of 9 checks on removing those phrases (and leaving normal sentences alone). With the 4B model, 5 looked-up answers (the iPhone 17 and 18, the iPhone 18, Everest, Artemis II, the newest Raspberry Pi) didn't mention Wikipedia once, and "What is Wikipedia?" was still answered normally. All 18 devices pass. The small AI can still garble a detail (it said the iPhone 18 was "intentionally skipped", which the page doesn't say), which is why the source links are there.
 
+### 61. A full bug check: 4 real bugs
+**How I looked:**
+- every server action sent broken or strange input (empty, broken JSON, wrong types, 200,000 letters, `<script>`, `../../etc/passwd`)
+- every tab and the sign-in page on 18 emulated devices
+- 14 things people do (sign up with an email code or as a guest, ask, tap a suggestion, try again, stop, rename, export, search, delete, the Math AI's "ask it", settings) on an iPhone SE, a Pixel 7, an iPad Mini and a laptop
+- 42 test questions through the real chat
+**Found and fixed:**
+- **Broken JSON crashed the request** ("500" with a confusing message). It's now a clean "400: that request couldn't be read". Nothing else broke: wrong types, huge text and sneaky paths were all refused, and no private file could be read.
+- **Wikipedia sometimes says "Search is currently too busy"** inside a normal-looking answer. It was read as "found nothing", so the AI quietly answered from memory **and** the 10-minute memory kept the error. Now "too busy" is retried like "too many requests", errors are never kept, and if it still fails the answer says it couldn't look it up.
+- **It picked the wrong Wikipedia page.** "Who was the first person to walk on the Moon?" got "A Walk on the Moon", a 1999 film, and the capital of Australia got the territory, not Canberra. See #62.
+- After fixing those, all 18 devices and all 14 actions on 4 devices passed, with no errors.
+
+### 62. Exact answers from Python, and checking every answer
+**Problem:** in a 32-question test (with Wikipedia's answers saved, so both versions got the same pages), the 4B got 27 right. Every miss was something AIs are known to be bad at: "encyclopedia" has 13 letters (12), 391 is prime (17 × 23), July 20, 1969 was a Wednesday (Sunday), 268 days between March 1 and December 25 (299), 10 days until Christmas (4).
+**Fix 1: Python answers those (`tools.py`), 16 kinds:** letters, words, backwards; which number is bigger; primes, factors, even/odd, divisible, GCF and LCM; units (length, weight, volume, temperature, speed, time, storage, area); dates (days between, days until a date or holiday, the day of the week, a date N days away); today's date, time and year from the Pi's clock; ages and years ago; Roman numerals; binary and hex; rounding; clock times ("leaves at 2:45, takes 1 h 50 min"); averages, medians, modes, sums, ranges. 92 checks pass, including 29 normal questions it must leave alone. One bug found by those checks: "How many letters are in the alphabet?" answered "The word 'the' has 3 letters".
+**Fix 2: every answer is checked.** With an exact answer, the AI's answer has to say it (wording doesn't matter: "three" counts as 3, 37.8 as 37.78 for a temperature, but "9.11 is bigger" doesn't). If not, it writes it again carefully, and if it's still wrong, Python's answer is used. With looked-up facts, every number in the answer has to be in the facts. 29 of 29 checks on right and wrong answers.
+**Fix 3: better Wikipedia pages.** Instead of Wikipedia's first search result, the top 5 are ranked by how well their one-line description, title and first sentence match the question, with films, songs and lists marked down unless you asked about one ("Who wrote…" allows books). The weights were picked by trying 288 settings on 21 questions: these got all 21 right. Also: broken sentence pieces from tables are dropped (like "10-inch version release in July 2026."), only clearly on-topic sentences are kept, the page's one-line description comes first, and "the largest planet" or "the first woman in space" are looked up too, even without a name.
+**Result:** 32 of 32 with the 4B (was 27). On 10 harder questions too (42 in all): the 2B got 42 of 42 and the 4B 41 of 42 (it called a 3 GB Raspberry Pi 4 from 2026 "the newest Raspberry Pi").
+
+### 63. Making it faster
+**Tested on my 4-core computer** (faster than a Pi, so these numbers show the *difference*), with the chat's real prompts:
+| Setup | First word after | Words a second |
+|---|---|---|
+| 4B, the old file (Q4_K_M) | 6.1 s | 6.6 |
+| **4B, Q4_0 file** | **5.1 s** | **8.7** |
+| 4B + the 0.8B as a helper | 8.5 s | 5.1 (slower: it guessed only 31–59% right) |
+| 4B + guessing from the prompt | 5.4 s | 8.9 (about the same) |
+| **2B, Q4_0 file** | **2.0 s** | **17.3** |
+**Kept:** Q4_0 files for the 2B and 4B (llama.cpp rearranges them for the Pi's processor, so +32% for the same model), and a new `2b` choice, the one to use on a Pi 5: as accurate as the 4B in the tests, about 2 times faster. The instructions are about 100 tokens shorter (the date note went from 84 to 51, the looked-up facts' wrapper from 133 to 74), and answers to facts are 1 or 2 sentences.
+**Tried and left out:** re-using the start of the last prompt ("prompt cache"): with Qwen3.5 (a "hybrid" model), this llama.cpp re-uses 0 tokens, so it can't help.
+**Result:** average answer time in the 42-question test: 4B 11.2 s, **2B 4.9 s** (it was 15.6 s with the 4B before all this). On a Pi 5 it will be slower: it hasn't been timed on the Pi yet.
+
+### 64. Shorter, cleaner answers
+**Problem:** reading the 2B's answers (not just whether they were right) showed:
+- **Made-up extra details in the 2nd and 3rd sentences:** Armstrong "became commander of Apollo 11 on August 5, 1969" (his birthday), the Burj Khalifa "tallest since 1998" (2010), and Tereshkova did "the first spacewalk" (she didn't).
+- **Filler:** "…or perhaps we could dive into some Python projects!", "just like a robot's code!"
+- **Strange hedges on exact answers:** "1999 in Roman numerals is MCMXCIX. Since my training ended before today, I don't have the newest information…"
+- **Made-up reasons:** "July 20, 1969 was a Sunday, because July 20, 2026 falls on a Sunday" (it's a Monday).
+- **Math written as code:** "$47 \times 38$".
+**Fix:**
+- Facts get 1 or 2 sentences.
+- Exact answers without steps are said without an explanation.
+- The instructions no longer mention robotics and coding interests or offering other help.
+- An exact answer only gets today's date, not the note about training.
+- Math notation is turned into plain text ("47 × 38", "x²", "1/2"). "$5 for a pizza and $10 for drinks" keeps its dollar signs.
+**Result:** in the 42 questions, 0 answers with filler (many before), and the made-up details were gone: "July 20, 1969 was a Sunday." The checker had to step in once. The small AI can still mix up a detail it reads (the 4B still said "tallest since 1998"), which is why every looked-up answer links its sources.
+

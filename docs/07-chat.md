@@ -35,6 +35,19 @@ Like other chatbots, you can have lots of separate chats:
    - Answers that end are shown as decimals (10 ÷ 4 = 2.5). Answers that never end are shown as a fraction *and* a rounded decimal: 10 ÷ 3 = 10/3 (about 3.33333). Dividing by 0 says you can't.
    - **🧠 Your trained math AI has a go too,** if it's the kind of question one of its courses practices (like `47+38`, `7*8`, `3x+5=20`, `d/dx 4x^3`, `2.5+1.7`, `x^2-5x+6=0` or `integral of 6x^2`). You'll see its answer with ✅ or ❌, and the level it's on, so you can watch it get better.
    - **📒 For word problems** (no equation to solve), it finds up to 2 similar problems from the Chatbot's practice that were **checked twice** (Python and the AI agreed), and shows them to the AI as examples.
+4b. **🧰 Python works out the things small AIs get wrong** (`tools.py`). AI models read text in pieces, not letters, and don't really calculate, so before this the 4B said "encyclopedia" has 13 letters, 391 is prime, July 20, 1969 was a Wednesday, and Christmas was 10 days away. Python now answers these exactly, and the AI only explains the answer. You'll see "🧰 Python worked it out exactly: …".
+   - **Letters and words:** how many r's in strawberry, how many letters, vowels or words, a word backwards.
+   - **Which number is bigger:** 9.11 or 9.9 (it lines up the decimal places).
+   - **Primes and factors:** is 391 prime (17 × 23), prime factors of 360, all the factors of 28, even or odd, divisible by, greatest common factor, least common multiple.
+   - **Units:** length, weight, volume (cups, gallons, tablespoons), temperature (°F, °C, K), speed, time, computer storage and area. "How many feet in a mile?", "26.2 miles to km".
+   - **Dates:** days between two dates, days until Christmas (or any date or holiday), what day of the week a date is, what date it is 100 days from now.
+   - **Today:** the date, the time and the year, from the Pi's clock.
+   - **Ages:** how old someone born in 2011 is, how many years ago 1969 was, how many years until 2030.
+   - **Roman numerals, binary and hexadecimal,** both ways.
+   - **Rounding:** to 2 decimal places, or to the nearest hundred.
+   - **Clock times:** "A train leaves at 2:45 pm and takes 1 hour 50 minutes: when does it arrive?"
+   - **Averages, medians, modes, sums, ranges, the biggest and smallest** of a list of numbers.
+   It's careful not to grab normal questions: 92 checks, including 29 questions it must leave alone (like "How many moons does Mars have?" or "How old is the Earth?").
 5. **🔎 It looks it up on Wikipedia, if it's a fact about the world.** An AI model only knows what was in its training text, up to a date called its **knowledge cutoff**. Ask it about anything newer and it says it doesn't know, or worse, makes something up. (Before this, the 3B said the newest Raspberry Pi was the Pi 4 and that France won the 2026 World Cup.) So it looks things up first.
 
    - **Which questions:** ones asking for a fact about something with a name ("What is Artemis II?", "How tall is Mount Everest?", "Tell me about the iPhone 17", "What do you know about eBay?"), or about anything recent ("the newest…", "the current…", "this year", a year like 2026). Names that start with a small letter count too (iPhone, iPad, eBay, macOS). Comparisons like "Which is better, the iPhone 17 or 18?" are looked up too, so the AI compares real facts. Follow-ups like "When did it launch?" count if the question before was looked up. Not math, coding, questions about you, or things that change by the minute like the weather (Wikipedia can't help with those).
@@ -46,6 +59,10 @@ Like other chatbots, you can have lots of separate chats:
    - **No internet?** It answers from memory, and says so: "It tried to look this up, but couldn't, so this answer is from its memory".
    - **Privacy:** only the search words go to Wikipedia. Never your name, your account or the rest of your chat. To switch it off, add `"lookup": false` to `config.json`.
    - **Why not Google?** Google blocks programs from reading its search page, and its official way (the Gemini API with Google Search) needs a key that Google's terms say only people aged 18 or over can use. It was built and then taken out (build log #57 and #59).
+5b. **✅ It checks the answer.**
+   - **With an exact answer** (the math engine or Python's helpers), the AI's answer has to say it. "Three r's" counts as 3, and 37.8 counts as 37.78 for a temperature, but "9.11 is bigger" doesn't. If it doesn't match, it writes the answer once more, carefully ("🔍 That didn't match…"). If it's still wrong, Python's exact answer is used ("🔧 The AI got this wrong twice"). Otherwise: "✅ Checked: it matches the exact answer".
+   - **With looked-up facts,** every number in the answer has to be in the facts (or the question). If one isn't, it writes the answer once more, leaving it out. If one still isn't, you'll see "⚠️ These numbers aren't in the sources, so double-check them". Otherwise: "✅ Checked: every number in it is in the sources".
+   - **Short answers:** facts get 1 or 2 sentences (the answer, and at most one more fact). The extra sentences were where it made things up, like Neil Armstrong "becoming commander on August 5, 1969" (his birthday).
 6. **📅 It knows today's date.** AI models don't know what day it is. So it's told the date, and that its training stops before today: anything that might have happened since, it says it doesn't have the newest information, instead of saying it "hasn't happened yet".
 7. **🤔 It answers,** remembering your last 3 questions and answers, so you can ask follow-ups like "and how big is it?"
 8. **🙅 If it wrongly says "I can't assist with that",** it tries once more with simpler instructions. Small AIs sometimes refuse normal questions, often because the instructions were long and confusing. Refusals are never used as memories or as earlier messages, so one refusal can't cause more.
@@ -60,6 +77,10 @@ While you chat, the Chatbot's practice **pauses**, so your answers come faster. 
 - **If sending fails,** what you typed is put back in the box, so you don't have to type it again.
 
 ## ⚡ Making it fast on a Pi
+- **Use the 2B on a Pi 5** (`bash setup-llamacpp.sh 2b`, see [9. Pi 5](09-pi5.md)). With everything above, it got 42 of 42 test questions right, the same as the 4B (41 of 42), and it's about 2 times faster. The 2B and 4B use **Q4_0** files, which llama.cpp rearranges for the Pi's processor as it loads them: about 30% faster than before.
+- **Shorter instructions.** Every word of instructions is read before the first word of the answer. They're now about 100 words (tokens) shorter for a looked-up answer.
+- **Shorter answers** for facts, and no extra offers ("…or we could dive into some Python projects!").
+- (Not possible: re-using the start of the last prompt. Qwen3.5 is a "hybrid" model, and llama.cpp re-reads its whole prompt every time: 0 tokens were re-used in the test.)
 A Pi 4 writes about 5 words a second, so every step counts. What it does to save time:
 - **It cuts in line.** When you press Send, the Chatbot practice hangs up on the AI model straight away (the question it was on is dropped and doesn't count), instead of making you wait up to a minute for it to finish.
 - **It skips the spelling fix when nothing's misspelled.** It asks the model's tokenizer how it splits each word: common words are one piece (" planet"), but misspelled ones get chopped up (" big" + "est"). If every word is one piece, it skips the fixing step, which saves a whole AI step.

@@ -6,8 +6,12 @@
 #   bash setup-llamacpp.sh          the small 0.5B model (about 490 MB): the one to use on a Pi 4
 #   bash setup-llamacpp.sh 1.5b     3 times bigger and smarter (about 1.1 GB): great on a Pi 5
 #   bash setup-llamacpp.sh 3b       6 times bigger (about 2 GB): Pi 5 with 8 GB or more
-#   bash setup-llamacpp.sh 4b       the newest and smartest: Qwen3.5 4B from 2026 (about 2.7 GB). Pi 5 with 8 GB or more,
+#   bash setup-llamacpp.sh 2b       the fast new one: Qwen3.5 2B from 2026 (about 1.2 GB). 64-bit Raspberry Pi OS.
+#                                   About 2 times faster than the 4B, so it's the one to use for quick answers on a Pi 5.
+#   bash setup-llamacpp.sh 4b       the newest and smartest: Qwen3.5 4B from 2026 (about 2.6 GB). Pi 5 with 8 GB or more,
 #                                   64-bit Raspberry Pi OS. Smarter and newer than the 3B, but it writes more slowly.
+# The 2B and 4B use "Q4_0" files: llama.cpp rearranges those for the Pi's processor as it loads them, so they write about
+# 30% faster than the "Q4_K_M" files (tested: the 4B went from 6.6 to 8.7 words a second on a test computer).
 #
 # The 3B gets a helper: the tiny 0.5B model (about 430 MB more) guesses the next few words, and the 3B checks them all
 # at once. The 3B still decides every word, so the answers stay the same, just written faster. To leave it out:
@@ -18,13 +22,13 @@
 set -e
 SIZE="${1:-0.5b}"
 case "$SIZE" in
-  0.5b|1.5b|3b|4b) ;;
-  *) echo "Use: bash setup-llamacpp.sh 0.5b   or   1.5b   or   3b   or   4b"; exit 1 ;;
+  0.5b|1.5b|2b|3b|4b) ;;
+  *) echo "Use: bash setup-llamacpp.sh 0.5b   or   1.5b   or   2b   or   3b   or   4b"; exit 1 ;;
 esac
 LLAMA_VERSION=5fddd0b99888a90260736e0f734fa8e160064e03      # the exact version that was tested (it runs the 4B too)
 BITS="$(getconf LONG_BIT)"                                   # 32 or 64: what kind of programs this Raspberry Pi OS runs
-if [ "$SIZE" = "4b" ] && [ "$BITS" != "64" ]; then
-  echo "The 4B needs a 64-bit Raspberry Pi OS (like on a Pi 5). On this Pi, use 0.5b, 1.5b or 3b."; exit 1
+if { [ "$SIZE" = "4b" ] || [ "$SIZE" = "2b" ]; } && [ "$BITS" != "64" ]; then
+  echo "The $SIZE needs a 64-bit Raspberry Pi OS (like on a Pi 5). On this Pi, use 0.5b, 1.5b or 3b."; exit 1
 fi
 BOARD="$(tr -d '\0' 2>/dev/null < /proc/device-tree/model || uname -m), ${BITS}-bit"
 MEM_GB="$(awk '/MemTotal/ {printf "%d", $2 / 1000000}' /proc/meminfo)"
@@ -67,11 +71,16 @@ fi
 
 mkdir -p "$HOME/models"
 EXTRA_ARGS=""
-if [ "$SIZE" = "4b" ]; then
-  # Qwen3.5 4B (Apache 2.0), as a GGUF file made by Unsloth. It "thinks" out loud before answering unless that's
-  # switched off; on a Pi, thinking would take minutes, so --reasoning off makes it answer straight away.
-  MODEL="$HOME/models/qwen3.5-4b-q4_k_m.gguf"
-  wget -c -O "$MODEL" "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf"
+if [ "$SIZE" = "4b" ] || [ "$SIZE" = "2b" ]; then
+  # Qwen3.5 4B or 2B (Apache 2.0), as a GGUF file made by Unsloth. They "think" out loud before answering unless that's
+  # switched off; on a Pi, thinking would take minutes, so --reasoning off makes them answer straight away.
+  NAME="${SIZE^^}"                                           # 4B or 2B
+  MODEL="$HOME/models/qwen3.5-$SIZE-q4_0.gguf"
+  wget -c -O "$MODEL" "https://huggingface.co/unsloth/Qwen3.5-$NAME-GGUF/resolve/main/Qwen3.5-$NAME-Q4_0.gguf"
+  if [ "$SIZE" = "4b" ] && [ -f "$HOME/models/qwen3.5-4b-q4_k_m.gguf" ]; then   # the older, slower 4B file: replaced
+    rm -f "$HOME/models/qwen3.5-4b-q4_k_m.gguf"
+    echo "Deleted the old 4B file (qwen3.5-4b-q4_k_m.gguf, 2.7 GB): the Q4_0 one replaces it."
+  fi
   EXTRA_ARGS="--reasoning off"
 else
   MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
