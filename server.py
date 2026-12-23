@@ -31,6 +31,8 @@ from chat import Chat
 from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
+import files
+from urllib.parse import unquote
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -108,16 +110,20 @@ class Lab:
         self.chat.trainer = self.bot.other = self.train
         self.images = images.Images(DATA, self.chat, self.chat.keys)                       # part 7: making pictures
         self.chat.images = self.images
+        self.files = files.Files(DATA, self.chat.keys)                                     # reading your files
+        self.chat.files = self.files
         self.images.helper = self.improve_prompt
 
         def logout(owner):
             self.chat.unload_user(owner)
             if owner.startswith("guest-"):
-                self.images.forget(owner)                  # a guest's pictures only lived in memory
+                self.images.forget(owner)                  # a guest's pictures and files only lived in memory
+                self.files.forget(owner)
 
         def delete(owner):
             self.chat.delete_user(owner)
             self.images.delete_user(owner)
+            self.files.delete_user(owner)
         try:                                                                                 # part 5: accounts
             self.accounts = accounts.Accounts(os.path.join(DATA, "accounts"), cfg, on_login=self.chat.load_user,
                                               on_logout=logout, on_delete=delete)
@@ -380,6 +386,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chatbot_status())
             if path == "/api/train":
                 return self._send(200, lab.train.status())
+            if path in ("/api/files", "/api/file"):
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                if path == "/api/files":
+                    return self._send(200, {"files": lab.files.list(s["aid"]), "kinds": sorted(files.KINDS), "max_mb": files.MAX_BYTES // 1048576})
+                fid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
+                data = lab.files.raw(s["aid"], fid)
+                info = next((f for f in lab.files.list(s["aid"]) if f["id"] == fid), None)
+                if data is None or not info:
+                    return self._send(404, {"error": "That file isn't here."})
+                self.send_response(200)
+                self.send_header("Content-Type", info.get("mime") or "application/octet-stream")
+                self.send_header("Content-Disposition", 'attachment; filename="%s"' % re.sub(r'[^\w. -]', "_", info["name"]))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path in ("/api/images", "/api/image"):
                 s = self._who()
                 if not s:
@@ -537,6 +562,19 @@ class Handler(BaseHTTPRequestHandler):
         lab = self.lab
         try:
             n = int(self.headers.get("Content-Length") or 0)
+            if path == "/api/files/upload":                   # a file: raw bytes, not JSON (up to 10 MB)
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                if n > files.MAX_BYTES:
+                    return self._send(413, {"error": "That file is too big (the limit is 10 MB)."})
+                data = self.rfile.read(n)
+                try:
+                    return self._send(200, lab.files.add(s["aid"], unquote(self.headers.get("X-File-Name") or "file"), data))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                except Exception as e:
+                    return self._send(400, {"error": "That file couldn't be read (%s)." % str(e)[:80]})
             if n > (5000000 if path == "/api/train/import" else 300000):   # (a profile picture is about 60 KB; a memory file can be a few MB)
                 return self._send(413, {"error": "That's too big to send."})
             try:
@@ -585,6 +623,11 @@ class Handler(BaseHTTPRequestHandler):
                 if lab.bot.running:
                     lab.bot.connection = lab.bot.llm.check()
                 return self._send(200, lab.chatbot_status())
+            if path == "/api/files/delete":
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                return self._send(200, {"ok": lab.files.delete(s["aid"], str(body.get("id", "")))})
             if path.startswith("/api/images/"):
                 s = self._who()
                 if not s:
@@ -614,7 +657,8 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     cid = lab.chat.send(me, body.get("text", ""), body.get("chat") or None,
                                         compare=body.get("compare", True) is not False, suggest=body.get("suggest", True) is not False,
-                                        fix=body.get("fix", True) is not False)
+                                        fix=body.get("fix", True) is not False,
+                                        attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [])
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:

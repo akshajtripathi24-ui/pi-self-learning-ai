@@ -198,6 +198,12 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 .gallery .act,.imgjob .act{background:transparent;border:1px solid var(--line);color:var(--muted);padding:3px 8px;font-size:12px;border-radius:8px;font-weight:600;text-decoration:none;box-shadow:none}
 img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);margin-top:10px;border:1px solid var(--line)}
 .imgjob{white-space:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.filechip{display:inline-flex;align-items:center;gap:6px;cursor:default;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filechip.bad{border-color:var(--bad);color:var(--bad)}
+.filechip button{background:transparent;border:0;color:var(--muted);padding:0 2px;font-size:13px;box-shadow:none;cursor:pointer}
+.chatbox.drop{border-color:var(--accent);box-shadow:var(--glow);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+#chatattach{width:36px;height:40px;font-size:18px;margin-left:-8px}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -562,7 +568,9 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
   <div id="chatlog" class="chatlog" aria-live="polite"></div>
   <div class="composer">
     <p id="chatstage"></p>
-    <div class="chatbox"><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+    <div class="chips hide" id="chatfiles"></div>
+    <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
+      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
 </main>
@@ -872,7 +880,8 @@ async function loadChat() {
   $('chatrename').disabled = $('chatdelete').disabled = !c.chat;
   const msgs = c.chat ? c.chat.messages : [];
   const html = msgs.map((m, mi) => {
-    let h = `<div class="bubble you">${esc(m.you)}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}</div>` : ''}</div>`;
+    const att = (m.files || []).length ? `<div class="fix">${m.files.map(f => `📎 <a href="/api/file?id=${f.id}">${esc(f.name)}</a>`).join(' ')}</div>` : '';
+    let h = `<div class="bubble you">${esc(m.you)}${att}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}</div>` : ''}</div>`;
     const many = m.answers.length > 1 || m.skipped;
     h += m.answers.map((a, i) => {
       let notes = '';
@@ -890,6 +899,10 @@ async function loadChat() {
       if (a.links_removed) notes += `<div class="fix">🔗 ${a.links_removed} made-up link${a.links_removed > 1 ? 's were' : ' was'} removed (only links to pages it really read are kept)</div>`;
       if (a.bad_quotes && a.bad_quotes.length) notes += `<div class="fix">⚠️ This quote isn't word for word in the sources, so it may be made up: "${esc(a.bad_quotes[0])}"</div>`;
       if (a.examples) notes += `<div class="fix">📒 Used ${a.examples} checked example${a.examples > 1 ? 's' : ''} from the Chatbot's practice</div>`;
+      const readParts = (a.files || []).filter(f => f.read && f.read.length && !(f.read.length === 1 && ['text', 'document', 'table'].includes(f.read[0])));
+      if (readParts.length) notes += `<div class="fix">📎 Read ${readParts.map(f => `${esc(f.name)} (${esc(f.read.join(', '))})`).join('; ')}</div>`;
+      if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
+      if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
       if (a.engine && a.engine.steps && a.engine.steps.length) notes += `<details class="steps"><summary>📝 Show the steps</summary><ol>${a.engine.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol></details>`;
@@ -977,11 +990,15 @@ async function loadChat() {
 }
 let chatSending = false;
 async function sendChat(fix) {                     // fix = false: a suggestion you tapped (already spelled right)
-  const text = $('chatin').value.trim();
+  let text = $('chatin').value.trim();
+  if (!text && pending.some(f => f.id)) text = pending.some(f => f.kind === 'image') ? 'What is in this picture?' : 'Summarize this file.';
+  if (pending.some(f => !f.id && !f.error)) { $('chatstage').textContent = '⏳ Wait for your file to finish uploading.'; return; }
   if (!text || chatSending || (chat && chat.busy && !['suggesting', 'titling'].includes(chat.stage))) return;
   chatSending = true;
   $('chatin').value = ''; growBox();
-  try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false}); if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } }
+  const sending = pending.filter(f => f.id);
+  try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
+          files: sending.map(f => f.id)}); if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
   chatAsk++; chatLoading = false;                       // a refresh that started before you sent is out of date
@@ -1411,6 +1428,34 @@ async function loadImgJobs() {                        // pictures being drawn in
     box.classList.toggle('done', ['done', 'blocked', 'error', 'cancelled'].includes(j.status));
   });
 }
+
+// ---------------------------------------------------------------- attaching files and pictures (📎, drag and drop, paste)
+let pending = [];                                       // files waiting to be sent with your next message
+const FILE_ICON = k => ({pdf: '📕', docx: '📘', xlsx: '📗', pptx: '📙', csv: '📊', tsv: '📊', image: '🖼️'})[k] || '📄';
+function showPending() {
+  $('chatfiles').classList.toggle('hide', !pending.length);
+  $('chatfiles').innerHTML = pending.map((f, k) => `<span class="chip filechip${f.error ? ' bad' : ''}">${f.id ? FILE_ICON(f.kind) : f.error ? '⚠️' : '⏳'} ${esc(f.name)}${f.error ? ` · ${esc(f.error)}` : f.id ? '' : ' · uploading…'}<button type="button" data-unpend="${k}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join('');
+  $('chatfiles').querySelectorAll('[data-unpend]').forEach(b => b.onclick = () => { pending.splice(+b.dataset.unpend, 1); showPending(); });
+}
+async function upload(file) {
+  const f = {name: file.name || 'pasted-picture.png'};
+  if (pending.length >= 5) { $('chatstage').textContent = '⚠️ You can attach up to 5 files to one message.'; return; }
+  if (file.size > 10 * 1024 * 1024) { f.error = 'too big (the limit is 10 MB)'; pending.push(f); showPending(); return; }
+  pending.push(f); showPending();
+  try {
+    const r = await fetch('/api/files/upload', {method: 'POST', headers: {'X-File-Name': encodeURIComponent(f.name)}, body: file});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    Object.assign(f, j);
+  } catch (e) { f.error = e.message; }
+  showPending();
+}
+$('chatattach').onclick = () => $('chatfile').click();
+$('chatfile').onchange = e => { [...e.target.files].forEach(upload); e.target.value = ''; };
+$('chatin').addEventListener('paste', e => { const pics = [...(e.clipboardData || {}).files || []].filter(x => x.type.startsWith('image/')); if (pics.length) { e.preventDefault(); pics.forEach(upload); } });
+['dragover', 'dragenter'].forEach(ev => $('page-chat').addEventListener(ev, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('chatbox').classList.add('drop'); } }));
+['dragleave', 'drop'].forEach(ev => $('page-chat').addEventListener(ev, e => { $('chatbox').classList.remove('drop'); }));
+$('page-chat').addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); [...e.dataTransfer.files].forEach(upload); } });
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain, img: loadImages})[tab](); }
 loadMe().then(() => setTab(tab));

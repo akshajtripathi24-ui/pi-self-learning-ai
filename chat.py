@@ -18,11 +18,13 @@ import re
 import secrets
 import threading
 import time
+import urllib.request
 
 import shutil
 
 import lookup
 import tools
+import files as filelib
 import mathengine
 from accounts import seal, unseal
 from chatbot import FIX_PROMPT, similar
@@ -148,7 +150,7 @@ def finish(entry, looked):
         bad = [q for q in QUOTE.findall(a) if flat(q) not in flat(looked.get("text", ""))]
         if bad:
             entry["bad_quotes"] = bad[:3]
-    if entry.get("checked") in ("exact", "facts", "replaced"):
+    if entry.get("checked") in ("exact", "facts", "replaced", "file"):
         conf = "checked"
     elif entry.get("guess") or entry.get("balanced"):
         conf = "opinion"
@@ -177,6 +179,20 @@ def check_sums(text):
         else:
             wrong.append("%s %s %s = %s" % (a, op, b, c))
     return right, wrong
+
+
+def small_picture(data, mime):
+    """A picture made smaller (up to 768 pixels) for the AI's vision, as a data: link. A Pi reads small pictures much faster."""
+    try:
+        from PIL import Image
+        import base64, io
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        img.thumbnail((768, 768))
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=88)
+        return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+    except Exception:
+        return None
 
 
 def trim_made_up(entry, r, engine, q):
@@ -511,6 +527,7 @@ class Chat:
         self.tutor = tutor                 # asks your trained math AI, if the question is something it practices
         self.trainer = None                # the self-training (part 6): its checked facts help answer questions
         self.images = None                 # making pictures (part 7)
+        self.files = None                  # your attached files
         self.folder = folder               # data/chats/<account>/: one locked (encrypted) file per chat
         os.makedirs(folder, exist_ok=True)
         self.lock = threading.Lock()
@@ -682,7 +699,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=()):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -703,6 +720,9 @@ class Chat:
                 raise ValueError("Please sign in again.")
             c = self._mine(owner, chat_id) or self._new(owner)
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time()}
+            if attach and self.files:                          # attached files: only your own, and they must exist
+                mine = {f["id"]: f for f in self.files.list(owner)}
+                msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
             c["messages"].append(msg)
             c["updated"] = time.time()
             if not c["titled"] and len(c["messages"]) == 1:
@@ -762,6 +782,38 @@ class Chat:
                 e["fix"] = fix
             self._save(c)
             return {"q": e["q"], "a": e["a"], "good": good, "fix": fix}
+
+    def _attached(self, owner, msg):
+        """The files attached to this message, ready to read: text parts for documents, a small copy for pictures."""
+        out = []
+        for a in msg.get("files") or []:
+            got = self.files.get(owner, a["id"]) if self.files else None
+            if not got:
+                continue
+            info, parts = got
+            f = {"id": info["id"], "name": info["name"], "kind": info["kind"], "pages": info.get("pages"), "parts": parts}
+            if info["kind"] == "image":
+                f["data_url"] = small_picture(self.files.raw(owner, info["id"]), info.get("mime") or "image/png")
+                if not f["data_url"]:
+                    continue
+            else:
+                f["read"] = sorted({label for label, _ in filelib.best_parts(parts, msg.get("fixed") or msg["you"])})
+            out.append(f)
+        return out
+
+    def can_see(self):
+        """Does the model have its vision part loaded (llama.cpp with --mmproj)? Asked once a minute."""
+        now = time.time()
+        if now - getattr(self, "_seen_at", 0) > 60:
+            self._seen_at = now
+            try:
+                url = self.bot.cfg["llamacpp_url"].rstrip("/") + "/props"
+                with urllib.request.urlopen(url, timeout=3) as r:
+                    j = json.load(r)
+                self._sees = bool((j.get("modalities") or {}).get("vision"))
+            except Exception:
+                self._sees = False
+        return self._sees
 
     def picks(self, owner):
         """How often you chose the careful answer or the creative one (a tiny experiment of your own)."""
@@ -972,7 +1024,7 @@ class Chat:
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier):
+                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier) and not msg.get("files"):
                     self._set("looking")
                     try:
                         looked = lookup.lookup(q, earlier)
@@ -990,7 +1042,16 @@ class Chat:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
                 learned = []
-                if self.trainer and not found:                         # facts it checked in self-training
+                attached = self._attached(chat.get("owner"), msg)          # your files, if you attached any
+                docs = [f for f in attached if f["kind"] != "image"]
+                pics = [f for f in attached if f["kind"] == "image"]
+                if docs:
+                    system += filelib.note(docs, q)
+                    tricks = [h for f in docs for _, t in filelib.best_parts(f["parts"], q) for h in filelib.guard(t)[1]]
+                if pics and not self.can_see():
+                    pics = []
+                    system += "\nThe student attached a picture, but you can't see pictures yet. Say so in one short sentence."
+                if self.trainer and not found and not docs:                # facts it checked in self-training
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
                 memories = self._memories(q, chat)                     # related things from your other chats
@@ -1005,8 +1066,14 @@ class Chat:
                     earlier = [(a["q"], a["a"]) for a in msg["answers"] if a["a"]]   # questions answered earlier in this message
                 for eq, ea in earlier:
                     convo += [{"role": "user", "content": eq}, {"role": "assistant", "content": ea[:400]}]
-                convo.append({"role": "user", "content": q})
-                entry = {"q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
+                if pics:                                                # the picture itself, for the AI's vision
+                    convo.append({"role": "user", "content": [{"type": "text", "text": q}] + [
+                        {"type": "image_url", "image_url": {"url": f["data_url"]}} for f in pics[:2]]})
+                else:
+                    convo.append({"role": "user", "content": q})
+                entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached],
+                         "tricks": tricks[:3] if docs else [],
+                         "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
                          "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
@@ -1040,6 +1107,14 @@ class Chat:
                         entry["a"], entry["writing"], entry["balanced"] = "", True, True
                     simple = [{"role": "system", "content": ANSWER_SYSTEM + guess_note}, {"role": "user", "content": q}]
                     stopped = self._write(entry, simple, 0.6, stage="balancing")
+                if not stopped and docs and entry["a"] and not engine:      # every number has to be in the files
+                    text = "\n".join(filelib.guard(t)[0] for f in docs for _, t in filelib.best_parts(f["parts"], q))
+                    bad = lookup.unsupported_numbers(entry["a"], text, q)
+                    with self.lock:
+                        if bad:
+                            entry["unchecked"] = bad
+                        else:
+                            entry["checked"] = "file"
                 # (a new question sent while it wrote the follow-ups doesn't skip the check: the answer was already done)
                 if not stopped and (not self.stop_asked or self.cut_in) and entry["a"] and not entry.get("refused"):
                     stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note, hurry=self.cut_in)
