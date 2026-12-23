@@ -34,6 +34,10 @@ else
   step "AI model server (llama.cpp: a long build, 10-30 minutes)" bash setup-llamacpp.sh $MODEL
 fi
 
+if systemctl list-unit-files 2>/dev/null | grep -q '^llamafast\.service'; then
+  step "Fast model (2B, already set up, restarting it)" sudo systemctl restart llamafast
+fi
+
 # 3. Pictures and voice (both skip what's already done)
 step "Pictures (SD-Turbo)" bash setup-images.sh
 if [ -s "$HOME/voice/en_US-lessac-medium.onnx" ] && python3 -c "import faster_whisper, piper" 2>/dev/null; then

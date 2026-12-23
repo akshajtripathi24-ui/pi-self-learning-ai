@@ -1193,7 +1193,8 @@ async function loadChat() {
       const rated = a.fix ? `<div class="fix">✏️ You said the right answer is: ${esc(a.fix)}. The self-training checks it against Wikipedia before learning it.</div>` : '';
       copies.push(a.a);
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 1}" data-label="📋 Copy" title="Copy this answer">📋 Copy</button>` : '';
-      const took = a.seconds ? `<span class="took" title="How long it took on the Pi">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}</span>` : '';
+      const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
+      const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
       const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${md(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;

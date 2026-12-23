@@ -102,14 +102,16 @@ fi
 CTX=2048                                                     # how much text it can read at once (in tokens)
 if [ "$MEM_GB" -ge 7 ]; then CTX=4096; fi                    # more memory: longer chats fit
 
-sudo tee /etc/systemd/system/llamaserver.service > /dev/null << SERVICE
+PORT="${PORT:-8099}"                                         # (PORT=8098 SERVICE=llamafast: a second, fast model)
+SERVICE_NAME="${SERVICE:-llamaserver}"
+sudo tee /etc/systemd/system/$SERVICE_NAME.service > /dev/null << SERVICE
 [Unit]
 Description=llama.cpp chat model for Pi Self-Learning AI
 After=network.target
 
 [Service]
 User=$USER
-ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port 8099 -t 3 -c $CTX $HELPER_ARGS $EXTRA_ARGS
+ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port $PORT -t 3 -c $CTX $HELPER_ARGS $EXTRA_ARGS
 Restart=always
 RestartSec=10
 Nice=5
@@ -118,9 +120,9 @@ Nice=5
 WantedBy=multi-user.target
 SERVICE
 sudo systemctl daemon-reload
-sudo systemctl enable llamaserver
-sudo systemctl restart llamaserver
+sudo systemctl enable $SERVICE_NAME
+sudo systemctl restart $SERVICE_NAME
 echo
-echo "Done! The $SIZE chat model is starting on port 8099 (give it a minute to load)."
+echo "Done! The $SIZE chat model is starting on port $PORT (give it a minute to load)."
 if [ -n "$HELPER_ARGS" ]; then echo "It has the 0.5B helper, to write faster (same answers)."; fi
-echo "Check it:  curl http://127.0.0.1:8099/health"
+echo "Check it:  curl http://127.0.0.1:$PORT/health"

@@ -14,6 +14,7 @@ It's like a student who keeps a notebook of solved problems and reads it before 
 """
 import ast
 import json
+import contextlib
 import math
 import operator
 import os
@@ -364,11 +365,57 @@ NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
 
 
 class LLM:
-    """Talks to the language model. Ollama (port 11434) or a llama.cpp server (port 8099)."""
+    """Talks to the language model. Ollama (port 11434) or a llama.cpp server (port 8099).
+
+    Two models (optional): the smart one on port 8099 (like the 4B) and a fast one on port 8098 (the 2B, set up with
+    setup-two-models.sh). Background jobs and quick questions use the fast one; the chat picks the smart one for
+    writing, explaining, code and files with `with llm.smart():`. Without a fast model, everything uses port 8099."""
     def __init__(self, cfg):
         self.cfg = cfg
         self.speed = None          # how fast it writes, in tokens per second (a token is a piece of a word)
         self.model_name = None
+        self.fast_name = None      # the fast model, if there's one on port 8098
+        self.local = threading.local()
+        self._fast_checked, self._fast_up = 0.0, False
+
+    def fast_ready(self):
+        """Is the fast model (port 8098) running? Checked at most every 30 seconds."""
+        if getattr(self, "backend", "ollama") != "llamacpp":
+            return False
+        if time.time() - self._fast_checked > 30:
+            self._fast_checked = time.time()
+            base = self.cfg.get("llamacpp_fast_url", "http://localhost:8098").rstrip("/")
+            try:
+                with urllib.request.urlopen(base + "/health", timeout=2) as r:
+                    r.read()
+                with urllib.request.urlopen(base + "/v1/models", timeout=2) as r:
+                    mid = json.loads(r.read().decode())["data"][0]["id"]
+                self.fast_name = os.path.basename(mid).replace(".gguf", "").replace("-instruct", "")
+                self._fast_up = self.fast_name != self.model_name      # (the same model twice isn't a fast one)
+            except Exception:
+                self._fast_up = False
+        return self._fast_up
+
+    @contextlib.contextmanager
+    def smart(self, on=True):
+        """Inside this, requests go to the smart model (port 8099). Outside, to the fast one if there is one."""
+        old = getattr(self.local, "smart", False)
+        self.local.smart = bool(on)
+        try:
+            yield
+        finally:
+            self.local.smart = old
+
+    def url(self):
+        if not getattr(self.local, "smart", False) and self.fast_ready():
+            self.local.used = self.fast_name
+            return self.cfg.get("llamacpp_fast_url", "http://localhost:8098").rstrip("/")
+        self.local.used = self.model_name
+        return self.cfg["llamacpp_url"].rstrip("/")
+
+    def used(self):
+        """The model that answered the last request on this thread."""
+        return getattr(self.local, "used", None) or self.model_name
 
     def _post(self, url, body, timeout=300):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
@@ -408,7 +455,7 @@ class LLM:
                            {"model": self.cfg["model"], "messages": messages, "stream": False,
                             "options": {"temperature": temperature, "num_predict": max_tokens}})
             return r.get("message", {}).get("content", "")
-        r = self._post(self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions",
+        r = self._post(self.url() + "/v1/chat/completions",
                        {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, **NO_THINK})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
@@ -422,7 +469,7 @@ class LLM:
             body = {"model": self.cfg["model"], "messages": messages, "stream": True,
                     "options": {"temperature": temperature, "num_predict": max_tokens}}
         else:
-            url = self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions"
+            url = self.url() + "/v1/chat/completions"
             body = {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, "stream": True,
                     "chat_template_kwargs": {"enable_thinking": bool(think)}}
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
@@ -461,7 +508,7 @@ class LLM:
         if getattr(self, "backend", "ollama") != "llamacpp":
             return None
         try:
-            return len(self._post(self.cfg["llamacpp_url"].rstrip("/") + "/tokenize", {"content": text}, timeout=5)["tokens"])
+            return len(self._post(self.url() + "/tokenize", {"content": text}, timeout=5)["tokens"])
         except Exception:
             return None
 
@@ -483,7 +530,7 @@ class LLM:
             if r.get("eval_count") and r.get("eval_duration"):
                 self.speed = round(r["eval_count"] / (r["eval_duration"] / 1e9), 1)
             return r.get("response", "")
-        r = self._post(self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions",       # (uses the model's chat format)
+        r = self._post(self.url() + "/v1/chat/completions",       # (uses the model's chat format)
                        {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature, **NO_THINK})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)

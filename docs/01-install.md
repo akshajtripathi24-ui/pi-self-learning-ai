@@ -54,3 +54,16 @@ rm -rf ~/selflearning
 - **Circuit boards:** `sudo apt install -y kicad kicad-footprints` (about 1 GB). See [14-circuit-boards.md](14-circuit-boards.md).
 - **Voice:** `bash setup-voice.sh` (about 210 MB). See [12-images-and-files.md](12-images-and-files.md).
 - **Pictures:** `bash setup-images.sh` (about 2 GB). See [12-images-and-files.md](12-images-and-files.md).
+
+## Two models: smart and fast (Pi 5 with 8 GB or more)
+```bash
+bash setup-two-models.sh
+```
+This runs the **4B** (smarter) on port 8099 and the **2B** (about twice as fast) on port 8098. Every answer picks one:
+- **🧠 the 4B** for writing, explaining ("why…", "how does…"), code, files, essays, thinking mode, study mode and long questions
+- **⚡ the 2B** for quick questions (facts, greetings, sums that Python checks anyway), and for the background jobs: chat titles, the Chatbot practice and self-training
+
+Each answer shows which model wrote it, next to how long it took (⏱️ 6 s · 🧠 4B). They use about 4.5 GB together. To go back to one model:
+```bash
+sudo systemctl disable --now llamafast
+```

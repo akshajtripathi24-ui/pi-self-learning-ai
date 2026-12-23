@@ -958,3 +958,15 @@ Guide: [16-file-formats.md](16-file-formats.md).
 **Fix:**
 1. Switch to the 2B model in the Q4_0 format (about 2 to 3 times faster): `bash setup-llamacpp.sh 2b`. It's also the model the accuracy test uses.
 2. The math AI now rests during an answer **and for a minute after each message** (or API call), not only while an answer is being written. So during a conversation it gets out of the way completely.
+
+### 94. Two models: 🧠 smart for writing, ⚡ fast for quick questions
+**Why:** on my Pi the 4B (smarter) writes about 4.8 tokens a second after switching it to the faster Q4_0 file (it was 1.9 before, in #93), and the 2B is about twice as fast. I didn't want to choose between smart and fast.
+**New:** `bash setup-two-models.sh` runs both: the 4B on port 8099 and the 2B on port 8098 (`setup-llamacpp.sh` can now put a model on any port). Every answer picks one:
+- **🧠 the smart model** for writing, explaining, code, files, thinking mode, study mode, long answers and long questions
+- **⚡ the fast model** for quick questions, and for the background jobs (titles, practice, self-training)
+
+Each answer shows which wrote it: "⏱️ 6 s · 🧠 4B". If the fast model isn't running, everything uses the main one, like before.
+**Tested** (with the smaller 0.8B and 2B on the test computer, the same way):
+- "Hi! How are you?", "What is the capital of Japan?" and "What is 47 times 38?" went to the fast model, in about 2 seconds each.
+- "Explain why the sky is blue." and "Write a short poem about rain." went to the smart model, in about 6 seconds.
+- The label shows on a phone and a computer, with no errors.

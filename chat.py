@@ -441,6 +441,10 @@ COMMON = {"what", "when", "where", "which", "while", "with", "would", "could", "
           "this", "that", "these", "those", "have", "does", "about", "from", "into", "your", "much", "many", "more", "most",
           "some", "than", "then", "make", "made", "like", "just", "also", "very", "really", "work", "works", "tell", "explain",
           "please", "thanks", "know", "think", "want", "need", "help", "answer", "question"}
+# Questions that need the smart model (when there are two): writing, explaining, reasoning, advice.
+SMART_ASK = re.compile(r"\b(?:explain|why|how\s+(?:does|do|did|can|could|would|should|to)|essay|story|poem|write|rewrite|compare|summari[sz]e|"
+                       r"describe|plan|analy[sz]e|code|program|script|letter|email|debug|prove|steps|difference\s+between|"
+                       r"pros\s+and\s+cons|advice|help\s+me|brainstorm|ideas?|teach|translate|improve|review)\b", re.I)
 REMEMBER_CUES = re.compile(r"\b(before|earlier|last time|remember|previous|other chat|already asked|asked about)\b", re.I)
 
 QUESTION_WORDS = ["what", "why", "how", "when", "where", "who", "which", "whose", "can", "could", "is", "are", "do",
@@ -1536,6 +1540,10 @@ class Chat:
                 if (CODEY.search(q) or want_file or want_3d) and not found:        # code, a page, a game or a file: room for the whole thing
                     self.max_tokens = max(self.max_tokens, 1100)
                 think = bool(msg.get("think"))
+                # two models: writing, explaining, code, files, thinking and long answers go to the smart one
+                entry["smart"] = bool(think or want_file or want_3d or docs or msg.get("length") == "long" or
+                                      chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
+                                      (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next and not think, think=think)
                 if think and not stopped and not self.stop_asked and not entry["a"].strip():
                     # thinking used up its budget before answering: now answer, using the notes it made
@@ -1729,8 +1737,11 @@ class Chat:
                 entry["thought_seconds"] = round(time.time() - t_think[0])
         too_long = lambda: think and not raw[0] and len(entry.get("thinking", "")) > THINK_CHARS   # the thinking budget
         try:
-            stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked or too_long(), max_tokens=self.max_tokens + (THINK_CHARS // 3 if think else 0),
-                                               temperature=temperature, think=think, on_think=thought if think else None)
+            with self.bot.llm.smart(entry.get("smart", False)):
+                stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked or too_long(), max_tokens=self.max_tokens + (THINK_CHARS // 3 if think else 0),
+                                                   temperature=temperature, think=think, on_think=thought if think else None)
+                if field == "a":
+                    entry["model"] = self.bot.llm.used()   # (which model wrote it: shown under the answer)
             if think and stopped and not self.stop_asked:
                 stopped = False                      # (it ran out of thinking budget: the answer is written next, from its notes)
         finally:                                    # even if the model crashes halfway, it's not "writing" any more
