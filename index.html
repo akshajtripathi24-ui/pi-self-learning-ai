@@ -249,6 +249,11 @@ body.art-full .artpanel{width:100vw}
 .codebar>span:last-child{display:flex;gap:4px}
 @media(max-width:860px){body.art-open .artpanel{width:100vw;top:0}body.art-open .content{margin-right:0}}
 @media print{.artpanel{display:none!important}}
+.filecard{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--card);white-space:normal;font-size:22px;max-width:420px}
+.filecard span{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px}
+.filecard b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filecard small{color:var(--muted);font-size:12px}
+.filecard .act{font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--text)}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -1060,6 +1065,8 @@ async function loadChat() {
       if (readParts.length) notes += `<div class="fix">📎 Read ${readParts.map(f => `${esc(f.name)} (${esc(f.read.join(', '))})`).join('; ')}</div>`;
       if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
       if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
+      if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>`;
+      if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;

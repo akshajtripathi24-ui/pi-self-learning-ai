@@ -775,3 +775,14 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 
 **Safety:** the page runs in a sandbox with no access to Pi AI (so it can't see your sign-in or your chats), and a Content-Security-Policy blocks it from reaching the internet or the Pi. Tested: a request from inside the page to the Pi's server was blocked, and it couldn't read the sign-in cookie.
 **Tested:** "Write a simple HTML page with a big button that counts how many times you click it" → the 2B wrote a working "Click Counter" page, which ran in the panel. "Draw an SVG of a simple smiling robot face" became version 2.
+
+### 76. Making files: Word, PDF, Excel, PowerPoint, CSV, Markdown and text
+**New (like Claude's file creation):** ask "make a Word document about…", "put this in a spreadsheet", "make a slide deck about…", "export it as a PDF" or "make a CSV of…", and you get a real file with a ⬇️ Download card under the answer. The AI writes the content as simple Markdown (headings, lists, tables), and Python turns it into the file with python-docx, ReportLab, openpyxl or python-pptx.
+- **Excel:** every table becomes a sheet, numbers are real numbers, the header is bold and frozen, and number columns get a **TOTAL row with real =SUM() formulas**.
+- **PowerPoint:** a title slide, then one slide per heading with its bullet points.
+- **Every file is opened again before you get it**, to check it really works (the same reader that reads your uploads).
+- Files are saved with your other files, locked with your account's key.
+
+**Problem 1:** making a CSV from text with no table crashed: Python builds the "no table" backup list before checking whether there is a table, and the table rows tripped it. **Fix:** the backup is only made when there's no table.
+**Problem 2:** a spreadsheet was named "Make a spreadsheet of 4.xlsx" (from the chat's first words). **Fix:** when the AI doesn't write a title, the name comes from what you asked for ("4 robot parts with their quantity and price").
+**Tested:** all 7 kinds made from a test budget and opened again; then in the real chat, "Make a Word document about why robots need sensors, with 3 short sections" (12 seconds) and "Make a spreadsheet of 4 robot parts with their quantity and price" (8 seconds) both downloaded as working files.

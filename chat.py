@@ -25,6 +25,7 @@ import shutil
 import lookup
 import tools
 import files as filelib
+import makefiles
 import mathengine
 from accounts import seal, unseal
 from chatbot import FIX_PROMPT, similar
@@ -1302,7 +1303,8 @@ class Chat:
                     with self.lock:
                         msg["answers"].append({"q": q, "a": "🕶️ This is an incognito chat, so I don't remember anything from it.", "writing": False})
                     continue
-                drawing = draw_request(q) if self.images else None
+                want_file = makefiles.wanted(q) if self.files else None   # "make a Word document about...": a real file
+                drawing = None if want_file else draw_request(q) if self.images else None
                 if drawing:                                         # "draw a robot on Mars": a picture, not words
                     what, style, size = drawing
                     entry = {"q": q, "a": "", "writing": False, "picture": True}
@@ -1360,7 +1362,8 @@ class Chat:
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + STYLES[msg.get("style", "normal")]
-                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found else "")
+                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found and not want_file else "")
+                          + (makefiles.note(want_file) if want_file else "")
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
@@ -1416,7 +1419,7 @@ class Chat:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)
                 self.max_tokens = LENGTHS[msg.get("length", "medium")][0]
-                if CODEY.search(q) and not found:                       # code, a web page or a game: room for the whole thing
+                if (CODEY.search(q) or want_file) and not found:        # code, a page, a game or a file: room for the whole thing
                     self.max_tokens = max(self.max_tokens, 1100)
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next)
                 if not stopped and entry["a"] and not entry.get("next_q") and len(entry["a"]) > self.max_tokens * 2.5 \
@@ -1464,6 +1467,15 @@ class Chat:
                     with self.lock:
                         finish(entry, looked)
                         entry["seconds"] = round(time.time() - msg["time"], 1)   # "Answered in 12 s"
+                        if want_file and entry["a"] and not stopped and not self.stop_asked:
+                            try:                                         # the AI's text becomes the real file, opened again to check it
+                                topic = re.sub(r"^.*?\b(?:document|doc|pdf|spreadsheet|sheet|workbook|excel|slides?|deck|presentation|powerpoint|csv|file)\b"
+                                               r"\s*(?:of|about|on|for|with|listing|showing)?\s*", "", q, flags=re.I).strip(" ?.!") or chat.get("title") or "Pi AI"
+                                name, data = makefiles.make(want_file, entry["a"], topic[:1].upper() + topic[1:60])
+                                info = self.files.add(chat.get("owner"), name, data)
+                                entry["made"] = {"id": info["id"], "name": info["name"], "kind": want_file, "size": info["size"]}
+                            except Exception as e:
+                                entry["made_error"] = str(e)[:200]
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
                 if (compare and len(questions) == 1 and not found and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
