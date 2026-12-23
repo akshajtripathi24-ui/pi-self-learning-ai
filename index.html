@@ -267,6 +267,7 @@ body.art-full .artpanel{width:100vw}
 #chatthink.on{opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .steps.think{margin:0 0 8px}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
+.codefold{margin-top:8px}.codefold pre code{display:block;white-space:pre;background:none;border:0;padding:0;font-size:12px}.codefold summary{cursor:pointer;color:var(--muted);font-size:13px}.codefold pre{overflow-x:auto;max-width:100%;font-size:12px;background:var(--card2,rgba(127,127,127,.08));padding:10px;border-radius:8px}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
@@ -1156,6 +1157,9 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.analysis) {
+        if (a.analysis.chart) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.analysis.chart}" alt="Chart made by Python from your file" loading="lazy"></div>`;
+        notes += `<details class="codefold"><summary>🐍 Show the code it ran</summary><pre><code>${esc(a.analysis.code)}</code></pre></details>`; }
       if (a.madepcb) { const m = a.madepcb;
         notes += `<div class="model3d pcbcard"><img src="/api/file?id=${m.preview}" data-top="${m.preview}" data-bottom="${m.bottom || ''}" alt="The circuit board, drawn from its Gerber files (the top)" loading="lazy">
           <div class="m3info"><b>🟩 ${esc(m.name)}</b><span>${m.size[0]} × ${m.size[1]} mm · 2 layers · ${m.parts} parts</span>

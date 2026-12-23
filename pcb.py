@@ -23,13 +23,14 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 
 import gerber
 
 FP = os.environ.get("KICAD_FOOTPRINTS", "/usr/share/kicad/footprints")
 GRID = 0.25                    # router grid, mm
-CLEAR = 0.2                    # copper gap between nets, mm (most PCB makers allow 0.13)
+CLEAR = 0.22                   # copper gap between nets, mm (most PCB makers allow 0.13)
 TRACK = 0.25                   # signal trace width, mm
 VIA = (0.6, 0.3)               # via size and hole, mm
 EDGE = 0.6                     # keep copper this far from the board edge, mm
@@ -45,7 +46,26 @@ PARTS = {
     "header": ("Connector_PinHeader_2.54mm", "PinHeader_1x{n:02d}_P2.54mm_Vertical", None, "Pin header, 2.54 mm"),
     "jst2": ("Connector_JST", "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", {"1": "1", "2": "2"}, "JST PH 2-pin connector (batteries)"),
     "hole": ("MountingHole", "MountingHole_3.2mm_M3", {}, "Mounting hole for an M3 screw"),
+    # bigger parts (through-hole, easy to solder by hand)
+    "nano": ("Module", "Arduino_Nano", {'1': 'D1', '2': 'D0', '3': 'RESET', '4': 'GND', '5': 'D2', '6': 'D3', '7': 'D4', '8': 'D5', '9': 'D6', '10': 'D7', '11': 'D8', '12': 'D9', '13': 'D10', '14': 'D11', '15': 'D12', '16': 'D13', '17': '3V3', '18': 'AREF', '19': 'A0', '20': 'A1', '21': 'A2', '22': 'A3', '23': 'A4', '24': 'A5', '25': 'A6', '26': 'A7', '27': '5V', '28': 'RESET2', '29': 'GND2', '30': 'VIN'}, "Arduino Nano (plugs into the board)"),
+    "ne555": ("Package_DIP", "DIP-8_W7.62mm", {"1": "GND", "2": "TRIG", "3": "OUT", "4": "RESET", "5": "CTRL", "6": "THR", "7": "DIS", "8": "VCC"},
+              "NE555 timer chip, DIP-8 (use a socket)"),
+    "ams1117": ("Package_TO_SOT_SMD", "SOT-223-3_TabPin2", {"1": "GND", "2": "OUT", "3": "IN"}, "AMS1117-3.3 voltage regulator, SOT-223"),
+    "l7805": ("Package_TO_SOT_THT", "TO-220-3_Vertical", {"1": "IN", "2": "GND", "3": "OUT"}, "L7805 5 V voltage regulator, TO-220"),
+    "tip120": ("Package_TO_SOT_THT", "TO-220-3_Vertical", {"1": "B", "2": "C", "3": "E"}, "TIP120 Darlington transistor, TO-220 (pins B-C-E)"),
+    "2n3904": ("Package_TO_SOT_THT", "TO-92_Inline_Wide", {"1": "E", "2": "B", "3": "C"}, "2N3904 NPN transistor, TO-92 (pins E-B-C)"),
+    "diode": ("Diode_THT", "D_DO-41_SOD81_P10.16mm_Horizontal", {"1": "K", "2": "A"}, "1N4007 diode, DO-41 (pad 1 = cathode, the stripe)"),
+    "electrolytic": ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm", {"1": "+", "2": "-"}, "Electrolytic capacitor, 5 mm, 16 V or more (pad 1 = +)"),
+    "terminal": ("TerminalBlock", "TerminalBlock_bornier-2_P5.08mm", {"1": "1", "2": "2"}, "2-way screw terminal, 5.08 mm"),
+    "buzzer": ("Buzzer_Beeper", "Buzzer_12x9.5RM7.6", {"1": "+", "2": "-"}, "Active buzzer, 12 mm (pad 1 = +)"),
+    "pot": ("Potentiometer_THT", "Potentiometer_Bourns_3386P_Vertical", {"1": "1", "2": "W", "3": "3"}, "Trimmer potentiometer, Bourns 3386P"),
 }
+# words people use for each part (for "describe any board")
+KIND_WORDS = {"resistor": "resistor", "r": "resistor", "led": "led", "capacitor": "capacitor", "cap": "capacitor", "button": "button",
+              "switch": "button", "npn": "npn", "header": "header", "jst": "jst2", "battery": "jst2", "hole": "hole", "nano": "nano",
+              "arduino": "nano", "555": "ne555", "ne555": "ne555", "ams1117": "ams1117", "regulator": "ams1117", "7805": "l7805",
+              "l7805": "l7805", "tip120": "tip120", "2n3904": "2n3904", "transistor": "2n3904", "diode": "diode", "1n4007": "diode",
+              "electrolytic": "electrolytic", "terminal": "terminal", "buzzer": "buzzer", "pot": "pot", "potentiometer": "pot", "trimmer": "pot"}
 # Manufacturer rules: cautious limits that common low-cost PCB makers accept for 2-layer boards (most allow smaller).
 FAB = {"track": 0.15, "gap": 0.15, "drill": 0.3, "hole_gap": 0.25, "edge": 0.5, "text": 0.8, "max_mm": 100}
 BOARD_SETTINGS = [("Layers", "2"), ("Material", "FR-4"), ("Thickness", "1.6 mm"), ("Copper", "1 oz (35 µm) on both sides"),
@@ -115,6 +135,183 @@ def breakout(pins=4, name="Sensor breakout"):
             "notes": ["Pin 1 is VCC and pin 2 is GND on both headers, with a 100 nF capacitor across them to smooth the power."]}
 
 
+def _holes():
+    return [{"ref": "H%d" % i, "kind": "hole", "value": "M3"} for i in range(1, 5)]
+
+
+def _led_r(volts, color, ma=10):
+    vf = LED_VF.get(color, 2.0)
+    r = nearest_e12_above((volts - vf) / (ma / 1000.0))
+    return r, "(%g V − %g V) ÷ %d mA = %.0f Ω, rounded up to the standard value %s Ω" % (volts, vf, ma, (volts - vf) / (ma / 1000.0), ohms_text(r))
+
+
+def blink555(color="red", volts=9.0):
+    """An LED that blinks by itself: a 555 timer in astable mode."""
+    if not 5 <= volts <= 15:
+        raise ValueError("A 555 timer needs 5 to 15 V (you asked for %g V)." % volts)
+    r1, r2, c = 1000, 10000, 47e-6
+    f = 1.44 / ((r1 + 2 * r2) * c)
+    rl, why = _led_r(volts - 1.5, color)
+    parts = [{"ref": "J1", "kind": "header", "pins": 2, "value": "PWR %gV" % volts}, {"ref": "U1", "kind": "ne555", "value": "NE555"},
+             {"ref": "R1", "kind": "resistor", "value": "1k"}, {"ref": "R2", "kind": "resistor", "value": "10k"},
+             {"ref": "C1", "kind": "electrolytic", "value": "47uF"}, {"ref": "C2", "kind": "capacitor", "value": "10nF"},
+             {"ref": "R3", "kind": "resistor", "value": ohms_text(rl)}, {"ref": "D1", "kind": "led", "value": color.title()}] + _holes()
+    nets = {"VCC": [("J1", "1"), ("U1", "8"), ("U1", "4"), ("R1", "1")], "GND": [("J1", "2"), ("U1", "1"), ("C1", "2"), ("C2", "2"), ("D1", "1")],
+            "DIS": [("R1", "2"), ("U1", "7"), ("R2", "1")], "THR": [("R2", "2"), ("U1", "6"), ("U1", "2"), ("C1", "1")],
+            "CTRL": [("U1", "5"), ("C2", "1")], "OUT": [("U1", "3"), ("R3", "1")], "LED": [("R3", "2"), ("D1", "2")]}
+    return {"name": "Blinking %s LED (555 timer)" % color, "parts": parts, "nets": nets, "currents": {"VCC": 0.05, "GND": 0.05},
+            "notes": ["The 555 blinks at 1.44 ÷ ((R1 + 2 × R2) × C1) = 1.44 ÷ ((1 kΩ + 20 kΩ) × 47 µF) = %.2f times a second." % f,
+                      "The LED resistor: the 555's output is about 1.5 V below the supply, so %s." % why,
+                      "Use an 8-pin socket for the 555, and put C1 in the right way round (+ on the square pad)."]}
+
+
+def regulator(out=3.3, vin=9.0):
+    """A power board: a voltage regulator with its capacitors, a screw terminal in and a header out, and a power LED."""
+    if out not in (3.3, 5.0):
+        raise ValueError("I can make 3.3 V or 5 V power boards.")
+    kind, chip, lo, hi, amps = ("ams1117", "AMS1117-3.3", 4.8, 15, 0.8) if out == 3.3 else ("l7805", "L7805", 7.0, 24, 1.0)
+    if not lo <= vin <= hi:
+        raise ValueError("The %s needs %g to %g V in to make %g V (you said %g V)." % (chip, lo, hi, out, vin))
+    rl, why = _led_r(out, "green", 5)
+    pins = {n: k for k, n in PARTS[kind][2].items()}
+    parts = [{"ref": "J1", "kind": "terminal", "value": "IN %gV" % vin}, {"ref": "U1", "kind": kind, "value": chip},
+             {"ref": "C1", "kind": "electrolytic", "value": "10uF"}, {"ref": "C2", "kind": "electrolytic", "value": "22uF"},
+             {"ref": "J2", "kind": "header", "pins": 2, "value": "OUT %gV" % out}, {"ref": "R1", "kind": "resistor", "value": ohms_text(rl)},
+             {"ref": "D1", "kind": "led", "value": "Green"}] + _holes()
+    nets = {"VIN": [("J1", "1"), ("U1", pins["IN"]), ("C1", "1")], "VOUT": [("U1", pins["OUT"]), ("C2", "1"), ("J2", "1"), ("R1", "1")],
+            "GND": [("J1", "2"), ("U1", pins["GND"]), ("C1", "2"), ("C2", "2"), ("J2", "2"), ("D1", "1")], "PLED": [("R1", "2"), ("D1", "2")]}
+    heat = (vin - out) * amps
+    return {"name": "%g V power board" % out, "parts": parts, "nets": nets, "currents": {"VIN": amps, "VOUT": amps, "GND": amps},
+            "notes": ["The %s turns %g V into %g V. At its full %g A it would turn (%g − %g) × %g = %.1f W into heat%s." %
+                      (chip, vin, out, amps, vin, out, amps, heat, ", so it needs a heat sink for big loads" if heat > 1 else ""),
+                      "The power LED resistor: %s." % why, "Put the electrolytic capacitors in the right way round (+ on the square pad)."]}
+
+
+def nano_board(leds=2, buttons=1, color="red", buzzer=False):
+    """An Arduino Nano carrier: LEDs on D2, D3..., buttons on the next pins (to GND, use INPUT_PULLUP), and a buzzer."""
+    leds, buttons = max(0, min(int(leds), 6)), max(0, min(int(buttons), 4))
+    rl, why = _led_r(5.0, color)
+    parts = [{"ref": "A1", "kind": "nano", "value": "Arduino Nano"}]
+    nets = {"GND": [("A1", "4"), ("A1", "29")]}
+    pin_of = {n: k for k, n in PARTS["nano"][2].items()}
+    d, code_setup, code_loop = 2, [], []
+    for i in range(1, leds + 1):
+        parts += [{"ref": "R%d" % i, "kind": "resistor", "value": ohms_text(rl)}, {"ref": "D%d" % i, "kind": "led", "value": color.title()}]
+        nets["D%d" % d] = [("A1", pin_of["D%d" % d]), ("R%d" % i, "1")]
+        nets["LED%d" % i] = [("R%d" % i, "2"), ("D%d" % i, "2")]
+        nets["GND"].append(("D%d" % i, "1"))
+        code_setup.append("  pinMode(%d, OUTPUT);   // LED %d" % (d, i))
+        code_loop.append("  digitalWrite(%d, HIGH); delay(300); digitalWrite(%d, LOW);" % (d, d))
+        d += 1
+    for i in range(1, buttons + 1):
+        parts.append({"ref": "SW%d" % i, "kind": "button", "value": "Button"})
+        nets["D%d" % d] = [("A1", pin_of["D%d" % d]), ("SW%d" % i, "1")]
+        nets["GND"].append(("SW%d" % i, "2"))
+        code_setup.append("  pinMode(%d, INPUT_PULLUP);   // button %d (reads LOW when pressed)" % (d, i))
+        code_loop.append("  if (digitalRead(%d) == LOW) { /* button %d pressed */ }" % (d, i))
+        d += 1
+    if buzzer:
+        parts.append({"ref": "BZ1", "kind": "buzzer", "value": "Buzzer"})
+        nets["D%d" % d] = [("A1", pin_of["D%d" % d]), ("BZ1", "1")]
+        nets["GND"].append(("BZ1", "2"))
+        code_setup.append("  pinMode(%d, OUTPUT);   // buzzer" % d)
+    parts += _holes()
+    return {"name": "Arduino Nano board" + (" with %d LED%s" % (leds, "s" if leds != 1 else "") if leds else "") +
+                    (" and %d button%s" % (buttons, "s" if buttons != 1 else "") if buttons else ""),
+            "parts": parts, "nets": nets, "currents": {"GND": 0.2},
+            "notes": ["The Nano plugs in on two 15-pin sockets and is powered by its USB port.",
+                      "Each LED resistor: %s (the Nano's pins give 5 V)." % why if leds else "Buttons connect a pin to GND, so no resistors are needed (INPUT_PULLUP)."],
+            "code": "void setup() {\n%s\n}\n\nvoid loop() {\n%s\n}\n" % ("\n".join(code_setup), "\n".join(code_loop))}
+
+
+def motor_board(volts=12.0, amps=1.0):
+    """A DC motor driver: a TIP120 switched by a microcontroller pin, with a flyback diode."""
+    if not 3 <= volts <= 24:
+        raise ValueError("I make motor boards for 3 to 24 V.")
+    amps = max(0.2, min(float(amps), 3.0))
+    parts = [{"ref": "J1", "kind": "terminal", "value": "POWER %gV" % volts}, {"ref": "J2", "kind": "terminal", "value": "MOTOR"},
+             {"ref": "J3", "kind": "header", "pins": 2, "value": "SIG GND"}, {"ref": "Q1", "kind": "tip120", "value": "TIP120"},
+             {"ref": "R1", "kind": "resistor", "value": "1k"}, {"ref": "D1", "kind": "diode", "value": "1N4007"}] + _holes()
+    nets = {"VM": [("J1", "1"), ("J2", "1"), ("D1", "1")], "MOTOR_N": [("J2", "2"), ("Q1", "2"), ("D1", "2")],
+            "GND": [("J1", "2"), ("Q1", "3"), ("J3", "2")], "SIG": [("J3", "1"), ("R1", "1")], "BASE": [("R1", "2"), ("Q1", "1")]}
+    return {"name": "Motor driver (%g V)" % volts, "parts": parts, "nets": nets, "currents": {"VM": amps, "MOTOR_N": amps, "GND": amps},
+            "notes": ["A pin from an Arduino or Pi (SIG) turns the TIP120 on through R1 (1 kΩ), and the TIP120 switches the motor's ground side.",
+                      "D1 catches the voltage spike when the motor turns off, which would otherwise damage the transistor.",
+                      "Power traces are sized for %g A. The TIP120 drops about 2 V, so at %g A it makes about %.1f W of heat%s." %
+                      (amps, amps, 2 * amps, ": add a heat sink" if amps > 0.7 else "")]}
+
+
+def _ref_pin(ref, pin, kinds):
+    """'U1', 'VCC' -> ('U1', '8'), checking that the part and pin exist."""
+    if ref not in kinds:
+        raise ValueError("%s isn't in the parts list." % ref)
+    p = kinds[ref]
+    names = PARTS[p["kind"]][2]
+    if names is None:                                    # a header: pins 1..n
+        if pin.isdigit() and 1 <= int(pin) <= p.get("pins", 2):
+            return pin
+        raise ValueError("%s has pins 1 to %d (you wrote %s)." % (ref, p.get("pins", 2), pin))
+    if pin in names:
+        return pin
+    by_name = {v.upper(): k for k, v in names.items()}
+    if pin.upper() in by_name:
+        return by_name[pin.upper()]
+    raise ValueError("%s (%s) has no pin called %s. Its pins are: %s." % (ref, PARTS[p["kind"]][3], pin,
+                                                                       ", ".join("%s (%s)" % (k, v) if k != v else k for k, v in names.items())))
+
+
+def from_text(text):
+    """Any board, from a parts list and its connections:
+        Parts: J1 header 2, R1 resistor 330, D1 led red, U1 555
+        Connect: VCC = J1.1, U1.VCC, U1.RESET; GND = J1.2, U1.GND, D1.K; ...
+    Every part and pin is checked before anything is built."""
+    t = text.replace("\r", "")
+    m = re.search(r"parts?\s*:(.*?)(?:connect(?:ions?)?|nets?|wiring)\s*:(.*)", t, re.I | re.S)
+    if not m:
+        return None
+    parts, kinds = [], {}
+    for item in re.split(r"[,;\n]+", m.group(1)):
+        g = re.match(r"\s*([A-Za-z]{1,3}\d{1,2})\s*(?:=|:|-|is)?\s*(?:an?\s+)?([A-Za-z0-9]+)\s*(.*)", item.strip())
+        if not g:
+            continue
+        ref, word, rest = g.group(1).upper(), g.group(2).lower(), g.group(3).strip()
+        kind = KIND_WORDS.get(word)
+        if not kind:
+            raise ValueError("I don't have a part called \"%s\" yet. Parts I can use: %s." % (word, ", ".join(sorted(set(KIND_WORDS)))))
+        part = {"ref": ref, "kind": kind, "value": rest[:20] or PARTS[kind][3].split(",")[0]}
+        if kind == "header":
+            n = re.search(r"\d+", rest)
+            part["pins"] = max(1, min(int(n.group()) if n else 2, 20))
+            part["value"] = "%d-pin" % part["pins"]
+        if ref in kinds:
+            raise ValueError("%s is in the parts list twice." % ref)
+        parts.append(part)
+        kinds[ref] = part
+    nets, used = {}, {}
+    for item in re.split(r"[;\n]+", m.group(2)):
+        g = re.match(r"\s*([A-Za-z_][\w+-]*)\s*[=:]\s*(.+)", item.strip())
+        if not g:
+            continue
+        name = g.group(1).upper()
+        pins = []
+        for rp in re.findall(r"([A-Za-z]{1,3}\d{1,2})\.([A-Za-z0-9+-]+)", g.group(2)):
+            ref, pin = rp[0].upper(), _ref_pin(rp[0].upper(), rp[1], kinds)
+            if (ref, pin) in used and used[(ref, pin)] != name:
+                raise ValueError("%s pin %s is in two connections (%s and %s)." % (ref, pin, used[(ref, pin)], name))
+            used[(ref, pin)] = name
+            pins.append((ref, pin))
+        if len(pins) < 2:
+            raise ValueError("The connection %s needs at least 2 pins." % name)
+        nets[name] = nets.get(name, []) + pins
+    if not parts or not nets:
+        return None
+    if not any(p["kind"] == "hole" for p in parts):
+        parts += _holes()
+    return {"name": "Custom board", "parts": parts, "nets": nets, "currents": {n: 0.3 for n in nets if n in ("VCC", "GND", "VIN", "5V", "VM")},
+            "notes": ["Built from your parts list and connections: every part and pin was checked to exist first. "
+                      "The circuit itself is yours, so check it's right before ordering."]}
+
+
 def from_request(text):
     """A board description from a request like "a PCB with 3 green LEDs and buttons, powered by 5 V", or None."""
     t = (text or "").lower()
@@ -122,12 +319,31 @@ def from_request(text):
         return None
     if re.search(r"\b(?:mains|wall\s+(?:power|socket|outlet)|120\s*v|230\s*v|240\s*v|ac\s+power|high\s+voltage)\b", t):
         raise ValueError("I only make low-voltage boards (batteries, USB, up to 24 V). Boards for wall power (mains) can cause shocks or fires.")
+    custom = from_text(text)
+    if custom:
+        return custom
     words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "a": 1, "an": 1}
+    num = lambda w: int(w) if w.isdigit() else words.get(w, 1)
+    v = re.search(r"(\d+(?:\.\d+)?)\s*v(?:olts?)?\b", t)
+    color = next((c for c in LED_VF if re.search(r"\b%s\b" % c, t)), "red")
+    if re.search(r"\b(?:arduino|nano)\b", t):
+        nl = re.search(r"\b(\d+|one|two|three|four|five|six|a|an)\s+(?:\w+\s+)?leds?\b", t)
+        nb = re.search(r"\b(\d+|one|two|three|four|a|an)\s+(?:push\s+)?buttons?\b", t)
+        return nano_board(num(nl.group(1)) if nl else (2 if re.search(r"\bleds?\b", t) else 0),
+                          num(nb.group(1)) if nb else (1 if re.search(r"\bbuttons?\b", t) else 0), color, bool(re.search(r"\bbuzzer\b", t)))
+    if re.search(r"\b(?:555|blink(?:s|ing|er)?|flash(?:es|ing|er)?)\b", t):
+        return blink555(color, float(v.group(1)) if v else 9.0)
+    if re.search(r"\b(?:regulator|power\s+(?:supply|board)|psu)\b", t):
+        vs = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*v\b", t)]
+        out = 3.3 if (3.3 in vs or "3.3" in t or "3v3" in t) else 5.0
+        vin = next((x for x in vs if x != out), 9.0 if out == 3.3 else 12.0)
+        return regulator(out, vin)
+    if re.search(r"\bmotors?\b", t):
+        a = re.search(r"(\d+(?:\.\d+)?)\s*a(?:mps?)?\b", t)
+        return motor_board(float(v.group(1)) if v else 12.0, float(a.group(1)) if a else 1.0)
     if re.search(r"\bleds?\b", t):
         m = re.search(r"\b(\d+|one|two|three|four|five|six|seven|eight|a|an)\s+(?:(?:red|green|blue|yellow|white|orange)\s+)?leds?\b", t)
         n = int(m.group(1)) if m and m.group(1).isdigit() else words.get(m.group(1), 1) if m else 1
-        color = next((c for c in LED_VF if re.search(r"\b%s\b" % c, t)), "red")     # (whole words: "powered" has "red" in it)
-        v = re.search(r"(\d+(?:\.\d+)?)\s*v(?:olts?)?\b", t)
         volts = float(v.group(1)) if v else (3.3 if "3.3" in t else 5.0)
         if volts > 24:
             raise ValueError("I only make low-voltage boards, up to 24 V.")
@@ -175,7 +391,7 @@ def _mid(fp):
     return P.ToMM(b.GetCenter().x), P.ToMM(b.GetCenter().y)
 
 
-def place(board_desc):
+def place(board_desc, gap=3.0):
     """Each part's footprint and position: connectors down the left edge, holes in the corners, the rest in rows."""
     import pcbnew as P
     fps = {p["ref"]: _footprint(p) for p in board_desc["parts"]}
@@ -183,7 +399,18 @@ def place(board_desc):
     conns = [r for r in fps if kinds[r] in ("header", "jst2")]
     others = [r for r in fps if kinds[r] not in ("header", "jst2", "hole")]
     holes = [r for r in fps if kinds[r] == "hole"]
-    gap, margin = 3.0, 6.0 if holes else 3.0
+    margin = 6.0 if holes else 3.0
+    # a big chip (like an Arduino Nano) with pins on both sides: turn it so the side with the used pins faces the other parts
+    used = {(r, n) for pins in board_desc["nets"].values() for r, n in pins}
+    for r in others:
+        fp = fps[r]
+        xs = [P.ToMM(pd.GetPosition().x) for pd in fp.Pads()]
+        if len(xs) >= 8 and max(xs) - min(xs) > 5:
+            mid = (max(xs) + min(xs)) / 2
+            lft = sum(1 for pd in fp.Pads() if (r, pd.GetNumber()) in used and P.ToMM(pd.GetPosition().x) < mid)
+            rgt = sum(1 for pd in fp.Pads() if (r, pd.GetNumber()) in used and P.ToMM(pd.GetPosition().x) > mid)
+            if lft > rgt:
+                fp.SetOrientationDegrees(180)
     x, y = margin, margin
     col_w = 0.0
     spots = {}
@@ -196,11 +423,57 @@ def place(board_desc):
         y += h + gap
         col_w = max(col_w, w)
     left = x + col_w + gap * 1.5
+    hubs = [r for r in others if len(list(fps[r].Pads())) >= 8]
+    if hubs and len(others) > 1:
+        # a big chip (an Arduino Nano, a 555): the chip on the left, then each group of parts that work together (like an LED
+        # and its resistor) in a row level with the chip pin it connects to, so the traces run straight across
+        hub = hubs[0]
+        w, h = _box(fps[hub])
+        fps[hub].SetPosition(P.VECTOR2I(0, 0))
+        mx, my = _mid(fps[hub])
+        spots[hub] = (left + w / 2, margin + h / 2)
+        pin_y = {pd.GetNumber(): margin + h / 2 + P.ToMM(pd.GetPosition().y) - my for pd in fps[hub].Pads()}
+        rest = [r for r in others if r != hub]
+        parent = {r: r for r in rest}
+        def find(r):
+            while parent[r] != r:
+                r = parent[r]
+            return r
+        hub_net_y = {}
+        for name, pins in board_desc["nets"].items():
+            refs = [r for r, _ in pins if r in parent]
+            if len(pins) <= 3 and len(refs) >= 2:        # a small net joins its parts into one group (not GND or VCC)
+                for r in refs[1:]:
+                    parent[find(r)] = find(refs[0])
+            for r, n in pins:
+                if r == hub and len(pins) <= 3:
+                    for r2, _ in pins:
+                        if r2 in parent:
+                            hub_net_y[r2] = min(hub_net_y.get(r2, 1e9), pin_y.get(n, 1e9))
+        groups = {}
+        for r in rest:
+            groups.setdefault(find(r), []).append(r)
+        order = sorted(groups.values(), key=lambda g: (min(hub_net_y.get(r, 1e9) for r in g), rest.index(g[0])))
+        gx, y = left + w + gap * 2, margin
+        for g in order:
+            g = sorted(g, key=lambda r: 0 if r in hub_net_y else 1)       # the part wired to the chip goes nearest it
+            gh = max(_box(fps[r])[1] for r in g)
+            target = min((hub_net_y.get(r, 1e9) for r in g), default=1e9)
+            if target < 1e9:
+                y = max(y, target - gh / 2)
+            x = gx
+            for r in g:
+                bw, bh = _box(fps[r])
+                spots[r] = (x + bw / 2, y + gh / 2)
+                x += bw + gap
+            y += gh + gap
+        others = []
     # the rest: each LED next to its resistor (they're listed in order), in rows of up to 4 groups
-    x, y, row_h, per_row, count = left, margin, 0.0, 6, 0
+    x, y, row_h, count = left, margin, 0.0, 0
+    row_w = max(60.0, max([_box(fps[r])[0] for r in others] + [0]) + 10)
     for r in others:
         w, h = _box(fps[r])
-        if count and count % per_row == 0:
+        if count and (x - left + w > row_w or (len(others) <= 24 and count % 6 == 0 and w < 12)):
             x, y = left, y + row_h + gap
             row_h = 0.0
         spots[r] = (x + w / 2, y + h / 2)
@@ -235,6 +508,7 @@ class Router:
         self.w, self.h = w, h
         self.owner = [[[None] * self.ny for _ in range(self.nx)] for _ in range(2)]   # net blocking each cell, per layer
         self.novia = set()                                # cells where a via can't go (on or next to any pad)
+        self.bottom_cost = 0.3                            # (higher when the bottom is a ground plane, to keep it whole)
         e = int(math.ceil((EDGE + widest / 2) / GRID))
         for L in (0, 1):
             for i in range(self.nx):
@@ -291,10 +565,34 @@ class Router:
                     continue
                 if nL != L and ((ni, nj) in self.novia or not self.via_ok(ni, nj, net)):
                     continue
-                ng = g + cost + (0.3 if nL == 1 else 0)      # (slightly prefer the top layer)
+                ng = g + cost + (self.bottom_cost if nL == 1 else 0)      # (prefer the top layer)
                 if ng < best.get(nxt, 1e18):
                     best[nxt], came[nxt] = ng, cur
                     heapq.heappush(openq, (ng + h(ni, nj), ng, nxt))
+        return None
+
+    def to_via(self, net, sources, reach=5.0):
+        """A short top-layer trace from a pad to the nearest spot where a via fits (to reach the ground plane underneath)."""
+        openq, best, came = [], {}, {}
+        for s0 in sources:
+            best[s0] = 0
+            heapq.heappush(openq, (0, s0))
+        while openq:
+            g, cur = heapq.heappop(openq)
+            if g > reach / GRID:
+                return None
+            L, i, j = cur
+            if (i, j) not in self.novia and self.via_ok(i, j, net) and self.free(1, i, j, net):
+                path = [cur]
+                while cur in came:
+                    cur = came[cur]
+                    path.append(cur)
+                return path[::-1] + [(1, i, j)]
+            for (ni, nj), c in (((i + 1, j), 1), ((i - 1, j), 1), ((i, j + 1), 1), ((i, j - 1), 1), ((i + 1, j + 1), 1.414),
+                                ((i - 1, j - 1), 1.414), ((i + 1, j - 1), 1.414), ((i - 1, j + 1), 1.414)):
+                if self.free(0, ni, nj, net) and g + c < best.get((0, ni, nj), 1e18):
+                    best[(0, ni, nj)], came[(0, ni, nj)] = g + c, cur
+                    heapq.heappush(openq, (g + c, (0, ni, nj)))
         return None
 
     def via_ok(self, i, j, net):
@@ -321,9 +619,12 @@ def simplify(path):
     return out
 
 
-def route_all(W, H, pads, widths, order):
-    """Routes every net in this order. Returns ([(net, path)], [nets that didn't fit])."""
+def route_all(W, H, pads, widths, order, plane=None):
+    """Routes every net in this order. Returns ([(net, path)], [nets that didn't fit]).
+    plane: a net (GND) that's a copper sheet on the bottom: its pads join the sheet instead of being wired together."""
     R = Router(W, H, max(widths.values()))
+    if plane:
+        R.bottom_cost = 3.0
     pad_cells = {}
     for net, layers, (x0, y0, x1, y1), (cx, cy), hole in pads:
         if hole:                                         # a mounting hole: keep all copper well away
@@ -338,6 +639,8 @@ def route_all(W, H, pads, widths, order):
         pad_cells.setdefault(net, []).append([(L, i, j) for L in layers])
     out, failed = [], []
     for net in order:
+        if net == plane:
+            continue
         groups = pad_cells.get(net, [])
         if len(groups) < 2:
             continue
@@ -356,6 +659,19 @@ def route_all(W, H, pads, widths, order):
                     R.block_rect((0, 1), a[1] * GRID, a[2] * GRID, a[1] * GRID, a[2] * GRID, net, CLEAR + VIA[0] / 2 + max(widths.values()) / 2)
             out.append((net, path))
             tree |= set(path)
+    for g in (pad_cells.get(plane, []) if plane else []):   # ground pads only on the top: a short trace and a via down to the sheet
+        if any(c[0] == 1 for c in g):
+            continue                                     # (a through-hole pad already reaches the bottom)
+        path = R.to_via(plane, g)
+        if not path:
+            failed.append(plane)
+            continue
+        for a, b in simplify(path):
+            R.block_rect((a[0],), min(a[1], b[1]) * GRID, min(a[2], b[2]) * GRID, max(a[1], b[1]) * GRID, max(a[2], b[2]) * GRID,
+                         plane, CLEAR + widths[plane] / 2 + max(widths.values()) / 2)
+            if a[0] != b[0]:
+                R.block_rect((0, 1), a[1] * GRID, a[2] * GRID, a[1] * GRID, a[2] * GRID, plane, CLEAR + VIA[0] / 2 + max(widths.values()) / 2)
+        out.append((plane, path))
     return out, failed
 
 
@@ -363,67 +679,79 @@ def make(board_desc, folder):
     """Builds the board and its production files in `folder`. Returns a report (dict)."""
     import pcbnew as P
     os.makedirs(folder, exist_ok=True)
-    fps, (W, H) = place(board_desc)
-    board = P.BOARD()
-    ds = board.GetDesignSettings()
-    ds.m_TrackMinWidth = P.FromMM(FAB["track"])         # the factory's limits, so KiCad's check tests against them
-    ds.m_MinClearance = P.FromMM(FAB["gap"])
-    ds.m_MinThroughDrill = P.FromMM(FAB["drill"])
-    ds.m_HoleClearance = P.FromMM(FAB["hole_gap"])
-    ds.m_CopperEdgeClearance = P.FromMM(FAB["edge"])
-    ds.m_MinSilkTextHeight = P.FromMM(FAB["text"])
-    ds.SetCopperLayerCount(2)
-    for rule in ("DRCE_LIB_FOOTPRINT_ISSUES", "DRCE_LIB_FOOTPRINT_MISMATCH"):     # (checks the library setup on this computer, not the board)
-        if hasattr(P, rule):
-            ds.m_DRCSeverities[getattr(P, rule)] = P.RPT_SEVERITY_IGNORE
-    for x0, y0, x1, y1 in ((0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0)):       # the board outline
-        s = P.PCB_SHAPE(board)
-        s.SetShape(P.SHAPE_T_SEGMENT)
-        s.SetStart(P.VECTOR2I(P.FromMM(x0), P.FromMM(y0)))
-        s.SetEnd(P.VECTOR2I(P.FromMM(x1), P.FromMM(y1)))
-        s.SetLayer(P.Edge_Cuts)
-        s.SetWidth(P.FromMM(0.1))
-        board.Add(s)
-    for fp in fps.values():
-        board.Add(fp)
-    netinfo = {}
-    for name in board_desc["nets"]:
-        ni = P.NETINFO_ITEM(board, name)
-        board.Add(ni)
-        netinfo[name] = ni
-    pin_net = {}
-    for name, pins in board_desc["nets"].items():
-        for ref, num in pins:
-            pin_net[(ref, str(num))] = name
-    for ref, fp in fps.items():
-        for pad in fp.Pads():
-            n = pin_net.get((ref, pad.GetNumber()))
-            if n:
-                pad.SetNet(netinfo[n])
-    widths = {n: trace_width(board_desc.get("currents", {}).get(n, 0.1)) for n in board_desc["nets"]}
-    pads = []                                            # (net, layers, box, centre, is_hole) for every pad
-    for ref, fp in fps.items():
-        for pad in fp.Pads():
-            bb = pad.GetBoundingBox()
-            pads.append((pad.GetNetname() or "#pad:%s.%s" % (ref, pad.GetNumber()),
-                         [L for L, lay in ((0, P.F_Cu), (1, P.B_Cu)) if pad.IsOnLayer(lay)],
-                         (P.ToMM(bb.GetLeft()), P.ToMM(bb.GetTop()), P.ToMM(bb.GetRight()), P.ToMM(bb.GetBottom())),
-                         (P.ToMM(pad.GetPosition().x), P.ToMM(pad.GetPosition().y)), pad.GetAttribute() == P.PAD_ATTRIB_NPTH))
-    nets = list(board_desc["nets"])
-    orders = [sorted(nets, key=lambda n: (len(board_desc["nets"][n]), n)), sorted(nets, key=lambda n: (-len(board_desc["nets"][n]), n))]
-    rnd = __import__("random").Random(7)
-    for _ in range(10):
-        o = nets[:]
-        rnd.shuffle(o)
-        orders.append(o)
-    best = None
-    for k, order in enumerate(orders):                   # (rip up and try again in another order, up to 12 times)
-        paths, failed = route_all(W, H, pads, widths, order)
-        if best is None or len(failed) < len(best[1]):
-            best = (paths, failed, k + 1)
-        if not failed:
+    deadline = time.time() + 90                          # (a minute and a half at most, then the best try is used)
+    attempt = None
+    gnd = "GND" if len(board_desc["nets"].get("GND", [])) >= 3 else None
+    tries_plan = [(3.0, None, 4)] + ([(3.0, gnd, 6), (5.0, gnd, 6), (7.5, gnd, 6)] if gnd else [(5.0, None, 6), (7.5, None, 6)])
+    for gap, plane, n_orders in tries_plan:              # if some connections don't fit: a ground plane, then more space
+        fps, (W, H) = place(board_desc, gap)
+        board = P.BOARD()
+        ds = board.GetDesignSettings()
+        ds.m_TrackMinWidth = P.FromMM(FAB["track"])         # the factory's limits, so KiCad's check tests against them
+        ds.m_MinClearance = P.FromMM(FAB["gap"])
+        ds.m_MinThroughDrill = P.FromMM(FAB["drill"])
+        ds.m_HoleClearance = P.FromMM(FAB["hole_gap"])
+        ds.m_CopperEdgeClearance = P.FromMM(FAB["edge"])
+        ds.m_MinSilkTextHeight = P.FromMM(FAB["text"])
+        ds.SetCopperLayerCount(2)
+        for rule in ("DRCE_LIB_FOOTPRINT_ISSUES", "DRCE_LIB_FOOTPRINT_MISMATCH"):     # (checks the library setup on this computer, not the board)
+            if hasattr(P, rule):
+                ds.m_DRCSeverities[getattr(P, rule)] = P.RPT_SEVERITY_IGNORE
+        for x0, y0, x1, y1 in ((0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0)):       # the board outline
+            s = P.PCB_SHAPE(board)
+            s.SetShape(P.SHAPE_T_SEGMENT)
+            s.SetStart(P.VECTOR2I(P.FromMM(x0), P.FromMM(y0)))
+            s.SetEnd(P.VECTOR2I(P.FromMM(x1), P.FromMM(y1)))
+            s.SetLayer(P.Edge_Cuts)
+            s.SetWidth(P.FromMM(0.1))
+            board.Add(s)
+        for fp in fps.values():
+            board.Add(fp)
+        netinfo = {}
+        for name in board_desc["nets"]:
+            ni = P.NETINFO_ITEM(board, name)
+            board.Add(ni)
+            netinfo[name] = ni
+        pin_net = {}
+        for name, pins in board_desc["nets"].items():
+            for ref, num in pins:
+                pin_net[(ref, str(num))] = name
+        for ref, fp in fps.items():
+            for pad in fp.Pads():
+                n = pin_net.get((ref, pad.GetNumber()))
+                if n:
+                    pad.SetNet(netinfo[n])
+        widths = {n: trace_width(board_desc.get("currents", {}).get(n, 0.1)) for n in board_desc["nets"]}
+        pads = []                                            # (net, layers, box, centre, is_hole) for every pad
+        for ref, fp in fps.items():
+            for pad in fp.Pads():
+                bb = pad.GetBoundingBox()
+                pads.append((pad.GetNetname() or "#pad:%s.%s" % (ref, pad.GetNumber()),
+                             [L for L, lay in ((0, P.F_Cu), (1, P.B_Cu)) if pad.IsOnLayer(lay)],
+                             (P.ToMM(bb.GetLeft()), P.ToMM(bb.GetTop()), P.ToMM(bb.GetRight()), P.ToMM(bb.GetBottom())),
+                             (P.ToMM(pad.GetPosition().x), P.ToMM(pad.GetPosition().y)), pad.GetAttribute() == P.PAD_ATTRIB_NPTH))
+        nets = list(board_desc["nets"])
+        orders = [sorted(nets, key=lambda n: (len(board_desc["nets"][n]), n)), sorted(nets, key=lambda n: (-len(board_desc["nets"][n]), n))]
+        rnd = __import__("random").Random(7)
+        for _ in range(10):
+            o = nets[:]
+            rnd.shuffle(o)
+            orders.append(o)
+        best = None
+        for k, order in enumerate(orders[:n_orders]):     # (rip up and try again in another order)
+            if k and time.time() > deadline:
+                break
+            paths, failed = route_all(W, H, pads, widths, order, plane)
+            if best is None or len(failed) < len(best[1]):
+                best = (paths, failed, k + 1)
+            if not failed:
+                break
+        paths, failed, tries = best
+        if attempt is None or len(failed) < len(attempt[-1]):
+            attempt = (board, fps, W, H, netinfo, widths, paths, tries, plane, failed)
+        if not failed or time.time() > deadline:
             break
-    paths, failed, tries = best
+    board, fps, W, H, netinfo, widths, paths, tries, plane, failed = attempt
     tracks = 0
     for net, path in paths:
         for a, b in simplify(path):
@@ -446,8 +774,30 @@ def make(board_desc, folder):
     name = re.sub(r"[^\w-]+", "-", board_desc["name"]).strip("-")[:40] or "board"
     pcb_path = os.path.join(folder, name + ".kicad_pcb")
     P.SaveBoard(pcb_path, board)
+    if plane:                                            # the ground plane: copper over the whole bottom, joined to GND
+        board = P.LoadBoard(pcb_path)                    # (KiCad's filler only works on a board loaded from a file)
+        z = P.ZONE(board)
+        z.SetLayer(P.B_Cu)
+        z.SetNetCode(board.FindNet(plane).GetNetCode())
+        e = FAB["edge"] + 0.1
+        z.Outline().NewOutline()
+        for px, py in ((e, e), (W - e, e), (W - e, H - e), (e, H - e)):
+            z.Outline().Append(P.FromMM(px), P.FromMM(py))
+        z.SetLocalClearance(P.FromMM(0.3))
+        z.SetMinThickness(P.FromMM(0.25))
+        z.SetPadConnection(P.ZONE_CONNECTION_THERMAL)
+        z.SetThermalReliefGap(P.FromMM(0.5))
+        z.SetThermalReliefSpokeWidth(P.FromMM(0.5))
+        try:
+            z.SetIslandRemovalMode(P.ISLAND_REMOVAL_MODE_ALWAYS)
+        except AttributeError:
+            pass
+        board.Add(z)
+        board.BuildConnectivity()
+        P.ZONE_FILLER(board).Fill(board.Zones())
+        P.SaveBoard(pcb_path, board)
     report = {"name": board_desc["name"], "size_mm": [W, H], "parts": len(fps), "nets": len(board_desc["nets"]), "tracks": tracks,
-              "widths": widths, "unrouted": sorted(set(failed)), "routing_tries": tries, "notes": board_desc.get("notes", [])}
+              "widths": widths, "unrouted": sorted(set(failed)), "routing_tries": tries, "ground_plane": bool(plane), "code": board_desc.get("code"), "notes": board_desc.get("notes", [])}
     report.update(check(pcb_path, folder))
     report["files"] = export(pcb_path, board_desc, folder, name)
     report["footprints_ok"] = len(fps) == len(board_desc["parts"])      # (a footprint missing from the library stops it earlier)
@@ -576,10 +926,17 @@ def checklist(rep, desc):
 
 
 WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?)\b", re.I)
-CAN = ("Right now I can design these boards, ready for a PCB factory: **LED boards** (1 to 8 LEDs, any colour, 3.3 to 24 V, "
-       "optionally with a button for each LED) and **breakout boards** (2 to 10 pins with a smoothing capacitor). For example: "
-       "\"a PCB with 4 blue LEDs and buttons, powered by 9 V\" or \"a 6-pin sensor breakout board\". Bigger circuits (microcontrollers, "
-       "motor drivers, power supplies) are coming later.")
+CAN = ("I can design these boards, ready for a PCB factory:\n"
+       "- **LED boards:** 1 to 8 LEDs, any colour, 3.3 to 24 V, with or without a button each (\"a PCB with 4 blue LEDs and buttons on 9 V\")\n"
+       "- **A blinking LED** with a 555 timer (\"a PCB with a blinking red LED\")\n"
+       "- **Power boards:** 3.3 V or 5 V from a higher voltage (\"a 3.3V regulator PCB from 9V\")\n"
+       "- **Arduino Nano boards** with LEDs, buttons and a buzzer, plus the code for it (\"an Arduino Nano PCB with 3 LEDs and 2 buttons\")\n"
+       "- **Motor drivers** (\"a motor driver PCB for a 12V motor\")\n"
+       "- **Breakout boards** (\"a 6-pin breakout board\")\n"
+       "- **Any board you describe** as a parts list and its connections, like:\n"
+       "```\nPCB\nParts: J1 header 2, R1 resistor 330, D1 led red\nConnect: VCC = J1.1, R1.1; LED = R1.2, D1.A; GND = D1.K, J1.2\n```\n"
+       "Parts I can use: resistor, LED, capacitor, electrolytic, button, header, JST, terminal, diode, 2N3904, TIP120, NE555, AMS1117, "
+       "7805, Arduino Nano, buzzer, potentiometer. Boards with fast signals, radio or more than 2 layers are beyond me.")
 
 
 def wanted(text):
@@ -600,8 +957,12 @@ def summary(rep):
     w, h = rep["size_mm"]
     lines = ["🟩 **%s**: a %d × %d mm, 2-layer circuit board with %d parts." % (rep["name"][0].upper() + rep["name"][1:], w, h, rep["parts"])]
     lines += ["", *("- " + n for n in rep["notes"])]
+    if rep.get("ground_plane"):
+        lines.append("- The bottom is a **ground plane**: a sheet of copper joined to GND, so every ground pin connects to it (it also cuts electrical noise).")
     lines.append("- Traces are %s mm wide (worked out from the current with the IPC-2221 formula), with at least %.2f mm between different "
                  "connections." % (" / ".join(sorted({"%g" % v for v in rep["widths"].values()})), CLEAR))
+    if rep.get("code"):
+        lines += ["", "**Arduino code to start with:**", "```cpp", rep["code"].rstrip(), "```"]
     lines += ["", "**Ready-for-production checklist:**"] + ["- %s %s" % ("✅" if c["ok"] else "❌", c["item"]) for c in rep.get("checklist", [])]
     if rep["ready"]:
         lines.append("\n✅ **Every item passed, so it's ready for production.**")

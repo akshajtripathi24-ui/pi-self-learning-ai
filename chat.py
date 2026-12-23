@@ -26,6 +26,7 @@ import lookup
 import tools
 import files as filelib
 import makefiles
+import analyze
 import pcb
 import tempfile
 import threed
@@ -1335,6 +1336,36 @@ class Chat:
                     except Exception as e:
                         entry["made_error"] = "the circuit board couldn't be made (%s)" % str(e)[:120]
                         entry["a"], entry["confidence"] = "Sorry, something went wrong making that board.", None
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
+                tables = [f for f in (msg.get("files") or []) if str(f.get("name", "")).lower().endswith(analyze.TABLES)] if self.files else []
+                if tables and analyze.wanted(q, tables):           # "which month sold the most?" about your spreadsheet: pandas works it out
+                    entry = {"q": q, "a": "", "writing": False, "confidence": "checked"}
+                    f = tables[0]
+                    try:
+                        data = self.files.raw(chat.get("owner"), f["id"])
+                        if data is None:
+                            raise ValueError("that file isn't there any more")
+                        r = analyze.answer(q, f["name"], data)
+                        lines = [l for l in r["answer"].splitlines() if l.strip()]
+                        table = [l for l in lines if re.search(r"\S {2,}\S", l)]          # (pandas tables keep their columns in a box)
+                        words = [l for l in lines if l not in table]
+                        body = "\n\n".join(("**%s**" % l if k == 0 and not l.startswith("(") else "*%s*" % l if l.startswith("(") else l)
+                                             for k, l in enumerate(words))
+                        if table:
+                            body += "\n\n```text\n%s\n```" % "\n".join(table)
+                        entry["a"] = "📊 From **%s** (%d rows), worked out by Python:\n\n%s" % (f["name"], r["rows"], body)
+                        entry["analysis"] = {"code": r["code"]}
+                        if r["chart"]:
+                            entry["analysis"]["chart"] = self.files.add(chat.get("owner"), "chart.png", r["chart"])["id"]
+                        if r["file"]:
+                            info = self.files.add(chat.get("owner"), r["file"][0], r["file"][1], made=True)
+                            entry["made"] = {"id": info["id"], "name": info["name"], "kind": "csv", "size": info["size"]}
+                    except Exception as e:
+                        entry["a"], entry["confidence"] = "I couldn't work that out from %s: %s" % (f["name"], str(e)[:160]), None
                     with self.lock:
                         msg["answers"].append(entry)
                         chat["updated"] = time.time()

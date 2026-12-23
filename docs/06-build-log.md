@@ -866,3 +866,36 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 **Problem:** the first try at drawing the Gerbers used a library (pygerber), but it draws each layer with its own position, so the layers didn't line up, and it can't read drill files. **Fix:** a small reader for the parts of the Gerber format KiCad uses (circles, rectangles, rounded rectangles, lines, arcs and filled areas), plus Excellon drill files, all on one shared position. Nothing extra to install on the Pi.
 
 **Tested:** all 7 test boards pass all 7 checklist items, and each is made in 1 to 2 seconds. In the browser the Top / Bottom switch and the downloads work on a phone and a computer, with no errors.
+
+### 87. More kinds of circuit boards, any board you describe, and a ground plane
+**New:**
+- **13 more real parts:** Arduino Nano, NE555, AMS1117 and 7805 regulators, TIP120 and 2N3904 transistors, diode, electrolytic capacitor, screw terminal, buzzer, potentiometer.
+- **4 more ready-made circuits:** a blinking LED (555 timer, with the blink-rate sum), 3.3 V / 5 V power boards (with the heat sum), Arduino Nano boards with LEDs, buttons and a buzzer (plus starter Arduino code), and motor drivers (with a flyback diode).
+- **Any board you describe** as a parts list and connections (`Parts: … Connect: …`). Every part and pin is checked first, with a clear message like "U1 has no pin called FOO. Its pins are: 1 (GND), 2 (TRIG)…".
+
+**Problem 1:** Arduino Nano boards failed (2 or 3 connections missing after 97 seconds). The Nano's used pins faced away from the other parts, and the ground wire had to reach every LED and button. **Fix:**
+- big chips turn so their used pins face the other parts
+- each LED or button sits in a row level with the chip pin it connects to
+- if a board still won't route, the bottom becomes a **ground plane**, a sheet of copper joined to every ground pin (real boards do this too, and it cuts electrical noise)
+
+**Problem 2:** KiCad's filler crashed Python when filling a board that was built in memory. **Fix:** the board is saved, loaded back, then filled.
+
+**Problem 3:** one trace was 0.199 mm from a pad, against a 0.2 mm rule (a rounding miss). **Fix:** the router keeps 0.22 mm.
+
+**Tested:** 13 boards (12 in the final run, plus the 6-LED, 4-button Nano board checked just before it); all pass every checklist item. 12 are made in 1 to 2 seconds; the biggest (an Arduino Nano with 6 LEDs and 4 buttons) takes about a minute.
+
+### 88. Data analysis: exact answers and charts from your spreadsheets
+**New:** attach a CSV or Excel file and ask "which month sold the most?", "average score?", "bar chart of points by player", "is rain linked to visitors?" or "clean up duplicates". Python (pandas) writes and runs a short program, and the answer is what it printed. **🐍 Show the code it ran** shows the program exactly as it ran. Guide: [15-data-analysis.md](15-data-analysis.md).
+
+**Problem 1:** "Sales ($)" with values like "$1,200" wasn't read as numbers, so "which month sold the most?" answered about visitors instead. pandas 3 stores text differently from pandas 2, and the check for text columns missed it. **Fix:** a check that works with both.
+
+**Problem 2:** "sold" didn't match a "Sales" column. **Fix:** everyday words are matched to column names (sold → sales, spent → cost, and more).
+
+**Problem 3:** the answer was shown in a code box with odd number colours, and the long note got cut off. **Fix:** plain answers are normal text, and only tables stay in a box.
+
+**Honest:** if the file has duplicate rows, the answer says so, because they change totals.
+
+**Tested:**
+- On a test file, "which region earned the most revenue?" gave South: 5,000, which is 980 + 2,010 + 2,010 with the duplicate row counted, and the answer said so.
+- Rain against sales gave −0.94, "a strong link: when one goes up, the other goes down".
+- In the browser, the answer, the chart and the code fold work on a phone and a computer, with no errors.
