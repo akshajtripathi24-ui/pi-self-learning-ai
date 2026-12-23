@@ -186,6 +186,7 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 .bubble .fix a{color:var(--accent);cursor:pointer}
 .bubble .acts{display:flex;gap:4px;margin-top:8px;white-space:normal;flex-wrap:wrap}
 .bubble .act{background:transparent;border:1px solid transparent;color:var(--muted);padding:4px 9px;font-size:12.5px;border-radius:8px;font-weight:600;box-shadow:none}
+.bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
 .bubble details.steps summary{cursor:pointer;font-weight:600}
@@ -250,6 +251,7 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
   <button class="newchat" id="chatnew">＋ New chat</button>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-chat"><span class="ico">💬</span>Chat</button>
+    <button id="tab-train"><span class="ico">🔁</span>Self-training</button>
     <button id="tab-math"><span class="ico">🧮</span>Math AI</button>
     <button id="tab-bot"><span class="ico">🤖</span>Chatbot practice</button>
     <button id="tab-col"><span class="ico">🔬</span>Collapse experiment</button>
@@ -397,6 +399,68 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 </main>
 
 <!-- ============================================================ part 2: the self-quizzing chatbot -->
+<main id="page-train" class="hide">
+  <section class="card full">
+    <h2>🔁 Self-training <span class="pill off" id="tstatus" style="margin-left:auto">…</span></h2>
+    <p class="muted" style="margin-top:-4px">Pi AI quizzes itself on Wikipedia. It writes a question about an article, answers it <b>without</b> the article,
+      and Python checks the answer against the article. Every checked fact goes into its memory, which the chat uses. Its mistakes come back
+      after 1, 3, 7 and 30 days, like flashcards. <b>Honest note:</b> its brain (the model's weights) doesn't change on a Pi. What grows is a memory of checked facts.</p>
+    <div class="bar"><button id="tstart">▶ Start self-training</button><button class="ghost" id="texam">🧪 Test the memory now</button>
+      <span class="muted" id="tstage"></span></div>
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px">
+      <div class="stat"><div class="k">Facts learned</div><div class="v" id="tfacts">0</div></div>
+      <div class="stat"><div class="k">Practice questions</div><div class="v" id="trounds">0</div></div>
+      <div class="stat"><div class="k">Mistakes to re-quiz</div><div class="v" id="tdue">0</div></div>
+      <div class="stat"><div class="k">Re-quiz score (with memory)</div><div class="v" id="trequiz">-</div></div>
+      <div class="stat"><div class="k">Learned for good</div><div class="v" id="tlearned">0</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>📈 Learning curve</h2>
+    <p class="muted" style="margin-top:-4px">New questions it got right each day, by topic (without the memory, so this is what the model already knows).</p>
+    <div class="legend" id="tlegend"></div>
+    <div class="chart" id="tchart"></div>
+  </section>
+  <section class="card">
+    <h2>🎯 Topics</h2>
+    <p class="muted" style="margin-top:-4px">The weakest topics come up most. A topic moves up a level at 90%.</p>
+    <div id="ttopics"></div>
+  </section>
+  <section class="card">
+    <h2>☀️ What I learned today</h2>
+    <div id="treport"></div>
+  </section>
+  <section class="card">
+    <h2>🧠 Memory versions</h2>
+    <p class="muted" style="margin-top:-4px">Every 40 new facts, the memory takes a test before it's kept: it must still know 85% of what it learned, and not get worse on questions it never practiced. If it fails, the new facts are undone automatically.</p>
+    <div id="tversions"></div>
+  </section>
+  <section class="card full">
+    <h2>🎬 Practice replay</h2>
+    <ul class="feed" id="tfeed" style="font-family:var(--sans)"></ul>
+  </section>
+  <section class="card">
+    <h2>⚙️ Training settings</h2>
+    <label>Topic packs</label>
+    <div class="uses" id="tpacks"></div>
+    <label for="tcustom">Your own topic (comes up a third of the time)</label>
+    <input type="text" id="tcustom" class="field" maxlength="60" placeholder="like volcanoes or Formula 1">
+    <div class="row">
+      <div><label for="thours">When to train</label><select id="thours"><option value="any">Any time nobody is chatting</option><option value="night">Only at night (10 pm to 7 am)</option></select></div>
+      <div><label for="tgoal">Learning goal</label><select id="tgoal"><option value="">No goal</option></select></div>
+      <div><label for="ttarget">Goal score</label><select id="ttarget"><option>80</option><option>85</option><option selected>90</option><option>95</option></select></div>
+    </div>
+    <div class="check"><input type="checkbox" id="tstrict"><label for="tstrict" style="margin:0">Strict checker: questions must name what they're about</label></div>
+    <div class="bar"><button id="tsave">Save settings</button><span class="msg" id="tmsg"></span></div>
+    <label>Copy its learning to another Pi</label>
+    <div class="bar"><button class="ghost small" type="button" id="texport">⬇️ Export memory</button>
+      <label class="ghost small" style="margin:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:var(--r-sm);padding:6px 11px;cursor:pointer;color:var(--text)">⬆️ Import memory<input type="file" id="timport" accept=".json,application/json" hidden></label></div>
+  </section>
+  <section class="card">
+    <h2>📓 Training log</h2>
+    <ul class="feed" id="tlog" style="font-family:var(--sans)"></ul>
+  </section>
+</main>
 <main id="page-bot" class="hide">
   <section class="card">
     <h2>💬 The self-quizzing chatbot</h2>
@@ -524,9 +588,9 @@ document.addEventListener('click', e => {
 function growBox() { const t = $('chatin'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight) + 'px'; }
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['math', 'bot', 'col', 'chat', 'settings'];
+const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train'];
 let tab = TABS.includes(store.get('tab')) ? store.get('tab') : 'chat';   // the Chat opens first, like other AI apps
-const TAB_NAMES = {chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
+const TAB_NAMES = {train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
 function setTab(t) {
   tab = t; store.set('tab', t);
   const locked = (t === 'chat' || t === 'settings') && !(me && me.signed_in);     // these need you to sign in
@@ -570,7 +634,8 @@ function lineChart(box, series, o) {
   const tick = o.yTick || Math.max(1, Math.round(yMax / 4));
   for (let v = 0; v <= yMax + 1e-9; v += tick) s += `<line class="gridl" x1="${L}" x2="${Wd - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v * 100) / 100}${o.ySuffix || ''}</text>`;
   const xt = o.xTicks || 4;
-  for (let k = 0; k <= xt; k++) { const v = Math.round(x0 + (x1 - x0) * k / xt); s += `<text class="axis" x="${X(v)}" y="${Ht - 8}" text-anchor="${k === 0 ? 'start' : k === xt ? 'end' : 'middle'}">${k === 0 && o.xName ? o.xName + ' ' : ''}${v.toLocaleString()}</text>`; }
+  const shown = new Set();
+  for (let k = 0; k <= xt; k++) { const v = Math.round(x0 + (x1 - x0) * k / xt); if (shown.has(v)) continue; shown.add(v); s += `<text class="axis" x="${X(v)}" y="${Ht - 8}" text-anchor="${k === 0 ? 'start' : k === xt ? 'end' : 'middle'}">${k === 0 && o.xName ? o.xName + ' ' : ''}${v.toLocaleString()}</text>`; }
   if (o.ref != null) s += `<line x1="${L}" x2="${Wd - R}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="#64748b" stroke-dasharray="4 4"/>`;
   (o.markers || []).forEach(([x, t]) => { if (x >= x0 && x <= x1) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${Ht - B}" stroke="#475569" stroke-dasharray="3 4"/><text class="axis" x="${X(x) + 3}" y="${T + 10}">${esc(t)}</text>`; });
   series.forEach(se => {
@@ -781,6 +846,7 @@ async function loadChat() {
       if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}</div>`;
       else if (a.lookup_failed) notes += `<div class="fix">🔎 It tried to look this up, but couldn't, so this answer is from its memory (it may be out of date)</div>`;
       if (a.examples) notes += `<div class="fix">📒 Used ${a.examples} checked example${a.examples > 1 ? 's' : ''} from the Chatbot's practice</div>`;
+      if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
       if (a.engine && a.engine.steps && a.engine.steps.length) notes += `<details class="steps"><summary>📝 Show the steps</summary><ol>${a.engine.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol></details>`;
       if (a.balanced) notes += `<div class="fix">⚖️ It first gave one reason as if it knew for sure, so it was asked for the different possible reasons instead</div>`;
@@ -797,7 +863,9 @@ async function loadChat() {
         return `<div class="bubble ai wide">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}<div class="fix" style="margin-top:0">🆚 Two answers this time. Which one do you like better?</div><div class="pair">${opts}</div>${notes}${regen ? `<div class="acts">${regen}</div>` : ''}</div>`;
       }
       if (a.pick && a.b) notes += `<details class="steps"><summary>🆚 You picked this answer. Show the other one</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(a.b)}</div></details>`;
-      const acts = a.writing ? '' : `<div class="acts"><button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${regen}</div>`;
+      const rate = a.a ? `<button class="act${a.rating === 'up' ? ' on' : ''}" data-rate="${m.time}|${i}|1" title="Good answer" aria-label="Good answer">👍</button><button class="act${a.rating === 'down' ? ' on' : ''}" data-rate="${m.time}|${i}|0" title="Bad answer" aria-label="Bad answer">👎</button><button class="act" data-wrong="${m.time}|${i}">✏️ That's wrong</button>` : '';
+      const rated = a.fix ? `<div class="fix">✏️ You said the right answer is: ${esc(a.fix)}. The self-training checks it against Wikipedia before learning it.</div>` : '';
+      const acts = a.writing ? '' : `${rated}<div class="acts"><button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}</div>`;
       return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
     }).join('');
     if (m.skipped && m.answers.length === 3) h += `<div class="bubble ai">I answered the first 3 questions. Ask the other ${m.skipped} in a new message!</div>`;
@@ -823,6 +891,17 @@ async function loadChat() {
     log.querySelectorAll('[data-open]').forEach(a => a.onclick = () => openChat(a.dataset.open));
     log.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const [mi, i] = b.dataset.say.split(':').map(Number); say(msgs[mi].answers[i].a, b); });
     log.querySelectorAll('[data-regen]').forEach(b => b.onclick = regenerate);
+    const rateIt = async (time, index, good, fix) => {
+      try { await post('/api/chat/rate', {chat: chatId, time: +time, index: +index, good, fix}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; return; }
+      $('chatstage').textContent = good && !fix ? '👍 Thanks!' : '🔁 Thanks! The self-training will check this against Wikipedia.';
+      chatHtml = ''; loadChat();
+    };
+    log.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { const [t, i, g] = b.dataset.rate.split('|'); rateIt(t, i, g === '1', ''); });
+    log.querySelectorAll('[data-wrong]').forEach(b => b.onclick = () => {
+      const [t, i] = b.dataset.wrong.split('|');
+      const fix = prompt('What is the right answer? (It is learned only if Wikipedia says it too.)');
+      if (fix && fix.trim()) rateIt(t, i, false, fix.trim());
+    });
     log.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { $('chatin').value = b.dataset.ask; sendChat(false); });
     log.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
       const [time, index, which] = b.dataset.pick.split('|');
@@ -1151,11 +1230,86 @@ const tick = () => { $('clock').textContent = new Date().toLocaleTimeString([], 
 tick(); setInterval(tick, 10000);
 
 // ---------------------------------------------------------------- start
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings})[tab](); }
+
+// ---------------------------------------------------------------- part 6: self-training
+const TOPIC_NAMES = {space: '🚀 Space', science: '🔬 Science', biology: '🧬 Biology', geography: '🗺️ Geography', history: '🏛️ History',
+  technology: '💻 Technology', robotics: '🤖 Robotics', ai: '🧠 AI', sports: '⚽ Sports', art: '🎨 Art', traps: '🪤 Trick questions', custom: '⭐ Your topic', you: '💬 From you'};
+const TCOLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#4ade80', '#fbbf24', '#fb923c', '#60a5fa', '#e879f9', '#2dd4bf', '#f87171', '#a3e635', '#94a3b8'];
+let train = null, tSettingsShown = false;
+const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
+async function loadTrain() {
+  try { train = await api('/api/train'); } catch (e) { return; }
+  const t = train, pct = v => v == null ? '-' : Math.round(100 * v) + '%';
+  $('tstatus').textContent = t.enabled ? (t.note === 'training' ? '● Training' : t.note) : 'Off';
+  $('tstatus').className = 'pill' + (!t.enabled ? ' off' : t.note === 'training' ? '' : ' warn');
+  $('tstart').textContent = t.enabled ? '⏸️ Stop self-training' : '▶ Start self-training';
+  $('tstage').textContent = t.stage ? `Now: ${t.stage} (${t.stage_seconds} s)` : '';
+  $('tfacts').textContent = t.facts.toLocaleString(); $('trounds').textContent = t.rounds.toLocaleString();
+  $('tdue').textContent = t.mistakes_open + (t.due ? ` (${t.due} due)` : '');
+  $('trequiz').textContent = t.requiz[1] ? Math.round(100 * t.requiz[0] / t.requiz[1]) + '%' : '-';
+  $('tlearned').textContent = t.learned;
+  const names = Object.keys(t.topics);
+  $('ttopics').innerHTML = names.map(k => { const v = t.topics[k];
+    return `<div class="skill"><span>${TOPIC_NAMES[k] || esc(k)} <span class="muted">· L${v.level}</span></span><div class="track"><div class="fill" style="width:${v.score == null ? 0 : Math.round(100 * v.score)}%"></div></div><b>${pct(v.score)}</b></div>`; }).join('')
+    || '<p class="muted">Start self-training to see its score on each topic.</p>';
+  const used = [...new Set(t.curve.flatMap(d => Object.keys(d.topics)))];
+  $('tlegend').innerHTML = used.map((k, i) => `<span><i style="background:${TCOLORS[i % TCOLORS.length]}"></i>${TOPIC_NAMES[k] || esc(k)}</span>`).join('');
+  lineChart($('tchart'), used.map((k, i) => ({name: TOPIC_NAMES[k] || k, color: TCOLORS[i % TCOLORS.length],
+    points: t.curve.map((d, j) => d.topics[k] && d.topics[k][1] ? [j + 1, 100 * d.topics[k][0] / d.topics[k][1]] : null).filter(Boolean)})),
+    {xName: 'Day', xMin: 1, yMax: 100, yTick: 25, ySuffix: '%', label: 'Score by topic each day', empty: 'The chart starts after the first day of training.'});
+  const r = t.report;
+  $('treport').innerHTML = `<p class="muted" style="margin-top:0">Today: <b>${r.facts}</b> new checked facts · <b>${r.score[1] ? Math.round(100 * r.score[0] / r.score[1]) + '%' : '-'}</b> right on new questions · <b>${r.fixed.length}</b> old mistakes fixed.</p>`
+    + (r.new_unknown.length ? '<div class="sidelabel" style="padding-left:0">New things it didn\'t know</div>' + r.new_unknown.map(f => `<div class="qa"><div class="p">${esc(f.q)}</div><div class="m">✅ ${esc(f.a)} · <a href="${esc(f.url || '#')}" target="_blank" rel="noopener">${esc(f.title)}</a></div></div>`).join('') : '')
+    + (r.fixed.length ? '<div class="sidelabel" style="padding-left:0">Mistakes it fixed</div>' + r.fixed.map(f => `<div class="qa"><div class="p">${esc(f.q)}</div><div class="m">✅ ${esc(f.a)}</div></div>`).join('') : '');
+  $('tversions').innerHTML = t.versions.map(v => `<div class="round"><h3>${v.kept ? '✅' : '↩️'} Memory v${v.v} <span class="muted">· ${ago(v.time)}${v.manual ? ' · you tested it' : ''}</span></h3>
+      <div class="muted" style="font-size:13px">Remembered ${pct(v.remember)} of what it learned${v.held != null ? ` · ${pct(v.held)} on questions it never practiced` : ''} · ${v.facts} facts · ${v.kept ? 'kept' : 'undone automatically'}</div>
+      ${v.kept && v.v !== t.versions[0].v ? `<div class="bar"><button class="ghost small" data-goback="${v.v}">↩️ Go back to v${v.v}</button></div>` : ''}</div>`).join('')
+    || `<p class="muted">The first test happens after 40 new facts (${t.facts} so far). ${t.exam_pool} questions are set aside for the test and never go in the memory.</p>`;
+  document.querySelectorAll('[data-goback]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Go back to memory v${b.dataset.goback}? The facts it learned after that are removed.`)) return;
+    try { await post('/api/train/goback', {v: +b.dataset.goback}); loadTrain(); } catch (e) { alert(e.message); } });
+  const icon = f => ({quiz: f.ok ? '✅' : '❌', requiz: f.ok ? '🔁✅' : '🔁❌', exam: '🧪', skip: '🗑️', wait: '⏳', fresh: f.ok ? '♻️' : '🗑️', feedback: '💬', bad: '🗑️'})[f.kind] || '•';
+  $('tfeed').innerHTML = t.feed.map(f => `<li><span>${icon(f)} ${f.kind === 'quiz' || f.kind === 'requiz' ? `<b>${esc(f.q)}</b><br><span class="muted">Said: ${esc(f.reply || '')} · Right answer: ${esc(f.a)}${f.title ? ' · ' + (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>` : esc(f.title)) : ''}${f.kind === 'requiz' ? ` · re-quiz with ${f.memory} memory fact${f.memory === 1 ? '' : 's'}` : ''}</span>`
+      : f.kind === 'exam' ? `Set aside for the memory test: ${esc(f.q)}` : f.kind === 'fresh' ? `${f.ok ? 'Still true' : 'Removed (Wikipedia changed)'}: ${esc(f.q)} ${esc(f.a)}`
+      : f.kind === 'feedback' ? `Your feedback on "${esc(f.q)}": ${esc(f.result)}` : `Skipped: ${esc(f.why || '')}`}</span><span class="r">${TOPIC_NAMES[f.topic] || ''} ${ago(f.time)}</span></li>`).join('')
+    || '<li class="muted">Nothing yet. Press Start self-training.</li>';
+  $('tlog').innerHTML = t.log.map(l => `<li><span>${esc(l.text)}</span><span class="r">${ago(l.time)}</span></li>`).join('') || '<li class="muted">Nothing yet.</li>';
+  if (!tSettingsShown) {                                  // (filled in once, so it doesn't undo what you're typing)
+    tSettingsShown = true;
+    const s = t.settings;
+    $('tpacks').innerHTML = t.packs.map(k => `<label><input type="checkbox" value="${k}" ${s.packs.includes(k) ? 'checked' : ''}> ${TOPIC_NAMES[k] || k}</label>`).join('');
+    $('tcustom').value = s.custom || ''; $('thours').value = s.hours; $('tstrict').checked = s.strict;
+    $('tgoal').innerHTML = '<option value="">No goal</option>' + t.packs.map(k => `<option value="${k}">${TOPIC_NAMES[k] || k}</option>`).join('');
+    $('tgoal').value = s.goal ? s.goal.topic : ''; if (s.goal) $('ttarget').value = s.goal.target;
+  }
+}
+async function trainPost(path, body) {
+  try { await post(path, body); $('tmsg').textContent = ''; return true; }
+  catch (e) { $('tmsg').innerHTML = `<span class="no">⚠️ ${esc(e.message)}</span>`; return false; }
+}
+$('tstart').onclick = async () => { await trainPost(train && train.enabled ? '/api/train/stop' : '/api/train/start'); loadTrain(); };
+$('texam').onclick = async () => { if (await trainPost('/api/train/exam')) $('tmsg').innerHTML = '<span class="ok">🧪 The test starts after its current question.</span>'; loadTrain(); };
+$('tsave').onclick = async () => {
+  const packs = [...document.querySelectorAll('#tpacks input:checked')].map(i => i.value);
+  const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked,
+    goal: $('tgoal').value ? {topic: $('tgoal').value, target: +$('ttarget').value} : null});
+  if (ok) $('tmsg').innerHTML = '<span class="ok">✅ Saved</span>';
+  loadTrain();
+};
+$('texport').onclick = () => { location.href = '/api/train/export'; };
+$('timport').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const r = await post('/api/train/import', {data: JSON.parse(await f.text())}); $('tmsg').innerHTML = `<span class="ok">✅ Added ${r.added} facts</span>`; }
+  catch (err) { $('tmsg').innerHTML = `<span class="no">⚠️ ${esc(err.message)}</span>`; }
+  e.target.value = ''; loadTrain();
+};
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
 setInterval(() => { if (tab === 'col') loadCol(); }, 3000);
+setInterval(() => { if (tab === 'train') loadTrain(); }, 3000);
 let chatLast = 0;
 setInterval(() => {                     // 3 times a second while it writes (smooth live typing), every 1.5 s otherwise
   if (tab === 'chat' && me && me.signed_in && ((chat && chat.busy) || Date.now() - chatLast > 1500)) { chatLast = Date.now(); loadChat(); }

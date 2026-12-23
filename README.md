@@ -9,6 +9,7 @@ Three ways an AI can **teach itself**, all running on a Raspberry Pi:
 | 🧮 | **The self-taught math AI** | A tiny GPT (the same kind of AI as ChatGPT, a million times smaller) starts knowing nothing. It writes its own quiz questions, mostly about what it's worst at, answers them, and a checker marks every answer. **Course 1:** adding and subtracting up to 999. **Course 2:** multiplying, algebra (solve for x) and calculus (derivatives), with a second, bigger brain. **Course 3:** decimals, quadratic equations, integrals and longer derivatives, with a third brain. All by itself. |
 | 💬 | **The self-quizzing chatbot** | A small ready-made AI language model writes its own math problems (arithmetic, decimals, algebra and calculus), a math engine checks them, then it answers them. Wrong answers go into a notebook, and experiments test whether reading the notebook helps. |
 | 🗨️ | **Chat with it** | Saved chats with AI-written titles, like other chatbots, and it remembers related things from your other chats. Type any question, even with spelling mistakes. It fixes your message, **looks up facts on Wikipedia** (so it knows about things newer than the AI), knows today's date, answers each question, and a math engine works out any arithmetic, decimals, percentages, algebra or calculus exactly. **Python answers what small AIs get wrong** (counting letters, which number is bigger, primes, units, dates, ages, Roman numerals and more), and **every answer is checked**: it has to match the exact answer, or only use numbers from the facts it looked up. If the AI wrongly says "I can't help with that", it tries again with simpler instructions. Your trained math AI has a go too, and the chatbot's checked practice problems help with word problems. It suggests follow-up questions, sometimes shows two answers to pick from, and gives possible reasons instead of guessing. |
+| 🔁 | **Self-training (new in 2.0)** | The AI quizzes itself on Wikipedia. It writes a question about an article, answers it **without** the article, and a checker marks it. The question only counts if the answer is copied word for word from the article **and** a second check agrees the article really answers that question. Every checked fact goes into its memory, which the Chat uses. Mistakes come back after 1, 3, 7 and 30 days like flashcards, the weakest topics come up most, and every 40 new facts the memory takes a test before it's kept (if it gets worse, the new facts are undone by themselves). 👍, 👎 and "That's wrong" in the Chat teach it too, but only if Wikipedia agrees. |
 | 🔐 | **Accounts and Settings** | Or 👻 use it as a guest: nothing is saved, and it's all deleted when you close the website. Sign in with a code sent to your email (it never asks for your email password), then pick your account and type its password, with optional two-step verification. Each account has its own private chats, a profile picture (upload one, pick an emoji, or let the AI make one) and a "what I use the AI for" description the AI reads before answering. Passwords are hashed with scrypt, and profiles and chats are locked with AES-GCM encryption. |
 | 🔬 | **The model-collapse experiment** | What happens when an AI learns only from its own writing? Round after round, its sentences get stranger and more repetitive, unless you keep real writing in the mix. |
 
@@ -21,6 +22,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 - **📈 Test scores and levels:** 7 levels. It moves up when it scores 97% on a test of new questions.
 - **🎯 Its weak spots:** how good it is at each kind of question (like "adding with 2 carries"). It practices the weak ones more.
 - **🙋 Ask it a question:** see its answer and its **attention**: which digits it looked at while writing each digit of the answer.
+- **🔁 Self-training page:** its score and level on each topic, a learning curve, "what I learned today", a replay of every practice question, memory versions you can go back to, and settings (topic packs, your own topic, night-only, a learning goal).
 - **💬 Chatbot practice:** watch a real language model write and solve its own problems, and see whether its notebook helps.
 - **🔬 Collapse experiment:** run it with and without real facts, and compare the charts.
 - Built from scratch in plain Python and numpy (no PyTorch), so you can read every step. It saves its progress, rests if the Pi gets too hot, and starts by itself when the Pi boots.
@@ -40,6 +42,8 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 7 | [Chat with it](docs/07-chat.md) | How the Chat tab fixes spelling, splits questions and checks math |
 | 8 | [Accounts and Settings](docs/08-accounts.md) | Signing in, setting up email codes, two-step verification, and how your data is kept private |
 | 9 | [Moving to a Raspberry Pi 5](docs/09-pi5.md) | Running this project on a Pi 5 with a bigger AI model (other projects stay on the Pi 4), and copying everything it learned |
+| 10 | [The 2.0 plan](docs/10-feature-plan.md) | All 644 planned features, and which stage each one is in |
+| 11 | [Self-training](docs/11-self-training.md) | How it quizzes itself on Wikipedia, what the checks are, and what it can and can't learn |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -81,6 +85,8 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `advmath.py` | Part 1, courses 2 and 3: multiplying, algebra, calculus, decimals, quadratics and integrals, each with its own brain |
 | `mathengine.py` | A small, exact math engine: decimals, percentages, square roots, solving equations, derivatives and integrals, without ever running text as code |
 | `chatbot.py` | Part 2: the teacher, checker, student and notebook, talking to Ollama or llama.cpp |
+| `selftrain.py` | Self-training: Wikipedia quizzes, the two checks, the memory of checked facts, flashcards, topic levels, memory versions and their tests, and checking your feedback |
+| `bench/` | The 998-question accuracy test (`make_tests.py` makes it, `run_bench.py` asks the real Chat each question and scores the answers) |
 | `chat.py` | The Chat tab: fixing spelling and grammar, splitting questions, checking math, answering |
 | `accounts.py` | Accounts: email codes, passwords (scrypt), two-step verification, and encryption (AES-GCM) |
 | `collapse.py` | Part 3: the model-collapse experiment |

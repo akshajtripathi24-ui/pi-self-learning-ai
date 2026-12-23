@@ -367,6 +367,7 @@ class Chat:
     def __init__(self, bot, folder, tutor=None):
         self.bot = bot                     # the self-quizzing chatbot: we share its connection to the model
         self.tutor = tutor                 # asks your trained math AI, if the question is something it practices
+        self.trainer = None                # the self-training (part 6): its checked facts help answer questions
         self.folder = folder               # data/chats/<account>/: one locked (encrypted) file per chat
         os.makedirs(folder, exist_ok=True)
         self.lock = threading.Lock()
@@ -603,6 +604,21 @@ class Chat:
             self._save(c)
             return True
 
+    def rate(self, owner, chat_id, msg_time, index, good, fix=""):
+        """👍 or 👎 on an answer, and "That's wrong" with the right answer. Returns the question and answer (for the
+        self-training, which checks a 👎 and your correction against Wikipedia), or None."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m or not 0 <= index < len(m["answers"]) or m["answers"][index].get("writing"):
+                return None
+            e = m["answers"][index]
+            e["rating"] = "up" if good else "down"
+            if fix:
+                e["fix"] = fix
+            self._save(c)
+            return {"q": e["q"], "a": e["a"], "good": good, "fix": fix}
+
     def picks(self, owner):
         """How often you chose the careful answer or the creative one (a tiny experiment of your own)."""
         out = {"careful": 0, "creative": 0}
@@ -801,6 +817,10 @@ class Chat:
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
+                learned = []
+                if self.trainer and not found:                         # facts it checked in self-training
+                    mem_note, learned = self.trainer.memory_note(q)
+                    system += mem_note
                 memories = self._memories(q, chat)                     # related things from your other chats
                 if memories:
                     system += "\nFrom the student's other chats (use only if it helps):\n" + "\n".join(
@@ -817,7 +837,8 @@ class Chat:
                 entry = {"q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
                          "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
-                         "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values())}
+                         "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
+                         "learned": learned}
                 with self.lock:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)

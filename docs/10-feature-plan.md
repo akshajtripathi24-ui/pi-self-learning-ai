@@ -1,6 +1,6 @@
-# 🧠 Self-Learning AI 2.0: the 525-feature plan
+# 🧠 Self-Learning AI 2.0: the 644-feature plan
 
-Nothing here is built yet. This is the list to approve first.
+Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
 It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikidata.
 
@@ -17,7 +17,7 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
    - keep a new brain only if it scores better on a test.
 
    This is real self-training, with a checker, like the rest of this project.
-3. **Making a picture takes a few minutes on a Pi**, not seconds like big cloud AIs. It still works.
+3. **Making a picture takes a few minutes on a Pi**, not seconds like big cloud AIs. It still works: Pi AI will really generate pictures (part C, built in Stage 2) with an open image model running on the Pi. It will also draw clean pictures and diagrams as code (SVG), the way Claude itself draws.
 
 *"Look like a real AI model"* means a polished product: model card, version numbers, an API and benchmarks. It will say honestly that it's built on the open Qwen model plus my own small models.
 
@@ -39,6 +39,7 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
 | N. 🛡️ Safety and privacy | 461–485 |
 | O. ⚡ Speed on the Pi | 486–500 |
 | P. 🖌️ Full UI revamp | 501–525 |
+| R. 🟣 More of Claude's own features | 526–644 |
 | Q. 🐞 Full bug check on every device | last step |
 
 ---
@@ -618,6 +619,160 @@ The whole website gets a new design, built first so every new feature fits into 
 524. **Consistent buttons:** the same button looks and works the same on every page.
 525. **The project page** (on the Akshaj Tech website) gets updated to show the new look.
 
+## R. 🟣 More of Claude's own features (526–644)
+Everything in this part copies something the real Claude can do (in the Claude apps, Claude Code or the Claude API), rebuilt to run on the Pi. None of these repeat an earlier number.
+
+**Making files, like Claude's file creation**
+526. **Word documents** (.docx) you can download, with headings, tables and pictures.
+527. **Spreadsheets** (.xlsx) with formulas that really work.
+528. **Slide decks** (.pptx) from an outline or a chat.
+529. **PDF files**, made from any answer or artifact.
+530. **Markdown**, text and CSV files.
+531. **File cards in the chat** with Download and Open buttons.
+532. **Edit a file you uploaded and get the changed version back**.
+533. **Fill in a template** (your own .docx or .xlsx) with new content.
+534. **Convert files** (CSV to Excel, Markdown to Word, Word to PDF).
+535. **"Make this a file" on any answer**.
+
+**Analysis, like Claude's code execution**
+536. **Data analysis** with real Python (pandas) on files you upload.
+537. **Charts made by running Python** (matplotlib), so every bar is exact.
+538. **"Show the code it ran" fold-out under the answer**.
+539. **Clean messy data** (fix dates, remove duplicates) and download the clean file.
+540. **Exact answers about spreadsheets** ("which month sold the most?").
+541. **Big statistics on files**: averages, trends and correlations.
+542. **Files it made during analysis appear as downloads**.
+
+**Artifacts, the Claude way**
+543. **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
+544. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
+545. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
+546. **Artifacts** that save their data between visits.
+547. **Publish an artifact as its own page on your home network**.
+548. **Remix**: start a new chat from someone's shared artifact.
+549. **"Try fixing" button when an artifact's preview shows an error**.
+550. **Copy the artifact's code or text in one tap**.
+551. **Example gallery**: ready-made artifacts to start from.
+552. **Multi-file code artifacts** (HTML, CSS and JS together).
+
+**Research, like Claude's Research mode**
+553. **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
+554. **Live research view**: see each search and each source as it works.
+555. **Research reports as a document artifact** with a table of contents.
+556. **Hover a citation to see the exact quoted sentence**.
+557. **Search on/off switch per chat** (answer from memory only, or look things up).
+558. **"Sources" panel listing everything it read for a chat**.
+
+**Thinking, like Claude's extended thinking**
+559. **Thinking switch in the message box**.
+560. **Thinking budget**: how long it may think (short, medium, long).
+561. **Live "Thinking…" timer** with a one-line title of what it's working on.
+562. **Thinking between tool steps** (interleaved thinking).
+563. **Thinking summary for long thinking**, so you don't have to read it all.
+
+**Chat, the way Claude works**
+564. **Edit any earlier message**, not just the last one, and branch from there.
+565. **Retry with the other model (Fast or Smart) from the answer menu**.
+566. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
+567. **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
+568. **Select text in an answer and ask about just** that part (quote reply).
+569. **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
+570. **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
+571. **Copy as Markdown or as plain text**.
+572. **Chat settings drawer**: style, model, search and thinking for this chat.
+573. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
+574. **Prompt improver**: rewrites your request to be clearer before you send it.
+575. **Chat search** that also searches inside your past messages, with jumps to the exact spot.
+576. **Artifacts and files** from a chat listed in one place.
+
+**Styles and personalization, like Claude**
+577. **Make a style** from a writing sample you paste in.
+578. **Styles per project**.
+579. **Preferences page**: "What should Pi AI know about how you like answers?".
+580. **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
+
+**Memory, like Claude's memory**
+581. **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
+582. **Memory summary page** that it keeps up to date, which you can edit.
+583. **Import memory** from another AI (paste it in, checked before saving).
+584. **Memory used in an answer is shown under it**, with a link to the chat it came from.
+
+**Connectors and MCP, like Claude's connectors**
+585. **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
+586. **Pi AI as an MCP server**: other programs on your network can use it as a tool.
+587. **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
+588. **Permission prompts for connectors**: Allow once, Always allow or Deny.
+589. **Connectors page to turn each one on or off**.
+
+**Skills, like Claude's Skills**
+590. **Skills**: saved instruction packs (like "make a worksheet my way") that load only when needed.
+591. **Skill creator**: make a new skill by chatting.
+592. **Built-in skills for Word**, Excel, slides and PDF.
+593. **Skills page to switch them on and off**.
+
+**Agents, like Claude Code**
+594. **Agent mode**: it works through a multi-step task by itself.
+595. **To-do list shown live while it works**.
+596. **Plan mode**: it shows its plan and waits for your OK before doing anything.
+597. **Permission prompts before it changes a file or runs code**.
+598. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
+599. **Diff view of every change it made**.
+600. **Checkpoints**: undo any change it made.
+601. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
+602. **Your own slash commands**.
+603. **Hooks**: run your own script when something happens (a chat ends, a file changes).
+604. **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
+605. **Background tasks** with a notification when they're done.
+606. **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
+
+**Apps, like Claude's apps**
+607. **Quick-ask popup**: a tiny window for fast questions.
+608. **Share to Pi AI** from other phone apps (text, links and photos).
+609. **Screenshot button on laptops**: capture your screen and ask about it.
+610. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
+611. **App shortcuts on the home screen**: New chat, Voice and Picture.
+612. **Same chats on every device**, live.
+
+**Honesty and safety, like Claude's rules**
+613. **Its own rules page**: what it will and won't do, and why, in plain English.
+614. **When it says no**, it explains why and offers a safe alternative.
+615. **Never pretends to be a person**.
+616. **Admits mistakes when you point them out**, and politely holds firm when it was right.
+617. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
+618. **Break reminder after a very long session**.
+619. **It can end a chat** that stays abusive.
+620. **Warning banner when a file or page tries to give it orders** (prompt injection).
+
+**Sharing and family, like Claude for teams**
+621. **Shared projects** with other family accounts.
+622. **Roles**: owner, member and viewer.
+623. **Shared chats** that others can continue in their own copy.
+
+**The API, like the Claude API**
+624. **Messages API in the same style as the Claude API**.
+625. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
+626. **Batch requests** that run overnight.
+627. **Structured outputs**: answers that always match a JSON shape you give.
+628. **Count-tokens endpoint**.
+629. **Citations in API answers**.
+630. **Files API**: upload a file once and use it in many requests.
+631. **Tool use** (function calling) with your own tools.
+632. **Prompt workbench page to test prompts and settings**.
+633. **Evaluations**: test one prompt on many examples and get a score.
+634. **Python and JavaScript client examples**.
+
+**Everyday helpers Claude is known for**
+635. **Explain code line by line**, and suggest fixes as a diff.
+636. **Translate a whole document and keep its layout**.
+637. **Compare two documents and list the differences**.
+638. **Write emails and letters in your tone**, as a document you can copy.
+639. **Summarize a long document into bullet points**, with page numbers.
+640. **Turn notes into a polished essay outline**.
+641. **Brainstorm**, then rank the ideas in a table.
+642. **Rewrite for a reading level** (age 8, age 12 or adult).
+643. **Check your argument for weak spots**.
+644. **Make a study plan** from a test date and topics.
+
 ## Q. 🐞 Full bug check on every device (the last step)
 When everything is built, the whole app gets tested and fixed on:
 - **Phones:** small iPhone (SE size), big iPhone (Pro Max size), Android phones, small and large.
@@ -637,12 +792,12 @@ I can't promise an exact "1000× more accurate", because nobody can measure accu
 ---
 
 ## How we'd build it
-525 features is a lot, so we'd build in stages and test each one:
+644 features is a lot, so we'd build in stages and test each one:
 1. **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
 2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
-3. **Stage 3:** Chat features, thinking and tools (181–295).
-4. **Stage 4:** Knowledge, memory, projects and voice (296–395).
-5. **Stage 5:** Look and feel, the platform, safety and speed (396–500).
+3. **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).
+4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making, analysis, artifact and memory features (R).
+5. **Stage 5:** Look and feel, the platform, safety and speed (396–500), plus Claude's connectors, skills, agents, apps, sharing and API features (R).
 6. **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
 
 Each stage gets its own build-log entries, guide updates and project-page updates.

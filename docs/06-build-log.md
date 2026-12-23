@@ -664,3 +664,23 @@ Plus pressing Ctrl + C, which changes nothing.
 **Fix:** `bench/make_tests.py` makes 998 questions with answers Python can check exactly: arithmetic, algebra, calculus, word problems, letters, comparing numbers, dates, units, primes, Roman numerals, binary, 208 facts that don't change, and 56 trick questions small AIs often get wrong. `bench/run_bench.py` asks the real Chat each one as a guest and scores the answers, so "before" and "after" can be compared fairly.
 **The first real bug it found:** "What is 640 + 94?" got "…to get 738", and "922 minus 78" got "…842". The math engine knew the right answers (734 and 844), but the answer check allowed about 0.6% leeway for rounding, so for 734 it accepted anything from about 730 to 738.
 **Fix:** whole-number answers must now match exactly. Only an answer that never ends can be rounded, like 37.777… as 37.78 or 37.8. Tested on 11 cases: wrong whole numbers are caught, and fair roundings still pass.
+
+### 66. Self-training: 5 problems found while testing it
+**Problem 1:** Wikipedia answered "too many requests" (429). Every practice round searched Wikipedia, and its search is its busiest part. (The cloud computer used for testing shares its internet address with many others, so it was blocked often. A Pi at home has its own address.)
+**Fix:** a search is saved for a week (one search gives 50 articles), at most one request every 10 seconds, and a 5-minute break after "too many requests". A blocked lookup isn't counted against the AI.
+
+**Problem 2:** a vague question got through: "Who described these laws in 1845?" doesn't say which laws.
+**Fix:** the question has to name what it's about: most of the article title's own words ("Kirchhoff" and "circuit").
+
+**Problem 3:** "When was Jupiter discovered?", answer 1610, passed, because 1610 is in the article. But 1610 is when Jupiter's *moons* were discovered.
+**Fix:** a second check. The AI is shown the sentence (and the one before it, so "she" makes sense) and asked whether it really answers this exact question. Tested on 10 cases: it caught 9, including this one.
+
+**Problem 4:** nonsense like "When is Mars?" → "fourth planet from the Sun", and "Who was Ada Lovelace?", which can't be marked fairly (the AI's good answer was marked wrong).
+**Fix:** a "when" answer needs a date, "how many" needs a number, "who" needs a name, and "describe it" questions are skipped.
+
+**Problem 5:** a flashcard re-quiz about "Probe 0" used the memory's fact about "Probe 4", because numbers were ignored when matching. That would mix up Apollo 11 and Apollo 13.
+**Fix:** numbers count, and every number in a fact's title has to be in the question. The fact from the same article comes first.
+
+**Also:** a 👎 on "Mars has 5 moons" came back "Wikipedia agreed", because the chat's number check skips 0 to 10 (they're often words). The self-training uses a stricter check that knows "two" is 2.
+
+**Result:** in a test with sample articles, all 5 flashcard re-quizzes were right with the memory, a memory version that forgot was undone by itself, and the feedback checks gave the right result in all 3 cases.

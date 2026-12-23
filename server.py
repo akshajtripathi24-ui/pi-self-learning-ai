@@ -29,6 +29,7 @@ import collapse
 import selfmath
 from chat import Chat
 from chatbot import KINDS, Chatbot, compare
+import selftrain
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,6 +103,8 @@ class Lab:
         self.bot = Chatbot(DATA, cfg)
         self.bot.running = cfg["chatbot_running"]           # keep practicing after the Pi restarts
         self.chat = Chat(self.bot, os.path.join(DATA, "chats"), tutor=self.math_ai_try)   # part 4: talk to the AI
+        self.train = selftrain.SelfTrainer(DATA, self.bot, self.chat)                       # part 6: self-training
+        self.chat.trainer = self.bot.other = self.train
         try:                                                                                 # part 5: accounts
             self.accounts = accounts.Accounts(os.path.join(DATA, "accounts"), cfg, on_login=self.chat.load_user,
                                               on_logout=self.chat.unload_user, on_delete=self.chat.delete_user)
@@ -352,6 +355,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.collapse_status())
             if path == "/api/chatbot":
                 return self._send(200, lab.chatbot_status())
+            if path == "/api/train":
+                return self._send(200, lab.train.status())
+            if path == "/api/train/export":
+                if not self._who():
+                    return self._need_login()
+                body = json.dumps(lab.train.export()).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Disposition", 'attachment; filename="pi-ai-memory.json"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path == "/api/me":
                 if not lab.accounts:
                     return self._send(200, {"signed_in": False, "error": lab.accounts_error})
@@ -427,12 +443,52 @@ class Handler(BaseHTTPRequestHandler):
         except accounts.AuthError as e:
             return self._send(400, {"error": str(e)})
 
+    def _train_post(self, path, body):
+        """The self-training's buttons and settings. Anyone signed in (or a guest) can change them."""
+        lab = self.lab
+        if not self._who():
+            return self._need_login()
+        t = lab.train
+        s = t.state["settings"]
+        if path in ("/api/train/start", "/api/train/stop"):
+            s["enabled"] = path.endswith("start")
+        elif path == "/api/train/settings":
+            if isinstance(body.get("packs"), list):
+                s["packs"] = [p for p in body["packs"] if p in selftrain.TOPICS] or ["space"]
+            if "custom" in body:
+                s["custom"] = " ".join(str(body["custom"]).split())[:60]
+            if body.get("hours") in ("any", "night"):
+                s["hours"] = body["hours"]
+            if "strict" in body:
+                s["strict"] = bool(body["strict"])
+            if "goal" in body:
+                g = body["goal"]
+                s["goal"] = ({"topic": g["topic"], "target": max(50, min(100, int(g.get("target", 90))))}
+                             if isinstance(g, dict) and g.get("topic") in selftrain.TOPICS else None)
+        elif path == "/api/train/exam":
+            t.exam_wanted = True                              # (the training loop takes it next, between questions)
+        elif path == "/api/train/goback":
+            try:
+                t.go_back(int(body.get("v")))
+            except (TypeError, ValueError):
+                return self._send(400, {"error": "Which version?"})
+        elif path == "/api/train/import":
+            try:
+                n = t.import_(body.get("data"))
+            except ValueError as e:
+                return self._send(400, {"error": str(e)})
+            return self._send(200, {"ok": True, "added": n})
+        else:
+            return self._send(404, {"error": "not found"})
+        t.save(force=True)
+        return self._send(200, t.status())
+
     def do_POST(self):
         path = urlparse(self.path).path
         lab = self.lab
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 300000:                                   # (a profile picture is about 60 KB; nothing needs more)
+            if n > (5000000 if path == "/api/train/import" else 300000):   # (a profile picture is about 60 KB; a memory file can be a few MB)
                 return self._send(413, {"error": "That's too big to send."})
             try:
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
@@ -480,6 +536,8 @@ class Handler(BaseHTTPRequestHandler):
                 if lab.bot.running:
                     lab.bot.connection = lab.bot.llm.check()
                 return self._send(200, lab.chatbot_status())
+            if path.startswith("/api/train/"):
+                return self._train_post(path, body)
             if path.startswith("/api/auth/") or path.startswith("/api/me/"):
                 return self._account_post(path, body)
             if path.startswith("/api/chat/"):
@@ -513,6 +571,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not ok:
                     return self._send(409, {"error": "That answer can't be picked (it may still be writing, or you already picked one)."})
                 return self._send(200, lab.chat.status(me, str(body.get("chat", ""))))
+            if path == "/api/chat/rate":
+                fix = " ".join(str(body.get("fix", "")).split())[:300]
+                try:
+                    got = lab.chat.rate(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("index", -1)),
+                                        bool(body.get("good")), fix)
+                except (TypeError, ValueError):
+                    got = None
+                if not got:
+                    return self._send(409, {"error": "That answer can't be rated yet."})
+                if not got["good"] or fix:                      # the self-training checks it against Wikipedia
+                    lab.train.add_feedback(got)
+                return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
             if path == "/api/chat/rename":
                 return self._send(200, {"ok": lab.chat.rename(me, str(body.get("chat", "")), body.get("title", ""))})
             if path == "/api/chat/delete":
@@ -573,6 +643,7 @@ def main():
                 print("cleanup error:", e, flush=True)
     threading.Thread(target=tidy_accounts, daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
+    threading.Thread(target=lab.train.run, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "Pi Self-Learning AI running on port", PORT, flush=True)
     server.serve_forever()

@@ -510,6 +510,7 @@ class Chatbot:
         self.stage, self.stage_since = None, 0      # what it's doing right now, for the web page
         self.hold_until = 0                         # the Chat tab pauses practice until this time
         self.hot = False                            # resting because the Pi is too hot (like the math AI)
+        self.other = None                           # the self-training: they take turns with the model
         self.rng = random.Random()
         try:
             with open(self.file) as f:
@@ -619,7 +620,7 @@ class Chatbot:
 
     def run(self):
         while True:
-            if not self.running or time.time() < self.hold_until:     # stopped, or paused while you chat
+            if not self.running or time.time() < self.hold_until or (self.other and self.other.stage):   # stopped, paused while you chat, or it's the self-training's turn
                 time.sleep(1)
                 continue
             temp = pi_temperature()
