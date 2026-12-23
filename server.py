@@ -387,6 +387,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.collapse_status())
             if path == "/api/chatbot":
                 return self._send(200, lab.chatbot_status())
+            if path == "/api/about":                          # the About page: model card, scores, what's new
+                bench = read_json(os.path.join(DATA, "bench.json")) or read_json(os.path.join(HERE, "bench", "scores.json"))
+                news = []
+                try:
+                    with open(os.path.join(HERE, "docs", "06-build-log.md"), encoding="utf-8") as f:
+                        news = [l[4:].strip() for l in f if l.startswith("### ")][-12:][::-1]
+                except OSError:
+                    pass
+                ok, why = lab.images.ready()
+                if not lab.bot.llm.model_name:
+                    lab.bot.llm.check()                        # (the name is only known after the first question otherwise)
+                return self._send(200, {"model": lab.bot.llm.model_name, "speed": lab.bot.llm.speed, "bench": bench, "news": news,
+                                        "images": ok, "vision": lab.chat.can_see(), "facts": len(lab.train.state["facts"]),
+                                        "version": "2.0 (in progress)"})
             if path == "/api/train":
                 return self._send(200, lab.train.status())
             if path in ("/api/files", "/api/file"):

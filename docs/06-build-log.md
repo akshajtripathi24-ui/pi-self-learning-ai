@@ -808,3 +808,12 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 
 **Problem:** the Appearance card didn't show up for guests: every card in Settings hides for guests (they have no account to change). **Fix:** appearance is saved in the browser, not the account, so its card always shows.
 **Tested:** the app's start file, icon and offline helper load; the Images shortcut opens the Images page; extra-large green text without animations stays after a reload; with the network switched off, reloading still opens the app.
+
+### 79. An About page: model card, rules, privacy, what's new
+**New:** **ℹ️ About Pi AI**, the "real AI model" page:
+- **Model card:** honestly says it's built on Qwen3.5 (an open model by the Qwen team), and what Pi AI adds around it (checking, lookups, self-training, pictures), with its limits.
+- **The accuracy test score**, by topic, from the 998-question test.
+- **Its rules** (what it will and won't do, and why) and **privacy** (what stays on the Pi, and the one thing that leaves it: search words sent to Wikipedia).
+- **What's new**, read from this build log, and **credits** for every open-source part (including "Powered by Stability AI").
+
+**Problem:** the model card said the model was "not connected": its name is only known after the first question. **Fix:** the About page asks the model for its name.

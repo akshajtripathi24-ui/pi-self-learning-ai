@@ -335,6 +335,7 @@ body.art-full .artpanel{width:100vw}
     <button id="tab-bot"><span class="ico">🤖</span>Chatbot practice</button>
     <button id="tab-col"><span class="ico">🔬</span>Collapse experiment</button>
     <button id="tab-settings"><span class="ico">⚙️</span>Settings</button>
+    <button id="tab-about"><span class="ico">ℹ️</span>About Pi AI</button>
   </nav>
   <div class="sidechats" id="sidechats">
     <div class="sidelabel">Your chats</div>
@@ -514,6 +515,53 @@ body.art-full .artpanel{width:100vw}
 </main>
 
 <!-- ============================================================ part 2: the self-quizzing chatbot -->
+<main id="page-about" class="hide">
+  <section class="card full">
+    <h2>ℹ️ Pi AI <span class="pill" id="abver" style="margin-left:auto">2.0</span></h2>
+    <p class="muted" style="margin-top:-4px">A self-learning AI that runs on a Raspberry Pi 5, built by Akshaj as a student project. It's honest about what it is: a small open AI model, plus a lot of checking.</p>
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="stat"><div class="k">Language model</div><div class="v" id="abmodel" style="font-size:15px">-</div></div>
+      <div class="stat"><div class="k">Speed on the Pi</div><div class="v" id="abspeed">-</div></div>
+      <div class="stat"><div class="k">Accuracy test</div><div class="v" id="abscore">-</div></div>
+      <div class="stat"><div class="k">Facts it checked itself</div><div class="v" id="abfacts">-</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>🧾 Model card</h2>
+    <p><b>Built on:</b> Qwen3.5 2B (or 4B), an open AI model by the Qwen team (Apache 2.0 license), running in llama.cpp on the Pi. Pi AI did not make that model. What Pi AI adds is everything around it:</p>
+    <div class="li">• <b>Checking:</b> a math engine, Python tools and tables work out exact answers, and every answer is checked against them or its sources.</div>
+    <div class="li">• <b>Looking things up:</b> Wikipedia for facts newer than the model.</div>
+    <div class="li">• <b>Self-training:</b> it quizzes itself and keeps a memory of checked facts.</div>
+    <div class="li">• <b>Pictures:</b> SD-Turbo (Powered by Stability AI), checked before they're shown.</div>
+    <p class="muted" style="margin-top:10px"><b>Limits:</b> it's much smaller than big cloud AIs, so it can still be wrong, especially on things nobody checked. Every answer has a label: ✅ checked, 🟡 from memory, or ⚠️ double-check.</p>
+    <div id="abcats"></div>
+  </section>
+  <section class="card">
+    <h2>📜 Its rules</h2>
+    <div class="li">• It answers honestly, says when it isn't sure, and never pretends to be a person.</div>
+    <div class="li">• It won't help with things that could hurt people, and when it says no, it explains why and suggests something safe.</div>
+    <div class="li">• No adult, violent or hateful pictures, and no realistic pictures of real people.</div>
+    <div class="li">• Health, law and money answers come with a reminder to check with a parent or a professional.</div>
+    <div class="li">• Files can't give it orders: sentences in a file that try are hidden from it.</div>
+    <div class="li">• Web pages it makes run locked away from your account and the internet.</div>
+  </section>
+  <section class="card">
+    <h2>🔒 Privacy</h2>
+    <div class="li">• Everything runs on the Pi at home. Your chats, files, pictures and memory are locked with your account's key (AES-GCM).</div>
+    <div class="li">• The only thing that leaves the Pi: search words sent to Wikipedia for lookups. No Google, no ads, no tracking.</div>
+    <div class="li">• Guests and incognito chats are never saved.</div>
+    <div class="li">• You can delete any chat, file, picture or memory, or your whole account, in Settings.</div>
+  </section>
+  <section class="card">
+    <h2>🆕 What's new</h2>
+    <div id="abnews"></div>
+    <p class="muted" style="font-size:12px"><a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/06-build-log.md" target="_blank" rel="noopener">The whole build log</a> · <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/10-feature-plan.md" target="_blank" rel="noopener">The 2.0 plan</a></p>
+  </section>
+  <section class="card full">
+    <h2>🙏 Credits</h2>
+    <p class="muted">Qwen3.5 by the Qwen team (Apache 2.0) · llama.cpp and stable-diffusion.cpp (MIT) · SD-Turbo: <b>Powered by Stability AI</b> (Stability AI Community License) · picture checker by Falconsai (Apache 2.0) · facts from Wikipedia (CC BY-SA) · OpenSCAD (GPL) · made by Akshaj, with help from Claude.</p>
+  </section>
+</main>
 <main id="page-proj" class="hide">
   <section class="card">
     <h2>📁 Projects <button class="small" id="projnew" style="margin-left:auto">＋ New project</button></h2>
@@ -801,9 +849,9 @@ document.addEventListener('click', e => {
 function growBox() { const t = $('chatin'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight) + 'px'; }
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train', 'img', 'proj'];
+const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train', 'img', 'proj', 'about'];
 let tab = TABS.includes(store.get('tab')) ? store.get('tab') : 'chat';   // the Chat opens first, like other AI apps
-const TAB_NAMES = {proj: 'Projects', img: 'Images', train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
+const TAB_NAMES = {about: 'About Pi AI', proj: 'Projects', img: 'Images', train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
 function setTab(t) {
   tab = t; store.set('tab', t);
   const locked = ['chat', 'settings', 'img', 'proj'].includes(t) && !(me && me.signed_in);     // these need you to sign in
@@ -1918,7 +1966,19 @@ $('chatlog').after(jump);
 jump.onclick = () => { $('chatlog').scrollTop = $('chatlog').scrollHeight; };
 $('chatlog').addEventListener('scroll', () => { const l = $('chatlog'); jump.classList.toggle('hide', l.scrollHeight - l.scrollTop - l.clientHeight < 300); });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects})[tab](); }
+// ---------------------------------------------------------------- the About page
+async function loadAbout() {
+  let a; try { a = await api('/api/about'); } catch (e) { return; }
+  $('abver').textContent = a.version; $('abmodel').textContent = a.model || 'not connected';
+  $('abspeed').textContent = a.speed ? a.speed + ' words/s' : '-'; $('abfacts').textContent = a.facts.toLocaleString();
+  const b = a.bench;
+  $('abscore').textContent = b && b.score ? `${Math.round(1000 * b.score[0] / b.score[1]) / 10}%` : 'not run yet';
+  $('abcats').innerHTML = b && b.by_topic ? `<p class="muted" style="margin:10px 0 4px"><b>The 998-question test</b> (${b.score[0]} of ${b.score[1]} right${b.when ? ', ' + esc(b.when) : ''}):</p>` +
+    Object.entries(b.by_topic).map(([k, v]) => `<div class="skill"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${Math.round(100 * v[0] / v[1])}%"></div></div><b>${Math.round(100 * v[0] / v[1])}%</b></div>`).join('') : '';
+  $('abnews').innerHTML = a.news.map(n => `<div class="li">• ${esc(n.replace(/^\d+\.\s*/, ''))}</div>`).join('') || '<p class="muted">-</p>';
+}
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
