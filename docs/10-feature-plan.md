@@ -1,4 +1,4 @@
-# 🧠 Self-Learning AI 2.0: the 500-feature plan
+# 🧠 Self-Learning AI 2.0: the 525-feature plan
 
 Nothing here is built yet. This is the list to approve first.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -38,6 +38,8 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
 | M. 🏷️ "Real AI model" platform | 431–460 |
 | N. 🛡️ Safety and privacy | 461–485 |
 | O. ⚡ Speed on the Pi | 486–500 |
+| P. 🖌️ Full UI revamp | 501–525 |
+| Q. 🐞 Full bug check on every device | last step |
 
 ---
 
@@ -588,14 +590,59 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
 500. **Heat-aware speed:** it slows down gently instead of crashing when hot.
 
+## P. 🖌️ Full UI revamp (501–525)
+The whole website gets a new design, built first so every new feature fits into it.
+501. **New design system:** one set of colors, fonts, spacing and corner shapes used everywhere.
+502. **New chat screen:** a clean center column, roomy message bubbles and a sticky message box.
+503. **New sidebar:** chats, projects, gallery and settings, with icons and smooth open and close.
+504. **New welcome screen** with your AI's name, a greeting and example cards.
+505. **New message box:** grows as you type, with buttons for files, images, voice and tools.
+506. **New answer layout:** sources, confidence label, speed and buttons tidy under each answer.
+507. **New settings screen** with tabs (Account, Personalization, Memory, Training, Privacy, Speed).
+508. **New training dashboard** with charts that look like a real AI lab.
+509. **New gallery** for pictures, in a grid.
+510. **New artifacts side panel** that slides in.
+511. **New math AI and collapse-experiment pages** in the same style.
+512. **New sign-in screens.**
+513. **New icons** that all match, instead of mixed emoji.
+514. **Smooth animations** that are short and never in the way, with an "animations off" setting.
+515. **Dark and light themes** designed together, not one copied from the other.
+516. **Phone layout:** bottom bar, thumb-friendly buttons and a full-screen chat.
+517. **Tablet and iPad layout:** sidebar plus chat, landscape and portrait.
+518. **Laptop and desktop layout:** wide screens use the space well.
+519. **Touch and mouse** both work well (hover effects only where there's a mouse).
+520. **Safe areas** for iPhone notches and home bars.
+521. **Same look on Chrome, Safari, Edge and Firefox.**
+522. **Readable everywhere:** text contrast checked, and no text smaller than 14 px.
+523. **Fast first load:** the page shows in under a second on home Wi-Fi.
+524. **Consistent buttons:** the same button looks and works the same on every page.
+525. **The project page** (on the Akshaj Tech website) gets updated to show the new look.
+
+## Q. 🐞 Full bug check on every device (the last step)
+When everything is built, the whole app gets tested and fixed on:
+- **Phones:** small iPhone (SE size), big iPhone (Pro Max size), Android phones, small and large.
+- **Tablets:** iPad mini, iPad, iPad Pro, Android tablets, in portrait **and** landscape.
+- **Laptops and desktops:** 13-inch laptop, 15-inch laptop, 1080p and 1440p monitors, and an ultrawide.
+- **Browsers:** Chrome, Safari (iPhone, iPad and Mac), Edge and Firefox.
+- **Checks on every screen:** no sideways scrolling, nothing cut off or overlapping, every button works, no console errors, and dark and light mode both look right.
+
+Every bug found gets fixed, retested and written in the build log.
+
+## 📈 How we'll measure "more accurate"
+I can't promise an exact "1000× more accurate", because nobody can measure accuracy that way, and I won't make up a number. What I'll do instead:
+- **Before:** run the 1,000-question test set and the 200 trick questions on today's version, and save the score.
+- **After each stage:** run the same tests again.
+- **Report the real numbers,** like "wrong answers went from 52 to 4". That's the honest way to show how much better it got.
+
 ---
 
 ## How we'd build it
-500 features is a lot, so we'd build in stages and test each one on the Pi:
-1. **Stage 1:** Self-training engine (1–50) and accuracy (51–110). This is the core you asked for.
+525 features is a lot, so we'd build in stages and test each one:
+1. **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
 2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
 3. **Stage 3:** Chat features, thinking and tools (181–295).
 4. **Stage 4:** Knowledge, memory, projects and voice (296–395).
 5. **Stage 5:** Look and feel, the platform, safety and speed (396–500).
+6. **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
 
 Each stage gets its own build-log entries, guide updates and project-page updates.
