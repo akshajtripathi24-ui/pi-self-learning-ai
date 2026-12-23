@@ -267,6 +267,7 @@ body.art-full .artpanel{width:100vw}
 #chatthink.on{opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .steps.think{margin:0 0 8px}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
+.pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
 #chatmic.rec{background:color-mix(in srgb,var(--bad) 22%,transparent);box-shadow:inset 0 0 0 1px var(--bad);animation:pulse 1.2s infinite}
@@ -1156,9 +1157,10 @@ async function loadChat() {
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
       if (a.madepcb) { const m = a.madepcb;
-        notes += `<div class="model3d pcbcard"><img src="/api/file?id=${m.preview}" alt="The circuit board: red traces on top, blue underneath" loading="lazy">
+        notes += `<div class="model3d pcbcard"><img src="/api/file?id=${m.preview}" data-top="${m.preview}" data-bottom="${m.bottom || ''}" alt="The circuit board, drawn from its Gerber files (the top)" loading="lazy">
           <div class="m3info"><b>🟩 ${esc(m.name)}</b><span>${m.size[0]} × ${m.size[1]} mm · 2 layers · ${m.parts} parts</span>
-          <span>${m.ready ? '✅ Passed KiCad\'s design rules check' : `⚠️ ${m.errors} rule error${m.errors === 1 ? '' : 's'}, ${m.unconnected} unconnected`}</span>
+          ${m.bottom ? `<span class="pcbside"><button class="act on" data-side="top">Top</button><button class="act" data-side="bottom">Bottom</button><small>drawn from the factory files</small></span>` : ''}
+          <span>${m.ready ? `✅ Ready for production (${m.of || 7} of ${m.of || 7} checks passed)` : `⚠️ Not ready: ${m.checks != null ? `${m.checks} of ${m.of} checks passed` : `${m.errors} rule errors, ${m.unconnected} unconnected`}`}</span>
           <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad file</a></span></div></div>`; }
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
@@ -2066,6 +2068,13 @@ $('chatmic').onclick = async () => {
 };
 $('chatvoicefile').onchange = e => { const f = e.target.files[0]; if (f) transcribe(f); e.target.value = ''; };
 
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pcbside [data-side]'); if (!b) return;
+  const card = b.closest('.pcbcard'), img = card.querySelector('img');
+  img.src = '/api/file?id=' + img.dataset[b.dataset.side];
+  img.alt = 'The circuit board, drawn from its Gerber files (the ' + b.dataset.side + (b.dataset.side === 'bottom' ? ', seen from underneath)' : ')');
+  card.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('on', x === b));
+});
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);

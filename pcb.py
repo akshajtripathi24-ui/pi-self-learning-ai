@@ -25,6 +25,8 @@ import subprocess
 import tempfile
 import zipfile
 
+import gerber
+
 FP = os.environ.get("KICAD_FOOTPRINTS", "/usr/share/kicad/footprints")
 GRID = 0.25                    # router grid, mm
 CLEAR = 0.2                    # copper gap between nets, mm (most PCB makers allow 0.13)
@@ -44,6 +46,11 @@ PARTS = {
     "jst2": ("Connector_JST", "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", {"1": "1", "2": "2"}, "JST PH 2-pin connector (batteries)"),
     "hole": ("MountingHole", "MountingHole_3.2mm_M3", {}, "Mounting hole for an M3 screw"),
 }
+# Manufacturer rules: cautious limits that common low-cost PCB makers accept for 2-layer boards (most allow smaller).
+FAB = {"track": 0.15, "gap": 0.15, "drill": 0.3, "hole_gap": 0.25, "edge": 0.5, "text": 0.8, "max_mm": 100}
+BOARD_SETTINGS = [("Layers", "2"), ("Material", "FR-4"), ("Thickness", "1.6 mm"), ("Copper", "1 oz (35 µm) on both sides"),
+                  ("Solder mask", "Green, both sides"), ("Silkscreen", "White, top"), ("Surface finish", "HASL, lead-free"),
+                  ("Smallest trace / gap", "%.2f mm / %.2f mm" % (FAB["track"], FAB["gap"])), ("Smallest hole", "%.1f mm" % FAB["drill"])]
 E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82]
 LED_VF = {"red": 2.0, "orange": 2.0, "yellow": 2.1, "green": 2.2, "blue": 3.0, "white": 3.0}
 
@@ -100,7 +107,7 @@ def breakout(pins=4, name="Sensor breakout"):
     """A header on each side, joined pin to pin, with a 100 nF decoupling capacitor between pins 1 (VCC) and 2 (GND)."""
     pins = max(2, min(int(pins), 10))
     parts = [{"ref": "J1", "kind": "header", "pins": pins, "value": "IN"}, {"ref": "J2", "kind": "header", "pins": pins, "value": "OUT"},
-             {"ref": "C1", "kind": "capacitor", "value": "100nF"}]
+             {"ref": "C1", "kind": "capacitor", "value": "100nF"}] + [{"ref": "H%d" % i, "kind": "hole", "value": "M3"} for i in range(1, 5)]
     nets = {"VCC": [("J1", "1"), ("J2", "1"), ("C1", "1")], "GND": [("J1", "2"), ("J2", "2"), ("C1", "2")]}
     for p in range(3, pins + 1):
         nets["P%d" % p] = [("J1", str(p)), ("J2", str(p))]
@@ -359,8 +366,12 @@ def make(board_desc, folder):
     fps, (W, H) = place(board_desc)
     board = P.BOARD()
     ds = board.GetDesignSettings()
-    ds.m_TrackMinWidth = P.FromMM(0.2)
-    ds.m_MinClearance = P.FromMM(0.15)
+    ds.m_TrackMinWidth = P.FromMM(FAB["track"])         # the factory's limits, so KiCad's check tests against them
+    ds.m_MinClearance = P.FromMM(FAB["gap"])
+    ds.m_MinThroughDrill = P.FromMM(FAB["drill"])
+    ds.m_HoleClearance = P.FromMM(FAB["hole_gap"])
+    ds.m_CopperEdgeClearance = P.FromMM(FAB["edge"])
+    ds.m_MinSilkTextHeight = P.FromMM(FAB["text"])
     ds.SetCopperLayerCount(2)
     for rule in ("DRCE_LIB_FOOTPRINT_ISSUES", "DRCE_LIB_FOOTPRINT_MISMATCH"):     # (checks the library setup on this computer, not the board)
         if hasattr(P, rule):
@@ -439,7 +450,9 @@ def make(board_desc, folder):
               "widths": widths, "unrouted": sorted(set(failed)), "routing_tries": tries, "notes": board_desc.get("notes", [])}
     report.update(check(pcb_path, folder))
     report["files"] = export(pcb_path, board_desc, folder, name)
-    report["ready"] = not report["unrouted"] and report["drc_errors"] == 0 and report["unconnected"] == 0
+    report["footprints_ok"] = len(fps) == len(board_desc["parts"])      # (a footprint missing from the library stops it earlier)
+    report["checklist"] = checklist(report, board_desc)
+    report["ready"] = all(c["ok"] for c in report["checklist"])
     return report
 
 
@@ -473,8 +486,15 @@ def export(pcb_path, desc, folder, name):
     run("gerbers", "--output", gdir + "/", "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts")
     run("drill", "--output", gdir + "/", "--format", "excellon", "--drill-origin", "absolute", "--excellon-separate-th")
     run("pos", "--output", os.path.join(folder, name + "-pick-and-place.csv"), "--format", "csv", "--units", "mm", "--side", "both")
-    run("svg", "--output", os.path.join(folder, name + "-preview.svg"), "--layers", "F.Cu,B.Cu,F.SilkS,Edge.Cuts", "--page-size-mode", "2",
-        "--exclude-drawing-sheet")
+    run("pdf", "--output", os.path.join(folder, name + "-assembly.pdf"), "--layers", "F.Fab,F.SilkS,Edge.Cuts", "--include-border-title")
+    views = {}
+    for side in ("top", "bottom"):                       # the real Gerbers drawn, the way the factory will see them
+        views[side] = name + "-%s.svg" % side
+        with open(os.path.join(folder, views[side]), "w") as f:
+            f.write(gerber.view(gdir, side))
+    connections_pdf(desc, os.path.join(folder, name + "-connections.pdf"))
+    with open(os.path.join(folder, "README.txt"), "w") as f:
+        f.write(readme(desc, name))
     bom = io.StringIO()
     wr = csv.writer(bom)
     wr.writerow(["Reference", "Quantity", "Value", "Footprint", "Description"])
@@ -492,11 +512,67 @@ def export(pcb_path, desc, folder, name):
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for g in files:
             z.write(os.path.join(gdir, g), "gerbers/" + g)
-        for extra in (name + "-BOM.csv", name + "-pick-and-place.csv", name + ".kicad_pcb", "drc-report.txt"):
+        for extra in ("README.txt", name + "-BOM.csv", name + "-pick-and-place.csv", name + ".kicad_pcb", "drc-report.txt",
+                      name + "-assembly.pdf", name + "-connections.pdf", views["top"], views["bottom"]):
             if os.path.exists(os.path.join(folder, extra)):
                 z.write(os.path.join(folder, extra), extra)
-    return {"gerbers": files, "zip": os.path.basename(zpath), "preview": name + "-preview.svg", "bom": name + "-BOM.csv",
+    return {"gerbers": files, "zip": os.path.basename(zpath), "preview": views["top"], "bottom": views["bottom"], "bom": name + "-BOM.csv",
             "pos": name + "-pick-and-place.csv", "pcb": os.path.basename(pcb_path)}
+
+
+def readme(desc, name):
+    rows = "\n".join("  %-22s %s" % (k + ":", v) for k, v in BOARD_SETTINGS)
+    return ("%s\n%s\n\nMade by Pi AI with KiCad.\n\nBoard settings to choose when you order:\n%s\n\nFiles:\n"
+            "  gerbers/                 Copper, solder mask, paste, silkscreen and outline (Gerber), plus drill files (Excellon).\n"
+            "                           Upload this folder (or the whole ZIP) to the PCB maker.\n"
+            "  %s-BOM.csv            The parts list.\n  %s-pick-and-place.csv  Where each part goes (for factory assembly).\n"
+            "  %s-assembly.pdf       A drawing showing where each part is soldered.\n"
+            "  %s-connections.pdf    Every connection (net) on the board, pin by pin.\n"
+            "  %s-top.svg / -bottom.svg   The Gerbers drawn, as the factory will see them.\n"
+            "  %s.kicad_pcb          The board, to open and change in KiCad.\n  drc-report.txt           KiCad's design rules check.\n\n"
+            "Notes:\n%s\n\nA small AI made this board. Have someone who knows electronics check it before you pay to make it.\n" %
+            (desc["name"], "=" * len(desc["name"]), rows, name, name, name, name, name, name,
+             "\n".join("  - " + n for n in desc.get("notes", [])) or "  (none)"))
+
+
+def connections_pdf(desc, path):
+    """A PDF listing every connection on the board (the netlist), so it can be checked against the circuit."""
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    st = getSampleStyleSheet()
+    kinds = {p["ref"]: p for p in desc["parts"]}
+    pin_name = lambda ref, num: (PARTS[kinds[ref]["kind"]][2] or {}).get(str(num), str(num)) if ref in kinds else str(num)
+    rows = [["Connection", "Pins"]] + [[n, ", ".join("%s pin %s%s" % (r, num, " (%s)" % pin_name(r, num) if pin_name(r, num) != str(num) else "")
+                                                     for r, num in pins)] for n, pins in desc["nets"].items()]
+    parts = [["Part", "Value", "What it is"]] + [[p["ref"], str(p.get("value", "")), PARTS[p["kind"]][3]] for p in desc["parts"]]
+    def table(data, widths):
+        t = Table([[Paragraph(str(c), st["BodyText"]) for c in r] for r in data], colWidths=widths, repeatRows=1)
+        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8eef5")), ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                               ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        return t
+    doc = SimpleDocTemplate(path, pagesize=A4, title=desc["name"] + " - connections", author="Pi AI")
+    doc.build([Paragraph(desc["name"] + ": connections", st["Title"]),
+               Paragraph("Every connection (net) on the board. Each row is one piece of copper joining these pins.", st["BodyText"]),
+               Spacer(1, 8), table(rows, [110, 380]), Spacer(1, 14), Paragraph("Parts", st["Heading2"]), table(parts, [60, 90, 340]),
+               Spacer(1, 10), Paragraph("Notes: " + " ".join(desc.get("notes", [])), st["BodyText"])])
+
+
+def checklist(rep, desc):
+    """The ready-for-production checklist. The board is only "ready" when every item passes."""
+    w, h = rep["size_mm"]
+    holes = sum(1 for p in desc["parts"] if p["kind"] == "hole")
+    items = [
+        ("KiCad's design rules check: 0 errors", rep["drc_errors"] == 0),
+        ("Every pin is connected", rep["unconnected"] == 0 and not rep["unrouted"]),
+        ("Every part is a real footprint from KiCad's library", rep.get("footprints_ok", True)),
+        ("Traces and gaps at least %.2f mm, holes at least %.1f mm (the factory's limits)" % (FAB["track"], FAB["drill"]), rep["drc_errors"] == 0),
+        ("Mounting holes in place (%d)" % holes, holes >= 2),
+        ("Labels readable (at least %.1f mm tall, not on pads)" % FAB["text"], not any("silk" in l for l in rep.get("warning_lines", []))),
+        ("Fits in %d × %d mm (the cheapest size at many PCB makers)" % (FAB["max_mm"], FAB["max_mm"]), w <= FAB["max_mm"] and h <= FAB["max_mm"]),
+    ]
+    return [{"item": a, "ok": bool(b)} for a, b in items]
 
 
 WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?)\b", re.I)
@@ -526,14 +602,13 @@ def summary(rep):
     lines += ["", *("- " + n for n in rep["notes"])]
     lines.append("- Traces are %s mm wide (worked out from the current with the IPC-2221 formula), with at least %.2f mm between different "
                  "connections." % (" / ".join(sorted({"%g" % v for v in rep["widths"].values()})), CLEAR))
+    lines += ["", "**Ready-for-production checklist:**"] + ["- %s %s" % ("✅" if c["ok"] else "❌", c["item"]) for c in rep.get("checklist", [])]
     if rep["ready"]:
-        lines.append("- ✅ **KiCad's design rules check passed:** 0 errors, 0 unconnected pins%s." %
-                     ("" if not rep["drc_warnings"] else ", %d warning%s" % (rep["drc_warnings"], "s" if rep["drc_warnings"] > 1 else "")))
+        lines.append("\n✅ **Every item passed, so it's ready for production.**")
     else:
-        lines.append("- ⚠️ **Not ready yet:** %s. Open the .kicad_pcb file in KiCad to fix it before ordering." %
-                     ", ".join(x for x in ["%d design rule error%s" % (rep["drc_errors"], "s" if rep["drc_errors"] != 1 else "") if rep["drc_errors"] else "",
-                                           "%d pin%s not connected" % (rep["unconnected"], "s" if rep["unconnected"] != 1 else "") if rep["unconnected"] else ""] if x))
-    lines += ["", "**To get it made:** upload the production ZIP (Gerbers + drill files) to a PCB maker's website. The BOM lists every part, "
-              "and the pick-and-place file tells a factory where each one goes if they solder them too. Have someone who knows electronics "
+        lines.append("\n⚠️ **Not ready yet:** fix the ❌ items first (open the .kicad_pcb file in KiCad).")
+    lines += ["", "**To get it made:** upload the production ZIP (Gerbers + drill files) to a PCB maker's website, and pick the "
+              "board settings listed in its README (2 layers, 1.6 mm, HASL lead-free). The BOM lists every part, the pick-and-place file "
+              "tells a factory where each one goes if they solder them too, and the assembly drawing shows you where to solder them yourself. Have someone who knows electronics "
               "look over the board before you pay for it."]
     return "\n".join(lines)

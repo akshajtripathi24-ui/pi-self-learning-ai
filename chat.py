@@ -1326,7 +1326,8 @@ class Chat:
                                 add = lambda n: self.files.add(owner, n, open(os.path.join(tmp, n), "rb").read(), made=True)["id"]
                                 entry["madepcb"] = {"name": rep["name"], "size": rep["size_mm"], "parts": rep["parts"], "ready": rep["ready"],
                                                     "errors": rep["drc_errors"], "unconnected": rep["unconnected"],
-                                                    "zip": add(f["zip"]), "preview": add(f["preview"]), "bom": add(f["bom"]), "pcb": add(f["pcb"]),
+                                                    "zip": add(f["zip"]), "preview": add(f["preview"]), "bottom": add(f["bottom"]), "bom": add(f["bom"]), "pcb": add(f["pcb"]),
+                                                    "checks": [c["ok"] for c in rep["checklist"]].count(True), "of": len(rep["checklist"]),
                                                     "zipname": f["zip"]}
                                 entry["a"] = pcb.summary(rep)
                     except ValueError as e:

@@ -855,3 +855,14 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 **Problem 4:** on boards with buttons, a via was drilled straight through a button's pin (two holes in one place). **Fix:** vias can't go on or next to any pad.
 **Problem 5:** "a board game with LEDs" would have made a circuit board. **Fix:** it only makes one when you say PCB, circuit board, breakout board or Gerber.
 **Tested:** to check that the check works, a short circuit was added on purpose: KiCad found 27 gap errors. Then 7 boards (1 to 8 LEDs, with and without buttons, 3.3 V to 12 V, 6- and 10-pin breakouts) all passed with **0 errors, 0 warnings, 0 unconnected pins**, in 1 to 8 seconds each. In the chat, the board card, picture and all three downloads work on a phone and a computer with no errors.
+
+### 86. Circuit boards, ready for production: factory view, checklist and the full package
+**New:**
+- **A Gerber viewer** (`gerber.py`, written for this project) draws the real factory files, top and bottom, so you see what the factory will see. The card has a Top / Bottom switch.
+- **A ready-for-production checklist** with 7 items. The board is only called "ready" when all 7 pass.
+- **The factory's limits** (0.15 mm traces and gaps, 0.3 mm holes, 0.5 mm from the edge, 0.8 mm labels) are now set on the board, so KiCad's check tests against them.
+- **The ZIP** now also has a README with the board settings to order, an assembly drawing (PDF), a connections list (PDF) and the factory views. Breakout boards now get mounting holes too.
+
+**Problem:** the first try at drawing the Gerbers used a library (pygerber), but it draws each layer with its own position, so the layers didn't line up, and it can't read drill files. **Fix:** a small reader for the parts of the Gerber format KiCad uses (circles, rectangles, rounded rectangles, lines, arcs and filled areas), plus Excellon drill files, all on one shared position. Nothing extra to install on the Pi.
+
+**Tested:** all 7 test boards pass all 7 checklist items, and each is made in 1 to 2 seconds. In the browser the Top / Bottom switch and the downloads work on a phone and a computer, with no errors.

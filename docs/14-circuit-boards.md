@@ -11,10 +11,30 @@ Make a PCB with 4 blue LEDs and buttons, powered by 9V
 *A board it made from "pcb with 6 red leds and buttons". Red traces are on top, blue ones underneath, and the white dots are vias (small holes joining the two layers).*
 
 ## What you get
-- **A picture** of the board in the chat.
-- **Production ZIP:** Gerber files for both copper layers, solder mask, paste and silkscreen, the board outline, and the drill files. These are what you upload to a PCB maker.
-- **Parts list (BOM)** as a spreadsheet, and a **pick-and-place** file (where each part goes, if the factory solders them for you).
-- **The KiCad file** (`.kicad_pcb`), so you can open it in KiCad and change anything.
+- **The board, drawn from its factory files.** The card shows the top and the bottom (seen from underneath) drawn straight from the Gerber and drill files, so you see exactly what the factory will make: green solder mask, gold pads, white labels and the drilled holes.
+- **A ready-for-production checklist.** It only says ✅ ready when every item passes:
+  1. KiCad's design rules check has 0 errors
+  2. every pin is connected
+  3. every part is a real footprint from KiCad's library
+  4. traces and gaps are at least 0.15 mm and holes at least 0.3 mm (the factory's limits)
+  5. mounting holes are in place
+  6. labels are readable
+  7. it fits in 100 × 100 mm, the cheapest size at many PCB makers
+- **Production ZIP** with everything a factory needs:
+
+| File | What it is |
+|---|---|
+| `gerbers/` | Copper, solder mask, paste, silkscreen and outline for both sides (Gerber), plus drill files (Excellon). This is what you upload. |
+| `README.txt` | The board settings to pick when you order: 2 layers, FR-4, 1.6 mm, 1 oz copper, green mask, white silkscreen, HASL lead-free. |
+| `…-BOM.csv` | The parts list. |
+| `…-pick-and-place.csv` | Where each part goes, if the factory solders them for you. |
+| `…-assembly.pdf` | A drawing showing where to solder each part. |
+| `…-connections.pdf` | Every connection on the board, pin by pin, to check against your circuit. |
+| `…-top.svg`, `…-bottom.svg` | The factory files drawn as pictures. |
+| `….kicad_pcb` | The board itself, to open and change in KiCad. |
+| `drc-report.txt` | KiCad's full design rules check. |
+
+![The same board drawn from its Gerber files: the top, and the bottom seen from underneath](images/pcb-factory-view.jpg)
 
 ## How it designs a board, step by step
 1. **The circuit, worked out by Python, not guessed by the AI.** For an LED, the resistor is (supply voltage − LED voltage) ÷ current, rounded **up** to the next standard (E12) value so the LED gets a little less current, never more. It says the sum in the answer.
@@ -40,4 +60,6 @@ sudo systemctl restart selflearning
 
 ## Honest limits
 - It checks the board's **layout** (the DRC), not whether your idea for a circuit is right. Have someone who knows electronics look at a board before you pay to have it made.
-- Tested on 7 boards on the test computer: all 7 passed KiCad's check with 0 errors, and each took about 1 to 8 seconds.
+- There's no drawn schematic yet (KiCad 7 can't make one from Python). The connections PDF lists every connection instead.
+- It doesn't pick exact part numbers from a shop yet, so the BOM gives the value and size (like "330 Ω, 0805"). Any part with that value and size fits.
+- Tested on 7 boards on the test computer: all 7 passed every checklist item, and each took about 1 to 2 seconds.
