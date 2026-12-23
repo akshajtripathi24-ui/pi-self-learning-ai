@@ -1209,25 +1209,25 @@
 "id": "arith-202",
 "cat": "arith",
 "q": "What is 1521 squared?",
-"num": 1521
+"num": 2313441
 },
 {
 "id": "arith-203",
 "cat": "arith",
 "q": "What is 1521 squared?",
-"num": 1521
+"num": 2313441
 },
 {
 "id": "arith-204",
 "cat": "arith",
 "q": "What is the square root of 13?",
-"num": 13
+"num": 3.6056
 },
 {
 "id": "arith-205",
 "cat": "arith",
 "q": "What is 784 squared?",
-"num": 784
+"num": 614656
 },
 {
 "id": "arith-206",
@@ -1239,7 +1239,7 @@
 "id": "arith-207",
 "cat": "arith",
 "q": "What is the square root of 21?",
-"num": 21
+"num": 4.5826
 },
 {
 "id": "arith-208",
@@ -1263,7 +1263,7 @@
 "id": "arith-211",
 "cat": "arith",
 "q": "What is 196 squared?",
-"num": 196
+"num": 38416
 },
 {
 "id": "arith-212",

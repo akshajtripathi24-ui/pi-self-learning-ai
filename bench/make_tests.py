@@ -13,7 +13,7 @@ Each test has:
     reject   (optional) patterns that mean the answer is wrong, even if it also has the right words
     dynamic  (optional) "today", "weekday", "year" or an age: the right answer is worked out when the test runs
 """
-import calendar, datetime as dt, json, os, random
+import calendar, datetime as dt, json, os, random, re
 
 R = random.Random(2026)
 T = []
@@ -50,8 +50,9 @@ for _ in range(20):
 for _ in range(15):
     n = R.randint(11, 40)
     add("arith", R.choice(["What is %d squared?", "What is the square root of %d?"]) % ((n, ) if R.random() < 0.5 else (n * n, )), num=None)
-    q = T[-1]["q"]
-    T[-1]["num"] = n * n if "squared" in q else n
+    q = T[-1]["q"]                 # the answer from the question as it came out (the wording and the number are picked separately)
+    x = int(re.search(r"\d+", q).group())
+    T[-1]["num"] = x * x if "squared" in q else (n if x == n * n else round(x ** 0.5, 4))
 
 # ---------------------------------------------------------------- algebra and calculus
 for _ in range(25):

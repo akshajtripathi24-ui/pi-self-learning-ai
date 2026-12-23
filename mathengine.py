@@ -366,7 +366,19 @@ def _solve_steps(equation):
 def find_problem(text):
     """Look for algebra, calculus or arithmetic in a question. Returns (kind, what, answer) or None,
     e.g. ("solve", "3x + 5 = 20", "x = 5") or ("derivative", "4x^3 + 2x", "12x^2 + 2")."""
-    t = text.lower().replace("’", "'")
+    t = text.lower().replace("’", "'").replace("×", "*").replace("÷", "/").replace("−", "-")
+    # word forms: "add 472 and 23", "multiply 27 by 79", "subtract 37 from 724", "divide 144 by 12",
+    # "the sum of 12 and 30", "the product of 6 and 7", "the difference between 9 and 4", "take 8 away from 20"
+    N = r"(-?\d+(?:\.\d+)?)"
+    for rx, fmt in ((r"\badd\s+%s\s+(?:and|to|plus)\s+%s" % (N, N), "{0} + {1}"), (r"\bmultiply\s+%s\s+(?:by|and|with|times)\s+%s" % (N, N), "{0} * {1}"),
+                    (r"\bsubtract\s+%s\s+from\s+%s" % (N, N), "{1} - {0}"), (r"\bdivide\s+%s\s+(?:by|into)\s+%s" % (N, N), "{0} / {1}"),
+                    (r"\bsum\s+of\s+%s\s+and\s+%s" % (N, N), "{0} + {1}"), (r"\bproduct\s+of\s+%s\s+and\s+%s" % (N, N), "{0} * {1}"),
+                    (r"\bdifference\s+(?:between|of)\s+%s\s+and\s+%s" % (N, N), "{0} - {1}"), (r"\bquotient\s+of\s+%s\s+and\s+%s" % (N, N), "{0} / {1}"),
+                    (r"\btake\s+%s\s+away\s+from\s+%s" % (N, N), "{1} - {0}")):
+        m = re.search(rx, t)
+        if m:
+            t = t[:m.start()] + "what is " + fmt.format(m.group(1), m.group(2)) + t[m.end():]
+            break
     t = re.sub(r"\bsquared\b", "^2", t)
     t = re.sub(r"\bcubed\b", "^3", t)
     t = re.sub(r"\bto the power of\b", "^", t)
