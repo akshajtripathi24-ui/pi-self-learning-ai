@@ -15,6 +15,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import glob
 import json
+import secrets
 import re
 import multiprocessing
 import signal
@@ -32,6 +33,10 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import files
+import apikeys
+import mathengine
+import tools
+from chat import describe
 from urllib.parse import unquote
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
@@ -111,6 +116,7 @@ class Lab:
         self.images = images.Images(DATA, self.chat, self.chat.keys)                       # part 7: making pictures
         self.chat.images = self.images
         self.files = files.Files(DATA, self.chat.keys)                                     # reading your files
+        self.apikeys = apikeys.Keys(DATA)                                                    # the local API
         self.chat.files = self.files
         self.images.helper = self.improve_prompt
 
@@ -201,6 +207,52 @@ class Lab:
         while len(colors) < 2:
             colors.append(["#22d3ee", "#6366f1", "#f472b6", "#facc15", "#34d399"][len(colors) + len(description) % 3])
         return {"kind": "emoji", "emoji": emoji, "c1": colors[0], "c2": colors[1]}
+
+    def api_answer(self, body):
+        """The local API, shaped like the Claude Messages API: {"messages": [...], "system": "...", "max_tokens": N}.
+        Exact answers come from the math engine and Python's tools, like in the chat; everything else from the model."""
+        msgs = body.get("messages")
+        if not isinstance(msgs, list) or not msgs or not isinstance(msgs[-1], dict) or msgs[-1].get("role") != "user":
+            raise ValueError("messages must be a list ending with a user message.")
+
+        def text_of(c):
+            if isinstance(c, str):
+                return c
+            if isinstance(c, list):
+                return " ".join(str(b.get("text", "")) for b in c if isinstance(b, dict) and b.get("type") == "text")
+            return ""
+        convo = []
+        system = body.get("system")
+        if isinstance(system, list):
+            system = text_of(system)
+        if system:
+            convo.append({"role": "system", "content": str(system)[:4000]})
+        for m in msgs[-20:]:
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant"):
+                convo.append({"role": m["role"], "content": text_of(m.get("content"))[:4000]})
+        q = convo[-1]["content"].strip()
+        if not q:
+            raise ValueError("The last message is empty.")
+        checked, text = None, None
+        found = mathengine.find_problem(q)
+        if found:
+            checked, text = "math engine", describe(*found)
+        else:
+            tool = tools.find(q)
+            if tool:
+                checked, text = "python", tool["text"]
+        if text is None:
+            ok, why = self.bot.llm.check()                    # (which AI server is running: llama.cpp or Ollama)
+            if not ok:
+                raise RuntimeError("The AI model isn't running: %s" % why)
+            self.bot.hold_until = time.time() + 60            # the practice waits, like for the chat
+            mt = max(1, min(int(body.get("max_tokens") or 400), 1024))
+            text = self.bot.llm.chat(convo, max_tokens=mt, temperature=float(body.get("temperature", 0.4)))
+        words_in = sum(len(m["content"].split()) for m in convo)
+        return {"id": "msg_" + secrets.token_hex(12), "type": "message", "role": "assistant", "model": "pi-ai-2",
+                "content": [{"type": "text", "text": text.strip()}], "stop_reason": "end_turn", "stop_sequence": None,
+                "usage": {"input_tokens": round(words_in * 1.3), "output_tokens": round(len(text.split()) * 1.3)},
+                "pi_ai": {"checked_by": checked, "model": self.bot.llm.model_name}}
 
     def improve_prompt(self, idea):
         """Feature 116: a short idea ("a cool robot") becomes a detailed picture description, in under 40 words."""
@@ -387,6 +439,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.collapse_status())
             if path == "/api/chatbot":
                 return self._send(200, lab.chatbot_status())
+            if path == "/v1/models":
+                if not lab.bot.llm.model_name:
+                    lab.bot.llm.check()
+                return self._send(200, {"data": [{"type": "model", "id": "pi-ai-2", "display_name": "Pi AI 2.0 (%s)" % (lab.bot.llm.model_name or "not connected")}]})
             if path == "/api/about":                          # the About page: model card, scores, what's new
                 bench = read_json(os.path.join(DATA, "bench.json")) or read_json(os.path.join(HERE, "bench", "scores.json"))
                 news = []
@@ -534,6 +590,33 @@ class Handler(BaseHTTPRequestHandler):
         except accounts.AuthError as e:
             return self._send(400, {"error": str(e)})
 
+    def _api(self, path):
+        lab = self.lab
+        key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+        owner, err = lab.apikeys.check(key)
+        if err:
+            return self._send(err[0], {"type": "error", "error": {"type": "authentication_error" if err[0] == 401 else "rate_limit_error", "message": err[1]}})
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 300000:
+            return self._send(413, {"type": "error", "error": {"type": "request_too_large", "message": "That request is too big."}})
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+        except ValueError:
+            return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": "The body isn't valid JSON."}})
+        try:
+            if path == "/v1/messages":
+                return self._send(200, lab.api_answer(body if isinstance(body, dict) else {}))
+            if path == "/v1/messages/count_tokens":
+                msgs = body.get("messages") if isinstance(body, dict) else None
+                text = " ".join(str(m.get("content", "")) for m in msgs if isinstance(m, dict)) if isinstance(msgs, list) else ""
+                n_ = lab.bot.llm.count_tokens(text)
+                return self._send(200, {"input_tokens": n_ if n_ is not None else round(len(text.split()) * 1.3)})
+        except ValueError as e:
+            return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": str(e)}})
+        except RuntimeError as e:
+            return self._send(503, {"type": "error", "error": {"type": "overloaded_error", "message": str(e)}})
+        return self._send(404, {"type": "error", "error": {"type": "not_found_error", "message": "Unknown API address. Use /v1/messages."}})
+
     def _train_post(self, path, body):
         """The self-training's buttons and settings. Anyone signed in (or a guest) can change them."""
         lab = self.lab
@@ -579,6 +662,8 @@ class Handler(BaseHTTPRequestHandler):
         lab = self.lab
         try:
             n = int(self.headers.get("Content-Length") or 0)
+            if path.startswith("/v1/"):                       # the local API (like the Claude API), with an API key
+                return self._api(path)
             if path == "/api/files/upload":                   # a file: raw bytes, not JSON (up to 10 MB)
                 s = self._who()
                 if not s:
@@ -712,6 +797,20 @@ class Handler(BaseHTTPRequestHandler):
                 if not got["good"] or fix:                      # the self-training checks it against Wikipedia
                     lab.train.add_feedback(got)
                 return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
+            if path == "/api/keys":                           # API keys, made in Settings (signed-in accounts only)
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._send(401, {"error": "Sign in with an account to make API keys (guests can't keep them)."})
+                act = str(body.get("action", "list"))
+                try:
+                    if act == "make":
+                        key = lab.apikeys.make(s_["aid"], body.get("name"))
+                        return self._send(200, {"key": key, "keys": lab.apikeys.mine(s_["aid"])})
+                    if act == "revoke":
+                        lab.apikeys.revoke(s_["aid"], str(body.get("id", "")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {"keys": lab.apikeys.mine(s_["aid"])})
             if path == "/api/projects":
                 s_ = self._who()
                 if not s_:

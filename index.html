@@ -503,6 +503,13 @@ body.art-full .artpanel{width:100vw}
       <button id="memaddbtn" class="small">＋ Add</button><button class="ghost small" id="memclear">🧹 Forget everything</button></div>
   </section>
   <section class="card setcard full">
+    <h2>🔑 API keys</h2>
+    <p class="muted" style="margin-top:-4px">Let your own programs ask Pi AI questions (like the smart home or a Python script), with an API shaped like the Claude API. Each key can make 20 requests a minute. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/13-api.md" target="_blank" rel="noopener">How to use it</a></p>
+    <div id="keylist"></div>
+    <div class="bar"><input type="text" id="keyname" class="field" maxlength="40" placeholder="What it's for, like: smart home" style="flex:1;margin:0"><button id="keymake" class="small">＋ Make a key</button></div>
+    <div class="secret hide" id="keynew"></div>
+  </section>
+  <section class="card setcard full">
     <h2>🛡️ Two-step verification</h2>
     <p class="muted" style="margin-top:0">An extra lock: after your password, you also type a code. Even someone who knows your password can't get in without it.</p>
     <div id="set2fa"></div>
@@ -1989,7 +1996,22 @@ function showThink() { $('chatthink').setAttribute('aria-pressed', thinkOn); $('
 $('chatthink').onclick = () => { thinkOn = !thinkOn; store.set('think', thinkOn ? '1' : '0'); showThink(); toast(thinkOn ? '🤔 Thinking mode: slower, but it works hard questions through first' : 'Thinking mode off'); };
 showThink();
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+// ---------------------------------------------------------------- API keys (Settings)
+async function loadKeys() {
+  if (!me || !me.signed_in || me.guest) return;
+  let r; try { r = await post('/api/keys', {action: 'list'}); } catch (e) { return; }
+  $('keylist').innerHTML = r.keys.length ? r.keys.map(k => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1">🔑 ${esc(k.name)} <span class="muted">· piai-…${esc(k.hint)} · made ${when(k.made)}${k.uses ? ` · used ${k.uses} times` : ' · not used yet'}</span></span>
+      <button class="ghost small" data-keydel="${esc(k.id)}">Delete</button></div>`).join('') : '<p class="muted">No keys yet.</p>';
+  $('keylist').querySelectorAll('[data-keydel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this key? Programs using it will stop working.')) return;
+    await post('/api/keys', {action: 'revoke', id: b.dataset.keydel}); $('keynew').classList.add('hide'); loadKeys(); });
+}
+$('keymake').onclick = async () => {
+  try { const r = await post('/api/keys', {action: 'make', name: $('keyname').value});
+    $('keynew').classList.remove('hide'); $('keynew').innerHTML = `${esc(r.key)}<div class="muted" style="font-size:12px;letter-spacing:0;margin-top:6px">Copy it now: it's only shown once (the Pi keeps just a fingerprint of it).</div>`;
+    $('keyname').value = ''; loadKeys(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
