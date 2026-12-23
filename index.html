@@ -267,6 +267,7 @@ body.art-full .artpanel{width:100vw}
 #chatthink.on{opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .steps.think{margin:0 0 8px}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
+.pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
 #chatmic.rec{background:color-mix(in srgb,var(--bad) 22%,transparent);box-shadow:inset 0 0 0 1px var(--bad);animation:pulse 1.2s infinite}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
@@ -1154,6 +1155,11 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.madepcb) { const m = a.madepcb;
+        notes += `<div class="model3d pcbcard"><img src="/api/file?id=${m.preview}" alt="The circuit board: red traces on top, blue underneath" loading="lazy">
+          <div class="m3info"><b>🟩 ${esc(m.name)}</b><span>${m.size[0]} × ${m.size[1]} mm · 2 layers · ${m.parts} parts</span>
+          <span>${m.ready ? '✅ Passed KiCad\'s design rules check' : `⚠️ ${m.errors} rule error${m.errors === 1 ? '' : 's'}, ${m.unconnected} unconnected`}</span>
+          <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad file</a></span></div></div>`; }
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;

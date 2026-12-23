@@ -47,6 +47,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 11 | [Self-training](docs/11-self-training.md) | How it quizzes itself on Wikipedia, what the checks are, and what it can and can't learn |
 | 12 | [Pictures and files](docs/12-images-and-files.md) | Making pictures on the Pi (with safety checks), and asking about your PDFs, documents, spreadsheets and pictures |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
+| 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -94,6 +95,8 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
+| `pcb.py` | Circuit boards: works out the circuit, places KiCad parts, routes the traces, runs KiCad's check, exports factory files |
+| `voice_worker.py` | Voice: Piper reads aloud and Whisper writes down what you say, both on the Pi |
 | `threed.py` | 3D models: OpenSCAD to STL, measured and checked, with ready-made shapes |
 | `selftrain.py` | Self-training: Wikipedia quizzes, the two checks, the memory of checked facts, flashcards, topic levels, memory versions and their tests, and checking your feedback |
 | `bench/` | The 998-question accuracy test (`make_tests.py` makes it, `run_bench.py` asks the real Chat each question and scores the answers) |

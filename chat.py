@@ -26,6 +26,8 @@ import lookup
 import tools
 import files as filelib
 import makefiles
+import pcb
+import tempfile
 import threed
 import mathengine
 from accounts import seal, unseal
@@ -1308,6 +1310,34 @@ class Chat:
                 elif remembered:
                     with self.lock:
                         msg["answers"].append({"q": q, "a": "🕶️ This is an incognito chat, so I don't remember anything from it.", "writing": False})
+                    continue
+                if pcb.wanted(q) and self.files is not None:       # "a PCB with 3 LEDs": a real circuit board, checked by KiCad
+                    entry = {"q": q, "a": "", "writing": False, "confidence": "checked"}
+                    try:
+                        board = pcb.from_request(q)
+                        if not board:
+                            entry["a"], entry["confidence"] = pcb.CAN, None
+                        elif not pcb.available():
+                            entry["a"], entry["confidence"] = "Circuit boards need KiCad on the Pi. Install it with: sudo apt install kicad", None
+                        else:
+                            with tempfile.TemporaryDirectory() as tmp:
+                                rep = pcb.make(board, tmp)
+                                owner, f = chat.get("owner"), rep["files"]
+                                add = lambda n: self.files.add(owner, n, open(os.path.join(tmp, n), "rb").read(), made=True)["id"]
+                                entry["madepcb"] = {"name": rep["name"], "size": rep["size_mm"], "parts": rep["parts"], "ready": rep["ready"],
+                                                    "errors": rep["drc_errors"], "unconnected": rep["unconnected"],
+                                                    "zip": add(f["zip"]), "preview": add(f["preview"]), "bom": add(f["bom"]), "pcb": add(f["pcb"]),
+                                                    "zipname": f["zip"]}
+                                entry["a"] = pcb.summary(rep)
+                    except ValueError as e:
+                        entry["a"], entry["confidence"] = str(e), None
+                    except Exception as e:
+                        entry["made_error"] = "the circuit board couldn't be made (%s)" % str(e)[:120]
+                        entry["a"], entry["confidence"] = "Sorry, something went wrong making that board.", None
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
                     continue
                 want_3d = threed.wanted(q) and self.files is not None     # "make a 3D printable phone stand": OpenSCAD -> STL
                 want_file = None if want_3d else makefiles.wanted(q) if self.files else None   # "make a Word document about..."

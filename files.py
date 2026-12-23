@@ -250,13 +250,21 @@ class Files:
         self.cache = {}                          # (owner, id) -> parts (text already pulled out)
         self.lock_ = threading.Lock()
 
-    def add(self, owner, name, data):
+    MADE = {".zip": "application/zip", ".svg": "image/svg+xml", ".kicad_pcb": "application/octet-stream", ".csv": "text/csv",
+            ".gbr": "application/octet-stream"}
+
+    def add(self, owner, name, data, made=False):
+        """made=True: a file the AI made (like a circuit board's ZIP), kept for download but not read."""
         name = os.path.basename(str(name or "file"))[:120] or "file"
         if not data:
             raise ValueError("That file is empty.")
         if len(data) > MAX_BYTES:
             raise ValueError("That file is too big (the limit is 10 MB).")
-        got = extract(name, data)
+        ext = next((e for e in self.MADE if name.lower().endswith(e)), None)
+        if made and ext:
+            got = {"kind": "made", "parts": [], "chars": 0, "pages": None, "mime": self.MADE[ext]}
+        else:
+            got = extract(name, data)
         fid = secrets.token_hex(8)
         info = {"id": fid, "name": name, "kind": got["kind"], "size": len(data), "chars": got["chars"], "pages": got["pages"],
                 "time": time.time(), "mime": got.get("mime")}
