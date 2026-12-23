@@ -78,7 +78,7 @@ bash setup-autostart.sh
 ```
 Then open **http://raspberrypi.local:8100** (or `http://YOUR-PI-IP:8100`). The chatbot needs one more step: see [3. The chatbot](docs/03-chatbot.md).
 
-**Update later:** `cd ~/selflearning && git pull && sudo systemctl restart selflearning`
+**Update later:** `cd ~/selflearning && git pull && bash setup-all.sh`
 
 It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.com/akshajtripathi24-ui/pi-stock-tracker) (8000), the [Pi Space Station Tracker](https://github.com/akshajtripathi24-ui/pi-space-station-tracker) (8080) and [Pi Docking AI](https://github.com/akshajtripathi24-ui/pi-docking-ai) (8090).
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sets up EVERYTHING for Pi Self-Learning AI 2.0 in one go, then starts it and checks the web page opens.
 #
-#   cd ~/pi-self-learning-ai && git pull && bash setup-all.sh
+#   cd ~/selflearning && git pull && bash setup-all.sh
 #
 # Safe to run again any time (after every git pull): anything already done is skipped. Takes 10-30 minutes the first time
 # (KiCad and the voice models are big downloads), a minute or two after that.

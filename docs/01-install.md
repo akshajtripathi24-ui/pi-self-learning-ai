@@ -2,7 +2,7 @@
 
 > **The quick way:** one command sets up everything (packages, the AI model, pictures, voice, circuit boards), starts it, and checks the web page opens. Run it again after every `git pull`:
 > ```bash
-> cd ~/pi-self-learning-ai && git pull && bash setup-all.sh
+> cd ~/selflearning && git pull && bash setup-all.sh
 > ```
 
 Run every command on the Pi, one line at a time.
@@ -37,7 +37,7 @@ sudo systemctl restart selflearning       # restart it (the math AI keeps what i
 
 ## Update to the newest version
 ```bash
-cd ~/selflearning && git pull && sudo systemctl restart selflearning
+cd ~/selflearning && git pull && bash setup-all.sh
 ```
 
 ## Uninstall
