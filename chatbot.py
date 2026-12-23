@@ -359,6 +359,10 @@ def similar(problem, notebook, n=3):
     return scored[:n]
 
 
+# Qwen3.5 can "think out loud" before answering. That takes minutes on a Pi, so it's off unless you switch 🤔 Think on.
+NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
+
+
 class LLM:
     """Talks to the language model. Ollama (port 11434) or a llama.cpp server (port 8099)."""
     def __init__(self, cfg):
@@ -405,12 +409,12 @@ class LLM:
                             "options": {"temperature": temperature, "num_predict": max_tokens}})
             return r.get("message", {}).get("content", "")
         r = self._post(self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions",
-                       {"messages": messages, "max_tokens": max_tokens, "temperature": temperature})
+                       {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, **NO_THINK})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
         return r["choices"][0]["message"]["content"]
 
-    def chat_stream(self, messages, on_text, stop=None, max_tokens=220, temperature=0.4):
+    def chat_stream(self, messages, on_text, stop=None, max_tokens=220, temperature=0.4, think=False, on_think=None):
         """Like chat(), but hands over each piece of the answer as soon as the model writes it (for "live typing").
         If stop() becomes true, it hangs up, and the model stops writing. Returns True if it was stopped."""
         if getattr(self, "backend", "ollama") == "ollama":
@@ -419,7 +423,8 @@ class LLM:
                     "options": {"temperature": temperature, "num_predict": max_tokens}}
         else:
             url = self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions"
-            body = {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, "stream": True}
+            body = {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, "stream": True,
+                    "chat_template_kwargs": {"enable_thinking": bool(think)}}
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         first, pieces = None, 0
         with urllib.request.urlopen(req, timeout=300) as r:
@@ -436,7 +441,10 @@ class LLM:
                 except ValueError:
                     continue
                 if "choices" in j:                              # llama.cpp
-                    piece = (j["choices"][0].get("delta") or {}).get("content") or ""
+                    delta = j["choices"][0].get("delta") or {}
+                    piece = delta.get("content") or ""
+                    if delta.get("reasoning_content") and on_think:   # 🤔 thinking mode: its reasoning, shown separately
+                        on_think(delta["reasoning_content"])
                 else:                                           # Ollama
                     piece = (j.get("message") or {}).get("content") or ""
                 if piece:
@@ -476,7 +484,7 @@ class LLM:
                 self.speed = round(r["eval_count"] / (r["eval_duration"] / 1e9), 1)
             return r.get("response", "")
         r = self._post(self.cfg["llamacpp_url"].rstrip("/") + "/v1/chat/completions",       # (uses the model's chat format)
-                       {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature})
+                       {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature, **NO_THINK})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
         return r["choices"][0]["message"]["content"]

@@ -263,6 +263,10 @@ body.art-full .artpanel{width:100vw}
 .daygroup{padding:10px 10px 4px}
 .jump{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:5;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:var(--shadow)}
 .chatpage{position:relative}
+#chatthink{width:36px;height:40px;font-size:17px;margin-left:-6px;opacity:.55}
+#chatthink.on{opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.steps.think{margin:0 0 8px}
+.thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -735,7 +739,7 @@ body.art-full .artpanel{width:100vw}
     <p id="chatstage"></p>
     <div class="chips hide" id="chatfiles"></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -1082,7 +1086,7 @@ async function loadChat() {
   const c = chat;
   if (chatId && !c.chat) { chatId = null; store.set('chat', ''); }          // it was deleted
   $('chatmodel').textContent = c.model || 'not connected yet';
-  if (matchMedia('(pointer: coarse)').matches) $('chatin').placeholder = 'Ask anything…';   // (phones have no Shift + Enter)
+  if (matchMedia('(pointer: coarse)').matches && !thinkOn) $('chatin').placeholder = 'Ask anything…';   // (phones have no Shift + Enter)
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
@@ -1115,6 +1119,7 @@ async function loadChat() {
     const many = m.answers.length > 1 || m.skipped;
     h += m.answers.map((a, i) => {
       let notes = '';
+      if (a.thinking) notes = `<details class="steps think"${a.writing && !a.a ? ' open' : ''}><summary>💭 ${a.writing && !a.a ? 'Thinking' : 'Thought'} for ${a.thought_seconds || 0} s${a.thought_cut ? ' (it used its whole thinking budget, then answered from its notes)' : ''}</summary><div class="thinktext">${esc(a.thinking.slice(-4000))}</div></details>` + notes;
       if (a.engine) notes += a.engine.tool ? `<div class="fix">🧰 Python worked it out exactly: ${esc(a.engine.text)}</div>` : `<div class="fix">🧮 The math engine worked it out exactly: ${esc(a.engine.text)}</div>`;
       if (a.checked === 'replaced') notes += `<div class="fix">🔧 The AI got this wrong twice, so this is Python's exact answer</div>`;
       else if (a.checked === 'exact') notes += `<div class="fix">✅ Checked: it matches the exact answer${a.rechecked ? ' (on its second try)' : ''}</div>`;
@@ -1233,7 +1238,7 @@ async function loadChat() {
   const speed = c.speed ? ` · ${c.speed} tokens a second` : '';
   const here = !c.someone_else && (!c.busy_chat || c.busy_chat === chatId);
   $('chatstage').textContent = !c.busy || c.stage === 'suggesting' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
-    (c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
+    (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
   const suggesting = c.busy && ['suggesting', 'titling'].includes(c.stage);   // you can already send your next question
   $('chatsend').disabled = c.busy && !suggesting;
   $('chatsend').classList.toggle('hide', c.busy && here && !suggesting);
@@ -1255,7 +1260,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode,
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkOn,
           incognito: !chatId && incognitoNext, project: chatId ? null : projectNext}); incognitoNext = false; projectNext = null; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
@@ -1977,6 +1982,12 @@ async function loadAbout() {
     Object.entries(b.by_topic).map(([k, v]) => `<div class="skill"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${Math.round(100 * v[0] / v[1])}%"></div></div><b>${Math.round(100 * v[0] / v[1])}%</b></div>`).join('') : '';
   $('abnews').innerHTML = a.news.map(n => `<div class="li">• ${esc(n.replace(/^\d+\.\s*/, ''))}</div>`).join('') || '<p class="muted">-</p>';
 }
+
+// ---------------------------------------------------------------- 🤔 thinking mode
+let thinkOn = store.get('think') === '1';
+function showThink() { $('chatthink').setAttribute('aria-pressed', thinkOn); $('chatthink').classList.toggle('on', thinkOn); $('chatin').placeholder = thinkOn ? 'Ask a hard question…' : 'Ask anything…'; }
+$('chatthink').onclick = () => { thinkOn = !thinkOn; store.set('think', thinkOn ? '1' : '0'); showThink(); toast(thinkOn ? '🤔 Thinking mode: slower, but it works hard questions through first' : 'Thinking mode off'); };
+showThink();
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

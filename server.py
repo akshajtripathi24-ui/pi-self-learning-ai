@@ -678,7 +678,7 @@ class Handler(BaseHTTPRequestHandler):
                                         attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [],
                                         style=str(body.get("style", "normal")), length=str(body.get("length", "medium")),
                                         mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")),
-                                        project=str(body.get("project")) if body.get("project") else None)
+                                        project=str(body.get("project")) if body.get("project") else None, think=bool(body.get("think")))
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:

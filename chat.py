@@ -321,6 +321,9 @@ CODE_NOTE = ("\nThey want code. Write the complete, working code in ONE code blo
              "with no outside links or files. For a drawing, use one ```svg block. Then one short sentence about how to use it.")
 
 
+THINK_CHARS = 2400                          # the thinking budget: about 600 words (a few minutes on a Pi)
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -986,7 +989,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -1017,6 +1020,8 @@ class Chat:
                    "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
             if force_lookup:
                 msg["force_lookup"] = True
+            if think:
+                msg["think"] = True
             if attach and self.files:                          # attached files: only your own, and they must exist
                 mine = {f["id"]: f for f in self.files.list(owner)}
                 msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
@@ -1441,7 +1446,16 @@ class Chat:
                 self.max_tokens = LENGTHS[msg.get("length", "medium")][0]
                 if (CODEY.search(q) or want_file or want_3d) and not found:        # code, a page, a game or a file: room for the whole thing
                     self.max_tokens = max(self.max_tokens, 1100)
-                stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next)
+                think = bool(msg.get("think"))
+                stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next and not think, think=think)
+                if think and not stopped and not self.stop_asked and not entry["a"].strip():
+                    # thinking used up its budget before answering: now answer, using the notes it made
+                    with self.lock:
+                        entry["thought_cut"], entry["writing"] = True, True
+                    notes_ = entry.get("thinking", "")[-THINK_CHARS:]
+                    answer_convo = convo[:-1] + [{"role": "system", "content": "Your own notes from thinking about this (they may be unfinished; "
+                                                  "use them to give a clear, short final answer):\n" + notes_}, convo[-1]]
+                    stopped = self._write(entry, answer_convo, 0.3, ends_message=wants_next)
                 if not stopped and entry["a"] and not entry.get("next_q") and len(entry["a"]) > self.max_tokens * 2.5 \
                         and not re.search(r"[.!?)\]\"'”`]\s*$", entry["a"]):
                     with self.lock:
@@ -1596,7 +1610,7 @@ class Chat:
                 entry["a"] = fallback_reason(q)
         return stopped
 
-    def _write(self, entry, convo, temperature, stage="writing", field="a", ends_message=False):
+    def _write(self, entry, convo, temperature, stage="writing", field="a", ends_message=False, think=False):
         # (answers don't say where looked-up facts came from: the sources are links under the answer)
         tidy = plain_math if re.search(r"wiki", entry.get("q", ""), re.I) else (lambda t: plain_math(hide_source(t)))
         """Live typing: stream the answer into entry[field]. Returns True if you pressed Stop."""
@@ -1614,8 +1628,21 @@ class Chat:
                         self._set("suggesting")         # the answer is done: you can already send your next question
                     entry["next"] = nxt
         stopped = False
+        t_think = [None]
+
+        def thought(piece):                          # 🤔 the reasoning streams into its own fold-out box
+            if t_think[0] is None:
+                t_think[0] = time.time()
+                self._set("thinking")
+            with self.lock:
+                entry["thinking"] = entry.get("thinking", "") + piece
+                entry["thought_seconds"] = round(time.time() - t_think[0])
+        too_long = lambda: think and not raw[0] and len(entry.get("thinking", "")) > THINK_CHARS   # the thinking budget
         try:
-            stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked, max_tokens=self.max_tokens, temperature=temperature)
+            stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked or too_long(), max_tokens=self.max_tokens + (THINK_CHARS // 3 if think else 0),
+                                               temperature=temperature, think=think, on_think=thought if think else None)
+            if think and stopped and not self.stop_asked:
+                stopped = False                      # (it ran out of thinking budget: the answer is written next, from its notes)
         finally:                                    # even if the model crashes halfway, it's not "writing" any more
             with self.lock:
                 entry[field] = entry[field].strip()

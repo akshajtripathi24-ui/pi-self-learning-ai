@@ -72,8 +72,8 @@ fi
 mkdir -p "$HOME/models"
 EXTRA_ARGS=""
 if [ "$SIZE" = "4b" ] || [ "$SIZE" = "2b" ]; then
-  # Qwen3.5 4B or 2B (Apache 2.0), as a GGUF file made by Unsloth. They "think" out loud before answering unless that's
-  # switched off; on a Pi, thinking would take minutes, so --reasoning off makes them answer straight away.
+  # Qwen3.5 4B or 2B (Apache 2.0), as a GGUF file made by Unsloth. They can "think" out loud before answering. On a Pi
+  # that takes minutes, so Pi AI switches it off in every request, except when you press 🤔 Think in the chat.
   NAME="${SIZE^^}"                                           # 4B or 2B
   MODEL="$HOME/models/qwen3.5-$SIZE-q4_0.gguf"
   wget -c -O "$MODEL" "https://huggingface.co/unsloth/Qwen3.5-$NAME-GGUF/resolve/main/Qwen3.5-$NAME-Q4_0.gguf"
@@ -81,7 +81,7 @@ if [ "$SIZE" = "4b" ] || [ "$SIZE" = "2b" ]; then
     rm -f "$HOME/models/qwen3.5-4b-q4_k_m.gguf"
     echo "Deleted the old 4B file (qwen3.5-4b-q4_k_m.gguf, 2.7 GB): the Q4_0 one replaces it."
   fi
-  EXTRA_ARGS="--reasoning off"
+  EXTRA_ARGS="--jinja"                                       # (thinking is switched on or off per message)
 else
   MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
   REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"
