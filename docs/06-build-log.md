@@ -745,3 +745,13 @@ Tested in a browser at phone and laptop sizes: star, edit, delete and Undo all w
 
 **Problem:** Study mode and the answer check fought each other. Study mode should give hints, but the check forces Python's exact answer into every math reply. **Fix:** in Study mode the exact answer isn't forced in, and the answer is labeled "📚 A hint, not the answer".
 **Tested:** in Study mode, "How do I solve 3x + 5 = 20?" got the method (subtract 5, divide by 3) without giving away x = 5. "/quiz volcanoes", queued while it was still answering, was sent by itself afterwards and became a 3-question quiz.
+
+### 73. Memory you can see and edit, and incognito chats
+**New:**
+- Say **"remember that…"** in any chat, and Pi AI remembers it across chats. **"Forget…"** removes matching memories ("forget everything" clears them), and **"what do you remember about me?"** lists them.
+- **Settings → 🧠 Memory:** see everything it remembers, add or delete items, or switch memory off. The memory is locked with your account's key, like your chats.
+- Memories about you (your name, your projects) are always available to it; other memories only when they share a word with your question.
+- **🕶️ Incognito chats** (next to New chat): never saved, never remembered, and gone when you sign out.
+
+**Problem:** with a memory in use, the answer was right ("Your robot uses an L298N motor driver…") but added "Since your training ended before today, I don't have the newest information about any recent updates to your robot's components". That note about the AI's training date is for facts about the world, not things you told it. **Fix:** when an answer uses your memory, that note is left out, and the answer is labeled "🧠 From your memory".
+**Tested:** "remember that my robot uses an L298N motor driver and two TT motors", then in a new chat "Which motor driver does my robot use?" → "You mentioned in a previous chat that your robot uses an L298N motor driver and two TT motors." In an incognito chat, "remember that I like pizza" was refused, and the Memory page showed only the robot.

@@ -157,7 +157,7 @@ def finish(entry, looked):
     elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
         conf = "unsure"
     else:
-        conf = "memory" if not entry.get("learned") else "learned"
+        conf = "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
     entry["confidence"] = conf
 
 
@@ -289,6 +289,25 @@ def slash(text):
     if not rest:
         return text, False
     return SLASH[cmd] + rest, cmd == "/wiki"
+
+
+REMEMBER = re.compile(r"^\s*(?:please\s+)?(?:remember|don'?t\s+forget|keep\s+in\s+mind)\s+(?:that\s+)?(.{3,300}?)[.!]?\s*$", re.I)
+FORGET = re.compile(r"^\s*(?:please\s+)?forget\s+(?:that\s+|about\s+)?(.{2,200}?)[.!]?\s*$", re.I)
+RECALL = re.compile(r"\bwhat\s+do\s+you\s+(?:remember|know)\s+about\s+me\b|^\s*(?:show|list)\s+(?:me\s+)?(?:your|my)\s+memor", re.I)
+
+
+def memory_command(q):
+    """('add', text), ('forget', text or '*'), ('list', None), or None."""
+    if RECALL.search(q):
+        return "list", None
+    m = FORGET.match(q)
+    if m:
+        what = m.group(1)
+        return "forget", "*" if re.fullmatch(r"(?:everything|all|it all|all of it)", what.strip(), re.I) else what
+    m = REMEMBER.match(q)
+    if m and not re.match(r"^(?:when|what|who|where|how|if|the\s+time)\b", m.group(1), re.I):   # "remember when we..." is a question
+        return "add", m.group(1)
+    return None
 
 
 def guess_kind(question):
@@ -579,6 +598,7 @@ class Chat:
         self.chats = {}                    # the chats of everyone signed in right now
         self.keys = {}                     # account -> its key (only in memory, only while it's signed in)
         self.notes = {}                    # account -> what its settings tell the AI about them
+        self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
         self.leaving = set()               # accounts that signed out while their answer was still being written
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
@@ -627,6 +647,16 @@ class Chat:
                     self.chats[cid] = c
             if first_ever:
                 self._adopt_old_chats(owner)
+        mem = {"on": True, "items": []}
+        path = os.path.join(folder, "memory.mem")
+        if not owner.startswith("guest-") and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    mem = unseal(key, json.load(f)["blob"], "memory")
+            except Exception:
+                pass
+        with self.lock:
+            self.memory[owner] = mem
         if profile is not None:
             self.set_profile(owner, profile)
 
@@ -659,6 +689,7 @@ class Chat:
             del self.chats[cid]
         self.keys.pop(owner, None)
         self.notes.pop(owner, None)
+        self.memory.pop(owner, None)
         self.leaving.discard(owner)
 
     def delete_user(self, owner):
@@ -689,7 +720,7 @@ class Chat:
     def _save(self, chat):
         """Locked with its owner's key, so nobody can read it without signing in (not even with the SD card)."""
         key = self.keys.get(chat.get("owner"))
-        if not key or chat["owner"].startswith("guest-"):         # guests' chats are never written to the Pi's storage
+        if not key or chat["owner"].startswith("guest-") or chat.get("incognito"):   # guests' and incognito chats are never saved
             return
         folder = os.path.join(self.folder, chat["owner"])
         os.makedirs(folder, exist_ok=True)
@@ -698,6 +729,54 @@ class Chat:
             json.dump({"v": 1, "blob": seal(key, chat, chat["id"])}, f)
         os.replace(path + ".tmp", path)
 
+    # ------------------------------------------------------------ memory (things you asked it to remember)
+    def _save_memory(self, owner):
+        key = self.keys.get(owner)
+        if not key or owner.startswith("guest-"):
+            return
+        folder = os.path.join(self.folder, owner)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "memory.mem")
+        with open(path + ".tmp", "w") as f:
+            json.dump({"v": 1, "blob": seal(key, self.memory.get(owner, {"on": True, "items": []}), "memory")}, f)
+        os.replace(path + ".tmp", path)
+
+    def memory_of(self, owner):
+        with self.lock:
+            return json.loads(json.dumps(self.memory.setdefault(owner, {"on": True, "items": []})))
+
+    def memory_action(self, owner, action, arg=None):
+        """The Memory page: list, add, delete one, clear all, or switch memory on and off."""
+        with self.lock:
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            if action == "add" and arg:
+                text = " ".join(str(arg).split())[:300]
+                mem["items"] = [i for i in mem["items"] if i["text"].lower() != text.lower()] + [
+                    {"id": secrets.token_hex(4), "text": text, "time": time.time()}]
+                mem["items"] = mem["items"][-100:]
+            elif action == "delete":
+                mem["items"] = [i for i in mem["items"] if i["id"] != arg]
+            elif action == "clear":
+                mem["items"] = []
+            elif action == "toggle":
+                mem["on"] = bool(arg)
+            self._save_memory(owner)
+            return json.loads(json.dumps(mem))
+
+    def memory_note(self, owner, q):
+        """What the AI is told from your memory: things about you (your name, what you're building) always, and the rest
+        only if they share an important word with the question."""
+        mem = self.memory.get(owner)
+        if not mem or not mem.get("on") or not mem["items"]:
+            return "", []
+        qw = content_words(q)
+        use = [i for i in mem["items"] if re.search(r"\b(?:my name|call me|i am|i'm|i have|i use|my (?:robot|project|teacher|class|school))\b", i["text"], re.I)
+               or qw & content_words(i["text"])][-8:]
+        if not use:
+            return "", []
+        return ("\nThings the student asked you to remember (use them only if they help with this question): " +
+                " ".join("- %s" % i["text"] for i in use)), [i["text"] for i in use]
+
     def _mine(self, owner, chat_id):
         c = self.chats.get(chat_id)
         return c if c and c.get("owner") == owner else None
@@ -705,12 +784,14 @@ class Chat:
     def _list(self, owner):
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
-        return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred"))} for c in rows]
+        return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred")),
+                 "incognito": bool(c.get("incognito"))} for c in rows]
 
     def status(self, owner, chat_id=None):
         with self.lock:
             c = self._mine(owner, chat_id)
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
+                                          "incognito": bool(c.get("incognito")),
                                           "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
@@ -820,7 +901,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -843,6 +924,8 @@ class Chat:
             c = self._mine(owner, chat_id) or self._new(owner)
             if mode in MODES and not c["messages"]:              # a new chat can start in a mode
                 c["mode"] = mode
+            if incognito and not c["messages"]:                 # 🕶️ never saved, never remembered
+                c["incognito"] = True
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
                    "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
             if force_lookup:
@@ -1107,6 +1190,33 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                remembered = memory_command(q)                   # "remember that...", "forget...", "what do you remember about me?"
+                if remembered and not chat.get("incognito"):
+                    kind, what = remembered
+                    owner = chat.get("owner")
+                    if kind == "add":
+                        self.memory_action(owner, "add", what)
+                        reply = "🧠 Got it. I'll remember: \"%s\". You can see or delete it in Settings → Memory." % what
+                    elif kind == "forget":
+                        mem = self.memory_of(owner)
+                        gone = [i for i in mem["items"] if what == "*" or content_words(what) & content_words(i["text"])]
+                        for i in gone:
+                            self.memory_action(owner, "delete", i["id"])
+                        reply = ("🧹 Forgot %d thing%s: %s" % (len(gone), "" if len(gone) == 1 else "s", "; ".join(i["text"] for i in gone[:5]))
+                                 if gone else "I didn't have anything about that in my memory.")
+                    else:
+                        mem = self.memory_of(owner)
+                        reply = (("Here's what I remember about you:\n" + "\n".join("- " + i["text"] for i in mem["items"][-20:]))
+                                 if mem["items"] else "I don't remember anything about you yet. Say \"remember that…\" to tell me something.") + \
+                                ("" if mem.get("on", True) else "\n(Memory is switched off, so I'm not using these right now.)")
+                    with self.lock:
+                        msg["answers"].append({"q": q, "a": reply, "writing": False, "memory_action": kind})
+                        self._save(chat)
+                    continue
+                elif remembered:
+                    with self.lock:
+                        msg["answers"].append({"q": q, "a": "🕶️ This is an incognito chat, so I don't remember anything from it.", "writing": False})
+                    continue
                 drawing = draw_request(q) if self.images else None
                 if drawing:                                         # "draw a robot on Mars": a picture, not words
                     what, style, size = drawing
@@ -1183,7 +1293,11 @@ class Chat:
                 if self.trainer and not found and not docs:                # facts it checked in self-training
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
-                memories = self._memories(q, chat)                     # related things from your other chats
+                mem_text, mem_used = ("", []) if chat.get("incognito") else self.memory_note(chat.get("owner"), q)
+                if mem_used and not looked and not engine:      # about you, not the world: no "my training ended..." note
+                    system = system.replace(date_note, DATE_ONLY % lookup.today())
+                system += mem_text
+                memories = [] if chat.get("incognito") else self._memories(q, chat)   # related things from your other chats
                 if memories:
                     system += "\nFrom the student's other chats (use only if it helps):\n" + "\n".join(
                         '- In the chat "%s", they asked: %s You answered: %s' % (t, mq, ma[:200]) for _, _, _, t, mq, ma in memories)
@@ -1206,7 +1320,7 @@ class Chat:
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
                          "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
-                         "learned": learned}
+                         "learned": learned, "remembered": mem_used}
                 with self.lock:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)

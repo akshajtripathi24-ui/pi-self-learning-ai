@@ -234,6 +234,8 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
 .counter{font-size:12px;color:var(--muted);margin:6px auto 0;min-height:0}
 .counter:empty{display:none}
 #msghits .when{white-space:normal}
+.incog .chatbox{border-style:dashed}
+.incog .chatlog::before{content:"🕶️ Incognito: this chat isn't saved or remembered";display:block;text-align:center;font-size:12px;color:var(--muted);margin-bottom:4px}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -296,7 +298,7 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
     <div style="flex:1;min-width:0"><b>Pi <span>AI</span></b><small><span class="led"></span>Self-learning · <span id="clock">online</span></small></div>
     <button class="iconbtn closeside" id="sideclose" aria-label="Close menu">✕</button>
   </div>
-  <button class="newchat" id="chatnew">＋ New chat</button>
+  <div style="display:flex;gap:6px"><button class="newchat" id="chatnew" style="flex:1">＋ New chat</button><button class="ghost" id="chatincog" title="Incognito chat: never saved or remembered" aria-label="New incognito chat" style="padding:0 12px">🕶️</button></div>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-chat"><span class="ico">💬</span>Chat</button>
     <button id="tab-img"><span class="ico">🎨</span>Images</button>
@@ -436,6 +438,14 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
     <label for="setpw2">New password again</label><input type="password" id="setpw2" class="field" autocomplete="new-password">
     <div class="bar"><button id="setpwgo">Change password</button></div>
     <div class="err" id="setpwmsg"></div>
+  </section>
+  <section class="card setcard full">
+    <h2>🧠 Memory <span class="pill" id="memstate" style="margin-left:auto">…</span></h2>
+    <p class="muted" style="margin-top:-4px">Things you asked Pi AI to remember (say "remember that…" in any chat). It uses them in other chats when they help. They're locked with your account's key. Incognito chats are never remembered.</p>
+    <div class="check"><input type="checkbox" id="memon"><label for="memon" style="margin:0">Use my memory in answers</label></div>
+    <div id="memlist" style="margin-top:10px"></div>
+    <div class="bar"><input type="text" id="memadd" class="field" maxlength="300" placeholder="Add something, like: I'm building a line-following robot" style="flex:1;margin:0">
+      <button id="memaddbtn" class="small">＋ Add</button><button class="ghost small" id="memclear">🧹 Forget everything</button></div>
   </section>
   <section class="card setcard full">
     <h2>🛡️ Two-step verification</h2>
@@ -958,7 +968,7 @@ async function loadChat() {
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
-    list.map(x => `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`).join('') +
+    list.map(x => `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
   if (listHtml !== chatListHtml) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
@@ -970,6 +980,7 @@ async function loadChat() {
   $('chatrename').disabled = $('chatdelete').disabled = $('chatstar').disabled = $('chatprint').disabled = !c.chat;
   $('chatstar').textContent = c.chat && c.chat.starred ? '⭐' : '☆';
   $('page-chat').classList.toggle('nochat', !c.chat);
+  $('page-chat').classList.toggle('incog', !!((c.chat && c.chat.incognito) || (!c.chat && incognitoNext)));
   if (c.chat && document.activeElement !== $('chatmode')) $('chatmode').value = c.chat.mode || 'normal';
   if (queued && !c.busy && !chatSending) { const t = queued; queued = null; $('chatin').value = t; countWords(); setTimeout(() => sendChat(), 50); }
   const msgs = c.chat ? c.chat.messages : [];
@@ -1000,6 +1011,7 @@ async function loadChat() {
       if (readParts.length) notes += `<div class="fix">📎 Read ${readParts.map(f => `${esc(f.name)} (${esc(f.read.join(', '))})`).join('; ')}</div>`;
       if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
       if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
+      if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
       if (a.engine && a.engine.steps && a.engine.steps.length) notes += `<details class="steps"><summary>📝 Show the steps</summary><ol>${a.engine.steps.map(st => `<li>${esc(st)}</li>`).join('')}</ol></details>`;
@@ -1009,7 +1021,7 @@ async function loadChat() {
       if (a.stopped) notes += `<div class="fix">⏹️ ${a.interrupted ? 'Cut off: the Pi restarted while it was writing' : 'Stopped'}</div>`;
       const CONF = {checked: ['✅', 'Checked', 'Python or the sources checked this answer'], learned: ['🔁', 'From checked facts', 'It used facts it checked in self-training'],
         memory: ['🟡', 'From memory', "From the AI's memory: likely right, but nothing checked it"], opinion: ['💭', 'Opinion or reasons', 'Reasons or opinions, not one single fact'],
-        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself']};
+        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself'], yours: ['🧠', 'From your memory', 'From things you asked it to remember']};
       if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
@@ -1112,7 +1124,8 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode}); if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode,
+          incognito: !chatId && incognitoNext}); incognitoNext = false; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
   chatAsk++; chatLoading = false;                       // a refresh that started before you sent is out of date
@@ -1638,7 +1651,24 @@ function countWords() {
 }
 $('chatin').addEventListener('input', countWords);
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain, img: loadImages})[tab](); }
+// ---------------------------------------------------------------- memory (Settings) and incognito chats
+let incognitoNext = false;
+$('chatincog').onclick = () => { if (tab !== 'chat') setTab('chat'); openChat(null); incognitoNext = true; menu(false);
+  toast('🕶️ Incognito chat: it won\'t be saved or remembered, and it\'s gone when you sign out.'); $('chatin').focus(); };
+$('chatnew').addEventListener('click', () => { incognitoNext = false; });
+async function loadMemory() {
+  let m; try { m = await post('/api/chat/memory', {action: 'list'}); } catch (e) { return; }
+  $('memon').checked = m.on; $('memstate').textContent = m.on ? 'On' : 'Off'; $('memstate').className = 'pill' + (m.on ? '' : ' off');
+  $('memlist').innerHTML = m.items.length ? m.items.slice().reverse().map(i => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1">${esc(i.text)}</span>
+      <span class="muted" style="font-size:12px;white-space:nowrap">${when(i.time)}</span><button class="ghost small" data-memdel="${i.id}" aria-label="Forget this">🗑️</button></div>`).join('')
+    : '<p class="muted">Nothing yet. Try saying "remember that I\'m building a robot car" in a chat.</p>';
+  $('memlist').querySelectorAll('[data-memdel]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'delete', arg: b.dataset.memdel}); loadMemory(); });
+}
+$('memon').onchange = async () => { await post('/api/chat/memory', {action: 'toggle', arg: $('memon').checked}); loadMemory(); };
+$('memaddbtn').onclick = async () => { const t = $('memadd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'add', arg: t}); $('memadd').value = ''; loadMemory(); };
+$('memclear').onclick = async () => { if (!confirm('Forget everything in your memory?')) return; await post('/api/chat/memory', {action: 'clear'}); loadMemory(); };
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
