@@ -659,7 +659,8 @@ class Handler(BaseHTTPRequestHandler):
                                         compare=body.get("compare", True) is not False, suggest=body.get("suggest", True) is not False,
                                         fix=body.get("fix", True) is not False,
                                         attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [],
-                                        style=str(body.get("style", "normal")), length=str(body.get("length", "medium")))
+                                        style=str(body.get("style", "normal")), length=str(body.get("length", "medium")),
+                                        mode=str(body.get("mode")) if body.get("mode") else None)
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:
@@ -693,6 +694,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not got["good"] or fix:                      # the self-training checks it against Wikipedia
                     lab.train.add_feedback(got)
                 return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
+            if path == "/api/chat/mode":
+                return self._send(200, {"ok": lab.chat.set_mode(me, str(body.get("chat", "")), str(body.get("mode", "")))})
+            if path == "/api/chat/search":
+                return self._send(200, {"hits": lab.chat.search(me, body.get("words", ""))})
+            if path == "/api/chat/stats":
+                return self._send(200, lab.chat.stats(me))
             if path == "/api/chat/star":
                 return self._send(200, {"ok": lab.chat.star(me, str(body.get("chat", "")), bool(body.get("on")))})
             if path == "/api/chat/edit":

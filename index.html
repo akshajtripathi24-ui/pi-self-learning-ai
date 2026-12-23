@@ -225,6 +225,15 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
 @media print{.side,.topbar,.composer,.chathead .iconbtn,.acts,.suggest,.stamp a,#boot,.scrim,.toast{display:none!important}
  .app,.content,.chatpage{display:block;height:auto!important}.chatlog{overflow:visible;padding:0}body{background:#fff;color:#000}
  .bubble.you{background:#f1f5f9;border-color:#cbd5e1;color:#000}.bubble.ai::before{display:none}.bubble.ai{padding-left:0}}
+.modes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px;max-width:620px}
+.modes .chip.on{border-color:var(--accent);color:var(--accent)}
+.promptlist{display:flex;flex-direction:column;gap:4px}
+.promptchip{display:flex;align-items:center;justify-content:space-between;padding:0;overflow:hidden}
+.promptchip button{background:none;border:0;color:inherit;box-shadow:none;padding:5px 10px;font-size:12.5px;font-weight:600;text-align:left}
+.promptchip button+button{color:var(--muted);padding:5px 9px}
+.counter{font-size:12px;color:var(--muted);margin:6px auto 0;min-height:0}
+.counter:empty{display:none}
+#msghits .when{white-space:normal}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -305,8 +314,12 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
     <details class="opts"><summary>⚙️ Chat options</summary>
       <div class="check"><input type="checkbox" id="chatsuggest"><label for="chatsuggest" style="margin:0">💡 Suggest follow-up questions</label></div>
       <div class="check"><input type="checkbox" id="chatcompare"><label for="chatcompare" style="margin:0">🆚 Sometimes show 2 answers to pick from</label></div>
+      <label for="chatmode" style="margin:8px 0 2px">🎭 Mode for this chat</label><select id="chatmode"></select>
       <label for="chatstyle" style="margin:8px 0 2px">✍️ Style</label><select id="chatstyle"><option value="normal">Normal</option><option value="concise">Concise</option><option value="explanatory">Explanatory</option><option value="formal">Formal</option></select>
       <label for="chatlength" style="margin:8px 0 2px">📏 Answer length</label><select id="chatlength"><option value="short">Short</option><option value="medium" selected>Medium</option><option value="long">Long</option></select>
+      <label style="margin:10px 0 2px">📌 Saved prompts</label><div id="prompts" class="promptlist"></div>
+      <button class="ghost small" id="promptsave" type="button" style="margin-top:6px">＋ Save what's in the box</button>
+      <button class="linkish" id="chatstatsbtn" type="button" style="display:block;font-size:13px;margin-top:10px">📊 My chat stats</button>
       <p class="muted" id="chatpicks" style="font-size:12px;margin:6px 0 0"></p>
     </details>
   </div>
@@ -596,6 +609,7 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
     <div class="chips hide" id="chatfiles"></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
       accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+    <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
 </main>
@@ -697,6 +711,8 @@ const EXAMPLES = [['wat is the bigest planet and how far is it', 'Spelling mista
                   ['How many r\'s are in strawberry?', 'Python counts the letters'], ['What is Artemis II?', 'Looks up the newest facts']];
 const WELCOME = `<div class="welcome"><div class="logo">🧠</div><h2>What do you want to know?</h2>
   <p>Ask anything. Pi AI fixes your spelling, checks math exactly and looks up facts, all on a Raspberry Pi.</p>
+  <div class="modes">${[['normal', '💬 Normal'], ['study', '📚 Study'], ['homework', '📝 Homework'], ['code', '👨‍💻 Code tutor'], ['robotics', '🤖 Robotics'], ['brainstorm', '💡 Brainstorm'], ['story', '📖 Story']]
+    .map(([k, l]) => `<button class="chip ${k === 'normal' ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
   <div class="examples">${EXAMPLES.map(([q, why]) => `<button data-example="${esc(q)}">${esc(q)}<small>${esc(why)}</small></button>`).join('')}</div></div>`;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-example]');
@@ -954,6 +970,8 @@ async function loadChat() {
   $('chatrename').disabled = $('chatdelete').disabled = $('chatstar').disabled = $('chatprint').disabled = !c.chat;
   $('chatstar').textContent = c.chat && c.chat.starred ? '⭐' : '☆';
   $('page-chat').classList.toggle('nochat', !c.chat);
+  if (c.chat && document.activeElement !== $('chatmode')) $('chatmode').value = c.chat.mode || 'normal';
+  if (queued && !c.busy && !chatSending) { const t = queued; queued = null; $('chatin').value = t; countWords(); setTimeout(() => sendChat(), 50); }
   const msgs = c.chat ? c.chat.messages : [];
   copies.length = 0;                                   // (copy buttons are numbered again on every redraw)
   const html = msgs.map((m, mi) => {
@@ -991,7 +1009,7 @@ async function loadChat() {
       if (a.stopped) notes += `<div class="fix">⏹️ ${a.interrupted ? 'Cut off: the Pi restarted while it was writing' : 'Stopped'}</div>`;
       const CONF = {checked: ['✅', 'Checked', 'Python or the sources checked this answer'], learned: ['🔁', 'From checked facts', 'It used facts it checked in self-training'],
         memory: ['🟡', 'From memory', "From the AI's memory: likely right, but nothing checked it"], opinion: ['💭', 'Opinion or reasons', 'Reasons or opinions, not one single fact'],
-        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"]};
+        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself']};
       if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
@@ -1086,12 +1104,15 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   let text = $('chatin').value.trim();
   if (!text && pending.some(f => f.id)) text = pending.some(f => f.kind === 'image') ? 'What is in this picture?' : 'Summarize this file.';
   if (pending.some(f => !f.id && !f.error)) { $('chatstage').textContent = '⏳ Wait for your file to finish uploading.'; return; }
-  if (!text || chatSending || (chat && chat.busy && !['suggesting', 'titling'].includes(chat.stage))) return;
+  if (!text || chatSending) return;
+  if (chat && chat.busy && !['suggesting', 'titling'].includes(chat.stage)) {     // still answering: queue it (feature 222)
+    queued = text; $('chatin').value = ''; growBox(); countWords(); return;
+  }
   chatSending = true;
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value}); if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode}); if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
   chatAsk++; chatLoading = false;                       // a refresh that started before you sent is out of date
@@ -1573,6 +1594,49 @@ $('chatin').addEventListener('paste', e => { const pics = [...(e.clipboardData |
 ['dragover', 'dragenter'].forEach(ev => $('page-chat').addEventListener(ev, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('chatbox').classList.add('drop'); } }));
 ['dragleave', 'drop'].forEach(ev => $('page-chat').addEventListener(ev, e => { $('chatbox').classList.remove('drop'); }));
 $('page-chat').addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); [...e.dataTransfer.files].forEach(upload); } });
+
+// ---------------------------------------------------------------- modes, message search, saved prompts, counter, queue
+const MODES = {normal: '💬 Normal', study: '📚 Study mode', homework: '📝 Homework helper', brainstorm: '💡 Brainstorm', debate: '⚖️ Debate', story: '📖 Story mode',
+  translate: '🌍 Translator', writing: '✍️ Writing coach', code: '👨‍💻 Code tutor', robotics: '🤖 Robotics helper'};
+$('chatmode').innerHTML = Object.entries(MODES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+let newChatMode = 'normal';
+$('chatmode').onchange = async () => {
+  if (chat && chat.chat) { await post('/api/chat/mode', {chat: chatId, mode: $('chatmode').value}); loadChat(); }
+  else newChatMode = $('chatmode').value;                // (used when the first message starts the chat)
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return;
+  newChatMode = b.dataset.mode; $('chatmode').value = newChatMode; document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b)); $('chatin').focus(); });
+let searchAsk = 0;
+async function searchMessages() {
+  const q = $('chatsearch').value.trim(), box = $('msghits');
+  if (q.length < 3) { box.innerHTML = ''; return; }
+  const ask = ++searchAsk;
+  let r; try { r = await post('/api/chat/search', {words: q}); } catch (e) { return; }
+  if (ask !== searchAsk) return;
+  box.innerHTML = r.hits.length ? '<div class="sidelabel">In your messages</div>' + r.hits.map(h => `<button class="chatitem" data-chat="${esc(h.chat)}">${esc(h.title)}<span class="when">${esc(h.snippet)}</span></button>`).join('') : '';
+  box.querySelectorAll('[data-chat]').forEach(b => b.onclick = () => { openChat(b.dataset.chat); menu(false); });
+}
+const hitsBox = document.createElement('div'); hitsBox.id = 'msghits'; $('chatlist').after(hitsBox);
+$('chatsearch').addEventListener('input', () => { clearTimeout(searchMessages.t); searchMessages.t = setTimeout(searchMessages, 350); });
+function prompts() { try { return JSON.parse(store.get('prompts') || '[]'); } catch (e) { return []; } }
+function showPrompts() {
+  const list = prompts();
+  $('prompts').innerHTML = list.map((p, k) => `<span class="chip promptchip"><button type="button" data-useprompt="${k}" title="${esc(p)}">${esc(p.length > 34 ? p.slice(0, 32) + '…' : p)}</button><button type="button" data-delprompt="${k}" aria-label="Delete">✕</button></span>`).join('') || '<span class="muted" style="font-size:12px">None yet.</span>';
+  $('prompts').querySelectorAll('[data-useprompt]').forEach(b => b.onclick = () => { $('chatin').value = prompts()[+b.dataset.useprompt]; growBox(); countWords(); $('chatin').focus(); menu(false); });
+  $('prompts').querySelectorAll('[data-delprompt]').forEach(b => b.onclick = () => { const l = prompts(); l.splice(+b.dataset.delprompt, 1); store.set('prompts', JSON.stringify(l)); showPrompts(); });
+}
+$('promptsave').onclick = () => { const t = $('chatin').value.trim(); if (!t) { toast('Type something in the message box first.'); return; }
+  const l = prompts().filter(x => x !== t); l.unshift(t); store.set('prompts', JSON.stringify(l.slice(0, 20))); showPrompts(); toast('📌 Saved'); };
+showPrompts();
+$('chatstatsbtn').onclick = async () => { try { const s = await post('/api/chat/stats', {});
+  toast(`📊 ${s.chats} chats · ${s.questions} questions · ${s.words.toLocaleString()} words${s.topics.length ? ' · you ask most about: ' + s.topics.slice(0, 4).join(', ') : ''}`); } catch (e) { toast('⚠️ ' + e.message); } };
+let queued = null;                                       // your next message, sent as soon as it finishes answering
+function countWords() {
+  const t = $('chatin').value, w = (t.match(/\S+/g) || []).length;
+  $('chatcount').textContent = queued ? `⏳ Queued: "${queued.length > 40 ? queued.slice(0, 38) + '…' : queued}". It sends when this answer is done.` :
+    t.length > 400 ? `${w} words · ${t.length}/600 characters` : '';
+}
+$('chatin').addEventListener('input', countWords);
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain, img: loadImages})[tab](); }
 loadMe().then(() => setTab(tab));

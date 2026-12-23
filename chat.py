@@ -250,7 +250,45 @@ def draw_request(text):
 STYLES = {"normal": "", "concise": "\nStyle: be very brief. The answer only, in as few words as possible.",
           "explanatory": "\nStyle: explain like a patient teacher: the answer, then why, with one simple example.",
           "formal": "\nStyle: formal and precise, like a textbook. No jokes or emoji."}
+# Modes (features 210-218 and 230): each one is a short note for the AI, kept with the chat
+MODES = {
+    "normal": ("💬 Normal", ""),
+    "study": ("📚 Study mode", "\nStudy mode: the student wants to LEARN, not copy. Don't give the final answer. Ask one guiding question or give one hint at a time, "
+                              "and only confirm the answer once they've tried."),
+    "homework": ("📝 Homework helper", "\nHomework helper: explain how to solve it step by step, so the student can do it themselves. Show the method, "
+                                       "then let them do the last step."),
+    "brainstorm": ("💡 Brainstorm", "\nBrainstorm: give many short, different ideas (a numbered list of 6 to 10), from simple to wild. No long explanations."),
+    "debate": ("⚖️ Debate", "\nDebate mode: give the best points on BOTH sides, as two short lists, then say which facts would settle it. Don't pick a side."),
+    "story": ("📖 Story mode", "\nStory mode: you're co-writing a story with the student. Write ONE short paragraph that continues their story, then stop "
+                               "and let them write the next part. Keep it friendly for all ages."),
+    "translate": ("🌍 Translator", "\nTranslator: translate what the student writes. If they don't say which language, translate English to Spanish and "
+                                   "anything else to English. Give the translation first, then one short note on any tricky word."),
+    "writing": ("✍️ Writing coach", "\nWriting coach: give feedback on the student's writing: 2 things that work well, 2 specific things to improve, and one "
+                                    "improved example sentence. Don't rewrite the whole thing."),
+    "code": ("👨‍💻 Code tutor", "\nCode tutor (Python and Arduino C++): explain code simply, point out bugs with the line, and show small fixed snippets "
+                              "in code blocks. Encourage them to try it themselves."),
+    "robotics": ("🤖 Robotics helper", "\nRobotics helper: help with Arduino, Raspberry Pi, sensors, motors and wiring. Give pin numbers, part names and safety "
+                                       "notes (like never powering motors straight from a pin)."),
+}
 LENGTHS = {"short": (160, "\nKeep it to 1 or 2 sentences."), "medium": (300, ""), "long": (650, "\nYou can write a longer, detailed answer (up to about 3 paragraphs).")}
+
+
+SLASH = {"/wiki": "Look it up and answer: ", "/math": "", "/quiz": None, "/image": "draw ", "/draw": "draw ", "/explain": "Explain simply: ",
+         "/summarize": "Summarize this: ", "/translate": "Translate this: "}
+
+
+def slash(text):
+    """Slash commands (feature 220): /wiki, /math, /quiz, /image, /explain, /summarize, /translate.
+    Returns (the message to answer, whether it must be looked up)."""
+    m = re.match(r"^(/[a-z]+)\b\s*(.*)$", text, re.I)
+    if not m or m.group(1).lower() not in SLASH:
+        return text, False
+    cmd, rest = m.group(1).lower(), m.group(2).strip()
+    if cmd == "/quiz":
+        return ("Quiz me with 3 short questions about %s. Ask them as a numbered list, and don't give the answers yet." % (rest or "something fun from science")), False
+    if not rest:
+        return text, False
+    return SLASH[cmd] + rest, cmd == "/wiki"
 
 
 def guess_kind(question):
@@ -672,7 +710,8 @@ class Chat:
     def status(self, owner, chat_id=None):
         with self.lock:
             c = self._mine(owner, chat_id)
-            chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "messages": c["messages"][-60:]})) if c else None
+            chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
+                                          "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
                     "busy": self.busy, "busy_chat": self.busy_chat if mine else None, "someone_else": self.busy and not mine,
@@ -696,6 +735,53 @@ class Chat:
                 self._save(c)
                 return True
         return False
+
+    def set_mode(self, owner, chat_id, mode):
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c or mode not in MODES:
+                return False
+            c["mode"] = mode
+            self._save(c)
+            return True
+
+    def search(self, owner, words):
+        """Search all your chats by the words in their messages and answers (not just titles).
+        Returns the best matches, each with a short bit of text around the first word that matched."""
+        ws = [w for w in re.findall(r"[a-z0-9']{2,}", str(words).lower())][:6]
+        if not ws:
+            return []
+        hits = []
+        with self.lock:
+            for c in self.chats.values():
+                if c.get("owner") != owner:
+                    continue
+                for m in c["messages"]:
+                    for text in [m["you"]] + [a.get("a", "") for a in m["answers"]]:
+                        low = text.lower()
+                        if all(w in low for w in ws):
+                            i = low.index(ws[0])
+                            hits.append({"chat": c["id"], "title": c["title"], "time": m.get("time", 0),
+                                         "snippet": ("…" if i > 40 else "") + text[max(0, i - 40):i + 80].replace("\n", " ") + "…"})
+                            break
+        hits.sort(key=lambda h: -h["time"])
+        return hits[:20]
+
+    def stats(self, owner):
+        """Chat statistics: how many chats, questions and words, and the most-used words in your questions."""
+        from collections import Counter
+        n_chats = n_q = n_words = 0
+        words = Counter()
+        with self.lock:
+            for c in self.chats.values():
+                if c.get("owner") != owner:
+                    continue
+                n_chats += 1
+                for m in c["messages"]:
+                    n_q += 1
+                    n_words += len(m["you"].split()) + sum(len(a.get("a", "").split()) for a in m["answers"])
+                    words.update(w for w in content_words(m["you"]))
+        return {"chats": n_chats, "questions": n_q, "words": n_words, "topics": [w for w, _ in words.most_common(8)]}
 
     def star(self, owner, chat_id, on):
         with self.lock:
@@ -734,13 +820,14 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium"):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
         text = " ".join(str(text).split())[:600]
         if not text:
             raise ValueError("Type a question first.")
+        text, force_lookup = slash(text)
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         if self.busy and self.stage in ("suggesting", "titling"):   # you asked something new: skip these
             self.cut_in = self.stop_asked = True
@@ -754,8 +841,12 @@ class Chat:
             if owner not in self.keys:
                 raise ValueError("Please sign in again.")
             c = self._mine(owner, chat_id) or self._new(owner)
+            if mode in MODES and not c["messages"]:              # a new chat can start in a mode
+                c["mode"] = mode
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
                    "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
+            if force_lookup:
+                msg["force_lookup"] = True
             if attach and self.files:                          # attached files: only your own, and they must exist
                 mine = {f["id"]: f for f in self.files.list(owner)}
                 msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
@@ -1060,7 +1151,7 @@ class Chat:
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and lookup.needs_lookup(q, earlier) and not msg.get("files"):
+                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
                     self._set("looking")
                     try:
                         looked = lookup.lookup(q, earlier)
@@ -1074,6 +1165,7 @@ class Chat:
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + STYLES[msg.get("style", "normal")]
+                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1]
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
@@ -1158,12 +1250,15 @@ class Chat:
                         else:
                             entry["checked"] = "file"
                 # (a new question sent while it wrote the follow-ups doesn't skip the check: the answer was already done)
-                if not stopped and (not self.stop_asked or self.cut_in) and entry["a"] and not entry.get("refused"):
+                # (in Study mode the AI gives hints, not the answer, so the exact answer isn't forced into it)
+                if not stopped and (not self.stop_asked or self.cut_in) and entry["a"] and not entry.get("refused") and chat.get("mode") != "study":
                     stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note, hurry=self.cut_in)
                 if not entry.get("writing"):
                     with self.lock:
                         finish(entry, looked)
                         entry["seconds"] = round(time.time() - msg["time"], 1)   # "Answered in 12 s"
+                        if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
+                            entry["confidence"] = "hint"
                 if (compare and len(questions) == 1 and not found and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
                         and not entry.get("balanced") and random.random() < COMPARE_CHANCE):
                     stopped = self._second(entry, convo)                  # sometimes: a second answer to choose from

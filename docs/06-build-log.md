@@ -734,3 +734,14 @@ The "before" test (the old version) got 18 of its first 530 questions wrong. Loo
 **Bug 3: on a small phone (iPhone SE size), a new chat opened scrolled to the bottom,** hiding the logo and the "What do you want to know?" heading. The chat scrolls to the newest answer, even when there were no answers. **Fix:** a new chat starts at the top.
 
 Tested in a browser at phone and laptop sizes: star, edit, delete and Undo all work, the style setting is remembered after a reload, no errors and no sideways scrolling.
+
+### 72. Modes, slash commands, message search and a message queue
+**New:**
+- **Modes**, picked on the welcome screen or in Chat options and kept with the chat: 📚 Study (hints, not answers), 📝 Homework helper, 💡 Brainstorm, ⚖️ Debate (both sides), 📖 Story (you take turns), 🌍 Translator, ✍️ Writing coach, 👨‍💻 Code tutor and 🤖 Robotics helper.
+- **Slash commands:** /wiki (always look it up), /math, /quiz [topic], /image, /explain, /summarize, /translate.
+- **Search inside messages**, not just chat titles, with a bit of the text where it matched.
+- **📌 Saved prompts** you use often, a **word counter** near the 600-character limit, and **📊 chat stats**.
+- **Queue your next message:** send it while it's still answering, and it goes as soon as the answer is done.
+
+**Problem:** Study mode and the answer check fought each other. Study mode should give hints, but the check forces Python's exact answer into every math reply. **Fix:** in Study mode the exact answer isn't forced in, and the answer is labeled "📚 A hint, not the answer".
+**Tested:** in Study mode, "How do I solve 3x + 5 = 20?" got the method (subtract 5, divide by 3) without giving away x = 5. "/quiz volcanoes", queued while it was still answering, was sent by itself afterwards and became a 3-question quiz.
