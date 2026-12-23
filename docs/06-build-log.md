@@ -658,3 +658,9 @@ Plus pressing Ctrl + C, which changes nothing.
 - Math notation is turned into plain text ("47 × 38", "x²", "1/2"). "$5 for a pizza and $10 for drinks" keeps its dollar signs.
 **Result:** in the 42 questions, 0 answers with filler (many before), and the made-up details were gone: "July 20, 1969 was a Sunday." The checker had to step in once. The small AI can still mix up a detail it reads (the 4B still said "tallest since 1998"), which is why every looked-up answer links its sources.
 
+
+### 65. AI 2.0 starts: a 998-question test, and a checker that let wrong math through
+**Problem:** the old test had only 42 questions, and the 2B got all 42 right, so it couldn't show whether anything got better. A bigger test was needed first.
+**Fix:** `bench/make_tests.py` makes 998 questions with answers Python can check exactly: arithmetic, algebra, calculus, word problems, letters, comparing numbers, dates, units, primes, Roman numerals, binary, 208 facts that don't change, and 56 trick questions small AIs often get wrong. `bench/run_bench.py` asks the real Chat each one as a guest and scores the answers, so "before" and "after" can be compared fairly.
+**The first real bug it found:** "What is 640 + 94?" got "…to get 738", and "922 minus 78" got "…842". The math engine knew the right answers (734 and 844), but the answer check allowed about 0.6% leeway for rounding, so for 734 it accepted anything from about 730 to 738.
+**Fix:** whole-number answers must now match exactly. Only an answer that never ends can be rounded, like 37.777… as 37.78 or 37.8. Tested on 11 cases: wrong whole numbers are caught, and fair roundings still pass.

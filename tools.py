@@ -650,6 +650,16 @@ def verify(r, answer):
     have = _numbers(a)
     loose = r["kind"] in ("units", "lists", "math")
     for n in k["numbers"]:
-        if not any(x == n or (loose and abs(x - n) <= abs(n) * Decimal("0.006") + Decimal("0.051")) for x in have):
+        if not any(x == n or (loose and close(x, n)) for x in have):
             return False
     return True
+
+
+def close(x, n):
+    """Is x a fair rounding of the exact answer n? Whole numbers must match exactly (734 is never "about" 738: the old
+    0.6% leeway let a wrong 738 pass for 640 + 94). An answer that doesn't end can be rounded: 37.777... as 37.78 or 37.8,
+    or 10/3 as 3.33. x has to keep at least 1 decimal place, and be n rounded to that many places."""
+    if n == n.to_integral_value():
+        return False
+    places = max(0, -x.as_tuple().exponent)
+    return places >= 1 and abs(x - n) <= Decimal(5) * Decimal(10) ** -(places + 1) + Decimal("1e-12")
