@@ -599,6 +599,7 @@ class Chat:
         self.keys = {}                     # account -> its key (only in memory, only while it's signed in)
         self.notes = {}                    # account -> what its settings tell the AI about them
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
+        self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.leaving = set()               # accounts that signed out while their answer was still being written
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
@@ -655,8 +656,17 @@ class Chat:
                     mem = unseal(key, json.load(f)["blob"], "memory")
             except Exception:
                 pass
+        projects = {}
+        path = os.path.join(folder, "projects.mem")
+        if not owner.startswith("guest-") and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    projects = unseal(key, json.load(f)["blob"], "projects")
+            except Exception:
+                pass
         with self.lock:
             self.memory[owner] = mem
+            self.projects[owner] = projects
         if profile is not None:
             self.set_profile(owner, profile)
 
@@ -690,6 +700,7 @@ class Chat:
         self.keys.pop(owner, None)
         self.notes.pop(owner, None)
         self.memory.pop(owner, None)
+        self.projects.pop(owner, None)
         self.leaving.discard(owner)
 
     def delete_user(self, owner):
@@ -763,6 +774,69 @@ class Chat:
             self._save_memory(owner)
             return json.loads(json.dumps(mem))
 
+    # ------------------------------------------------------------ projects (like Claude Projects)
+    def _save_projects(self, owner):
+        key = self.keys.get(owner)
+        if not key or owner.startswith("guest-"):
+            return
+        folder = os.path.join(self.folder, owner)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "projects.mem")
+        with open(path + ".tmp", "w") as f:
+            json.dump({"v": 1, "blob": seal(key, self.projects.get(owner, {}), "projects")}, f)
+        os.replace(path + ".tmp", path)
+
+    def project_list(self, owner):
+        with self.lock:
+            ps = self.projects.setdefault(owner, {})
+            counts = {}
+            for c in self.chats.values():
+                if c.get("owner") == owner and c.get("project"):
+                    counts[c["project"]] = counts.get(c["project"], 0) + 1
+            return sorted(({"id": pid, "chats": counts.get(pid, 0), **json.loads(json.dumps(p))} for pid, p in ps.items()), key=lambda p: -p["time"])
+
+    def project_save(self, owner, pid=None, name=None, instructions=None, files=None):
+        with self.lock:
+            ps = self.projects.setdefault(owner, {})
+            if pid and pid not in ps:
+                raise ValueError("That project doesn't exist.")
+            if not pid:
+                if len(ps) >= 50:
+                    raise ValueError("You have too many projects. Delete one first.")
+                pid = secrets.token_hex(6)
+                ps[pid] = {"name": "New project", "instructions": "", "files": [], "time": time.time()}
+            p = ps[pid]
+            if name is not None:
+                p["name"] = " ".join(str(name).split())[:60] or p["name"]
+            if instructions is not None:
+                p["instructions"] = str(instructions).strip()[:2000]
+            if files is not None:
+                p["files"] = [str(f) for f in files][:20]
+            p["time"] = time.time()
+            self._save_projects(owner)
+            return dict(p, id=pid)
+
+    def project_delete(self, owner, pid):
+        """Deletes the project; its chats stay, just no longer in a project."""
+        with self.lock:
+            if not self.projects.get(owner, {}).pop(pid, None):
+                return False
+            for c in self.chats.values():
+                if c.get("owner") == owner and c.get("project") == pid:
+                    c.pop("project", None)
+                    self._save(c)
+            self._save_projects(owner)
+            return True
+
+    def project_note(self, owner, chat):
+        p = self.projects.get(owner, {}).get(chat.get("project") or "")
+        if not p:
+            return "", None
+        note = '\nThis chat is in the student\'s project "%s".' % p["name"]
+        if p.get("instructions"):
+            note += " The project's instructions (follow them): %s" % p["instructions"]
+        return note, p
+
     def memory_note(self, owner, q):
         """What the AI is told from your memory: things about you (your name, what you're building) always, and the rest
         only if they share an important word with the question."""
@@ -785,13 +859,13 @@ class Chat:
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
         return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred")),
-                 "incognito": bool(c.get("incognito"))} for c in rows]
+                 "incognito": bool(c.get("incognito")), "project": c.get("project")} for c in rows]
 
     def status(self, owner, chat_id=None):
         with self.lock:
             c = self._mine(owner, chat_id)
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
-                                          "incognito": bool(c.get("incognito")),
+                                          "incognito": bool(c.get("incognito")), "project": c.get("project"),
                                           "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
@@ -901,7 +975,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -926,6 +1000,8 @@ class Chat:
                 c["mode"] = mode
             if incognito and not c["messages"]:                 # 🕶️ never saved, never remembered
                 c["incognito"] = True
+            if project and not c["messages"] and project in self.projects.get(owner, {}):
+                c["project"] = project
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
                    "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
             if force_lookup:
@@ -1282,6 +1358,12 @@ class Chat:
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
                 learned = []
                 attached = self._attached(chat.get("owner"), msg)          # your files, if you attached any
+                proj_note, proj = self.project_note(chat.get("owner"), chat)
+                if proj and proj.get("files"):                             # the project's knowledge files, read every time
+                    have = {f["id"] for f in attached}
+                    attached += self._attached(chat.get("owner"), {"files": [{"id": i} for i in proj["files"] if i not in have],
+                                                                   "you": msg.get("fixed") or msg["you"]})
+                system += proj_note
                 docs = [f for f in attached if f["kind"] != "image"]
                 pics = [f for f in attached if f["kind"] == "image"]
                 if docs:

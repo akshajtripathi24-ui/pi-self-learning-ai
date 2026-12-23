@@ -660,7 +660,8 @@ class Handler(BaseHTTPRequestHandler):
                                         fix=body.get("fix", True) is not False,
                                         attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [],
                                         style=str(body.get("style", "normal")), length=str(body.get("length", "medium")),
-                                        mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")))
+                                        mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")),
+                                        project=str(body.get("project")) if body.get("project") else None)
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:
@@ -694,6 +695,22 @@ class Handler(BaseHTTPRequestHandler):
                 if not got["good"] or fix:                      # the self-training checks it against Wikipedia
                     lab.train.add_feedback(got)
                 return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
+            if path == "/api/projects":
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                me = s_["aid"]
+                act = str(body.get("action", "list"))
+                try:
+                    if act == "save":
+                        mine = {f["id"] for f in lab.files.list(me)}
+                        files_ = [f for f in body["files"] if f in mine] if isinstance(body.get("files"), list) else None
+                        lab.chat.project_save(me, body.get("id") or None, body.get("name"), body.get("instructions"), files_)
+                    elif act == "delete":
+                        lab.chat.project_delete(me, str(body.get("id", "")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
             if path == "/api/chat/memory":
                 act = str(body.get("action", "list"))
                 if act == "list":

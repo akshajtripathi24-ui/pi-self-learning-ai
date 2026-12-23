@@ -755,3 +755,13 @@ Tested in a browser at phone and laptop sizes: star, edit, delete and Undo all w
 
 **Problem:** with a memory in use, the answer was right ("Your robot uses an L298N motor driver…") but added "Since your training ended before today, I don't have the newest information about any recent updates to your robot's components". That note about the AI's training date is for facts about the world, not things you told it. **Fix:** when an answer uses your memory, that note is left out, and the answer is labeled "🧠 From your memory".
 **Tested:** "remember that my robot uses an L298N motor driver and two TT motors", then in a new chat "Which motor driver does my robot use?" → "You mentioned in a previous chat that your robot uses an L298N motor driver and two TT motors." In an incognito chat, "remember that I like pizza" was refused, and the Memory page showed only the robot.
+
+### 74. Projects, like Claude Projects
+**New:** a **📁 Projects** page. A project keeps chats about one topic together, with:
+- **Instructions** every chat in it follows (like "I'm building a line-following robot with an Arduino Uno; explain with examples from my robot").
+- **Knowledge files** (PDF, Word, Excel, text, code) read in every chat in it, without attaching them each time.
+- Its own list of chats, and **💬 New chat in this project**. The chat shows which project it's in (📁).
+Deleting a project keeps its chats. Projects are locked with your account's key, like your chats and memory.
+
+**Problem:** the first test of the page did nothing when "New project" was pressed. The server only checks who's signed in for addresses starting with /api/chat/, and the new /api/projects address isn't one, so it crashed with "cannot access local variable 'me'". **Fix:** projects check who's signed in themselves.
+**Tested:** a project with the instruction "start every answer with 'Robot note:'" and the robot PDF. In a new chat in it, "What motor driver does it use?" → "Robot note: It uses an L298N motor driver.", checked against the PDF, with the PDF's hidden order caught. Works at phone and laptop sizes, no errors, no sideways scrolling.

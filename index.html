@@ -301,6 +301,7 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
   <div style="display:flex;gap:6px"><button class="newchat" id="chatnew" style="flex:1">＋ New chat</button><button class="ghost" id="chatincog" title="Incognito chat: never saved or remembered" aria-label="New incognito chat" style="padding:0 12px">🕶️</button></div>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-chat"><span class="ico">💬</span>Chat</button>
+    <button id="tab-proj"><span class="ico">📁</span>Projects</button>
     <button id="tab-img"><span class="ico">🎨</span>Images</button>
     <button id="tab-train"><span class="ico">🔁</span>Self-training</button>
     <button id="tab-math"><span class="ico">🧮</span>Math AI</button>
@@ -464,6 +465,25 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
 </main>
 
 <!-- ============================================================ part 2: the self-quizzing chatbot -->
+<main id="page-proj" class="hide">
+  <section class="card">
+    <h2>📁 Projects <button class="small" id="projnew" style="margin-left:auto">＋ New project</button></h2>
+    <p class="muted" style="margin-top:-4px">A project keeps chats about one topic together, with instructions and files that every chat in it uses. Like Claude Projects.</p>
+    <div id="projlist"></div>
+  </section>
+  <section class="card hide" id="projedit">
+    <h2 id="projtitle">Project</h2>
+    <label for="projname">Name</label><input type="text" id="projname" class="field" maxlength="60">
+    <label for="projinst">Instructions (every chat in this project follows them)</label>
+    <textarea id="projinst" class="field" rows="4" maxlength="2000" placeholder="Like: I'm building a line-following robot with an Arduino Uno. Explain with examples from my robot, and keep answers short."></textarea>
+    <label>Knowledge files (read in every chat in this project)</label>
+    <div id="projfiles" class="uses"></div>
+    <div class="bar"><button class="ghost small" id="projupload" type="button">📎 Upload a file</button><input type="file" id="projfile" hidden multiple
+      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.html,.css,.json"></div>
+    <div class="bar"><button id="projsave">Save</button><button class="ghost" id="projchat">💬 New chat in this project</button><button class="ghost" id="projdel">🗑️ Delete project</button><span class="msg" id="projmsg"></span></div>
+    <label>Chats in this project</label><div id="projchats"></div>
+  </section>
+</main>
 <main id="page-img" class="hide">
   <section class="card">
     <h2>🎨 Make a picture</h2>
@@ -607,7 +627,7 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
 
 <!-- ============================================================ part 4: talk to the AI -->
 <main id="page-chat" class="hide chatpage">
-  <div class="chathead"><b id="chattitle">New chat</b><span class="model" id="chatmodel">not connected yet</span><span style="flex:1"></span>
+  <div class="chathead"><b id="chattitle">New chat</b><span class="model hide" id="chatproj"></span><span class="model" id="chatmodel">not connected yet</span><span style="flex:1"></span>
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatprint" title="Print or save as PDF" aria-label="Print or save as PDF">🖨️</button>
     <button class="iconbtn" id="chatexport" title="Export this chat" aria-label="Export this chat">⬇️</button>
@@ -731,12 +751,12 @@ document.addEventListener('click', e => {
 function growBox() { const t = $('chatin'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight) + 'px'; }
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train', 'img'];
+const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train', 'img', 'proj'];
 let tab = TABS.includes(store.get('tab')) ? store.get('tab') : 'chat';   // the Chat opens first, like other AI apps
-const TAB_NAMES = {img: 'Images', train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
+const TAB_NAMES = {proj: 'Projects', img: 'Images', train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
 function setTab(t) {
   tab = t; store.set('tab', t);
-  const locked = (t === 'chat' || t === 'settings' || t === 'img') && !(me && me.signed_in);     // these need you to sign in
+  const locked = ['chat', 'settings', 'img', 'proj'].includes(t) && !(me && me.signed_in);     // these need you to sign in
   TABS.forEach(k => { $('tab-' + k).classList.toggle('on', k === t); $('page-' + k).classList.toggle('hide', k !== t || locked); });
   $('page-auth').classList.toggle('hide', !locked);
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
@@ -968,7 +988,7 @@ async function loadChat() {
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
-    list.map(x => `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`).join('') +
+    list.map(x => `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
   if (listHtml !== chatListHtml) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
@@ -980,6 +1000,9 @@ async function loadChat() {
   $('chatrename').disabled = $('chatdelete').disabled = $('chatstar').disabled = $('chatprint').disabled = !c.chat;
   $('chatstar').textContent = c.chat && c.chat.starred ? '⭐' : '☆';
   $('page-chat').classList.toggle('nochat', !c.chat);
+  const pid = c.chat ? c.chat.project : projectNext, pr = pid && projects.find(x => x.id === pid);
+  $('chatproj').classList.toggle('hide', !pid); $('chatproj').textContent = pr ? '📁 ' + pr.name : '📁 project';
+  if (pid && !pr && !projectsAsked) { projectsAsked = true; loadProjects(); }   // (names of projects, loaded once)
   $('page-chat').classList.toggle('incog', !!((c.chat && c.chat.incognito) || (!c.chat && incognitoNext)));
   if (c.chat && document.activeElement !== $('chatmode')) $('chatmode').value = c.chat.mode || 'normal';
   if (queued && !c.busy && !chatSending) { const t = queued; queued = null; $('chatin').value = t; countWords(); setTimeout(() => sendChat(), 50); }
@@ -1125,7 +1148,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
           files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode,
-          incognito: !chatId && incognitoNext}); incognitoNext = false; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
+          incognito: !chatId && incognitoNext, project: chatId ? null : projectNext}); incognitoNext = false; projectNext = null; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
   chatAsk++; chatLoading = false;                       // a refresh that started before you sent is out of date
@@ -1668,7 +1691,57 @@ $('memon').onchange = async () => { await post('/api/chat/memory', {action: 'tog
 $('memaddbtn').onclick = async () => { const t = $('memadd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'add', arg: t}); $('memadd').value = ''; loadMemory(); };
 $('memclear').onclick = async () => { if (!confirm('Forget everything in your memory?')) return; await post('/api/chat/memory', {action: 'clear'}); loadMemory(); };
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages})[tab](); }
+// ---------------------------------------------------------------- projects
+let projects = [], projFiles = [], projOpen = null, projectNext = null, projectsAsked = false;
+async function loadProjects(after) {
+  let r; try { r = await post('/api/projects', {action: 'list'}); } catch (e) { return; }
+  projects = r.projects; projFiles = r.files;
+  $('projlist').innerHTML = projects.map(p => `<button class="chatitem ${p.id === projOpen ? 'on' : ''}" data-proj="${p.id}">📁 ${esc(p.name)}<span class="when">${p.chats} chat${p.chats === 1 ? '' : 's'} · ${p.files.length} file${p.files.length === 1 ? '' : 's'}${p.instructions ? ' · has instructions' : ''}</span></button>`).join('')
+    || '<p class="muted">No projects yet. Make one for each big topic, like your robot or a science fair.</p>';
+  $('projlist').querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProject(b.dataset.proj));
+  if (after) after();
+  else if (projOpen) openProject(projOpen, true);
+}
+async function openProject(id, keep) {
+  projOpen = id; const p = projects.find(x => x.id === id);
+  $('projedit').classList.toggle('hide', !p);
+  if (!p) return;
+  $('projlist').querySelectorAll('[data-proj]').forEach(b => b.classList.toggle('on', b.dataset.proj === id));
+  $('projtitle').textContent = '📁 ' + p.name;
+  if (!keep) { $('projname').value = p.name; $('projinst').value = p.instructions; }
+  const picked = new Set(keep ? [...document.querySelectorAll('#projfiles input:checked')].map(i => i.value) : p.files);
+  $('projfiles').innerHTML = projFiles.filter(f => f.kind !== 'image').map(f => `<label><input type="checkbox" value="${f.id}" ${picked.has(f.id) ? 'checked' : ''}> ${esc(f.name)}</label>`).join('')
+    || '<span class="muted" style="font-size:13px">Upload a file to add it.</span>';
+  let c; try { c = await api('/api/chat'); } catch (e) { return; }
+  const mine = c.chats.filter(x => x.project === id);
+  $('projchats').innerHTML = mine.map(x => `<button class="chatitem" data-chat="${esc(x.id)}">${esc(x.title)}<span class="when">${when(x.updated)}</span></button>`).join('') || '<p class="muted">No chats yet.</p>';
+  $('projchats').querySelectorAll('[data-chat]').forEach(b => b.onclick = () => { setTab('chat'); openChat(b.dataset.chat); });
+}
+$('projnew').onclick = async () => {
+  try { const r = await post('/api/projects', {action: 'save', name: 'New project'}); projects = r.projects; projFiles = r.files;
+    await loadProjects(() => openProject(projects[0].id)); $('projname').focus(); $('projname').select(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+$('projsave').onclick = async () => {
+  try { await post('/api/projects', {action: 'save', id: projOpen, name: $('projname').value, instructions: $('projinst').value,
+      files: [...document.querySelectorAll('#projfiles input:checked')].map(i => i.value)});
+    $('projmsg').innerHTML = '<span class="ok">✅ Saved</span>'; loadProjects(() => openProject(projOpen)); } catch (e) { $('projmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+};
+$('projdel').onclick = async () => { if (!confirm('Delete this project? Its chats stay, just not in a project.')) return;
+  await post('/api/projects', {action: 'delete', id: projOpen}); projOpen = null; $('projedit').classList.add('hide'); loadProjects(); };
+$('projchat').onclick = async () => { await $('projsave').onclick(); projectNext = projOpen; setTab('chat'); openChat(null); incognitoNext = false;
+  toast('📁 New chat in "' + ($('projname').value || 'project') + '"'); $('chatin').focus(); };
+$('projupload').onclick = () => $('projfile').click();
+$('projfile').onchange = async e => {
+  for (const f of e.target.files) {
+    try { const r = await fetch('/api/files/upload', {method: 'POST', headers: {'X-File-Name': encodeURIComponent(f.name)}, body: f}); const j = await r.json();
+      if (!r.ok) throw new Error(j.error); const box = document.createElement('input'); box.type = 'checkbox'; box.value = j.id; box.checked = true; box.hidden = true; $('projfiles').appendChild(box); }
+    catch (err) { toast('⚠️ ' + f.name + ': ' + err.message); }
+  }
+  e.target.value = ''; await $('projsave').onclick();
+};
+$('chatnew').addEventListener('click', () => { projectNext = null; });
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
