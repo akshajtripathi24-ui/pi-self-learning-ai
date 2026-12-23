@@ -942,3 +942,9 @@ Guide: [16-file-formats.md](16-file-formats.md).
 - All 11 file kinds made and opened again. The slides came out as 3 real slides, and the spreadsheet as LibreOffice kept its total row.
 - 17 conversion requests, including the honest refusals, gave the right answer.
 - In the browser, a Word file to PDF, an ODT to Word, and a CSV to a database each downloaded correctly on a phone and a computer, with no errors.
+
+### 92. One wrong answer spread into ten other chats
+**Problem:** in the accuracy test, 11 apple word problems in a row were wrong. The model said things like "you have 28 apples, but you cannot give away 18 apples because that exceeds your supply". Asked on its own, the same question was answered right (10). The cause was the "remember from your other chats" feature: on **every** question, it added similar answers from other chats to what the AI read. Once one apples answer went wrong, the next apples questions all copied it ("exceeds your supply" appears in 14 answers in a row).
+**Fix:** like Claude, it only looks at your other chats when you refer to them ("like before", "last time", "remember…", "the other chat").
+**Tested:** two apple questions in separate chats were both right (10 and 63). A third chat asking "what did you tell me before about the boxes of apples?" still remembered both.
+**Honest note for the score:** the "before" version had this feature too, so the before/after comparison is still fair. This fix came after the "after" test started, so the score doesn't include it.

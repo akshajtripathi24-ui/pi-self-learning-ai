@@ -1150,10 +1150,14 @@ class Chat:
         return [e for e in similar(q, solved, n) if len(words & set(re.findall(r"[a-z]{4,}", e["problem"].lower()))) >= 2]
 
     def _memories(self, q, chat, n=2):
-        """Answers from your OTHER chats that share important words with this question
-        (2 or more, or just 1 if you say something like "before" or "remember")."""
+        """Answers from your OTHER chats that share important words with this question, only when you refer to them
+        ("like before", "last time", "remember...", "the other chat"). Using them every time let one wrong answer spread:
+        an "I have 4 boxes of apples" answer that said "you can't give away more than you have" was copied into the next
+        ten apple questions in other chats, and all ten were wrong."""
+        if not REMEMBER_CUES.search(q):
+            return []
         words = content_words(q)
-        need = 1 if REMEMBER_CUES.search(q) else 2
+        need = 1
         found = []
         with self.lock:
             others = [c for c in self.chats.values() if c["id"] != chat["id"] and c.get("owner") == chat.get("owner")]
