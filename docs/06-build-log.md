@@ -786,3 +786,15 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 **Problem 1:** making a CSV from text with no table crashed: Python builds the "no table" backup list before checking whether there is a table, and the table rows tripped it. **Fix:** the backup is only made when there's no table.
 **Problem 2:** a spreadsheet was named "Make a spreadsheet of 4.xlsx" (from the chat's first words). **Fix:** when the AI doesn't write a title, the name comes from what you asked for ("4 robot parts with their quantity and price").
 **Tested:** all 7 kinds made from a test budget and opened again; then in the real chat, "Make a Word document about why robots need sensors, with 3 short sections" (12 seconds) and "Make a spreadsheet of 4 robot parts with their quantity and price" (8 seconds) both downloaded as working files.
+
+### 77. 3D models you can print, measured and checked
+**New:** ask for a 3D-printable part ("a 3D printable box 40 mm wide, 30 mm deep and 20 mm tall, with a lid", "an STL of a tube 20 mm across", "a mounting plate 80 by 50 by 3 mm with 4 holes") and you get:
+- a real **STL** file (built by OpenSCAD on the Pi) and the **OpenSCAD** file to change the sizes yourself,
+- a **3D view** in the chat that turns by itself and that you can drag to look around (drawn by the page itself, nothing loaded from other sites),
+- **checks:** the model is **measured** (so a "40 mm box" really is 40 mm, or it says so), every edge must be shared by exactly 2 triangles (**no holes**, so slicers can print it), it must **sit on the build plate** and **fit a 220 × 220 × 250 mm printer**,
+- **safety:** OpenSCAD code that tries to read files on the Pi (import, include, use) is refused.
+
+**Problem:** the 2B AI couldn't write working OpenSCAD. Asked for a simple box, it wrote a made-up command and then repeated the same line until it ran out of room. The checks caught it ("the AI didn't write OpenSCAD code this time") instead of giving a broken file, but that isn't useful.
+**Fix:** like the math engine for math, **Python builds common shapes itself** with exact sizes read from your request: boxes (open, or with a lid that fits inside with a 0.3 mm gap), solid blocks, cylinders, tubes and rings, plates with screw holes (M3 by default) and balls. Sizes in cm and inches are turned into mm. The AI's own OpenSCAD is only tried for other shapes, and is checked the same way.
+**More fixes found while testing:** the size check counted "2 mm walls" and "a radius of 15 mm" as the outside size (a ready-made shape now checks against its real outside size); "4 holes" was read as 4 mm holes (hole sizes now need "mm"); a ball's lowest point sits 0.02 mm above the plate because a round surface is made of flat pieces, which wrongly counted as floating.
+**Tested:** 8 requests built and measured exactly (like a 2-inch cube: 50.8 × 50.8 × 50.8 mm), all with closed surfaces. In the chat, the box with a lid came out 90 × 30 × 20 mm (box and lid side by side) with no holes, and the 3D view worked.

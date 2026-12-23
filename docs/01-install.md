@@ -4,7 +4,7 @@ Run every command on the Pi, one line at a time.
 
 ```bash
 sudo apt update
-sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils
+sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils openscad
 pip3 install --break-system-packages python-pptx
 git clone https://github.com/akshajtripathi24-ui/pi-self-learning-ai ~/selflearning
 cd ~/selflearning
@@ -13,7 +13,7 @@ bash setup-autostart.sh
 
 | Command | What it does |
 |---|---|
-| `sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils` | Installs git, **numpy** (the Python package for fast math with big lists of numbers: the AI's brain is about 100,000 numbers), **cryptography** (locks accounts and chats), and the packages that read and make files: Pillow (pictures), python-docx (Word), openpyxl (Excel), ReportLab (PDF) and poppler (reading PDFs) |
+| `sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils openscad` | Installs git, **numpy** (the Python package for fast math with big lists of numbers: the AI's brain is about 100,000 numbers), **cryptography** (locks accounts and chats), and the packages that read and make files: Pillow (pictures), python-docx (Word), openpyxl (Excel), ReportLab (PDF), poppler (reading PDFs) and OpenSCAD (3D models) |
 | `pip3 install --break-system-packages python-pptx` | Makes PowerPoint slide decks (it isn't in Raspberry Pi OS's own packages) |
 | `git clone … ~/selflearning` | Downloads this project into a folder called `selflearning` |
 | `bash setup-autostart.sh` | Starts it in the background and makes it start whenever the Pi boots |

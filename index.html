@@ -254,6 +254,11 @@ body.art-full .artpanel{width:100vw}
 .filecard b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filecard small{color:var(--muted);font-size:12px}
 .filecard .act{font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--text)}
+.model3d{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card);white-space:normal}
+.stlview{width:min(100%,320px);height:auto;aspect-ratio:4/3;background:var(--bg2);border-radius:var(--r-sm);touch-action:none;cursor:grab}
+.m3info{display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:180px;flex:1}
+.m3info b{font-size:14px}.m3info .warn{color:var(--warn)}
+.m3info .act{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;color:var(--text);text-decoration:none;margin-right:4px}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -1066,6 +1071,12 @@ async function loadChat() {
       if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
       if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
       if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>`;
+      if (a.made3d) { const m = a.made3d;
+        notes += `<div class="model3d"><canvas class="stlview" data-stl="${m.stl}" width="400" height="300" aria-label="3D view of the model: drag to turn it"></canvas>
+          <div class="m3info"><b>🧊 ${esc(m.name)}.stl</b><span>${m.size.map(x => +x.toFixed(1)).join(' × ')} mm · ${m.triangles.toLocaleString()} triangles</span>
+          <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
+          ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
+          <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
@@ -1133,6 +1144,7 @@ async function loadChat() {
       chatAsk++; chatLoading = false; chatHtml = ''; loadChat();
     });
     if (log.querySelector('.imgjob')) loadImgJobs();
+    show3d();
     const rateIt = async (time, index, good, fix) => {
       try { await post('/api/chat/rate', {chat: chatId, time: +time, index: +index, good, fix}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; return; }
       $('chatstage').textContent = good && !fix ? '👍 Thanks!' : '🔁 Thanks! The self-training will check this against Wikipedia.';
@@ -1804,6 +1816,60 @@ $('artdown').onclick = () => { const a = artList[artNow], blob = new Blob([a.lan
 $('artfull').onclick = () => document.body.classList.toggle('art-full');
 $('artclose').onclick = () => document.body.classList.remove('art-open', 'art-full');
 $('chatnew').addEventListener('click', () => { artList = []; document.body.classList.remove('art-open', 'art-full'); });
+
+// ---------------------------------------------------------------- the 3D viewer (STL), drawn on a canvas: drag to turn it
+const stlCache = {};
+function parseSTL(buf) {
+  const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(buf.byteLength, 400)));
+  const tris = [];
+  if (/^solid/i.test(head) && /facet/.test(head)) {
+    const v = [...new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].map(m => [+m[1], +m[2], +m[3]]);
+    for (let i = 0; i + 2 < v.length; i += 3) tris.push([v[i], v[i + 1], v[i + 2]]);
+  } else {
+    const d = new DataView(buf), n = d.getUint32(80, true);
+    for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12, t = [];
+      for (let k = 0; k < 3; k++) t.push([d.getFloat32(o + k * 12, true), d.getFloat32(o + k * 12 + 4, true), d.getFloat32(o + k * 12 + 8, true)]);
+      tris.push(t); }
+  }
+  return tris;
+}
+function drawSTL(cv, tris, rx, ry) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  tris.forEach(t => t.forEach(p => p.forEach((c, k) => { mn[k] = Math.min(mn[k], c); mx[k] = Math.max(mx[k], c); })));
+  const ctr = mn.map((c, k) => (c + mx[k]) / 2), span = Math.max(...mx.map((c, k) => c - mn[k])) || 1, sc = Math.min(W, H) * 0.62 / span;
+  const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+  const P = p => { let x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2];
+    let x1 = x * cy + y * sy, y1 = -x * sy + y * cy;            // turn around the up axis
+    let y2 = y1 * cx - z * sx, z2 = y1 * sx + z * cx;           // tilt
+    return [W / 2 + x1 * sc, H / 2 - z2 * sc, y2]; };
+  const faces = tris.map(t => { const q = t.map(P);
+    const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], vx = q[2][0] - q[0][0], vy = q[2][1] - q[0][1];
+    const a = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], b = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
+    const nrm = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = Math.hypot(...nrm) || 1;
+    const light = Math.abs((nrm[0] * 0.4 + nrm[1] * -0.5 + nrm[2] * 0.75) / len);
+    return {q, z: (q[0][2] + q[1][2] + q[2][2]) / 3, l: 0.35 + 0.65 * light}; }).sort((a, b) => b.z - a.z);
+  const dark = document.documentElement.dataset.theme !== 'light';
+  faces.forEach(f => { g.beginPath(); g.moveTo(f.q[0][0], f.q[0][1]); g.lineTo(f.q[1][0], f.q[1][1]); g.lineTo(f.q[2][0], f.q[2][1]); g.closePath();
+    const c = Math.round(f.l * 255); g.fillStyle = `rgb(${Math.round(c * 0.35)},${Math.round(c * 0.8)},${c})`; g.fill();
+    g.strokeStyle = dark ? 'rgba(0,0,0,.15)' : 'rgba(0,0,0,.08)'; g.stroke(); });
+}
+async function show3d() {
+  for (const cv of document.querySelectorAll('canvas.stlview:not([data-ready])')) {
+    cv.dataset.ready = '1';
+    const id = cv.dataset.stl;
+    try { stlCache[id] = stlCache[id] || parseSTL(await (await fetch('/api/file?id=' + id)).arrayBuffer()); } catch (e) { continue; }
+    let rx = 1.05, ry = 0.7, drag = null, spin = true;
+    const draw = () => drawSTL(cv, stlCache[id], rx, ry);
+    draw();
+    const turn = () => { if (!spin || !cv.isConnected) return; ry += 0.01; draw(); requestAnimationFrame(turn); };
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(turn);
+    cv.onpointerdown = e => { spin = false; drag = [e.clientX, e.clientY, rx, ry]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (!drag) return; ry = drag[3] + (e.clientX - drag[0]) * 0.01; rx = Math.max(0, Math.min(Math.PI, drag[2] + (e.clientY - drag[1]) * 0.01)); draw(); };
+    cv.onpointerup = () => { drag = null; };
+  }
+}
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects})[tab](); }
 loadMe().then(() => setTab(tab));

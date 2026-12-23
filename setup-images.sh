@@ -24,7 +24,7 @@ SD="$HOME/sd"
 mkdir -p "$SD/bin" "$SD/nsfw"
 
 sudo apt update
-sudo apt install -y git cmake build-essential wget python3-pil poppler-utils
+sudo apt install -y git cmake build-essential wget python3-pil poppler-utils openscad
 pip3 install --break-system-packages onnxruntime 2>/dev/null || pip3 install onnxruntime
 
 if [ ! -x "$SD/bin/sd-cli" ] || [ "$(cat "$SD/bin/built-for.txt" 2>/dev/null)" != "$BOARD" ]; then

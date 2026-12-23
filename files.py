@@ -24,9 +24,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 MAX_BYTES = 10 * 1024 * 1024                 # 10 MB a file
 MAX_FILES = 200                              # per account
 TEXT = {".txt", ".md", ".py", ".ino", ".c", ".cpp", ".h", ".js", ".ts", ".html", ".css", ".json", ".xml", ".yaml", ".yml",
-        ".toml", ".ini", ".cfg", ".sh", ".java", ".rs", ".go", ".rb", ".php", ".sql", ".log", ".srt", ".tex"}
+        ".toml", ".ini", ".cfg", ".sh", ".java", ".rs", ".go", ".rb", ".php", ".sql", ".log", ".srt", ".tex", ".scad"}
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
-KINDS = TEXT | set(IMAGES) | {".pdf", ".docx", ".xlsx", ".csv", ".tsv", ".pptx"}
+KINDS = TEXT | set(IMAGES) | {".pdf", ".docx", ".xlsx", ".csv", ".tsv", ".pptx", ".stl"}
 CHUNK = 900                                  # characters in one part of a long file
 READ_PARTS = 3                               # how many parts are read for one question
 WORD = re.compile(r"[a-z0-9]{3,}")
@@ -51,6 +51,8 @@ def magic_ok(ext, data):
         return data[:3] == b"\xff\xd8\xff"
     if ext == ".gif":
         return data[:4] == b"GIF8"
+    if ext == ".stl":                            # ASCII ("solid ...") or binary (84-byte header + 50 bytes a triangle)
+        return data[:5].lower() == b"solid" or (len(data) >= 84 and len(data) == 84 + 50 * int.from_bytes(data[80:84], "little"))
     if ext == ".webp":
         return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
     try:                                         # text files must be readable text
@@ -136,6 +138,8 @@ def extract(name, data):
     parts = []
     if ext in IMAGES:
         return {"kind": "image", "parts": [], "chars": 0, "pages": None, "mime": IMAGES[ext]}
+    if ext == ".stl":
+        return {"kind": "stl", "parts": [], "chars": 0, "pages": None, "mime": "model/stl"}
     if ext == ".pdf":
         pages = pdf_pages(data)
         parts = [("page %d" % (i + 1), t) for i, t in enumerate(pages) if t]
