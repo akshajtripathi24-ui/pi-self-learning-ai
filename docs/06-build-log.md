@@ -798,3 +798,13 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 **Fix:** like the math engine for math, **Python builds common shapes itself** with exact sizes read from your request: boxes (open, or with a lid that fits inside with a 0.3 mm gap), solid blocks, cylinders, tubes and rings, plates with screw holes (M3 by default) and balls. Sizes in cm and inches are turned into mm. The AI's own OpenSCAD is only tried for other shapes, and is checked the same way.
 **More fixes found while testing:** the size check counted "2 mm walls" and "a radius of 15 mm" as the outside size (a ready-made shape now checks against its real outside size); "4 holes" was read as 4 mm holes (hole sizes now need "mm"); a ball's lowest point sits 0.02 mm above the plate because a round surface is made of flat pieces, which wrongly counted as floating.
 **Tested:** 8 requests built and measured exactly (like a 2-inch cube: 50.8 × 50.8 × 50.8 mm), all with closed surfaces. In the chat, the box with a lid came out 90 × 30 × 20 mm (box and lid side by side) with no holes, and the 3D view worked.
+
+### 78. Install it as an app, appearance settings, date groups
+**New:**
+- **Install Pi AI as an app** on a phone ("Add to Home Screen") or laptop, with its own robot icon and shortcuts (New chat, Make a picture). If the Pi can't be reached, the app still opens instead of a browser error. Only the page itself is kept for that, never your chats.
+- **Settings → 🎨 Appearance:** theme, text size (small to extra large), accent color (cyan, violet, green, orange, pink) and "turn off animations". Saved in your browser, so guests get it too.
+- **Chat list grouped by date:** ⭐ Starred, Today, Yesterday, Earlier this week, This month, Older.
+- **↓ Jump to latest** when you've scrolled up in a long chat.
+
+**Problem:** the Appearance card didn't show up for guests: every card in Settings hides for guests (they have no account to change). **Fix:** appearance is saved in the browser, not the account, so its card always shows.
+**Tested:** the app's start file, icon and offline helper load; the Images shortcut opens the Images page; extra-large green text without animations stays after a reload; with the network switched off, reloading still opens the app.

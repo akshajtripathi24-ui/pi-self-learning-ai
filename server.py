@@ -377,6 +377,9 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/", "/index.html"):
                 with open(os.path.join(HERE, "index.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path in ("/manifest.json", "/sw.js", "/icon-192.png", "/icon-512.png"):     # installing it as an app
+                with open(os.path.join(HERE, path[1:]), "rb") as f:
+                    return self._send(200, f.read(), {"/manifest.json": "application/manifest+json", "/sw.js": "text/javascript"}.get(path, "image/png"))
             if path == "/api/math":
                 c = parse_qs(urlparse(self.path).query).get("course", [""])[0]
                 return self._send(200, lab.math_status(int(c) if c in ("1", "2", "3") else None))

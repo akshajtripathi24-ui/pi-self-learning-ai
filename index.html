@@ -6,6 +6,7 @@
 <title>Pi AI · Self-Learning AI</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
 <meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* ================================================================ Pi AI 2.0 design system
    One set of colors, sizes and shapes for every page. Fonts are the device's own (nothing loads from Google or anywhere else). */
@@ -259,6 +260,9 @@ body.art-full .artpanel{width:100vw}
 .m3info{display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:180px;flex:1}
 .m3info b{font-size:14px}.m3info .warn{color:var(--warn)}
 .m3info .act{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;color:var(--text);text-decoration:none;margin-right:4px}
+.daygroup{padding:10px 10px 4px}
+.jump{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:5;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:var(--shadow)}
+.chatpage{position:relative}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -474,6 +478,16 @@ body.art-full .artpanel{width:100vw}
     <label for="setpw2">New password again</label><input type="password" id="setpw2" class="field" autocomplete="new-password">
     <div class="bar"><button id="setpwgo">Change password</button></div>
     <div class="err" id="setpwmsg"></div>
+  </section>
+  <section class="card full">
+    <h2>🎨 Appearance</h2>
+    <div class="row">
+      <div><label for="aptheme">Theme</label><select id="aptheme"><option value="">Same as my device</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+      <div><label for="apsize">Text size</label><select id="apsize"><option value="14">Small</option><option value="15" selected>Medium</option><option value="17">Large</option><option value="19">Extra large</option></select></div>
+      <div><label for="apcolor">Accent color</label><select id="apcolor"><option value="">Cyan (default)</option><option value="violet">Violet</option><option value="green">Green</option><option value="orange">Orange</option><option value="pink">Pink</option></select></div>
+    </div>
+    <div class="check"><input type="checkbox" id="apmotion"><label for="apmotion" style="margin:0">Turn off animations</label></div>
+    <p class="muted" style="font-size:12px;margin-top:10px">💡 Install Pi AI as an app: on a phone, use your browser's "Add to Home Screen". On a laptop, use the install button in the address bar.</p>
   </section>
   <section class="card setcard full">
     <h2>🧠 Memory <span class="pill" id="memstate" style="margin-left:auto">…</span></h2>
@@ -1024,7 +1038,8 @@ async function loadChat() {
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
-    list.map(x => `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`).join('') +
+    list.map((x, k) => { const g = x.starred ? '⭐ Starred' : dayGroup(x.updated), prev = k ? (list[k - 1].starred ? '⭐ Starred' : dayGroup(list[k - 1].updated)) : null;
+      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`; }).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
   if (listHtml !== chatListHtml) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
@@ -1870,6 +1885,38 @@ async function show3d() {
     cv.onpointerup = () => { drag = null; };
   }
 }
+
+// ---------------------------------------------------------------- appearance, installing as an app, date groups, jump to latest
+const ACCENTS = {violet: ['#a78bfa', '#8b5cf6'], green: ['#4ade80', '#22c55e'], orange: ['#fb923c', '#f59e0b'], pink: ['#f472b6', '#ec4899']};
+function applyLook() {
+  const size = store.get('apsize'), color = store.get('apcolor'), root = document.documentElement;
+  document.body.style.fontSize = size ? size + 'px' : '';
+  const a = ACCENTS[color];
+  root.style.setProperty('--accent', a ? a[0] : ''); if (!a) root.style.removeProperty('--accent');
+  if (a) root.style.setProperty('--grad', `linear-gradient(135deg,${a[0]},${a[1]})`); else root.style.removeProperty('--grad');
+  root.dataset.motion = store.get('apmotion') === '1' ? 'off' : '';
+}
+[['aptheme', 'theme'], ['apsize', 'apsize'], ['apcolor', 'apcolor']].forEach(([id, key]) => {
+  $(id).value = store.get(key) || $(id).value;
+  $(id).onchange = () => { if ($(id).value) store.set(key, $(id).value); else localStorage.removeItem(key); applyTheme(); applyLook(); };
+});
+$('aptheme').value = store.get('theme') || '';
+$('apmotion').checked = store.get('apmotion') === '1';
+$('apmotion').onchange = () => { store.set('apmotion', $('apmotion').checked ? '1' : '0'); applyLook(); };
+applyLook();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+const startQ = new URLSearchParams(location.search);       // app shortcuts: /?new=1 and /?tab=img
+if (startQ.get('tab') && TABS.includes(startQ.get('tab'))) { tab = startQ.get('tab'); store.set('tab', tab); }
+if (startQ.get('new')) { tab = 'chat'; chatId = null; store.set('tab', 'chat'); store.set('chat', ''); }
+if (startQ.toString()) history.replaceState(null, '', '/');
+function dayGroup(t) {
+  const d = new Date(t * 1000), now = new Date(), day = 86400000, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return d >= start ? 'Today' : d >= start - day ? 'Yesterday' : d >= start - 6 * day ? 'Earlier this week' : d >= start - 29 * day ? 'This month' : 'Older';
+}
+const jump = document.createElement('button'); jump.id = 'jumplatest'; jump.className = 'jump hide'; jump.textContent = '↓ Jump to latest'; jump.type = 'button';
+$('chatlog').after(jump);
+jump.onclick = () => { $('chatlog').scrollTop = $('chatlog').scrollHeight; };
+$('chatlog').addEventListener('scroll', () => { const l = $('chatlog'); jump.classList.toggle('hide', l.scrollHeight - l.scrollTop - l.clientHeight < 300); });
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects})[tab](); }
 loadMe().then(() => setTab(tab));
