@@ -4,7 +4,7 @@ Run every command on the Pi, one line at a time.
 
 ```bash
 sudo apt update
-sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils openscad
+sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab python3-pandas python3-matplotlib poppler-utils openscad
 pip3 install --break-system-packages python-pptx
 git clone https://github.com/akshajtripathi24-ui/pi-self-learning-ai ~/selflearning
 cd ~/selflearning
@@ -13,7 +13,7 @@ bash setup-autostart.sh
 
 | Command | What it does |
 |---|---|
-| `sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab poppler-utils openscad` | Installs git, **numpy** (the Python package for fast math with big lists of numbers: the AI's brain is about 100,000 numbers), **cryptography** (locks accounts and chats), and the packages that read and make files: Pillow (pictures), python-docx (Word), openpyxl (Excel), ReportLab (PDF), poppler (reading PDFs) and OpenSCAD (3D models) |
+| `sudo apt install -y git python3-numpy python3-cryptography python3-pil python3-docx python3-openpyxl python3-reportlab python3-pandas python3-matplotlib poppler-utils openscad` | Installs git, **numpy** (the Python package for fast math with big lists of numbers: the AI's brain is about 100,000 numbers), **cryptography** (locks accounts and chats), and the packages that read and make files: Pillow (pictures), python-docx (Word), openpyxl (Excel), ReportLab (PDF), pandas and matplotlib (answering questions about spreadsheets, and charts), poppler (reading PDFs) and OpenSCAD (3D models) |
 | `pip3 install --break-system-packages python-pptx` | Makes PowerPoint slide decks (it isn't in Raspberry Pi OS's own packages) |
 | `git clone … ~/selflearning` | Downloads this project into a folder called `selflearning` |
 | `bash setup-autostart.sh` | Starts it in the background and makes it start whenever the Pi boots |
@@ -43,3 +43,9 @@ rm -rf ~/selflearning
 ```
 
 **Next:** [2. The self-taught math AI](02-math-ai.md)
+
+
+## Optional extras
+- **Circuit boards:** `sudo apt install -y kicad kicad-footprints` (about 1 GB). See [14-circuit-boards.md](14-circuit-boards.md).
+- **Voice:** `bash setup-voice.sh` (about 210 MB). See [12-images-and-files.md](12-images-and-files.md).
+- **Pictures:** `bash setup-images.sh` (about 2 GB). See [12-images-and-files.md](12-images-and-files.md).

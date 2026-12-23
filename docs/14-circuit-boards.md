@@ -44,10 +44,26 @@ Make a PCB with 4 blue LEDs and buttons, powered by 9V
 5. **KiCad's design rules check (DRC)** checks the finished board: gaps, widths, holes, edges, overlapping parts, and that every pin is connected. The card only says ✅ if there are **0 errors and 0 unconnected pins**.
 
 ## What it can make today
-- **LED boards:** 1 to 8 LEDs (red, orange, yellow, green, blue or white), 3.3 V to 24 V, each with its own resistor, and optionally a button for each LED.
-- **Breakout boards:** 2 to 10 pins, with a 100 nF capacitor across the power pins.
+| Ask for | It makes |
+|---|---|
+| "a PCB with 4 blue LEDs and buttons on 9V" | 1 to 8 LEDs (any colour, 3.3 to 24 V), each with its resistor and an optional button |
+| "a PCB with a blinking red LED" | A 555 timer blinker, with the blink rate worked out |
+| "a 3.3V regulator PCB from 9V", "5V power supply PCB from 12V" | A power board (AMS1117 or 7805), with the heat worked out |
+| "an Arduino Nano PCB with 3 LEDs, 2 buttons and a buzzer" | A Nano board, plus starter Arduino code for it |
+| "a motor driver PCB for a 12V motor, 2A" | A TIP120 motor switch with a flyback diode, with traces sized for the current |
+| "a 6-pin breakout board" | 2 to 10 pins with a smoothing capacitor |
+| A parts list and its connections (below) | **Any board** you design, from these parts: resistor, LED, capacitor, electrolytic capacitor, button, pin header, JST, screw terminal, diode, 2N3904, TIP120, NE555, AMS1117, 7805, Arduino Nano, buzzer, potentiometer |
 
-Anything else (a microcontroller, a motor driver, a power supply) gets an honest "not yet". It refuses boards for **mains (wall) power**, because those can cause shocks and fires.
+```
+PCB
+Parts: J1 header 2, R1 resistor 330, D1 led red
+Connect: VCC = J1.1, R1.1; LED = R1.2, D1.A; GND = D1.K, J1.2
+```
+Pins can be numbers (`U1.8`) or names (`U1.VCC`, `D1.K`). Every part and pin is checked before anything is built, and a mistake gets a clear message listing the part's real pins.
+
+When a board has lots of ground connections, the bottom becomes a **ground plane**: a sheet of copper joined to every ground pin, like on real boards.
+
+It refuses boards for **mains (wall) power**, because those can cause shocks and fires. Boards with fast signals, radio or more than 2 layers are beyond it, and it says so.
 
 ## Set it up on the Pi
 KiCad is big (about 1 GB with its parts libraries):
@@ -62,4 +78,4 @@ sudo systemctl restart selflearning
 - It checks the board's **layout** (the DRC), not whether your idea for a circuit is right. Have someone who knows electronics look at a board before you pay to have it made.
 - There's no drawn schematic yet (KiCad 7 can't make one from Python). The connections PDF lists every connection instead.
 - It doesn't pick exact part numbers from a shop yet, so the BOM gives the value and size (like "330 Ω, 0805"). Any part with that value and size fits.
-- Tested on 7 boards on the test computer: all 7 passed every checklist item, and each took about 1 to 2 seconds.
+- Tested on 13 boards on the test computer: all 13 passed every checklist item. Most take 1 to 2 seconds; a big Arduino Nano board takes about a minute (longer on a Pi).
