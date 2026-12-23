@@ -970,3 +970,14 @@ Each answer shows which wrote it: "⏱️ 6 s · 🧠 4B". If the fast model isn
 - "Hi! How are you?", "What is the capital of Japan?" and "What is 47 times 38?" went to the fast model, in about 2 seconds each.
 - "Explain why the sky is blue." and "Write a short poem about rain." went to the smart model, in about 6 seconds.
 - The label shows on a phone and a computer, with no errors.
+
+### 95. Two models on one port
+**Why:** #94 ran the two models as two servers on two ports (8099 and 8098). Simpler is one server on one port, which picks the model for each question.
+**New:** llama.cpp's **router mode**: one server on port 8099 holds both models (`--models-dir` with `smart.gguf` and `fast.gguf`), and each request names the one it wants. `setup-two-models.sh` sets it up, and Pi AI spots it by itself: two models listed means it names "smart" or "fast" in every request. The version of llama.cpp the Pi uses already has router mode, so nothing needs rebuilding.
+**Problem 1:** in router mode, a request that doesn't name a model is refused ("model name is missing from the request"), even for counting tokens. **Fix:** every request names one: chat, live typing, quick questions and token counting.
+**Problem 2:** the router loads a model the first time it's asked for, so the first smart question had to wait for the 4B to load. **Fix:** when Pi AI starts and finds two models, it loads both straight away (tested: both loaded 8 seconds after start).
+**Tested** (a 0.8B and the 2B on the test computer, on one port):
+- quick questions went to the fast one and explanations to the smart one, and token counting worked
+- once loaded, both answered at once
+- the ⚡/🧠 label showed on a phone and a computer, with no errors
+- one browser test timed out on its first run, while the accuracy test was using most of the processor; it passed when run again
