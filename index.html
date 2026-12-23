@@ -190,6 +190,14 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 .conf-checked{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
 .conf-learned{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .conf-unsure{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gallery figure{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--card2)}
+.gallery figcaption{padding:9px 11px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.gallery figcaption .muted{font-size:11.5px}
+.gallery .act,.imgjob .act{background:transparent;border:1px solid var(--line);color:var(--muted);padding:3px 8px;font-size:12px;border-radius:8px;font-weight:600;text-decoration:none;box-shadow:none}
+img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);margin-top:10px;border:1px solid var(--line)}
+.imgjob{white-space:normal}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -255,6 +263,7 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
   <button class="newchat" id="chatnew">＋ New chat</button>
   <nav class="tabs" aria-label="Sections">
     <button id="tab-chat"><span class="ico">💬</span>Chat</button>
+    <button id="tab-img"><span class="ico">🎨</span>Images</button>
     <button id="tab-train"><span class="ico">🔁</span>Self-training</button>
     <button id="tab-math"><span class="ico">🧮</span>Math AI</button>
     <button id="tab-bot"><span class="ico">🤖</span>Chatbot practice</button>
@@ -403,6 +412,34 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 </main>
 
 <!-- ============================================================ part 2: the self-quizzing chatbot -->
+<main id="page-img" class="hide">
+  <section class="card">
+    <h2>🎨 Make a picture</h2>
+    <p class="note hide" id="imgnotready"></p>
+    <label for="imgprompt">Describe the picture</label>
+    <textarea id="imgprompt" class="field" rows="3" maxlength="400" placeholder="A small robot reading a book under a tree, sunset"></textarea>
+    <div class="row">
+      <div><label for="imgstyle">Style</label><select id="imgstyle"><option value="none">No style</option><option value="photo">Photo</option><option value="cartoon">Cartoon</option>
+        <option value="pixel">Pixel art</option><option value="watercolor">Watercolor</option><option value="sketch">Pencil sketch</option><option value="3d">3D render</option><option value="poster">Poster</option></select></div>
+      <div><label for="imgsize">Shape</label><select id="imgsize"><option value="square">Square</option><option value="tall">Tall (phone, Shorts)</option><option value="wide">Wide (thumbnail)</option></select></div>
+      <div><label for="imgquality">Quality</label><select id="imgquality"><option value="fast">Fast (1 step)</option><option value="better" selected>Better (2 steps)</option><option value="best">Best (4 steps)</option></select></div>
+      <div><label for="imgseed">Seed (optional)</label><input type="number" id="imgseed" min="1" placeholder="random"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="imgimprove" checked><label for="imgimprove" style="margin:0">✨ Improve my description (the chat AI adds details)</label></div>
+    <div class="bar"><button id="imgmake">🎨 Make it</button><span class="msg" id="imgmsg"></span></div>
+    <p class="muted" style="font-size:12px;margin-top:12px">Pictures are made on the Pi with SD-Turbo. <b>Powered by Stability AI.</b> Every picture is checked before it's shown and gets a small "AI-made" label.
+      No adult, violent or hateful pictures, and no realistic pictures of real people. Your pictures are private to your account.</p>
+  </section>
+  <section class="card">
+    <h2>⏳ Drawing now</h2>
+    <div id="imgjobs"></div>
+  </section>
+  <section class="card full">
+    <h2>🖼️ Your gallery <span class="muted" id="imgcount" style="font-weight:500;font-size:13px"></span></h2>
+    <input type="text" id="imgsearch" class="field" placeholder="Search your pictures" style="max-width:360px;margin:0 0 12px">
+    <div class="gallery" id="imggallery"></div>
+  </section>
+</main>
 <main id="page-train" class="hide">
   <section class="card full">
     <h2>🔁 Self-training <span class="pill off" id="tstatus" style="margin-left:auto">…</span></h2>
@@ -592,12 +629,12 @@ document.addEventListener('click', e => {
 function growBox() { const t = $('chatin'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight) + 'px'; }
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train'];
+const TABS = ['math', 'bot', 'col', 'chat', 'settings', 'train', 'img'];
 let tab = TABS.includes(store.get('tab')) ? store.get('tab') : 'chat';   // the Chat opens first, like other AI apps
-const TAB_NAMES = {train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
+const TAB_NAMES = {img: 'Images', train: 'Self-training', chat: 'Pi AI', math: 'Math AI', bot: 'Chatbot practice', col: 'Collapse experiment', settings: 'Settings'};
 function setTab(t) {
   tab = t; store.set('tab', t);
-  const locked = (t === 'chat' || t === 'settings') && !(me && me.signed_in);     // these need you to sign in
+  const locked = (t === 'chat' || t === 'settings' || t === 'img') && !(me && me.signed_in);     // these need you to sign in
   TABS.forEach(k => { $('tab-' + k).classList.toggle('on', k === t); $('page-' + k).classList.toggle('hide', k !== t || locked); });
   $('page-auth').classList.toggle('hide', !locked);
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
@@ -877,6 +914,7 @@ async function loadChat() {
       const rate = a.a ? `<button class="act${a.rating === 'up' ? ' on' : ''}" data-rate="${m.time}|${i}|1" title="Good answer" aria-label="Good answer">👍</button><button class="act${a.rating === 'down' ? ' on' : ''}" data-rate="${m.time}|${i}|0" title="Bad answer" aria-label="Bad answer">👎</button><button class="act" data-wrong="${m.time}|${i}">✏️ That's wrong</button>` : '';
       const rated = a.fix ? `<div class="fix">✏️ You said the right answer is: ${esc(a.fix)}. The self-training checks it against Wikipedia before learning it.</div>` : '';
       const acts = a.writing ? '' : `${rated}<div class="acts"><button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}</div>`;
+      if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
     }).join('');
     if (m.skipped && m.answers.length === 3) h += `<div class="bubble ai">I answered the first 3 questions. Ask the other ${m.skipped} in a new message!</div>`;
@@ -902,6 +940,7 @@ async function loadChat() {
     log.querySelectorAll('[data-open]').forEach(a => a.onclick = () => openChat(a.dataset.open));
     log.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const [mi, i] = b.dataset.say.split(':').map(Number); say(msgs[mi].answers[i].a, b); });
     log.querySelectorAll('[data-regen]').forEach(b => b.onclick = regenerate);
+    if (log.querySelector('.imgjob')) loadImgJobs();
     const rateIt = async (time, index, good, fix) => {
       try { await post('/api/chat/rate', {chat: chatId, time: +time, index: +index, good, fix}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; return; }
       $('chatstage').textContent = good && !fix ? '👍 Thanks!' : '🔁 Thanks! The self-training will check this against Wikipedia.';
@@ -1315,12 +1354,71 @@ $('timport').onchange = async e => {
   e.target.value = ''; loadTrain();
 };
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain})[tab](); }
+// ---------------------------------------------------------------- part 7: making pictures
+let imgs = null, gallerySig = '';
+const STATUS = {waiting: '⏳ Waiting in line', improving: '✨ Improving the description', drawing: '🎨 Drawing', checking: '🛡️ Checking the picture',
+  done: '✅ Done', blocked: '🛡️ Not shown', error: '⚠️ Error', cancelled: '⏹️ Cancelled'};
+const mins = s => s == null ? '' : s < 60 ? `about ${Math.max(5, Math.round(s / 5) * 5)} s left` : `about ${Math.round(s / 60)} min left`;
+function jobHtml(j) {
+  const pct = j.status === 'drawing' ? Math.round(100 * j.step / j.steps) : j.status === 'done' ? 100 : j.status === 'checking' ? 100 : 0;
+  return `<div class="round"><h3>${STATUS[j.status] || esc(j.status)}${j.paused_for ? ` <span class="muted">· paused: ${esc(j.paused_for)}</span>` : ''}</h3>
+    <div class="muted" style="font-size:13px">${esc(j.prompt)}</div>
+    ${['waiting', 'improving', 'drawing', 'checking'].includes(j.status) ? `<div class="progress"><div style="width:${pct}%"></div></div><div class="muted" style="font-size:12px">${j.status === 'drawing' ? `Step ${j.step} of ${j.steps} · ` : ''}${j.position ? `${j.position} ahead of you · ` : ''}${mins(j.eta)}</div>
+      <div class="bar"><button class="ghost small" data-cancel="${j.id}">⏹️ Cancel</button></div>` : ''}
+    ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}${j.status === 'done' ? `<img class="thumb" src="/api/image?id=${j.id}" alt="${esc(j.prompt)}" loading="lazy">` : ''}</div>`;
+}
+async function loadImages() {
+  try { imgs = await api('/api/images'); } catch (e) { return; }
+  $('imgnotready').classList.toggle('hide', imgs.ready); $('imgnotready').textContent = imgs.ready ? '' : '⚠️ ' + imgs.why;
+  $('imgmake').disabled = !imgs.ready;
+  const active = imgs.jobs.filter(j => ['waiting', 'improving', 'drawing', 'checking'].includes(j.status) || Date.now() / 1000 - j.time < 600);
+  $('imgjobs').innerHTML = active.map(jobHtml).join('') || '<p class="muted">Nothing being drawn. A picture takes a minute or two on a Raspberry Pi.</p>';
+  bindCancel($('imgjobs'));
+  const q = $('imgsearch').value.trim().toLowerCase();
+  const list = imgs.gallery.filter(g => !q || (g.prompt + ' ' + g.asked).toLowerCase().includes(q));
+  const sig = list.map(g => g.id).join(',');
+  $('imgcount').textContent = imgs.gallery.length ? `· ${imgs.gallery.length} picture${imgs.gallery.length > 1 ? 's' : ''}` : '';
+  if (sig !== gallerySig) {
+    gallerySig = sig;
+    $('imggallery').innerHTML = list.map(g => `<figure><img src="/api/image?id=${g.id}" alt="${esc(g.prompt)}" loading="lazy">
+      <figcaption>${esc(g.asked || g.prompt)}<span class="muted">${esc(g.style)} · seed ${g.seed}${g.seconds ? ` · ${g.seconds} s` : ''}</span>
+      <span class="bar" style="margin-top:6px"><a class="act" href="/api/image?id=${g.id}&download=1">⬇️ Download</a><button class="act" data-remix="${g.id}">🔁 Remix</button><button class="act" data-del="${g.id}">🗑️</button></span></figcaption></figure>`).join('')
+      || '<p class="muted">Your pictures will show up here.</p>';
+    document.querySelectorAll('[data-remix]').forEach(b => b.onclick = () => { const g = imgs.gallery.find(x => x.id === b.dataset.remix);
+      $('imgprompt').value = g.asked || g.prompt; $('imgstyle').value = g.style; $('imgsize').value = g.size; $('imgseed').value = g.seed; $('imgprompt').focus(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this picture?')) return;
+      await post('/api/images/delete', {id: b.dataset.del}); gallerySig = ''; loadImages(); });
+  }
+}
+function bindCancel(box) { box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { await post('/api/images/cancel', {id: b.dataset.cancel}); loadImages(); loadImgJobs(); }); }
+$('imgsearch').oninput = () => { gallerySig = ''; loadImages(); };
+$('imgmake').onclick = async () => {
+  $('imgmsg').textContent = '';
+  try {
+    await post('/api/images/make', {prompt: $('imgprompt').value, style: $('imgstyle').value, size: $('imgsize').value, quality: $('imgquality').value,
+      seed: $('imgseed').value || null, improve: $('imgimprove').checked});
+    $('imgmsg').innerHTML = '<span class="ok">✅ Added to the queue</span>'; loadImages();
+  } catch (e) { $('imgmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+};
+async function loadImgJobs() {                        // pictures being drawn inside the chat
+  let r; try { r = await api('/api/images'); } catch (e) { return; }
+  document.querySelectorAll('.imgjob').forEach(box => {
+    const j = r.jobs.find(x => x.id === box.dataset.job) || (r.gallery.find(g => g.id === box.dataset.job) ? {id: box.dataset.job, status: 'done', prompt: ''} : null);
+    if (!j) return;
+    const html = j.status === 'done' ? `<a href="/api/image?id=${j.id}" target="_blank" rel="noopener"><img class="thumb" src="/api/image?id=${j.id}" alt="AI-made picture"></a>
+        <div class="acts"><a class="act" href="/api/image?id=${j.id}&download=1">⬇️ Download</a></div>` : jobHtml(j);
+    if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; bindCancel(box); }
+    box.classList.toggle('done', ['done', 'blocked', 'error', 'cancelled'].includes(j.status));
+  });
+}
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: loadSettings, train: loadTrain, img: loadImages})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
 setInterval(() => { if (tab === 'col') loadCol(); }, 3000);
 setInterval(() => { if (tab === 'train') loadTrain(); }, 3000);
+setInterval(() => { if (tab === 'img' && me && me.signed_in) loadImages(); else if (tab === 'chat' && document.querySelector('.imgjob:not(.done)')) loadImgJobs(); }, 2000);
 let chatLast = 0;
 setInterval(() => {                     // 3 times a second while it writes (smooth live typing), every 1.5 s otherwise
   if (tab === 'chat' && me && me.signed_in && ((chat && chat.busy) || Date.now() - chatLast > 1500)) { chatLast = Date.now(); loadChat(); }

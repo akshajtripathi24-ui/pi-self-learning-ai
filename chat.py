@@ -200,6 +200,36 @@ def trim_made_up(entry, r, engine, q):
             return
 
 
+DRAW = re.compile(r"^\s*(?:/image\s+|/draw\s+|(?:can\s+you\s+|could\s+you\s+|please\s+)?(?:draw|paint|sketch|generate|create|make|design)\s+"
+                  r"(?:me\s+)?(?:an?\s+|the\s+|some\s+)?(?:(?:picture|image|drawing|painting|photo|illustration|artwork|art|poster|wallpaper|"
+                  r"icon|logo|cartoon|sketch)s?\s+(?:of|showing|with)\s+|(?=an?\s+|the\s+))?)(.{3,300}?)[.?!]*\s*$", re.I)
+NOT_DRAW = re.compile(r"\b(?:list|table|plan|essay|story|poem|song|email|letter|code|program|script|website|app|game|summary|quiz|"
+                      r"spreadsheet|schedule|recipe|joke|graph of|chart of|function|circuit|pcb|conclusions?|comparisons?|parallels?|"
+                      r"attention|inspiration|a line between|the line|up your mind)\b", re.I)
+DRAW_STYLE = [("pixel", r"\bpixel(?:ated)?(?:\s+art)?\b"), ("watercolor", r"\bwatercolou?r\b"), ("sketch", r"\b(?:pencil\s+)?sketch\b"),
+              ("cartoon", r"\bcartoon\b"), ("3d", r"\b3d\b"), ("photo", r"\b(?:photo|realistic|photorealistic)\b"), ("poster", r"\b(?:poster|logo|icon)\b")]
+
+
+def draw_request(text):
+    """'draw a robot on Mars' -> ('a robot on Mars', style, size), or None if it isn't asking for a picture."""
+    m = DRAW.match(text or "")
+    logo = re.match(r"^\s*(?:can\s+you\s+|please\s+)?(?:draw|design|make|create|generate)\s+(?:me\s+)?(?:an?\s+)?((?:logo|icon|poster|wallpaper|banner)\s+for\s+.{2,200}?)[.?!]*\s*$", text or "", re.I)
+    if logo:
+        what = logo.group(1)
+        return what, "poster" if re.match(r"(?:logo|icon)", what, re.I) else "none", "tall" if re.search(r"\bphone\b", what, re.I) else "wide" if re.search(r"\bbanner\b", what, re.I) else "square"
+    if not m:
+        return None
+    what = m.group(1).strip()
+    explicit = re.match(r"^\s*/(?:image|draw)\b", text, re.I) or re.search(r"\b(?:picture|image|drawing|painting|photo|illustration|artwork|art|"
+                                                                           r"poster|wallpaper|icon|logo|cartoon|sketch)\b", text[:m.start(1)], re.I)
+    if not explicit and (NOT_DRAW.search(what) or not re.match(r"^\s*(?:/draw|draw|paint|sketch)\b", text, re.I)):
+        return None                                      # "make a list of..." or "create a website" isn't a picture
+    style = next((k for k, rx in DRAW_STYLE if re.search(rx, text, re.I)), "none")
+    size = "tall" if re.search(r"\b(?:phone wallpaper|for my phone|phone background|tall|portrait|vertical|shorts?)\b", text, re.I) else \
+           "wide" if re.search(r"\b(?:wide|landscape|banner|thumbnail|desktop wallpaper)\b", text, re.I) else "square"
+    return what, style, size
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -480,6 +510,7 @@ class Chat:
         self.bot = bot                     # the self-quizzing chatbot: we share its connection to the model
         self.tutor = tutor                 # asks your trained math AI, if the question is something it practices
         self.trainer = None                # the self-training (part 6): its checked facts help answer questions
+        self.images = None                 # making pictures (part 7)
         self.folder = folder               # data/chats/<account>/: one locked (encrypted) file per chat
         os.makedirs(folder, exist_ok=True)
         self.lock = threading.Lock()
@@ -897,6 +928,20 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                drawing = draw_request(q) if self.images else None
+                if drawing:                                         # "draw a robot on Mars": a picture, not words
+                    what, style, size = drawing
+                    entry = {"q": q, "a": "", "writing": False, "picture": True}
+                    try:
+                        job = self.images.add(chat.get("owner"), what, style, size, "better", original=q, chat=chat["id"], improve=True)
+                        entry["a"], entry["image"] = "🎨 I'm drawing that for you. On a Raspberry Pi, a picture takes a minute or two.", job["id"]
+                    except ValueError as e:
+                        entry["a"], entry["image_error"] = str(e), True
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
                 self._set("answering")
                 found = mathengine.find_problem(q)                       # 3. the math engine works out any math exactly
                 engine = tutor = None

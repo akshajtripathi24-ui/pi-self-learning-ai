@@ -30,6 +30,7 @@ import selfmath
 from chat import Chat
 from chatbot import KINDS, Chatbot, compare
 import selftrain
+import images
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,9 +106,21 @@ class Lab:
         self.chat = Chat(self.bot, os.path.join(DATA, "chats"), tutor=self.math_ai_try)   # part 4: talk to the AI
         self.train = selftrain.SelfTrainer(DATA, self.bot, self.chat)                       # part 6: self-training
         self.chat.trainer = self.bot.other = self.train
+        self.images = images.Images(DATA, self.chat, self.chat.keys)                       # part 7: making pictures
+        self.chat.images = self.images
+        self.images.helper = self.improve_prompt
+
+        def logout(owner):
+            self.chat.unload_user(owner)
+            if owner.startswith("guest-"):
+                self.images.forget(owner)                  # a guest's pictures only lived in memory
+
+        def delete(owner):
+            self.chat.delete_user(owner)
+            self.images.delete_user(owner)
         try:                                                                                 # part 5: accounts
             self.accounts = accounts.Accounts(os.path.join(DATA, "accounts"), cfg, on_login=self.chat.load_user,
-                                              on_logout=self.chat.unload_user, on_delete=self.chat.delete_user)
+                                              on_logout=logout, on_delete=delete)
             self.accounts_error = None
         except RuntimeError as e:
             self.accounts, self.accounts_error = None, str(e)
@@ -182,6 +195,16 @@ class Lab:
         while len(colors) < 2:
             colors.append(["#22d3ee", "#6366f1", "#f472b6", "#facc15", "#34d399"][len(colors) + len(description) % 3])
         return {"kind": "emoji", "emoji": emoji, "c1": colors[0], "c2": colors[1]}
+
+    def improve_prompt(self, idea):
+        """Feature 116: a short idea ("a cool robot") becomes a detailed picture description, in under 40 words."""
+        try:
+            out = self.bot.llm.ask(images.HELPER.format(idea=idea), max_tokens=70, temperature=0.7)
+        except Exception:
+            return None
+        out = out.strip().split("\n")[0].strip().strip('"').strip()
+        out = re.sub(r"^(?:description|prompt)\s*:\s*", "", out, flags=re.I)
+        return out[:300] if 10 <= len(out) else None
 
     def save_settings(self):
         write_json(SETTINGS_FILE, self.cfg)
@@ -357,6 +380,32 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chatbot_status())
             if path == "/api/train":
                 return self._send(200, lab.train.status())
+            if path in ("/api/images", "/api/image"):
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                me = s["aid"]
+                if path == "/api/image":                   # one picture (only your own)
+                    q = parse_qs(urlparse(self.path).query)
+                    pid = q.get("id", [""])[0]
+                    png = lab.images.picture(me, pid)
+                    if png is None:
+                        return self._send(404, {"error": "That picture isn't here."})
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Cache-Control", "private, max-age=86400")
+                    if q.get("download"):
+                        self.send_header("Content-Disposition", 'attachment; filename="pi-ai-%s.png"' % pid)
+                    self.send_header("Content-Length", str(len(png)))
+                    self.end_headers()
+                    self.wfile.write(png)
+                    return
+                ok, why = lab.images.ready()
+                with lab.images.lock:
+                    jobs = [lab.images.public(j) for j in lab.images.jobs.values() if j["owner"] == me][-20:][::-1]
+                return self._send(200, {"ready": ok, "why": why, "jobs": jobs, "gallery": lab.images.gallery(me),
+                                        "queue": len(lab.images.queue), "speed": lab.images.speed, "styles": list(images.STYLES),
+                                        "sizes": list(images.SIZES), "qualities": list(images.QUALITY)})
             if path == "/api/train/export":
                 if not self._who():
                     return self._need_login()
@@ -536,6 +585,22 @@ class Handler(BaseHTTPRequestHandler):
                 if lab.bot.running:
                     lab.bot.connection = lab.bot.llm.check()
                 return self._send(200, lab.chatbot_status())
+            if path.startswith("/api/images/"):
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                me = s["aid"]
+                try:
+                    if path == "/api/images/make":
+                        return self._send(200, lab.images.add(me, body.get("prompt", ""), body.get("style", "none"), body.get("size", "square"),
+                                                               body.get("quality", "better"), body.get("seed"), improve=bool(body.get("improve"))))
+                    if path == "/api/images/cancel":
+                        return self._send(200, {"ok": lab.images.cancel(me, str(body.get("id", "")))})
+                    if path == "/api/images/delete":
+                        return self._send(200, {"ok": lab.images.delete(me, str(body.get("id", "")))})
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(404, {"error": "not found"})
             if path.startswith("/api/train/"):
                 return self._train_post(path, body)
             if path.startswith("/api/auth/") or path.startswith("/api/me/"):
@@ -644,6 +709,7 @@ def main():
     threading.Thread(target=tidy_accounts, daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
+    threading.Thread(target=lab.images.run, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "Pi Self-Learning AI running on port", PORT, flush=True)
     server.serve_forever()
