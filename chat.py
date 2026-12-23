@@ -159,6 +159,47 @@ def finish(entry, looked):
     entry["confidence"] = conf
 
 
+SUM = re.compile(r"(-?\d[\d,]*(?:\.\d+)?)\s*([+\-−×x*/÷])\s*(-?\d[\d,]*(?:\.\d+)?)\s*=\s*(-?\d[\d,]*(?:\.\d+)?)")
+
+
+def check_sums(text):
+    """Every "a + b = c" in the text, checked by Python: (the numbers in right sums, the wrong sums)."""
+    from fractions import Fraction
+    right, wrong = [], []
+    for a, op, b, c in SUM.findall(text):
+        try:
+            x, y, z = (Fraction(v.replace(",", "")) for v in (a, b, c))
+            got = {"+": x + y, "-": x - y, "−": x - y, "×": x * y, "x": x * y, "*": x * y, "/": x / y if y else None, "÷": x / y if y else None}[op]
+        except (ValueError, ZeroDivisionError):
+            continue
+        if got is not None and abs(got - z) <= Fraction(1, 100) * max(1, abs(z)) * (0 if got.denominator == 1 and z.denominator == 1 else 1):
+            right += [a, b, c]
+        else:
+            wrong.append("%s %s %s = %s" % (a, op, b, c))
+    return right, wrong
+
+
+def trim_made_up(entry, r, engine, q):
+    """The answer is right, but its explanation can still make numbers up ("from June 6 through June 30 (24 days)...
+    totaling 28 days"). Every number has to come from Python's working, its steps or your question. If one doesn't,
+    the explanation is cut: only the sentences up to the checked answer are kept."""
+    known = " ".join([engine.get("text", ""), engine.get("answer", "") if isinstance(engine.get("answer"), str) else "",
+                      " ".join(engine.get("steps") or []), q])
+    right, wrong = check_sums(entry["a"])                    # its own little sums count, if Python agrees with them
+    known += " " + " ".join(right)
+    if not wrong and not lookup.unsupported_numbers(entry["a"], known, q):
+        return
+    sents = re.split(r"(?<=[.!?])\s+", entry["a"].strip())
+    for k in range(1, len(sents) + 1):
+        part = " ".join(sents[:k])
+        if tools.verify(r, part):
+            if not lookup.unsupported_numbers(part, known, q) and not check_sums(part)[1]:
+                entry["a"], entry["trimmed"] = part, True
+            else:                                            # even the answer sentence has extra numbers: Python's own words
+                entry["a"], entry["trimmed"] = engine["text"].rstrip(".") + ".", True
+            return
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -314,6 +355,25 @@ def names(text):
     for sentence in _sentences(text):
         out += [w for w in re.findall(r"[A-Za-z']+", sentence)[1:] if w[0].isupper() and w != "I" and not w.startswith("I'")]
     return out
+
+
+def patch_words(original, candidate, known):
+    """Your message with only its misspelled words replaced (a word is misspelled if the model splits it into pieces).
+    Each one is swapped for the most similar word in the AI's fixed version, if one is close enough."""
+    pool = re.findall(r"[A-Za-z']+", candidate)
+    lower = [w.lower() for w in pool]
+
+    def swap(m):
+        w = m.group(0)
+        if known.get(w.split("'")[0].lower()) is not False or len(w) < 3:
+            return w
+        best = difflib.get_close_matches(w.lower(), lower, n=1, cutoff=0.75)
+        if not best:
+            return w
+        got = pool[lower.index(best[0])]
+        return got if w[0].isupper() else got.lower() if got[0].isupper() and got.lower() == best[0] else got
+    out = re.sub(r"[A-Za-z']+", swap, original)
+    return out if math_bits(out.lower()) == math_bits(original.lower()) else original
 
 
 def only_fixed(original, fixed):
@@ -748,6 +808,7 @@ class Chat:
             if tools.verify(r, entry["a"]):
                 with self.lock:
                     entry["checked"] = "exact"
+                    trim_made_up(entry, r, engine, q)
                 return False
             if hurry:                                        # you're already waiting for your next answer: no rewrite,
                 with self.lock:                              # Python's exact answer straight away
@@ -818,7 +879,9 @@ class Chat:
                 fixed = fixed.strip().split("\n")[0].strip().strip('"').strip()
                 fixed = re.sub(r"^(fixed|text)\s*:\s*", "", fixed, flags=re.I)
                 if not fixed or not only_fixed(msg["you"], fixed):
-                    fixed = msg["you"]                         # the safety check: keep what you typed
+                    # the safety check failed (it added words, or answered): keep what you typed, but still swap each
+                    # misspelled word for its spelling in the AI's version ("bigest" -> "biggest")
+                    fixed = patch_words(msg["you"], fixed or "", self.known)
             # 2. split it into questions
             questions, extra = split_questions(fixed)
             with self.lock:

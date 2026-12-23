@@ -707,3 +707,12 @@ The "before" test (the old version) got 18 of its first 530 questions wrong. Loo
 **Problem:** while the AI writes follow-up suggestions, you can already send your next question. Doing that stopped everything left for the first answer, **including its check**. In a phone test, "What is the capital of Pakistan?" came out as "🟡 From memory" instead of "✅ Checked", and its follow-up was cut to "What is the?". (Another time, a follow-up leaked into the answer itself: "…Phobos and Deimos. | What is the population of Pakistan?")
 **Fix:** the answer is already finished at that point, so its check still runs. To keep you from waiting, a wrong exact answer is swapped for Python's answer straight away (no second try), and half-written suggestions are dropped. Follow-ups the AI writes without "Next questions:" are moved out of the answer.
 **Result:** the same phone test now shows ✅ Checked on all 3 answers, sent one right after another.
+
+### 69. Right answers with made-up explanations, and a spelling fix that was thrown away
+**Problem 1: no leap-year tool.** The AI said "2044 is not a leap year" (it is) and "1950 is a leap year" (it isn't). **Fix:** Python answers it, with the rule (divides by 4, but century years must divide by 400).
+
+**Problem 2: right answer, made-up working.** "393 days between June 6, 2021 and July 4, 2022" was right and checked, but the explanation went on: "June 6 through June 30 (24 days)… totaling 28 days". **Fix:** on an exact answer, every number in the explanation must come from Python's working, its steps or your question, and every little sum in it ("47 × 30 = 1410") is checked by Python. A correct working stays. A made-up number or a wrong sum cuts the explanation, keeping only the checked answer, and says so (✂️).
+
+**Problem 3: "wat is the bigest planet" was never fixed.** The fixer wrote "What is the biggest planet in our solar system?", which adds words, so the safety check threw the whole fix away. With "bigest" still misspelled, the planets table didn't match, and the AI said Jupiter is "more than 1,000 times the mass of Earth" (it's about 318 times; 1,000+ is its size). **Fix:** when the safety check fails, your message is kept, but each misspelled word is still swapped for its spelling in the AI's version ("bigest" → "biggest"). Numbers and math are never changed.
+
+**Result:** "wat is the bigest planet", "wats the capitol of austrailia" and "how meny vowels are in the word elefant" all come out right and ✅ checked.

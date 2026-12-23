@@ -849,6 +849,7 @@ async function loadChat() {
       const links = srcs.map((s, k) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${k + 1}] ${esc(s.title)}</a>`).join(' ');
       if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}</div>`;
       else if (a.lookup_failed) notes += `<div class="fix">🔎 It tried to look this up, but couldn't, so this answer is from its memory (it may be out of date)</div>`;
+      if (a.trimmed) notes += `<div class="fix">✂️ Its explanation had numbers Python couldn't check, so only the checked answer is shown</div>`;
       if (a.links_removed) notes += `<div class="fix">🔗 ${a.links_removed} made-up link${a.links_removed > 1 ? 's were' : ' was'} removed (only links to pages it really read are kept)</div>`;
       if (a.bad_quotes && a.bad_quotes.length) notes += `<div class="fix">⚠️ This quote isn't word for word in the sources, so it may be made up: "${esc(a.bad_quotes[0])}"</div>`;
       if (a.examples) notes += `<div class="fix">📒 Used ${a.examples} checked example${a.examples > 1 ? 's' : ''} from the Chatbot's practice</div>`;

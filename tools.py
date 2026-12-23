@@ -126,6 +126,25 @@ CITY_ZONES = {"tokyo": "Asia/Tokyo", "japan": "Asia/Tokyo", "london": "Europe/Lo
               "manila": "Asia/Manila", "karachi": "Asia/Karachi", "tehran": "Asia/Tehran", "reykjavik": "Atlantic/Reykjavik", "utc": "UTC", "gmt": "UTC"}
 
 
+def leap(q):
+    """"Is 2044 a leap year?" A year is a leap year if it divides by 4, except century years, which must divide by 400."""
+    m = re.search(r"\bis\s+(?:the\s+year\s+)?(\d{1,5})\s+a\s+leap\s+year\b|\bwas\s+(\d{1,5})\s+a\s+leap\s+year\b|\bwill\s+(\d{1,5})\s+be\s+a\s+leap\s+year\b", q, re.I)
+    if not m:
+        return None
+    y = int(next(g for g in m.groups() if g))
+    yes = calendar.isleap(y)
+    if y % 400 == 0:
+        why = "%d divides by 400, so even though it's a century year, it is a leap year" % y
+    elif y % 100 == 0:
+        why = "%d is a century year that doesn't divide by 400, so it's not a leap year" % y
+    elif y % 4 == 0:
+        why = "%d divides by 4 (and isn't a century year)" % y
+    else:
+        why = "%d doesn't divide by 4" % y
+    return {"kind": "dates", "text": "%s, %d %s a leap year" % ("Yes" if yes else "No", y, "is" if yes else "is not"),
+            "steps": ["A year is a leap year if it divides by 4, but century years (like 1900) must also divide by 400", why]}
+
+
 def zones(q, now=None):
     """"What time is it in Tokyo?" from the Pi's clock and the time zone rules (daylight saving included)."""
     m = re.search(r"\bwhat\s+time\s+is\s+it\s+(?:right\s+now\s+|now\s+)?in\s+([a-zà-ÿ .]{2,30}?)\s*(?:right now|now)?\s*\??$", q.strip().lower()) or \
@@ -617,7 +636,7 @@ def lists(q):
     return {"kind": "lists", "text": "The %s of %s is %s" % (what, listed, show(v)), "steps": []}
 
 
-HELPERS = [zones, dates, clock, letters, money, tables.find, units, numerals, rounding, lists, numbers, compare]
+HELPERS = [leap, zones, dates, clock, letters, money, tables.find, units, numerals, rounding, lists, numbers, compare]
 
 
 def find(question, now=None):
