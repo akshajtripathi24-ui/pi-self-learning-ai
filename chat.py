@@ -430,6 +430,7 @@ class Chat:
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
         self.stop_asked = False
+        self.cut_in = False                # you sent a new question while it wrote follow-ups: the answer is done, finish fast
         self.known = {}                    # word -> is it one token? (so each word is only checked once)
 
     @staticmethod
@@ -599,7 +600,7 @@ class Chat:
             raise ValueError("Type a question first.")
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         if self.busy and self.stage in ("suggesting", "titling"):   # you asked something new: skip these
-            self.stop_asked = True
+            self.cut_in = self.stop_asked = True
             for _ in range(100):
                 if not self.busy:
                     break
@@ -615,7 +616,7 @@ class Chat:
             c["updated"] = time.time()
             if not c["titled"] and len(c["messages"]) == 1:
                 c["title"] = clean_title("", text)            # a first title right away; the AI writes a better one
-            self.busy, self.busy_chat, self.stop_asked = True, c["id"], False
+            self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
             self._save(c)
         threading.Thread(target=self._work, args=(c, msg, False, compare, suggest), daemon=True).start()
         return c["id"]
@@ -634,7 +635,7 @@ class Chat:
                 return None
             msg = c["messages"][-1]
             msg["answers"], msg["error"], msg["stopped"], msg["suggestions"] = [], None, False, []
-            self.busy, self.busy_chat, self.stop_asked = True, c["id"], False
+            self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         threading.Thread(target=self._work, args=(c, msg, True, False, True), daemon=True).start()
         return c["id"]
@@ -737,7 +738,7 @@ class Chat:
         return True
 
     # ------------------------------------------------------------ checking the answer
-    def _check(self, entry, q, engine, looked, notes):
+    def _check(self, entry, q, engine, looked, notes, hurry=False):
         """Is the answer right? With an exact answer (the math engine or Python's helpers), the answer has to say it.
         With looked-up facts, every number in the answer has to be in them. If not, it writes it once more, carefully;
         if an exact answer is still wrong, Python's answer is used. Returns True if you pressed Stop."""
@@ -747,6 +748,10 @@ class Chat:
             if tools.verify(r, entry["a"]):
                 with self.lock:
                     entry["checked"] = "exact"
+                return False
+            if hurry:                                        # you're already waiting for your next answer: no rewrite,
+                with self.lock:                              # Python's exact answer straight away
+                    entry["a"], entry["checked"], entry["wrong"] = engine["text"].rstrip(".") + ".", "replaced", entry["a"]
                 return False
             first = entry["a"]
             with self.lock:
@@ -768,6 +773,10 @@ class Chat:
             if not bad:
                 with self.lock:
                     entry["checked"] = "facts"
+                return False
+            if hurry:
+                with self.lock:
+                    entry["unchecked"] = bad
                 return False
             with self.lock:
                 entry["a"], entry["writing"], entry["rechecked"] = "", True, True
@@ -923,8 +932,9 @@ class Chat:
                         entry["a"], entry["writing"], entry["balanced"] = "", True, True
                     simple = [{"role": "system", "content": ANSWER_SYSTEM + guess_note}, {"role": "user", "content": q}]
                     stopped = self._write(entry, simple, 0.6, stage="balancing")
-                if not stopped and not self.stop_asked and entry["a"] and not entry.get("refused"):
-                    stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note)
+                # (a new question sent while it wrote the follow-ups doesn't skip the check: the answer was already done)
+                if not stopped and (not self.stop_asked or self.cut_in) and entry["a"] and not entry.get("refused"):
+                    stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note, hurry=self.cut_in)
                 if not entry.get("writing"):
                     with self.lock:
                         finish(entry, looked)
@@ -1038,8 +1048,14 @@ class Chat:
                 entry[field] = entry[field].strip()
                 entry[flag] = False
                 if field == "a":
+                    if "next" not in entry and ends_message:  # follow-ups written without "Next questions:" ("...Deimos. | What is...?")
+                        m = re.search(r"\s+\|\s*([^|]{6,}\?)(?:\s*\|\s*[^|]{6,}\?)*\s*$", entry[field])
+                        if m:
+                            entry["next"], entry[field] = entry[field][m.start():].strip(" |"), entry[field][:m.start()].strip()
                     if "next" in entry:              # the follow-ups came after the answer, so the answer is complete
-                        entry["next_q"] = clean_suggestions(entry.pop("next").replace("|", "\n"), entry["q"])
+                        nxt = entry.pop("next")
+                        # (cut off by your next question: half-written suggestions like "What is the?" are dropped)
+                        entry["next_q"] = [] if self.cut_in else clean_suggestions(nxt.replace("|", "\n"), entry["q"])
                         stopped = False
                     entry["stopped"] = stopped
         return stopped

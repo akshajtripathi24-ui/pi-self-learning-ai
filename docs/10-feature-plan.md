@@ -1,4 +1,4 @@
-# 🧠 Self-Learning AI 2.0: the 661-feature plan
+# 🧠 Self-Learning AI 2.0: the 700-feature plan
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -39,7 +39,7 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
 | N. 🛡️ Safety and privacy | 461–485 |
 | O. ⚡ Speed on the Pi | 486–500 |
 | P. 🖌️ Full UI revamp | 501–525 |
-| R. 🟣 More of Claude's own features, plus 3D and other files | 526–661 |
+| R. 🟣 More of Claude's own features, plus 3D, PCB and other files | 526–700 |
 | Q. 🐞 Full bug check on every device | last step |
 
 ---
@@ -619,7 +619,7 @@ The whole website gets a new design, built first so every new feature fits into 
 524. **Consistent buttons:** the same button looks and works the same on every page.
 525. **The project page** (on the Akshaj Tech website) gets updated to show the new look.
 
-## R. 🟣 More of Claude's own features (526–661)
+## R. 🟣 More of Claude's own features (526–700)
 Everything in this part copies something the real Claude can do (in the Claude apps, Claude Code or the Claude API), rebuilt to run on the Pi. None of these repeat an earlier number.
 
 **Making files, like Claude's file creation**
@@ -635,162 +635,207 @@ Everything in this part copies something the real Claude can do (in the Claude a
 535. **"Make this a file" on any answer**.
 
 **3D files and more file types** (added at your request)
-645. **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
-646. **OpenSCAD source (.scad)** you can download and change yourself.
-647. **More 3D formats:** OBJ and 3MF, besides STL.
-648. **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
-649. **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
-650. **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
-651. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
-652. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
-653. **Laser-cutter and CNC files:** SVG and DXF outlines.
-654. **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
-655. **Data files:** JSON, CSV, XML and YAML.
-656. **Picture files:** PNG and SVG from its drawings and charts.
-657. **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
-658. **Audio files (.wav)** of any answer read aloud by the Pi's voice.
-659. **ZIP files** when it makes several files at once (like a whole Arduino project).
-660. **File preview** before you download: see the text, picture, table or 3D model first.
-661. **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
+536. **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
+537. **OpenSCAD source (.scad)** you can download and change yourself.
+538. **More 3D formats:** OBJ and 3MF, besides STL.
+539. **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
+540. **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
+541. **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
+542. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
+543. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
+544. **Laser-cutter and CNC files:** SVG and DXF outlines.
+545. **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
+546. **Data files:** JSON, CSV, XML and YAML.
+547. **Picture files:** PNG and SVG from its drawings and charts.
+548. **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
+549. **Audio files (.wav)** of any answer read aloud by the Pi's voice.
+550. **ZIP files** when it makes several files at once (like a whole Arduino project).
+551. **File preview** before you download: see the text, picture, table or 3D model first.
+552. **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
+
+**Circuit boards (PCBs) and electronics files** (added at your request)
+553. **Circuit schematics (KiCad .kicad_sch)** from a description ("an LED with a resistor on pin 13"), with a picture of the schematic.
+554. **PCB layouts (.kicad_pcb)** for simple boards: LED boards, sensor breakouts and Arduino or Pi shields.
+555. **Gerber and drill files,** zipped and ready to upload to a PCB maker.
+556. **Automatic checks first:** KiCad's own electrical rules check (ERC) and design rules check (DRC) run before you get any board file, and it fixes or reports every error.
+557. **Parts list (BOM)** as a spreadsheet, with every part's value and footprint.
+558. **Pick-and-place file** for boards that get assembled by a machine.
+559. **3D view of the board** (and a STEP file of it for CAD).
+560. **Breadboard wiring diagram** to test the circuit before making a board.
+561. **Shield templates** with the right size and header positions for the Arduino Uno and Raspberry Pi.
+562. **Footprint check:** each part's footprint must match the real part you plan to buy.
+563. **Honest warning on every board:** a small AI can make design mistakes, so have someone who knows electronics check it before paying to make it.
+
+**From one PCB prompt to a board that's ready for production** (added at your request)
+564. **PCB prompt helper:** you describe the board in plain words, and it asks the missing questions (size, power, connectors, how many boards) with clickable options, then writes a complete PCB prompt you can save and reuse.
+565. **One prompt, the whole board:** from that prompt it makes the schematic, places the parts, routes the traces and makes every production file, step by step, showing each step.
+566. **Real parts only:** every part is picked from a parts list with real, buyable part numbers (with links), never made-up parts.
+567. **Automatic trace routing** with Freerouting, an open-source autorouter, so traces aren't drawn by guesswork.
+568. **Power traces sized by calculation:** Python works out how wide each trace must be for its current (the IPC-2221 formula).
+569. **Manufacturer rules built in:** minimum trace width, spacing, hole sizes and board outline for common PCB makers, checked by KiCad's design rules check.
+570. **Production package in one ZIP:** Gerbers, drill files, the parts list (BOM), the pick-and-place file, assembly drawings, a PDF of the schematic and a readme with the board's settings (layers, thickness, color, finish).
+571. **Gerber viewer:** look at every layer in the browser before ordering, the way the factory will see it.
+572. **Ready-for-production checklist:** ERC and DRC have no errors, every part has a real part number and footprint, the board fits its case, mounting holes are in place, and labels are readable. It only says "ready" when every item passes.
+573. **Cost estimate** from the board size, layers and part prices (marked as an estimate).
+574. **Revisions:** v1, v2, v3 of a board, with a list of what changed.
+575. **Fix it by asking:** "move the USB port to the left edge" or "make the board 5 mm smaller".
+576. **Safe boards only:** low-voltage boards (battery, USB or up to 24 V). It won't design boards for wall power (mains), because those can cause shocks or fires.
+577. **Honest limit:** a small AI on a Pi can design simple and medium boards (sensors, LEDs, motor drivers, Arduino and Pi add-ons). Very complex boards (fast signals, radio, many layers) are beyond it, and it says so.
+578. **A person checks before paying:** even when every check passes, it reminds you to have someone who knows electronics look at the board before ordering it.
+
+**Every other common file type** (added at your request)
+579. **Videos (MP4):** slideshows and simple animations made with FFmpeg.
+580. **Audio (MP3 and OGG),** besides WAV.
+581. **E-books (EPUB).**
+582. **OpenDocument files (ODT, ODS, ODP)** for LibreOffice.
+583. **Rich text (RTF) and LaTeX (.tex).**
+584. **More picture formats:** JPG, WebP, animated GIF and ICO icons.
+585. **CAD files (STEP)** for real engineering programs, made with CadQuery.
+586. **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
+587. **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
+588. **Databases (SQLite .db).**
+589. **Diagram files:** Mermaid and Graphviz, plus their pictures.
+590. **"Turn this into any format":** LibreOffice, Pandoc, ImageMagick and FFmpeg on the Pi convert between hundreds of formats.
+591. **Honest about formats it can't make:** for something like a Photoshop file, it says so and offers the closest format it can make (like a layered SVG).
 
 **Analysis, like Claude's code execution**
-536. **Data analysis** with real Python (pandas) on files you upload.
-537. **Charts made by running Python** (matplotlib), so every bar is exact.
-538. **"Show the code it ran" fold-out under the answer**.
-539. **Clean messy data** (fix dates, remove duplicates) and download the clean file.
-540. **Exact answers about spreadsheets** ("which month sold the most?").
-541. **Big statistics on files**: averages, trends and correlations.
-542. **Files it made during analysis appear as downloads**.
+592. **Data analysis** with real Python (pandas) on files you upload.
+593. **Charts made by running Python** (matplotlib), so every bar is exact.
+594. **"Show the code it ran" fold-out under the answer**.
+595. **Clean messy data** (fix dates, remove duplicates) and download the clean file.
+596. **Exact answers about spreadsheets** ("which month sold the most?").
+597. **Big statistics on files**: averages, trends and correlations.
+598. **Files it made during analysis appear as downloads**.
 
 **Artifacts, the Claude way**
-543. **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
-544. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
-545. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
-546. **Artifacts** that save their data between visits.
-547. **Publish an artifact as its own page on your home network**.
-548. **Remix**: start a new chat from someone's shared artifact.
-549. **"Try fixing" button when an artifact's preview shows an error**.
-550. **Copy the artifact's code or text in one tap**.
-551. **Example gallery**: ready-made artifacts to start from.
-552. **Multi-file code artifacts** (HTML, CSS and JS together).
+599. **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
+600. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
+601. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
+602. **Artifacts** that save their data between visits.
+603. **Publish an artifact as its own page on your home network**.
+604. **Remix**: start a new chat from someone's shared artifact.
+605. **"Try fixing" button when an artifact's preview shows an error**.
+606. **Copy the artifact's code or text in one tap**.
+607. **Example gallery**: ready-made artifacts to start from.
+608. **Multi-file code artifacts** (HTML, CSS and JS together).
 
 **Research, like Claude's Research mode**
-553. **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
-554. **Live research view**: see each search and each source as it works.
-555. **Research reports as a document artifact** with a table of contents.
-556. **Hover a citation to see the exact quoted sentence**.
-557. **Search on/off switch per chat** (answer from memory only, or look things up).
-558. **"Sources" panel listing everything it read for a chat**.
+609. **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
+610. **Live research view**: see each search and each source as it works.
+611. **Research reports as a document artifact** with a table of contents.
+612. **Hover a citation to see the exact quoted sentence**.
+613. **Search on/off switch per chat** (answer from memory only, or look things up).
+614. **"Sources" panel listing everything it read for a chat**.
 
 **Thinking, like Claude's extended thinking**
-559. **Thinking switch in the message box**.
-560. **Thinking budget**: how long it may think (short, medium, long).
-561. **Live "Thinking…" timer** with a one-line title of what it's working on.
-562. **Thinking between tool steps** (interleaved thinking).
-563. **Thinking summary for long thinking**, so you don't have to read it all.
+615. **Thinking switch in the message box**.
+616. **Thinking budget**: how long it may think (short, medium, long).
+617. **Live "Thinking…" timer** with a one-line title of what it's working on.
+618. **Thinking between tool steps** (interleaved thinking).
+619. **Thinking summary for long thinking**, so you don't have to read it all.
 
 **Chat, the way Claude works**
-564. **Edit any earlier message**, not just the last one, and branch from there.
-565. **Retry with the other model (Fast or Smart) from the answer menu**.
-566. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
-567. **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
-568. **Select text in an answer and ask about just** that part (quote reply).
-569. **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
-570. **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
-571. **Copy as Markdown or as plain text**.
-572. **Chat settings drawer**: style, model, search and thinking for this chat.
-573. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
-574. **Prompt improver**: rewrites your request to be clearer before you send it.
-575. **Chat search** that also searches inside your past messages, with jumps to the exact spot.
-576. **Artifacts and files** from a chat listed in one place.
+620. **Edit any earlier message**, not just the last one, and branch from there.
+621. **Retry with the other model (Fast or Smart) from the answer menu**.
+622. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
+623. **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
+624. **Select text in an answer and ask about just** that part (quote reply).
+625. **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
+626. **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
+627. **Copy as Markdown or as plain text**.
+628. **Chat settings drawer**: style, model, search and thinking for this chat.
+629. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
+630. **Prompt improver**: rewrites your request to be clearer before you send it.
+631. **Chat search** that also searches inside your past messages, with jumps to the exact spot.
+632. **Artifacts and files** from a chat listed in one place.
 
 **Styles and personalization, like Claude**
-577. **Make a style** from a writing sample you paste in.
-578. **Styles per project**.
-579. **Preferences page**: "What should Pi AI know about how you like answers?".
-580. **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
+633. **Make a style** from a writing sample you paste in.
+634. **Styles per project**.
+635. **Preferences page**: "What should Pi AI know about how you like answers?".
+636. **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
 
 **Memory, like Claude's memory**
-581. **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
-582. **Memory summary page** that it keeps up to date, which you can edit.
-583. **Import memory** from another AI (paste it in, checked before saving).
-584. **Memory used in an answer is shown under it**, with a link to the chat it came from.
+637. **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
+638. **Memory summary page** that it keeps up to date, which you can edit.
+639. **Import memory** from another AI (paste it in, checked before saving).
+640. **Memory used in an answer is shown under it**, with a link to the chat it came from.
 
 **Connectors and MCP, like Claude's connectors**
-585. **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
-586. **Pi AI as an MCP server**: other programs on your network can use it as a tool.
-587. **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
-588. **Permission prompts for connectors**: Allow once, Always allow or Deny.
-589. **Connectors page to turn each one on or off**.
+641. **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
+642. **Pi AI as an MCP server**: other programs on your network can use it as a tool.
+643. **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
+644. **Permission prompts for connectors**: Allow once, Always allow or Deny.
+645. **Connectors page to turn each one on or off**.
 
 **Skills, like Claude's Skills**
-590. **Skills**: saved instruction packs (like "make a worksheet my way") that load only when needed.
-591. **Skill creator**: make a new skill by chatting.
-592. **Built-in skills for Word**, Excel, slides and PDF.
-593. **Skills page to switch them on and off**.
+646. **Skills**: saved instruction packs (like "make a worksheet my way") that load only when needed.
+647. **Skill creator**: make a new skill by chatting.
+648. **Built-in skills for Word**, Excel, slides and PDF.
+649. **Skills page to switch them on and off**.
 
 **Agents, like Claude Code**
-594. **Agent mode**: it works through a multi-step task by itself.
-595. **To-do list shown live while it works**.
-596. **Plan mode**: it shows its plan and waits for your OK before doing anything.
-597. **Permission prompts before it changes a file or runs code**.
-598. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
-599. **Diff view of every change it made**.
-600. **Checkpoints**: undo any change it made.
-601. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
-602. **Your own slash commands**.
-603. **Hooks**: run your own script when something happens (a chat ends, a file changes).
-604. **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
-605. **Background tasks** with a notification when they're done.
-606. **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
+650. **Agent mode**: it works through a multi-step task by itself.
+651. **To-do list shown live while it works**.
+652. **Plan mode**: it shows its plan and waits for your OK before doing anything.
+653. **Permission prompts before it changes a file or runs code**.
+654. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
+655. **Diff view of every change it made**.
+656. **Checkpoints**: undo any change it made.
+657. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
+658. **Your own slash commands**.
+659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
+660. **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
+661. **Background tasks** with a notification when they're done.
+662. **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
 
 **Apps, like Claude's apps**
-607. **Quick-ask popup**: a tiny window for fast questions.
-608. **Share to Pi AI** from other phone apps (text, links and photos).
-609. **Screenshot button on laptops**: capture your screen and ask about it.
-610. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
-611. **App shortcuts on the home screen**: New chat, Voice and Picture.
-612. **Same chats on every device**, live.
+663. **Quick-ask popup**: a tiny window for fast questions.
+664. **Share to Pi AI** from other phone apps (text, links and photos).
+665. **Screenshot button on laptops**: capture your screen and ask about it.
+666. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
+667. **App shortcuts on the home screen**: New chat, Voice and Picture.
+668. **Same chats on every device**, live.
 
 **Honesty and safety, like Claude's rules**
-613. **Its own rules page**: what it will and won't do, and why, in plain English.
-614. **When it says no**, it explains why and offers a safe alternative.
-615. **Never pretends to be a person**.
-616. **Admits mistakes when you point them out**, and politely holds firm when it was right.
-617. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
-618. **Break reminder after a very long session**.
-619. **It can end a chat** that stays abusive.
-620. **Warning banner when a file or page tries to give it orders** (prompt injection).
+669. **Its own rules page**: what it will and won't do, and why, in plain English.
+670. **When it says no**, it explains why and offers a safe alternative.
+671. **Never pretends to be a person**.
+672. **Admits mistakes when you point them out**, and politely holds firm when it was right.
+673. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
+674. **Break reminder after a very long session**.
+675. **It can end a chat** that stays abusive.
+676. **Warning banner when a file or page tries to give it orders** (prompt injection).
 
 **Sharing and family, like Claude for teams**
-621. **Shared projects** with other family accounts.
-622. **Roles**: owner, member and viewer.
-623. **Shared chats** that others can continue in their own copy.
+677. **Shared projects** with other family accounts.
+678. **Roles**: owner, member and viewer.
+679. **Shared chats** that others can continue in their own copy.
 
 **The API, like the Claude API**
-624. **Messages API in the same style as the Claude API**.
-625. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
-626. **Batch requests** that run overnight.
-627. **Structured outputs**: answers that always match a JSON shape you give.
-628. **Count-tokens endpoint**.
-629. **Citations in API answers**.
-630. **Files API**: upload a file once and use it in many requests.
-631. **Tool use** (function calling) with your own tools.
-632. **Prompt workbench page to test prompts and settings**.
-633. **Evaluations**: test one prompt on many examples and get a score.
-634. **Python and JavaScript client examples**.
+680. **Messages API in the same style as the Claude API**.
+681. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
+682. **Batch requests** that run overnight.
+683. **Structured outputs**: answers that always match a JSON shape you give.
+684. **Count-tokens endpoint**.
+685. **Citations in API answers**.
+686. **Files API**: upload a file once and use it in many requests.
+687. **Tool use** (function calling) with your own tools.
+688. **Prompt workbench page to test prompts and settings**.
+689. **Evaluations**: test one prompt on many examples and get a score.
+690. **Python and JavaScript client examples**.
 
 **Everyday helpers Claude is known for**
-635. **Explain code line by line**, and suggest fixes as a diff.
-636. **Translate a whole document and keep its layout**.
-637. **Compare two documents and list the differences**.
-638. **Write emails and letters in your tone**, as a document you can copy.
-639. **Summarize a long document into bullet points**, with page numbers.
-640. **Turn notes into a polished essay outline**.
-641. **Brainstorm**, then rank the ideas in a table.
-642. **Rewrite for a reading level** (age 8, age 12 or adult).
-643. **Check your argument for weak spots**.
-644. **Make a study plan** from a test date and topics.
+691. **Explain code line by line**, and suggest fixes as a diff.
+692. **Translate a whole document and keep its layout**.
+693. **Compare two documents and list the differences**.
+694. **Write emails and letters in your tone**, as a document you can copy.
+695. **Summarize a long document into bullet points**, with page numbers.
+696. **Turn notes into a polished essay outline**.
+697. **Brainstorm**, then rank the ideas in a table.
+698. **Rewrite for a reading level** (age 8, age 12 or adult).
+699. **Check your argument for weak spots**.
+700. **Make a study plan** from a test date and topics.
 
 ## Q. 🐞 Full bug check on every device (the last step)
 When everything is built, the whole app gets tested and fixed on:
@@ -811,11 +856,11 @@ I can't promise an exact "1000× more accurate", because nobody can measure accu
 ---
 
 ## How we'd build it
-661 features is a lot, so we'd build in stages and test each one:
+700 features is a lot, so we'd build in stages and test each one:
 1. **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
 2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
 3. **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).
-4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making (including 3D files), analysis, artifact and memory features (R).
+4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making (including 3D files, production-ready PCBs and every common file type), analysis, artifact and memory features (R).
 5. **Stage 5:** Look and feel, the platform, safety and speed (396–500), plus Claude's connectors, skills, agents, apps, sharing and API features (R).
 6. **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
 

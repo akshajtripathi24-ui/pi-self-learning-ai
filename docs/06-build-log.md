@@ -702,3 +702,8 @@ The "before" test (the old version) got 18 of its first 530 questions wrong. Loo
 - **Health, law and money caution (94):** a short note to check with a parent or a professional.
 
 **Result:** the 8 questions it got wrong or couldn't handle now all come out right and checked, using the real 2B model.
+
+### 68. Sending your next question early skipped the answer check
+**Problem:** while the AI writes follow-up suggestions, you can already send your next question. Doing that stopped everything left for the first answer, **including its check**. In a phone test, "What is the capital of Pakistan?" came out as "🟡 From memory" instead of "✅ Checked", and its follow-up was cut to "What is the?". (Another time, a follow-up leaked into the answer itself: "…Phobos and Deimos. | What is the population of Pakistan?")
+**Fix:** the answer is already finished at that point, so its check still runs. To keep you from waiting, a wrong exact answer is swapped for Python's answer straight away (no second try), and half-written suggestions are dropped. Follow-ups the AI writes without "Next questions:" are moved out of the answer.
+**Result:** the same phone test now shows ✅ Checked on all 3 answers, sent one right after another.
