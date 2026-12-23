@@ -236,6 +236,19 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
 #msghits .when{white-space:normal}
 .incog .chatbox{border-style:dashed}
 .incog .chatlog::before{content:"🕶️ Incognito: this chat isn't saved or remembered";display:block;text-align:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+.artpanel{display:none}
+body.art-open .artpanel{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;width:min(46vw,720px);background:var(--card);border-left:1px solid var(--line);z-index:45;box-shadow:var(--shadow)}
+body.art-open .content{margin-right:min(46vw,720px)}
+body.art-full .artpanel{width:100vw}
+.arthead{display:flex;align-items:center;gap:2px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.arthead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arthead select{padding:4px 6px;font-size:13px}
+#artframe{flex:1;width:100%;border:0;background:#fff}
+#artcode{flex:1;margin:0;overflow:auto;padding:12px;font-family:var(--mono);font-size:12.5px;background:var(--bg2);white-space:pre}
+.artnote{margin:0;padding:6px 12px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line)}
+.codebar>span:last-child{display:flex;gap:4px}
+@media(max-width:860px){body.art-open .artpanel{width:100vw;top:0}body.art-open .content{margin-right:0}}
+@media print{.artpanel{display:none!important}}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -329,6 +342,18 @@ img.thumb{display:block;max-width:min(100%,420px);border-radius:var(--r-sm);marg
   <div class="sidefoot"><div class="me" id="mebox"></div><button class="iconbtn" id="themebtn" aria-label="Switch light or dark theme" title="Light or dark theme">🌓</button></div>
 </aside>
 <div class="scrim" id="scrim"></div>
+<aside class="artpanel" id="artpanel" aria-label="Artifact">
+  <div class="arthead"><b id="arttitle">Artifact</b><span style="flex:1"></span>
+    <select id="artver" aria-label="Version"></select>
+    <button class="iconbtn" id="arttab" title="Show the code" aria-label="Show the code">‹/›</button>
+    <button class="iconbtn" id="artcopy" title="Copy" aria-label="Copy">📋</button>
+    <button class="iconbtn" id="artdown" title="Download" aria-label="Download">⬇️</button>
+    <button class="iconbtn" id="artfull" title="Full screen" aria-label="Full screen">⛶</button>
+    <button class="iconbtn" id="artclose" title="Close" aria-label="Close">✕</button></div>
+  <iframe id="artframe" title="Artifact preview" sandbox="allow-scripts allow-modals"></iframe>
+  <pre id="artcode" class="hide"></pre>
+  <p class="artnote">🔒 Runs locked away from your account, files and the internet.</p>
+</aside>
 <div class="content">
 <div class="topbar"><button class="iconbtn" id="menubtn" aria-label="Open menu">☰</button><b id="toptitle">Pi AI</b><button class="iconbtn" id="topnew" aria-label="New chat" title="New chat">✎</button></div>
 
@@ -705,7 +730,8 @@ function md(text) {
   const blocks = [];
   let t = String(text).replace(/```(\w*)\n?([\s\S]*?)(```|$)/g, (m, lang, code) => {
     copies.push(code.replace(/\n$/, ''));
-    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><button class="act" data-copy="${copies.length - 1}">📋 Copy</button></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
+    const runnable = /^(html|svg|xml)$/i.test(lang) || (!lang && /^\s*(<!doctype html|<html|<svg)/i.test(code));
+    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}<button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
     return `\u0000${blocks.length - 1}\u0000`;
   });
   t = esc(t);
@@ -1740,6 +1766,37 @@ $('projfile').onchange = async e => {
   e.target.value = ''; await $('projsave').onclick();
 };
 $('chatnew').addEventListener('click', () => { projectNext = null; });
+
+// ---------------------------------------------------------------- artifacts: web pages, games and drawings run in a side panel
+let artList = [], artNow = -1, artShowCode = false;
+const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
+function artDoc(a) {                                   // the page, locked: no internet, no access to Pi AI (sandbox has no same-origin)
+  const body = a.lang === 'svg' || /^\s*<svg/i.test(a.code) ? `<!doctype html><html><head>${LOCK}<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}svg{max-width:100%;height:auto}</style></head><body>${a.code}</body></html>`
+    : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK) : `<!doctype html><html><head>${LOCK}</head><body>${a.code}</body></html>`;
+  return body;
+}
+function showArt(k) {
+  artNow = k; const a = artList[k];
+  $('arttitle').textContent = a.title; $('artframe').srcdoc = artDoc(a); $('artcode').textContent = a.code;
+  $('artver').innerHTML = artList.map((x, i) => `<option value="${i}">v${i + 1}</option>`).join(''); $('artver').value = k;
+  $('artver').classList.toggle('hide', artList.length < 2);
+  document.body.classList.add('art-open');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-art]'); if (!b) return;
+  const code = copies[+b.dataset.art], lang = (b.dataset.lang || 'html').toLowerCase();
+  let k = artList.findIndex(x => x.code === code);
+  if (k < 0) { artList.push({code, lang, title: (code.match(/<title>([^<]{1,60})<\/title>/i) || [])[1] || (lang === 'svg' ? 'Drawing' : 'Web page')}); k = artList.length - 1; }
+  showArt(k);
+});
+$('artver').onchange = () => showArt(+$('artver').value);
+$('arttab').onclick = () => { artShowCode = !artShowCode; $('artcode').classList.toggle('hide', !artShowCode); $('artframe').classList.toggle('hide', artShowCode); };
+$('artcopy').onclick = async () => { try { await navigator.clipboard.writeText(artList[artNow].code); toast('📋 Copied'); } catch (e) { toast('⚠️ Not copied'); } };
+$('artdown').onclick = () => { const a = artList[artNow], blob = new Blob([a.lang === 'svg' ? a.code : artDoc(a)], {type: a.lang === 'svg' ? 'image/svg+xml' : 'text/html'});
+  const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = (a.title.replace(/[^\w -]/g, '').trim() || 'artifact') + (a.lang === 'svg' ? '.svg' : '.html'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); };
+$('artfull').onclick = () => document.body.classList.toggle('art-full');
+$('artclose').onclick = () => document.body.classList.remove('art-open', 'art-full');
+$('chatnew').addEventListener('click', () => { artList = []; document.body.classList.remove('art-open', 'art-full'); });
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); }, train: loadTrain, img: loadImages, proj: loadProjects})[tab](); }
 loadMe().then(() => setTab(tab));

@@ -228,6 +228,8 @@ DRAW_STYLE = [("pixel", r"\bpixel(?:ated)?(?:\s+art)?\b"), ("watercolor", r"\bwa
 
 def draw_request(text):
     """'draw a robot on Mars' -> ('a robot on Mars', style, size), or None if it isn't asking for a picture."""
+    if re.search(r"\bsvg\b|\bvector\b", text or "", re.I):
+        return None                                      # an SVG drawing is code the chat writes (like Claude draws)
     m = DRAW.match(text or "")
     logo = re.match(r"^\s*(?:can\s+you\s+|please\s+)?(?:draw|design|make|create|generate)\s+(?:me\s+)?(?:an?\s+)?((?:logo|icon|poster|wallpaper|banner)\s+for\s+.{2,200}?)[.?!]*\s*$", text or "", re.I)
     if logo:
@@ -308,6 +310,13 @@ def memory_command(q):
     if m and not re.match(r"^(?:when|what|who|where|how|if|the\s+time)\b", m.group(1), re.I):   # "remember when we..." is a question
         return "add", m.group(1)
     return None
+
+
+CODEY = re.compile(r"\b(?:write|make|create|build|code|program)\b.{0,40}\b(?:code|html|website|web\s*page|page|game|program|script|"
+                   r"function|svg|app|calculator|animation|quiz\s+app|timer|clock)\b|\b(?:in|using)\s+(?:python|javascript|html|arduino|c\+\+)\b|\bsvg\b", re.I)
+CODE_NOTE = ("\nThey want code. Write the complete, working code in ONE code block that starts with the language name (like ```html or "
+             "```python). For a web page, game or app, put everything (HTML, CSS and JavaScript) in one ```html block that works on its own, "
+             "with no outside links or files. For a drawing, use one ```svg block. Then one short sentence about how to use it.")
 
 
 def guess_kind(question):
@@ -1351,7 +1360,7 @@ class Chat:
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + STYLES[msg.get("style", "normal")]
-                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1]
+                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found else "")
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
@@ -1407,6 +1416,8 @@ class Chat:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)
                 self.max_tokens = LENGTHS[msg.get("length", "medium")][0]
+                if CODEY.search(q) and not found:                       # code, a web page or a game: room for the whole thing
+                    self.max_tokens = max(self.max_tokens, 1100)
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next)
                 if not stopped and entry["a"] and not entry.get("next_q") and len(entry["a"]) > self.max_tokens * 2.5 \
                         and not re.search(r"[.!?)\]\"'”`]\s*$", entry["a"]):

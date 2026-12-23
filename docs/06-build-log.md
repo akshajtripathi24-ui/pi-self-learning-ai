@@ -765,3 +765,13 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 
 **Problem:** the first test of the page did nothing when "New project" was pressed. The server only checks who's signed in for addresses starting with /api/chat/, and the new /api/projects address isn't one, so it crashed with "cannot access local variable 'me'". **Fix:** projects check who's signed in themselves.
 **Tested:** a project with the instruction "start every answer with 'Robot note:'" and the robot PDF. In a new chat in it, "What motor driver does it use?" → "Robot note: It uses an L298N motor driver.", checked against the PDF, with the PDF's hidden order caught. Works at phone and laptop sizes, no errors, no sideways scrolling.
+
+### 75. Artifacts: web pages, games and drawings run in a side panel
+**New (like Claude's artifacts):** when the AI writes a web page, a small game or app, or an SVG drawing, its code block gets **▶ Open**, and it runs live in a side panel:
+- **Preview** and **‹/› Code** views, **📋 Copy**, **⬇️ Download** (as an .html or .svg file) and **⛶ full screen**.
+- **Versions:** each new page or drawing in a chat is v1, v2, v3…, and you can switch between them. "Make the button red" makes the next version.
+- Code requests get more room (up to about 1,100 words instead of 300), and the AI is told to put a whole page or game in one file with no outside links.
+- "Draw an SVG of…" is now a drawing written as code (the way Claude draws), not a generated picture.
+
+**Safety:** the page runs in a sandbox with no access to Pi AI (so it can't see your sign-in or your chats), and a Content-Security-Policy blocks it from reaching the internet or the Pi. Tested: a request from inside the page to the Pi's server was blocked, and it couldn't read the sign-in cookie.
+**Tested:** "Write a simple HTML page with a big button that counts how many times you click it" → the 2B wrote a working "Click Counter" page, which ran in the panel. "Draw an SVG of a simple smiling robot face" became version 2.
