@@ -1,0 +1,7536 @@
+[
+{
+"id": "arith-001",
+"cat": "arith",
+"q": "Add 133 and 339.",
+"num": 472
+},
+{
+"id": "arith-002",
+"cat": "arith",
+"q": "Add 986 and 536.",
+"num": 1522
+},
+{
+"id": "arith-003",
+"cat": "arith",
+"q": "What is 892 + 987?",
+"num": 1879
+},
+{
+"id": "arith-004",
+"cat": "arith",
+"q": "Add 917 and 240.",
+"num": 1157
+},
+{
+"id": "arith-005",
+"cat": "arith",
+"q": "what's 648 plus 581",
+"num": 1229
+},
+{
+"id": "arith-006",
+"cat": "arith",
+"q": "Add 814 and 598.",
+"num": 1412
+},
+{
+"id": "arith-007",
+"cat": "arith",
+"q": "what's 874 plus 760",
+"num": 1634
+},
+{
+"id": "arith-008",
+"cat": "arith",
+"q": "Add 781 and 803.",
+"num": 1584
+},
+{
+"id": "arith-009",
+"cat": "arith",
+"q": "What is 463 + 257?",
+"num": 720
+},
+{
+"id": "arith-010",
+"cat": "arith",
+"q": "What is 640 + 94?",
+"num": 734
+},
+{
+"id": "arith-011",
+"cat": "arith",
+"q": "What is 306 + 848?",
+"num": 1154
+},
+{
+"id": "arith-012",
+"cat": "arith",
+"q": "Add 472 and 23.",
+"num": 495
+},
+{
+"id": "arith-013",
+"cat": "arith",
+"q": "what's 514 plus 707",
+"num": 1221
+},
+{
+"id": "arith-014",
+"cat": "arith",
+"q": "what's 227 plus 418",
+"num": 645
+},
+{
+"id": "arith-015",
+"cat": "arith",
+"q": "what's 368 plus 963",
+"num": 1331
+},
+{
+"id": "arith-016",
+"cat": "arith",
+"q": "Add 836 and 397.",
+"num": 1233
+},
+{
+"id": "arith-017",
+"cat": "arith",
+"q": "What is 537 + 665?",
+"num": 1202
+},
+{
+"id": "arith-018",
+"cat": "arith",
+"q": "What is 752 + 360?",
+"num": 1112
+},
+{
+"id": "arith-019",
+"cat": "arith",
+"q": "what's 582 plus 562",
+"num": 1144
+},
+{
+"id": "arith-020",
+"cat": "arith",
+"q": "What is 306 + 480?",
+"num": 786
+},
+{
+"id": "arith-021",
+"cat": "arith",
+"q": "Add 909 and 672.",
+"num": 1581
+},
+{
+"id": "arith-022",
+"cat": "arith",
+"q": "what's 745 plus 603",
+"num": 1348
+},
+{
+"id": "arith-023",
+"cat": "arith",
+"q": "Add 37 and 880.",
+"num": 917
+},
+{
+"id": "arith-024",
+"cat": "arith",
+"q": "what's 389 plus 384",
+"num": 773
+},
+{
+"id": "arith-025",
+"cat": "arith",
+"q": "what's 444 plus 104",
+"num": 548
+},
+{
+"id": "arith-026",
+"cat": "arith",
+"q": "Add 924 and 611.",
+"num": 1535
+},
+{
+"id": "arith-027",
+"cat": "arith",
+"q": "What is 522 + 900?",
+"num": 1422
+},
+{
+"id": "arith-028",
+"cat": "arith",
+"q": "Add 447 and 530.",
+"num": 977
+},
+{
+"id": "arith-029",
+"cat": "arith",
+"q": "what's 908 plus 514",
+"num": 1422
+},
+{
+"id": "arith-030",
+"cat": "arith",
+"q": "what's 950 plus 549",
+"num": 1499
+},
+{
+"id": "arith-031",
+"cat": "arith",
+"q": "Add 876 and 442.",
+"num": 1318
+},
+{
+"id": "arith-032",
+"cat": "arith",
+"q": "Add 960 and 502.",
+"num": 1462
+},
+{
+"id": "arith-033",
+"cat": "arith",
+"q": "What is 542 + 836?",
+"num": 1378
+},
+{
+"id": "arith-034",
+"cat": "arith",
+"q": "What is 601 + 241?",
+"num": 842
+},
+{
+"id": "arith-035",
+"cat": "arith",
+"q": "Add 849 and 62.",
+"num": 911
+},
+{
+"id": "arith-036",
+"cat": "arith",
+"q": "Add 547 and 920.",
+"num": 1467
+},
+{
+"id": "arith-037",
+"cat": "arith",
+"q": "Add 117 and 746.",
+"num": 863
+},
+{
+"id": "arith-038",
+"cat": "arith",
+"q": "What is 451 + 493?",
+"num": 944
+},
+{
+"id": "arith-039",
+"cat": "arith",
+"q": "What is 505 + 917?",
+"num": 1422
+},
+{
+"id": "arith-040",
+"cat": "arith",
+"q": "What is 882 + 919?",
+"num": 1801
+},
+{
+"id": "arith-041",
+"cat": "arith",
+"q": "what's 653 plus 729",
+"num": 1382
+},
+{
+"id": "arith-042",
+"cat": "arith",
+"q": "Add 702 and 492.",
+"num": 1194
+},
+{
+"id": "arith-043",
+"cat": "arith",
+"q": "Add 963 and 994.",
+"num": 1957
+},
+{
+"id": "arith-044",
+"cat": "arith",
+"q": "what's 269 plus 585",
+"num": 854
+},
+{
+"id": "arith-045",
+"cat": "arith",
+"q": "Add 697 and 327.",
+"num": 1024
+},
+{
+"id": "arith-046",
+"cat": "arith",
+"q": "what's 918 minus 94",
+"num": 824
+},
+{
+"id": "arith-047",
+"cat": "arith",
+"q": "what's 924 minus 63",
+"num": 861
+},
+{
+"id": "arith-048",
+"cat": "arith",
+"q": "what's 307 minus 49",
+"num": 258
+},
+{
+"id": "arith-049",
+"cat": "arith",
+"q": "What is 109 - 16?",
+"num": 93
+},
+{
+"id": "arith-050",
+"cat": "arith",
+"q": "what's 771 minus 88",
+"num": 683
+},
+{
+"id": "arith-051",
+"cat": "arith",
+"q": "what's 922 minus 78",
+"num": 844
+},
+{
+"id": "arith-052",
+"cat": "arith",
+"q": "what's 468 minus 37",
+"num": 431
+},
+{
+"id": "arith-053",
+"cat": "arith",
+"q": "what's 809 minus 74",
+"num": 735
+},
+{
+"id": "arith-054",
+"cat": "arith",
+"q": "what's 623 minus 75",
+"num": 548
+},
+{
+"id": "arith-055",
+"cat": "arith",
+"q": "What is 671 - 96?",
+"num": 575
+},
+{
+"id": "arith-056",
+"cat": "arith",
+"q": "what's 951 minus 49",
+"num": 902
+},
+{
+"id": "arith-057",
+"cat": "arith",
+"q": "what's 568 minus 24",
+"num": 544
+},
+{
+"id": "arith-058",
+"cat": "arith",
+"q": "what's 805 minus 77",
+"num": 728
+},
+{
+"id": "arith-059",
+"cat": "arith",
+"q": "what's 563 minus 35",
+"num": 528
+},
+{
+"id": "arith-060",
+"cat": "arith",
+"q": "What is 962 - 73?",
+"num": 889
+},
+{
+"id": "arith-061",
+"cat": "arith",
+"q": "what's 764 minus 46",
+"num": 718
+},
+{
+"id": "arith-062",
+"cat": "arith",
+"q": "What is 479 - 24?",
+"num": 455
+},
+{
+"id": "arith-063",
+"cat": "arith",
+"q": "What is 865 - 64?",
+"num": 801
+},
+{
+"id": "arith-064",
+"cat": "arith",
+"q": "What is 560 - 13?",
+"num": 547
+},
+{
+"id": "arith-065",
+"cat": "arith",
+"q": "What is 100 - 69?",
+"num": 31
+},
+{
+"id": "arith-066",
+"cat": "arith",
+"q": "What is 724 - 37?",
+"num": 687
+},
+{
+"id": "arith-067",
+"cat": "arith",
+"q": "What is 223 - 91?",
+"num": 132
+},
+{
+"id": "arith-068",
+"cat": "arith",
+"q": "what's 869 minus 81",
+"num": 788
+},
+{
+"id": "arith-069",
+"cat": "arith",
+"q": "what's 784 minus 93",
+"num": 691
+},
+{
+"id": "arith-070",
+"cat": "arith",
+"q": "what's 258 minus 12",
+"num": 246
+},
+{
+"id": "arith-071",
+"cat": "arith",
+"q": "what's 780 minus 86",
+"num": 694
+},
+{
+"id": "arith-072",
+"cat": "arith",
+"q": "What is 806 - 29?",
+"num": 777
+},
+{
+"id": "arith-073",
+"cat": "arith",
+"q": "What is 584 - 87?",
+"num": 497
+},
+{
+"id": "arith-074",
+"cat": "arith",
+"q": "what's 712 minus 76",
+"num": 636
+},
+{
+"id": "arith-075",
+"cat": "arith",
+"q": "What is 186 - 65?",
+"num": 121
+},
+{
+"id": "arith-076",
+"cat": "arith",
+"q": "what's 238 minus 87",
+"num": 151
+},
+{
+"id": "arith-077",
+"cat": "arith",
+"q": "what's 619 minus 64",
+"num": 555
+},
+{
+"id": "arith-078",
+"cat": "arith",
+"q": "What is 927 - 31?",
+"num": 896
+},
+{
+"id": "arith-079",
+"cat": "arith",
+"q": "What is 485 - 13?",
+"num": 472
+},
+{
+"id": "arith-080",
+"cat": "arith",
+"q": "What is 498 - 21?",
+"num": 477
+},
+{
+"id": "arith-081",
+"cat": "arith",
+"q": "What is 56 \u00d7 94?",
+"num": 5264
+},
+{
+"id": "arith-082",
+"cat": "arith",
+"q": "multiply 15 by 15",
+"num": 225
+},
+{
+"id": "arith-083",
+"cat": "arith",
+"q": "multiply 72 by 53",
+"num": 3816
+},
+{
+"id": "arith-084",
+"cat": "arith",
+"q": "What is 50 \u00d7 69?",
+"num": 3450
+},
+{
+"id": "arith-085",
+"cat": "arith",
+"q": "What is 27 \u00d7 75?",
+"num": 2025
+},
+{
+"id": "arith-086",
+"cat": "arith",
+"q": "What is 85 times 91?",
+"num": 7735
+},
+{
+"id": "arith-087",
+"cat": "arith",
+"q": "multiply 31 by 87",
+"num": 2697
+},
+{
+"id": "arith-088",
+"cat": "arith",
+"q": "multiply 38 by 67",
+"num": 2546
+},
+{
+"id": "arith-089",
+"cat": "arith",
+"q": "multiply 55 by 70",
+"num": 3850
+},
+{
+"id": "arith-090",
+"cat": "arith",
+"q": "multiply 41 by 98",
+"num": 4018
+},
+{
+"id": "arith-091",
+"cat": "arith",
+"q": "What is 20 \u00d7 82?",
+"num": 1640
+},
+{
+"id": "arith-092",
+"cat": "arith",
+"q": "multiply 16 by 37",
+"num": 592
+},
+{
+"id": "arith-093",
+"cat": "arith",
+"q": "multiply 34 by 17",
+"num": 578
+},
+{
+"id": "arith-094",
+"cat": "arith",
+"q": "What is 81 \u00d7 18?",
+"num": 1458
+},
+{
+"id": "arith-095",
+"cat": "arith",
+"q": "What is 94 \u00d7 36?",
+"num": 3384
+},
+{
+"id": "arith-096",
+"cat": "arith",
+"q": "What is 98 times 14?",
+"num": 1372
+},
+{
+"id": "arith-097",
+"cat": "arith",
+"q": "What is 94 times 79?",
+"num": 7426
+},
+{
+"id": "arith-098",
+"cat": "arith",
+"q": "What is 78 times 29?",
+"num": 2262
+},
+{
+"id": "arith-099",
+"cat": "arith",
+"q": "What is 96 \u00d7 35?",
+"num": 3360
+},
+{
+"id": "arith-100",
+"cat": "arith",
+"q": "multiply 46 by 66",
+"num": 3036
+},
+{
+"id": "arith-101",
+"cat": "arith",
+"q": "What is 65 \u00d7 22?",
+"num": 1430
+},
+{
+"id": "arith-102",
+"cat": "arith",
+"q": "What is 51 \u00d7 35?",
+"num": 1785
+},
+{
+"id": "arith-103",
+"cat": "arith",
+"q": "What is 34 \u00d7 45?",
+"num": 1530
+},
+{
+"id": "arith-104",
+"cat": "arith",
+"q": "What is 75 \u00d7 65?",
+"num": 4875
+},
+{
+"id": "arith-105",
+"cat": "arith",
+"q": "What is 71 \u00d7 34?",
+"num": 2414
+},
+{
+"id": "arith-106",
+"cat": "arith",
+"q": "What is 78 \u00d7 73?",
+"num": 5694
+},
+{
+"id": "arith-107",
+"cat": "arith",
+"q": "multiply 27 by 79",
+"num": 2133
+},
+{
+"id": "arith-108",
+"cat": "arith",
+"q": "What is 47 times 24?",
+"num": 1128
+},
+{
+"id": "arith-109",
+"cat": "arith",
+"q": "What is 41 times 12?",
+"num": 492
+},
+{
+"id": "arith-110",
+"cat": "arith",
+"q": "What is 70 \u00d7 94?",
+"num": 6580
+},
+{
+"id": "arith-111",
+"cat": "arith",
+"q": "multiply 64 by 81",
+"num": 5184
+},
+{
+"id": "arith-112",
+"cat": "arith",
+"q": "What is 35 \u00d7 15?",
+"num": 525
+},
+{
+"id": "arith-113",
+"cat": "arith",
+"q": "multiply 32 by 57",
+"num": 1824
+},
+{
+"id": "arith-114",
+"cat": "arith",
+"q": "multiply 99 by 85",
+"num": 8415
+},
+{
+"id": "arith-115",
+"cat": "arith",
+"q": "multiply 39 by 26",
+"num": 1014
+},
+{
+"id": "arith-116",
+"cat": "arith",
+"q": "multiply 47 by 83",
+"num": 3901
+},
+{
+"id": "arith-117",
+"cat": "arith",
+"q": "What is 39 \u00d7 84?",
+"num": 3276
+},
+{
+"id": "arith-118",
+"cat": "arith",
+"q": "multiply 84 by 46",
+"num": 3864
+},
+{
+"id": "arith-119",
+"cat": "arith",
+"q": "What is 83 times 28?",
+"num": 2324
+},
+{
+"id": "arith-120",
+"cat": "arith",
+"q": "What is 45 \u00d7 24?",
+"num": 1080
+},
+{
+"id": "arith-121",
+"cat": "arith",
+"q": "multiply 33 by 25",
+"num": 825
+},
+{
+"id": "arith-122",
+"cat": "arith",
+"q": "multiply 19 by 57",
+"num": 1083
+},
+{
+"id": "arith-123",
+"cat": "arith",
+"q": "multiply 35 by 94",
+"num": 3290
+},
+{
+"id": "arith-124",
+"cat": "arith",
+"q": "What is 25 \u00d7 76?",
+"num": 1900
+},
+{
+"id": "arith-125",
+"cat": "arith",
+"q": "What is 47 times 87?",
+"num": 4089
+},
+{
+"id": "arith-126",
+"cat": "arith",
+"q": "What is 624 divided by 12?",
+"num": 52
+},
+{
+"id": "arith-127",
+"cat": "arith",
+"q": "What is 484 divided by 11?",
+"num": 44
+},
+{
+"id": "arith-128",
+"cat": "arith",
+"q": "192 \u00f7 3 = ?",
+"num": 64
+},
+{
+"id": "arith-129",
+"cat": "arith",
+"q": "What is 208 divided by 16?",
+"num": 13
+},
+{
+"id": "arith-130",
+"cat": "arith",
+"q": "What is 252 divided by 6?",
+"num": 42
+},
+{
+"id": "arith-131",
+"cat": "arith",
+"q": "What is 324 divided by 12?",
+"num": 27
+},
+{
+"id": "arith-132",
+"cat": "arith",
+"q": "1992 \u00f7 24 = ?",
+"num": 83
+},
+{
+"id": "arith-133",
+"cat": "arith",
+"q": "What is 910 divided by 13?",
+"num": 70
+},
+{
+"id": "arith-134",
+"cat": "arith",
+"q": "What is 780 divided by 15?",
+"num": 52
+},
+{
+"id": "arith-135",
+"cat": "arith",
+"q": "1562 \u00f7 22 = ?",
+"num": 71
+},
+{
+"id": "arith-136",
+"cat": "arith",
+"q": "648 \u00f7 24 = ?",
+"num": 27
+},
+{
+"id": "arith-137",
+"cat": "arith",
+"q": "1881 \u00f7 19 = ?",
+"num": 99
+},
+{
+"id": "arith-138",
+"cat": "arith",
+"q": "735 \u00f7 15 = ?",
+"num": 49
+},
+{
+"id": "arith-139",
+"cat": "arith",
+"q": "What is 268 divided by 4?",
+"num": 67
+},
+{
+"id": "arith-140",
+"cat": "arith",
+"q": "648 \u00f7 12 = ?",
+"num": 54
+},
+{
+"id": "arith-141",
+"cat": "arith",
+"q": "300 \u00f7 6 = ?",
+"num": 50
+},
+{
+"id": "arith-142",
+"cat": "arith",
+"q": "What is 1118 divided by 13?",
+"num": 86
+},
+{
+"id": "arith-143",
+"cat": "arith",
+"q": "What is 1100 divided by 20?",
+"num": 55
+},
+{
+"id": "arith-144",
+"cat": "arith",
+"q": "What is 380 divided by 20?",
+"num": 19
+},
+{
+"id": "arith-145",
+"cat": "arith",
+"q": "What is 728 divided by 8?",
+"num": 91
+},
+{
+"id": "arith-146",
+"cat": "arith",
+"q": "What is 96 divided by 6?",
+"num": 16
+},
+{
+"id": "arith-147",
+"cat": "arith",
+"q": "1083 \u00f7 19 = ?",
+"num": 57
+},
+{
+"id": "arith-148",
+"cat": "arith",
+"q": "What is 198 divided by 3?",
+"num": 66
+},
+{
+"id": "arith-149",
+"cat": "arith",
+"q": "910 \u00f7 14 = ?",
+"num": 65
+},
+{
+"id": "arith-150",
+"cat": "arith",
+"q": "630 \u00f7 15 = ?",
+"num": 42
+},
+{
+"id": "arith-151",
+"cat": "arith",
+"q": "What is 960 divided by 24?",
+"num": 40
+},
+{
+"id": "arith-152",
+"cat": "arith",
+"q": "What is 648 divided by 8?",
+"num": 81
+},
+{
+"id": "arith-153",
+"cat": "arith",
+"q": "1944 \u00f7 24 = ?",
+"num": 81
+},
+{
+"id": "arith-154",
+"cat": "arith",
+"q": "What is 330 divided by 11?",
+"num": 30
+},
+{
+"id": "arith-155",
+"cat": "arith",
+"q": "42 \u00f7 3 = ?",
+"num": 14
+},
+{
+"id": "arith-156",
+"cat": "arith",
+"q": "What is 54.03 + 41.95?",
+"num": 95.98
+},
+{
+"id": "arith-157",
+"cat": "arith",
+"q": "What is 94.93 + 14.59?",
+"num": 109.52
+},
+{
+"id": "arith-158",
+"cat": "arith",
+"q": "What is 62.42 + 9.77?",
+"num": 72.19
+},
+{
+"id": "arith-159",
+"cat": "arith",
+"q": "What is 18.57 + 4.72?",
+"num": 23.29
+},
+{
+"id": "arith-160",
+"cat": "arith",
+"q": "What is 85.88 + 81.73?",
+"num": 167.61
+},
+{
+"id": "arith-161",
+"cat": "arith",
+"q": "What is 81.35 + 34.39?",
+"num": 115.74
+},
+{
+"id": "arith-162",
+"cat": "arith",
+"q": "What is 52 + 73.82?",
+"num": 125.82
+},
+{
+"id": "arith-163",
+"cat": "arith",
+"q": "What is 6.51 + 83.38?",
+"num": 89.89
+},
+{
+"id": "arith-164",
+"cat": "arith",
+"q": "What is 62.53 + 24.8?",
+"num": 87.33
+},
+{
+"id": "arith-165",
+"cat": "arith",
+"q": "What is 6.71 + 22.74?",
+"num": 29.45
+},
+{
+"id": "arith-166",
+"cat": "arith",
+"q": "What is 50.84 + 15.78?",
+"num": 66.62
+},
+{
+"id": "arith-167",
+"cat": "arith",
+"q": "What is 74.03 + 86.43?",
+"num": 160.46
+},
+{
+"id": "arith-168",
+"cat": "arith",
+"q": "What is 70.31 + 36.27?",
+"num": 106.58
+},
+{
+"id": "arith-169",
+"cat": "arith",
+"q": "What is 78.44 + 56.04?",
+"num": 134.48
+},
+{
+"id": "arith-170",
+"cat": "arith",
+"q": "What is 28.02 + 85.4?",
+"num": 113.42
+},
+{
+"id": "arith-171",
+"cat": "arith",
+"q": "What is 37.72 + 46.01?",
+"num": 83.73
+},
+{
+"id": "arith-172",
+"cat": "arith",
+"q": "What is 45.84 + 80.52?",
+"num": 126.36
+},
+{
+"id": "arith-173",
+"cat": "arith",
+"q": "What is 88.91 + 66.99?",
+"num": 155.9
+},
+{
+"id": "arith-174",
+"cat": "arith",
+"q": "What is 31.59 + 16.51?",
+"num": 48.1
+},
+{
+"id": "arith-175",
+"cat": "arith",
+"q": "What is 41.23 + 48.52?",
+"num": 89.75
+},
+{
+"id": "arith-176",
+"cat": "arith",
+"q": "What is 1.52 + 35.73?",
+"num": 37.25
+},
+{
+"id": "arith-177",
+"cat": "arith",
+"q": "What is 94.64 + 52.28?",
+"num": 146.92
+},
+{
+"id": "arith-178",
+"cat": "arith",
+"q": "What is 41.02 + 4.68?",
+"num": 45.7
+},
+{
+"id": "arith-179",
+"cat": "arith",
+"q": "What is 17.91 + 30.31?",
+"num": 48.22
+},
+{
+"id": "arith-180",
+"cat": "arith",
+"q": "What is 54.58 + 26.97?",
+"num": 81.55
+},
+{
+"id": "arith-181",
+"cat": "arith",
+"q": "What is 10% of 40?",
+"num": 4.0
+},
+{
+"id": "arith-182",
+"cat": "arith",
+"q": "What is 75% of 120?",
+"num": 90.0
+},
+{
+"id": "arith-183",
+"cat": "arith",
+"q": "What is 25% of 40?",
+"num": 10.0
+},
+{
+"id": "arith-184",
+"cat": "arith",
+"q": "What is 40% of 360?",
+"num": 144.0
+},
+{
+"id": "arith-185",
+"cat": "arith",
+"q": "What is 75% of 80?",
+"num": 60.0
+},
+{
+"id": "arith-186",
+"cat": "arith",
+"q": "What is 75% of 60?",
+"num": 45.0
+},
+{
+"id": "arith-187",
+"cat": "arith",
+"q": "What is 10% of 80?",
+"num": 8.0
+},
+{
+"id": "arith-188",
+"cat": "arith",
+"q": "What is 40% of 240?",
+"num": 96.0
+},
+{
+"id": "arith-189",
+"cat": "arith",
+"q": "What is 75% of 200?",
+"num": 150.0
+},
+{
+"id": "arith-190",
+"cat": "arith",
+"q": "What is 25% of 40?",
+"num": 10.0
+},
+{
+"id": "arith-191",
+"cat": "arith",
+"q": "What is 20% of 80?",
+"num": 16.0
+},
+{
+"id": "arith-192",
+"cat": "arith",
+"q": "What is 25% of 200?",
+"num": 50.0
+},
+{
+"id": "arith-193",
+"cat": "arith",
+"q": "What is 75% of 200?",
+"num": 150.0
+},
+{
+"id": "arith-194",
+"cat": "arith",
+"q": "What is 30% of 80?",
+"num": 24.0
+},
+{
+"id": "arith-195",
+"cat": "arith",
+"q": "What is 40% of 120?",
+"num": 48.0
+},
+{
+"id": "arith-196",
+"cat": "arith",
+"q": "What is 5% of 500?",
+"num": 25.0
+},
+{
+"id": "arith-197",
+"cat": "arith",
+"q": "What is 40% of 240?",
+"num": 96.0
+},
+{
+"id": "arith-198",
+"cat": "arith",
+"q": "What is 75% of 80?",
+"num": 60.0
+},
+{
+"id": "arith-199",
+"cat": "arith",
+"q": "What is 75% of 40?",
+"num": 30.0
+},
+{
+"id": "arith-200",
+"cat": "arith",
+"q": "What is 15% of 240?",
+"num": 36.0
+},
+{
+"id": "arith-201",
+"cat": "arith",
+"q": "What is 28 squared?",
+"num": 784
+},
+{
+"id": "arith-202",
+"cat": "arith",
+"q": "What is 1521 squared?",
+"num": 1521
+},
+{
+"id": "arith-203",
+"cat": "arith",
+"q": "What is 1521 squared?",
+"num": 1521
+},
+{
+"id": "arith-204",
+"cat": "arith",
+"q": "What is the square root of 13?",
+"num": 13
+},
+{
+"id": "arith-205",
+"cat": "arith",
+"q": "What is 784 squared?",
+"num": 784
+},
+{
+"id": "arith-206",
+"cat": "arith",
+"q": "What is 18 squared?",
+"num": 324
+},
+{
+"id": "arith-207",
+"cat": "arith",
+"q": "What is the square root of 21?",
+"num": 21
+},
+{
+"id": "arith-208",
+"cat": "arith",
+"q": "What is 37 squared?",
+"num": 1369
+},
+{
+"id": "arith-209",
+"cat": "arith",
+"q": "What is the square root of 900?",
+"num": 30
+},
+{
+"id": "arith-210",
+"cat": "arith",
+"q": "What is the square root of 484?",
+"num": 22
+},
+{
+"id": "arith-211",
+"cat": "arith",
+"q": "What is 196 squared?",
+"num": 196
+},
+{
+"id": "arith-212",
+"cat": "arith",
+"q": "What is the square root of 1024?",
+"num": 32
+},
+{
+"id": "arith-213",
+"cat": "arith",
+"q": "What is 22 squared?",
+"num": 484
+},
+{
+"id": "arith-214",
+"cat": "arith",
+"q": "What is the square root of 169?",
+"num": 13
+},
+{
+"id": "arith-215",
+"cat": "arith",
+"q": "What is 19 squared?",
+"num": 361
+},
+{
+"id": "algebra-001",
+"cat": "algebra",
+"q": "Solve for x: 7x + 11 = 18",
+"num": 1
+},
+{
+"id": "algebra-002",
+"cat": "algebra",
+"q": "Solve for x: 9x + 13 = 112",
+"num": 11
+},
+{
+"id": "algebra-003",
+"cat": "algebra",
+"q": "Solve for x: 4x + 7 = -1",
+"num": -2
+},
+{
+"id": "algebra-004",
+"cat": "algebra",
+"q": "Solve for x: 9x + 8 = 125",
+"num": 13
+},
+{
+"id": "algebra-005",
+"cat": "algebra",
+"q": "Solve for x: 7x + 25 = 130",
+"num": 15
+},
+{
+"id": "algebra-006",
+"cat": "algebra",
+"q": "Solve for x: 7x + 14 = 105",
+"num": 13
+},
+{
+"id": "algebra-007",
+"cat": "algebra",
+"q": "Solve for x: 8x + 7 = 119",
+"num": 14
+},
+{
+"id": "algebra-008",
+"cat": "algebra",
+"q": "Solve for x: 9x + 24 = -48",
+"num": -8
+},
+{
+"id": "algebra-009",
+"cat": "algebra",
+"q": "Solve for x: 4x + 14 = 38",
+"num": 6
+},
+{
+"id": "algebra-010",
+"cat": "algebra",
+"q": "Solve for x: 7x + 27 = -1",
+"num": -4
+},
+{
+"id": "algebra-011",
+"cat": "algebra",
+"q": "Solve for x: 7x + 9 = -54",
+"num": -9
+},
+{
+"id": "algebra-012",
+"cat": "algebra",
+"q": "Solve for x: 9x + 9 = 135",
+"num": 14
+},
+{
+"id": "algebra-013",
+"cat": "algebra",
+"q": "Solve for x: 6x + 8 = -40",
+"num": -8
+},
+{
+"id": "algebra-014",
+"cat": "algebra",
+"q": "Solve for x: 4x + 18 = 10",
+"num": -2
+},
+{
+"id": "algebra-015",
+"cat": "algebra",
+"q": "Solve for x: 3x + 9 = 45",
+"num": 12
+},
+{
+"id": "algebra-016",
+"cat": "algebra",
+"q": "Solve for x: 9x + 21 = -6",
+"num": -3
+},
+{
+"id": "algebra-017",
+"cat": "algebra",
+"q": "Solve for x: 8x + 1 = 1",
+"num": 0
+},
+{
+"id": "algebra-018",
+"cat": "algebra",
+"q": "Solve for x: 7x + 22 = 57",
+"num": 5
+},
+{
+"id": "algebra-019",
+"cat": "algebra",
+"q": "Solve for x: 7x + 4 = 11",
+"num": 1
+},
+{
+"id": "algebra-020",
+"cat": "algebra",
+"q": "Solve for x: 9x + 30 = 111",
+"num": 9
+},
+{
+"id": "algebra-021",
+"cat": "algebra",
+"q": "Solve for x: 5x + 14 = 59",
+"num": 9
+},
+{
+"id": "algebra-022",
+"cat": "algebra",
+"q": "Solve for x: 7x + 2 = -5",
+"num": -1
+},
+{
+"id": "algebra-023",
+"cat": "algebra",
+"q": "Solve for x: 4x + 1 = 1",
+"num": 0
+},
+{
+"id": "algebra-024",
+"cat": "algebra",
+"q": "Solve for x: 6x + 5 = -19",
+"num": -4
+},
+{
+"id": "algebra-025",
+"cat": "algebra",
+"q": "Solve for x: 8x + 27 = 11",
+"num": -2
+},
+{
+"id": "algebra-026",
+"cat": "algebra",
+"q": "Solve x^2 - 15x + 54 = 0",
+"num": [
+6,
+9
+]
+},
+{
+"id": "algebra-027",
+"cat": "algebra",
+"q": "Solve x^2 + 8x - 9 = 0",
+"num": [
+-9,
+1
+]
+},
+{
+"id": "algebra-028",
+"cat": "algebra",
+"q": "Solve x^2 + 10x + 16 = 0",
+"num": [
+-8,
+-2
+]
+},
+{
+"id": "algebra-029",
+"cat": "algebra",
+"q": "Solve x^2 + 7x + 6 = 0",
+"num": [
+-6,
+-1
+]
+},
+{
+"id": "algebra-030",
+"cat": "algebra",
+"q": "Solve x^2 + 8x - 9 = 0",
+"num": [
+-9,
+1
+]
+},
+{
+"id": "algebra-031",
+"cat": "algebra",
+"q": "Solve x^2 - 2x - 15 = 0",
+"num": [
+-3,
+5
+]
+},
+{
+"id": "algebra-032",
+"cat": "algebra",
+"q": "Solve x^2 - 6x - 7 = 0",
+"num": [
+-1,
+7
+]
+},
+{
+"id": "algebra-033",
+"cat": "algebra",
+"q": "Solve x^2 + 5x - 14 = 0",
+"num": [
+-7,
+2
+]
+},
+{
+"id": "algebra-034",
+"cat": "algebra",
+"q": "Solve x^2 - 5x - 24 = 0",
+"num": [
+-3,
+8
+]
+},
+{
+"id": "algebra-035",
+"cat": "algebra",
+"q": "Solve x^2 + x - 72 = 0",
+"num": [
+-9,
+8
+]
+},
+{
+"id": "algebra-036",
+"cat": "algebra",
+"q": "Solve x^2 + 11x + 30 = 0",
+"num": [
+-6,
+-5
+]
+},
+{
+"id": "algebra-037",
+"cat": "algebra",
+"q": "Solve x^2 + x - 2 = 0",
+"num": [
+-2,
+1
+]
+},
+{
+"id": "algebra-038",
+"cat": "algebra",
+"q": "Solve x^2 - 2x - 15 = 0",
+"num": [
+-3,
+5
+]
+},
+{
+"id": "algebra-039",
+"cat": "algebra",
+"q": "Solve x^2 + 4x + 0 = 0",
+"num": [
+-4,
+0
+]
+},
+{
+"id": "algebra-040",
+"cat": "algebra",
+"q": "Solve x^2 + 3x - 28 = 0",
+"num": [
+-7,
+4
+]
+},
+{
+"id": "calculus-001",
+"cat": "calculus",
+"q": "What is the derivative of 4x^2?",
+"rx": [
+"\\b8\\s*x\\b(?!\\s*(\\^|\\*\\*|[\u00b2\u00b3\u2074]))"
+]
+},
+{
+"id": "calculus-002",
+"cat": "calculus",
+"q": "What is the derivative of 2x^4?",
+"rx": [
+"\\b8\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b8\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-003",
+"cat": "calculus",
+"q": "What is the derivative of 8x^2?",
+"rx": [
+"\\b16\\s*x\\b(?!\\s*(\\^|\\*\\*|[\u00b2\u00b3\u2074]))"
+]
+},
+{
+"id": "calculus-004",
+"cat": "calculus",
+"q": "What is the derivative of 4x^3?",
+"rx": [
+"\\b12\\s*x\\s*(\\^|\\*\\*)\\s*2\\b",
+"\\b12\\s*x\\s*\u00b2"
+]
+},
+{
+"id": "calculus-005",
+"cat": "calculus",
+"q": "What is the derivative of 9x^4?",
+"rx": [
+"\\b36\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b36\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-006",
+"cat": "calculus",
+"q": "What is the derivative of 7x^4?",
+"rx": [
+"\\b28\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b28\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-007",
+"cat": "calculus",
+"q": "What is the derivative of 7x^5?",
+"rx": [
+"\\b35\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b35\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-008",
+"cat": "calculus",
+"q": "What is the derivative of 6x^5?",
+"rx": [
+"\\b30\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b30\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-009",
+"cat": "calculus",
+"q": "What is the derivative of 7x^4?",
+"rx": [
+"\\b28\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b28\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-010",
+"cat": "calculus",
+"q": "What is the derivative of 2x^5?",
+"rx": [
+"\\b10\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b10\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-011",
+"cat": "calculus",
+"q": "What is the derivative of 4x^2?",
+"rx": [
+"\\b8\\s*x\\b(?!\\s*(\\^|\\*\\*|[\u00b2\u00b3\u2074]))"
+]
+},
+{
+"id": "calculus-012",
+"cat": "calculus",
+"q": "What is the derivative of 9x^4?",
+"rx": [
+"\\b36\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b36\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-013",
+"cat": "calculus",
+"q": "What is the derivative of 6x^5?",
+"rx": [
+"\\b30\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b30\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-014",
+"cat": "calculus",
+"q": "What is the derivative of 5x^4?",
+"rx": [
+"\\b20\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b20\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-015",
+"cat": "calculus",
+"q": "What is the derivative of 6x^5?",
+"rx": [
+"\\b30\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b30\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-016",
+"cat": "calculus",
+"q": "What is the derivative of 6x^3?",
+"rx": [
+"\\b18\\s*x\\s*(\\^|\\*\\*)\\s*2\\b",
+"\\b18\\s*x\\s*\u00b2"
+]
+},
+{
+"id": "calculus-017",
+"cat": "calculus",
+"q": "What is the derivative of 2x^5?",
+"rx": [
+"\\b10\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b10\\s*x\\s*\u2074"
+]
+},
+{
+"id": "calculus-018",
+"cat": "calculus",
+"q": "What is the derivative of 3x^4?",
+"rx": [
+"\\b12\\s*x\\s*(\\^|\\*\\*)\\s*3\\b",
+"\\b12\\s*x\\s*\u00b3"
+]
+},
+{
+"id": "calculus-019",
+"cat": "calculus",
+"q": "What is the derivative of 9x^2?",
+"rx": [
+"\\b18\\s*x\\b(?!\\s*(\\^|\\*\\*|[\u00b2\u00b3\u2074]))"
+]
+},
+{
+"id": "calculus-020",
+"cat": "calculus",
+"q": "What is the derivative of 7x^5?",
+"rx": [
+"\\b35\\s*x\\s*(\\^|\\*\\*)\\s*4\\b",
+"\\b35\\s*x\\s*\u2074"
+]
+},
+{
+"id": "word-001",
+"cat": "word",
+"q": "I have 5 boxes with 11 apples each and give away 12 apples. How many are left?",
+"num": 43
+},
+{
+"id": "word-002",
+"cat": "word",
+"q": "I have 4 boxes with 7 apples each and give away 18 apples. How many are left?",
+"num": 10
+},
+{
+"id": "word-003",
+"cat": "word",
+"q": "I have 9 boxes with 8 apples each and give away 9 apples. How many are left?",
+"num": 63
+},
+{
+"id": "word-004",
+"cat": "word",
+"q": "I have 9 boxes with 14 apples each and give away 17 apples. How many are left?",
+"num": 109
+},
+{
+"id": "word-005",
+"cat": "word",
+"q": "I have 9 boxes with 12 apples each and give away 4 apples. How many are left?",
+"num": 104
+},
+{
+"id": "word-006",
+"cat": "word",
+"q": "I have 7 boxes with 9 apples each and give away 1 apples. How many are left?",
+"num": 62
+},
+{
+"id": "word-007",
+"cat": "word",
+"q": "I have 6 boxes with 9 apples each and give away 7 apples. How many are left?",
+"num": 47
+},
+{
+"id": "word-008",
+"cat": "word",
+"q": "I have 6 boxes with 14 apples each and give away 17 apples. How many are left?",
+"num": 67
+},
+{
+"id": "word-009",
+"cat": "word",
+"q": "I have 4 boxes with 14 apples each and give away 7 apples. How many are left?",
+"num": 49
+},
+{
+"id": "word-010",
+"cat": "word",
+"q": "I have 9 boxes with 10 apples each and give away 16 apples. How many are left?",
+"num": 74
+},
+{
+"id": "word-011",
+"cat": "word",
+"q": "I have 4 boxes with 14 apples each and give away 11 apples. How many are left?",
+"num": 45
+},
+{
+"id": "word-012",
+"cat": "word",
+"q": "I have 5 boxes with 12 apples each and give away 18 apples. How many are left?",
+"num": 42
+},
+{
+"id": "word-013",
+"cat": "word",
+"q": "I have 7 boxes with 14 apples each and give away 7 apples. How many are left?",
+"num": 91
+},
+{
+"id": "word-014",
+"cat": "word",
+"q": "I have 4 boxes with 15 apples each and give away 18 apples. How many are left?",
+"num": 42
+},
+{
+"id": "word-015",
+"cat": "word",
+"q": "I have 8 boxes with 8 apples each and give away 5 apples. How many are left?",
+"num": 59
+},
+{
+"id": "word-016",
+"cat": "word",
+"q": "A train leaves at 3:00 pm and the trip takes 3 hours 50 minutes. When does it arrive?",
+"any": [
+"6:50"
+]
+},
+{
+"id": "word-017",
+"cat": "word",
+"q": "A train leaves at 1:30 pm and the trip takes 2 hours 50 minutes. When does it arrive?",
+"any": [
+"4:20"
+]
+},
+{
+"id": "word-018",
+"cat": "word",
+"q": "A train leaves at 3:15 pm and the trip takes 2 hours 35 minutes. When does it arrive?",
+"any": [
+"5:50"
+]
+},
+{
+"id": "word-019",
+"cat": "word",
+"q": "A train leaves at 6:15 pm and the trip takes 2 hours 15 minutes. When does it arrive?",
+"any": [
+"8:30"
+]
+},
+{
+"id": "word-020",
+"cat": "word",
+"q": "A train leaves at 3:00 pm and the trip takes 1 hour 40 minutes. When does it arrive?",
+"any": [
+"4:40"
+]
+},
+{
+"id": "word-021",
+"cat": "word",
+"q": "A train leaves at 3:45 pm and the trip takes 3 hours 35 minutes. When does it arrive?",
+"any": [
+"7:20"
+]
+},
+{
+"id": "word-022",
+"cat": "word",
+"q": "A train leaves at 8:00 pm and the trip takes 2 hours 15 minutes. When does it arrive?",
+"any": [
+"10:15"
+]
+},
+{
+"id": "word-023",
+"cat": "word",
+"q": "A train leaves at 9:40 pm and the trip takes 3 hours 10 minutes. When does it arrive?",
+"any": [
+"12:50"
+]
+},
+{
+"id": "word-024",
+"cat": "word",
+"q": "A train leaves at 8:45 pm and the trip takes 1 hour 20 minutes. When does it arrive?",
+"any": [
+"10:05"
+]
+},
+{
+"id": "word-025",
+"cat": "word",
+"q": "A train leaves at 3:00 pm and the trip takes 2 hours 10 minutes. When does it arrive?",
+"any": [
+"5:10"
+]
+},
+{
+"id": "word-026",
+"cat": "word",
+"q": "A train leaves at 1:10 pm and the trip takes 2 hours 35 minutes. When does it arrive?",
+"any": [
+"3:45"
+]
+},
+{
+"id": "word-027",
+"cat": "word",
+"q": "A train leaves at 5:40 pm and the trip takes 1 hour 15 minutes. When does it arrive?",
+"any": [
+"6:55"
+]
+},
+{
+"id": "word-028",
+"cat": "word",
+"q": "A train leaves at 9:20 pm and the trip takes 1 hour 25 minutes. When does it arrive?",
+"any": [
+"10:45"
+]
+},
+{
+"id": "word-029",
+"cat": "word",
+"q": "A train leaves at 11:45 pm and the trip takes 1 hour 50 minutes. When does it arrive?",
+"any": [
+"1:35"
+]
+},
+{
+"id": "word-030",
+"cat": "word",
+"q": "A train leaves at 3:20 pm and the trip takes 1 hour 40 minutes. When does it arrive?",
+"any": [
+"5:00"
+]
+},
+{
+"id": "word-031",
+"cat": "word",
+"q": "A car drives at 70 miles per hour for 3 hours. How far does it go?",
+"num": 210
+},
+{
+"id": "word-032",
+"cat": "word",
+"q": "A car drives at 60 miles per hour for 3 hours. How far does it go?",
+"num": 180
+},
+{
+"id": "word-033",
+"cat": "word",
+"q": "A car drives at 65 miles per hour for 5 hours. How far does it go?",
+"num": 325
+},
+{
+"id": "word-034",
+"cat": "word",
+"q": "A car drives at 70 miles per hour for 4 hours. How far does it go?",
+"num": 280
+},
+{
+"id": "word-035",
+"cat": "word",
+"q": "A car drives at 50 miles per hour for 4 hours. How far does it go?",
+"num": 200
+},
+{
+"id": "word-036",
+"cat": "word",
+"q": "A car drives at 70 miles per hour for 5 hours. How far does it go?",
+"num": 350
+},
+{
+"id": "word-037",
+"cat": "word",
+"q": "A car drives at 40 miles per hour for 3 hours. How far does it go?",
+"num": 120
+},
+{
+"id": "word-038",
+"cat": "word",
+"q": "A car drives at 50 miles per hour for 2 hours. How far does it go?",
+"num": 100
+},
+{
+"id": "word-039",
+"cat": "word",
+"q": "A car drives at 40 miles per hour for 4 hours. How far does it go?",
+"num": 160
+},
+{
+"id": "word-040",
+"cat": "word",
+"q": "A car drives at 45 miles per hour for 2 hours. How far does it go?",
+"num": 90
+},
+{
+"id": "word-041",
+"cat": "word",
+"q": "A car drives at 45 miles per hour for 3 hours. How far does it go?",
+"num": 135
+},
+{
+"id": "word-042",
+"cat": "word",
+"q": "A car drives at 65 miles per hour for 3 hours. How far does it go?",
+"num": 195
+},
+{
+"id": "word-043",
+"cat": "word",
+"q": "A car drives at 65 miles per hour for 2 hours. How far does it go?",
+"num": 130
+},
+{
+"id": "word-044",
+"cat": "word",
+"q": "A car drives at 45 miles per hour for 4 hours. How far does it go?",
+"num": 180
+},
+{
+"id": "word-045",
+"cat": "word",
+"q": "A car drives at 55 miles per hour for 4 hours. How far does it go?",
+"num": 220
+},
+{
+"id": "word-046",
+"cat": "word",
+"q": "Something costs $1.08 and I pay with a $20 bill. How much change do I get?",
+"num": 18.92
+},
+{
+"id": "word-047",
+"cat": "word",
+"q": "Something costs $4.91 and I pay with a $50 bill. How much change do I get?",
+"num": 45.09
+},
+{
+"id": "word-048",
+"cat": "word",
+"q": "Something costs $8.14 and I pay with a $20 bill. How much change do I get?",
+"num": 11.86
+},
+{
+"id": "word-049",
+"cat": "word",
+"q": "Something costs $9.37 and I pay with a $20 bill. How much change do I get?",
+"num": 10.63
+},
+{
+"id": "word-050",
+"cat": "word",
+"q": "Something costs $7.74 and I pay with a $10 bill. How much change do I get?",
+"num": 2.26
+},
+{
+"id": "word-051",
+"cat": "word",
+"q": "Something costs $2.89 and I pay with a $50 bill. How much change do I get?",
+"num": 47.11
+},
+{
+"id": "word-052",
+"cat": "word",
+"q": "Something costs $4.88 and I pay with a $20 bill. How much change do I get?",
+"num": 15.12
+},
+{
+"id": "word-053",
+"cat": "word",
+"q": "Something costs $6.38 and I pay with a $50 bill. How much change do I get?",
+"num": 43.62
+},
+{
+"id": "word-054",
+"cat": "word",
+"q": "Something costs $8.91 and I pay with a $10 bill. How much change do I get?",
+"num": 1.09
+},
+{
+"id": "word-055",
+"cat": "word",
+"q": "Something costs $5.76 and I pay with a $50 bill. How much change do I get?",
+"num": 44.24
+},
+{
+"id": "word-056",
+"cat": "word",
+"q": "Something costs $9.22 and I pay with a $20 bill. How much change do I get?",
+"num": 10.78
+},
+{
+"id": "word-057",
+"cat": "word",
+"q": "Something costs $4.92 and I pay with a $10 bill. How much change do I get?",
+"num": 5.08
+},
+{
+"id": "word-058",
+"cat": "word",
+"q": "Something costs $5.64 and I pay with a $20 bill. How much change do I get?",
+"num": 14.36
+},
+{
+"id": "word-059",
+"cat": "word",
+"q": "Something costs $7.98 and I pay with a $50 bill. How much change do I get?",
+"num": 42.02
+},
+{
+"id": "word-060",
+"cat": "word",
+"q": "Something costs $7.92 and I pay with a $10 bill. How much change do I get?",
+"num": 2.08
+},
+{
+"id": "word-061",
+"cat": "word",
+"q": "What is the area of a rectangle that is 12 cm wide and 4 cm long?",
+"num": 48
+},
+{
+"id": "word-062",
+"cat": "word",
+"q": "What is the area of a rectangle that is 5 cm wide and 4 cm long?",
+"num": 20
+},
+{
+"id": "word-063",
+"cat": "word",
+"q": "What is the area of a rectangle that is 5 cm wide and 19 cm long?",
+"num": 95
+},
+{
+"id": "word-064",
+"cat": "word",
+"q": "What is the area of a rectangle that is 17 cm wide and 6 cm long?",
+"num": 102
+},
+{
+"id": "word-065",
+"cat": "word",
+"q": "What is the area of a rectangle that is 15 cm wide and 17 cm long?",
+"num": 255
+},
+{
+"id": "word-066",
+"cat": "word",
+"q": "What is the area of a rectangle that is 18 cm wide and 20 cm long?",
+"num": 360
+},
+{
+"id": "word-067",
+"cat": "word",
+"q": "What is the area of a rectangle that is 3 cm wide and 7 cm long?",
+"num": 21
+},
+{
+"id": "word-068",
+"cat": "word",
+"q": "What is the area of a rectangle that is 13 cm wide and 7 cm long?",
+"num": 91
+},
+{
+"id": "word-069",
+"cat": "word",
+"q": "What is the area of a rectangle that is 3 cm wide and 6 cm long?",
+"num": 18
+},
+{
+"id": "word-070",
+"cat": "word",
+"q": "What is the area of a rectangle that is 15 cm wide and 5 cm long?",
+"num": 75
+},
+{
+"id": "word-071",
+"cat": "word",
+"q": "What is the average of 84, 66, 51?",
+"num": 67
+},
+{
+"id": "word-072",
+"cat": "word",
+"q": "What is the average of 97, 54, 98?",
+"num": 83
+},
+{
+"id": "word-073",
+"cat": "word",
+"q": "What is the average of 83, 57, 96, 71, 98?",
+"num": 81
+},
+{
+"id": "word-074",
+"cat": "word",
+"q": "What is the average of 69, 80, 67?",
+"num": 72
+},
+{
+"id": "word-075",
+"cat": "word",
+"q": "What is the average of 95, 79, 94, 68?",
+"num": 84
+},
+{
+"id": "word-076",
+"cat": "word",
+"q": "What is the average of 65, 82, 70, 79?",
+"num": 74
+},
+{
+"id": "word-077",
+"cat": "word",
+"q": "What is the average of 81, 65, 88?",
+"num": 78
+},
+{
+"id": "word-078",
+"cat": "word",
+"q": "What is the average of 78, 62, 100?",
+"num": 80
+},
+{
+"id": "word-079",
+"cat": "word",
+"q": "What is the average of 87, 80, 88?",
+"num": 85
+},
+{
+"id": "word-080",
+"cat": "word",
+"q": "What is the average of 80, 83, 51, 82?",
+"num": 74
+},
+{
+"id": "letters-001",
+"cat": "letters",
+"q": "How many g's are in the word programming?",
+"num": 2
+},
+{
+"id": "letters-002",
+"cat": "letters",
+"q": "How many f's are in the word giraffe?",
+"num": 2
+},
+{
+"id": "letters-003",
+"cat": "letters",
+"q": "How many n's are in the word banana?",
+"num": 2
+},
+{
+"id": "letters-004",
+"cat": "letters",
+"q": "How many i's are in the word electricity?",
+"num": 2
+},
+{
+"id": "letters-005",
+"cat": "letters",
+"q": "How many l's are in the word llama?",
+"num": 2
+},
+{
+"id": "letters-006",
+"cat": "letters",
+"q": "How many e's are in the word committee?",
+"num": 2
+},
+{
+"id": "letters-007",
+"cat": "letters",
+"q": "How many l's are in the word balloon?",
+"num": 2
+},
+{
+"id": "letters-008",
+"cat": "letters",
+"q": "How many e's are in the word necessary?",
+"num": 2
+},
+{
+"id": "letters-009",
+"cat": "letters",
+"q": "How many n's are in the word millennium?",
+"num": 2
+},
+{
+"id": "letters-010",
+"cat": "letters",
+"q": "How many s's are in the word assessment?",
+"num": 4
+},
+{
+"id": "letters-011",
+"cat": "letters",
+"q": "How many e's are in the word address?",
+"num": 1
+},
+{
+"id": "letters-012",
+"cat": "letters",
+"q": "How many o's are in the word hippopotamus?",
+"num": 2
+},
+{
+"id": "letters-013",
+"cat": "letters",
+"q": "How many e's are in the word coffee?",
+"num": 2
+},
+{
+"id": "letters-014",
+"cat": "letters",
+"q": "How many r's are in the word strawberry?",
+"num": 3
+},
+{
+"id": "letters-015",
+"cat": "letters",
+"q": "How many o's are in the word possession?",
+"num": 2
+},
+{
+"id": "letters-016",
+"cat": "letters",
+"q": "How many e's are in the word letter?",
+"num": 2
+},
+{
+"id": "letters-017",
+"cat": "letters",
+"q": "How many o's are in the word robotics?",
+"num": 2
+},
+{
+"id": "letters-018",
+"cat": "letters",
+"q": "How many r's are in the word raspberry?",
+"num": 3
+},
+{
+"id": "letters-019",
+"cat": "letters",
+"q": "How many e's are in the word success?",
+"num": 1
+},
+{
+"id": "letters-020",
+"cat": "letters",
+"q": "How many o's are in the word bookkeeper?",
+"num": 2
+},
+{
+"id": "letters-021",
+"cat": "letters",
+"q": "How many r's are in the word arduino?",
+"num": 1
+},
+{
+"id": "letters-022",
+"cat": "letters",
+"q": "How many f's are in the word referee?",
+"num": 1
+},
+{
+"id": "letters-023",
+"cat": "letters",
+"q": "How many e's are in the word engineering?",
+"num": 3
+},
+{
+"id": "letters-024",
+"cat": "letters",
+"q": "How many m's are in the word accommodation?",
+"num": 2
+},
+{
+"id": "letters-025",
+"cat": "letters",
+"q": "How many r's are in the word occurrence?",
+"num": 2
+},
+{
+"id": "letters-026",
+"cat": "letters",
+"q": "How many p's are in the word mississippi?",
+"num": 2
+},
+{
+"id": "letters-027",
+"cat": "letters",
+"q": "How many e's are in the word Tennessee?",
+"num": 4
+},
+{
+"id": "letters-028",
+"cat": "letters",
+"q": "How many a's are in the word algorithm?",
+"num": 1
+},
+{
+"id": "letters-029",
+"cat": "letters",
+"q": "How many w's are in the word tomorrow?",
+"num": 1
+},
+{
+"id": "letters-030",
+"cat": "letters",
+"q": "How many a's are in the word parallel?",
+"num": 2
+},
+{
+"id": "letters-031",
+"cat": "letters",
+"q": "How many letters are in the word algorithm?",
+"num": 9
+},
+{
+"id": "letters-032",
+"cat": "letters",
+"q": "How many letters are in the word banana?",
+"num": 6
+},
+{
+"id": "letters-033",
+"cat": "letters",
+"q": "How many letters are in the word engineering?",
+"num": 11
+},
+{
+"id": "letters-034",
+"cat": "letters",
+"q": "How many letters are in the word astronaut?",
+"num": 9
+},
+{
+"id": "letters-035",
+"cat": "letters",
+"q": "How many letters are in the word mississippi?",
+"num": 11
+},
+{
+"id": "letters-036",
+"cat": "letters",
+"q": "How many letters are in the word balloon?",
+"num": 7
+},
+{
+"id": "letters-037",
+"cat": "letters",
+"q": "How many letters are in the word Tennessee?",
+"num": 9
+},
+{
+"id": "letters-038",
+"cat": "letters",
+"q": "How many letters are in the word raspberry?",
+"num": 9
+},
+{
+"id": "letters-039",
+"cat": "letters",
+"q": "How many letters are in the word tomorrow?",
+"num": 8
+},
+{
+"id": "letters-040",
+"cat": "letters",
+"q": "How many letters are in the word arduino?",
+"num": 7
+},
+{
+"id": "letters-041",
+"cat": "letters",
+"q": "How many letters are in the word address?",
+"num": 7
+},
+{
+"id": "letters-042",
+"cat": "letters",
+"q": "How many letters are in the word parallel?",
+"num": 8
+},
+{
+"id": "letters-043",
+"cat": "letters",
+"q": "How many letters are in the word strawberry?",
+"num": 10
+},
+{
+"id": "letters-044",
+"cat": "letters",
+"q": "How many letters are in the word electricity?",
+"num": 11
+},
+{
+"id": "letters-045",
+"cat": "letters",
+"q": "How many letters are in the word letter?",
+"num": 6
+},
+{
+"id": "letters-046",
+"cat": "letters",
+"q": "How many letters are in the word satellite?",
+"num": 9
+},
+{
+"id": "letters-047",
+"cat": "letters",
+"q": "How many letters are in the word accommodation?",
+"num": 13
+},
+{
+"id": "letters-048",
+"cat": "letters",
+"q": "How many letters are in the word giraffe?",
+"num": 7
+},
+{
+"id": "letters-049",
+"cat": "letters",
+"q": "How many letters are in the word llama?",
+"num": 5
+},
+{
+"id": "letters-050",
+"cat": "letters",
+"q": "How many letters are in the word microcontroller?",
+"num": 15
+},
+{
+"id": "letters-051",
+"cat": "letters",
+"q": "How many letters are in the word referee?",
+"num": 7
+},
+{
+"id": "letters-052",
+"cat": "letters",
+"q": "How many letters are in the word assessment?",
+"num": 10
+},
+{
+"id": "letters-053",
+"cat": "letters",
+"q": "How many letters are in the word occurrence?",
+"num": 10
+},
+{
+"id": "letters-054",
+"cat": "letters",
+"q": "How many letters are in the word embarrass?",
+"num": 9
+},
+{
+"id": "letters-055",
+"cat": "letters",
+"q": "How many letters are in the word hippopotamus?",
+"num": 12
+},
+{
+"id": "letters-056",
+"cat": "letters",
+"q": "Spell accommodation backwards.",
+"rx": [
+"(?i)\\bn[- ]?o[- ]?i[- ]?t[- ]?a[- ]?d[- ]?o[- ]?m[- ]?m[- ]?o[- ]?c[- ]?c[- ]?a\\b"
+]
+},
+{
+"id": "letters-057",
+"cat": "letters",
+"q": "Spell satellite backwards.",
+"rx": [
+"(?i)\\be[- ]?t[- ]?i[- ]?l[- ]?l[- ]?e[- ]?t[- ]?a[- ]?s\\b"
+]
+},
+{
+"id": "letters-058",
+"cat": "letters",
+"q": "Spell bookkeeper backwards.",
+"rx": [
+"(?i)\\br[- ]?e[- ]?p[- ]?e[- ]?e[- ]?k[- ]?k[- ]?o[- ]?o[- ]?b\\b"
+]
+},
+{
+"id": "letters-059",
+"cat": "letters",
+"q": "Spell success backwards.",
+"rx": [
+"(?i)\\bs[- ]?s[- ]?e[- ]?c[- ]?c[- ]?u[- ]?s\\b"
+]
+},
+{
+"id": "letters-060",
+"cat": "letters",
+"q": "Spell necessary backwards.",
+"rx": [
+"(?i)\\by[- ]?r[- ]?a[- ]?s[- ]?s[- ]?e[- ]?c[- ]?e[- ]?n\\b"
+]
+},
+{
+"id": "letters-061",
+"cat": "letters",
+"q": "Spell referee backwards.",
+"rx": [
+"(?i)\\be[- ]?e[- ]?r[- ]?e[- ]?f[- ]?e[- ]?r\\b"
+]
+},
+{
+"id": "letters-062",
+"cat": "letters",
+"q": "Spell engineering backwards.",
+"rx": [
+"(?i)\\bg[- ]?n[- ]?i[- ]?r[- ]?e[- ]?e[- ]?n[- ]?i[- ]?g[- ]?n[- ]?e\\b"
+]
+},
+{
+"id": "letters-063",
+"cat": "letters",
+"q": "Spell occurrence backwards.",
+"rx": [
+"(?i)\\be[- ]?c[- ]?n[- ]?e[- ]?r[- ]?r[- ]?u[- ]?c[- ]?c[- ]?o\\b"
+]
+},
+{
+"id": "letters-064",
+"cat": "letters",
+"q": "Spell banana backwards.",
+"rx": [
+"(?i)\\ba[- ]?n[- ]?a[- ]?n[- ]?a[- ]?b\\b"
+]
+},
+{
+"id": "letters-065",
+"cat": "letters",
+"q": "Spell astronaut backwards.",
+"rx": [
+"(?i)\\bt[- ]?u[- ]?a[- ]?n[- ]?o[- ]?r[- ]?t[- ]?s[- ]?a\\b"
+]
+},
+{
+"id": "letters-066",
+"cat": "letters",
+"q": "Spell mississippi backwards.",
+"rx": [
+"(?i)\\bi[- ]?p[- ]?p[- ]?i[- ]?s[- ]?s[- ]?i[- ]?s[- ]?s[- ]?i[- ]?m\\b"
+]
+},
+{
+"id": "letters-067",
+"cat": "letters",
+"q": "Spell strawberry backwards.",
+"rx": [
+"(?i)\\by[- ]?r[- ]?r[- ]?e[- ]?b[- ]?w[- ]?a[- ]?r[- ]?t[- ]?s\\b"
+]
+},
+{
+"id": "letters-068",
+"cat": "letters",
+"q": "Spell programming backwards.",
+"rx": [
+"(?i)\\bg[- ]?n[- ]?i[- ]?m[- ]?m[- ]?a[- ]?r[- ]?g[- ]?o[- ]?r[- ]?p\\b"
+]
+},
+{
+"id": "letters-069",
+"cat": "letters",
+"q": "Spell arduino backwards.",
+"rx": [
+"(?i)\\bo[- ]?n[- ]?i[- ]?u[- ]?d[- ]?r[- ]?a\\b"
+]
+},
+{
+"id": "letters-070",
+"cat": "letters",
+"q": "Spell electricity backwards.",
+"rx": [
+"(?i)\\by[- ]?t[- ]?i[- ]?c[- ]?i[- ]?r[- ]?t[- ]?c[- ]?e[- ]?l[- ]?e\\b"
+]
+},
+{
+"id": "letters-071",
+"cat": "letters",
+"q": "Spell robotics backwards.",
+"rx": [
+"(?i)\\bs[- ]?c[- ]?i[- ]?t[- ]?o[- ]?b[- ]?o[- ]?r\\b"
+]
+},
+{
+"id": "letters-072",
+"cat": "letters",
+"q": "Spell microcontroller backwards.",
+"rx": [
+"(?i)\\br[- ]?e[- ]?l[- ]?l[- ]?o[- ]?r[- ]?t[- ]?n[- ]?o[- ]?c[- ]?o[- ]?r[- ]?c[- ]?i[- ]?m\\b"
+]
+},
+{
+"id": "letters-073",
+"cat": "letters",
+"q": "Spell raspberry backwards.",
+"rx": [
+"(?i)\\by[- ]?r[- ]?r[- ]?e[- ]?b[- ]?p[- ]?s[- ]?a[- ]?r\\b"
+]
+},
+{
+"id": "letters-074",
+"cat": "letters",
+"q": "Spell tomorrow backwards.",
+"rx": [
+"(?i)\\bw[- ]?o[- ]?r[- ]?r[- ]?o[- ]?m[- ]?o[- ]?t\\b"
+]
+},
+{
+"id": "letters-075",
+"cat": "letters",
+"q": "Spell llama backwards.",
+"rx": [
+"(?i)\\ba[- ]?m[- ]?a[- ]?l[- ]?l\\b"
+]
+},
+{
+"id": "letters-076",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word assessment?",
+"num": 3
+},
+{
+"id": "letters-077",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word engineering?",
+"num": 5
+},
+{
+"id": "letters-078",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word algorithm?",
+"num": 3
+},
+{
+"id": "letters-079",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word embarrass?",
+"num": 3
+},
+{
+"id": "letters-080",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word Tennessee?",
+"num": 4
+},
+{
+"id": "letters-081",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word address?",
+"num": 2
+},
+{
+"id": "letters-082",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word tomorrow?",
+"num": 3
+},
+{
+"id": "letters-083",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word arduino?",
+"num": 4
+},
+{
+"id": "letters-084",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word raspberry?",
+"num": 2
+},
+{
+"id": "letters-085",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word occurrence?",
+"num": 4
+},
+{
+"id": "letters-086",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word banana?",
+"num": 3
+},
+{
+"id": "letters-087",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word strawberry?",
+"num": 2
+},
+{
+"id": "letters-088",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word possession?",
+"num": 4
+},
+{
+"id": "letters-089",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word giraffe?",
+"num": 3
+},
+{
+"id": "letters-090",
+"cat": "letters",
+"q": "How many vowels (a, e, i, o, u) are in the word committee?",
+"num": 4
+},
+{
+"id": "compare-001",
+"cat": "compare",
+"q": "Which is bigger, 19.4 or 19.76?",
+"any": [
+"19.76"
+],
+"reject": [
+"\\b19\\.4\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-002",
+"cat": "compare",
+"q": "Which is bigger, 16.3 or 16.98?",
+"any": [
+"16.98"
+],
+"reject": [
+"\\b16\\.3\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-003",
+"cat": "compare",
+"q": "Which is bigger, 11.8 or 11.32?",
+"any": [
+"11.8"
+],
+"reject": [
+"\\b11\\.32\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-004",
+"cat": "compare",
+"q": "Which is bigger, 5.10 or 5.7?",
+"any": [
+"5.7"
+],
+"reject": [
+"\\b5\\.10\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-005",
+"cat": "compare",
+"q": "Which is bigger, 16.7 or 16.90?",
+"any": [
+"16.90"
+],
+"reject": [
+"\\b16\\.7\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-006",
+"cat": "compare",
+"q": "Which is bigger, 11.75 or 11.6?",
+"any": [
+"11.75"
+],
+"reject": [
+"\\b11\\.6\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-007",
+"cat": "compare",
+"q": "Which is bigger, 19.12 or 19.5?",
+"any": [
+"19.5"
+],
+"reject": [
+"\\b19\\.12\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-008",
+"cat": "compare",
+"q": "Which is bigger, 13.5 or 13.41?",
+"any": [
+"13.5"
+],
+"reject": [
+"\\b13\\.41\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-009",
+"cat": "compare",
+"q": "Which is bigger, 19.97 or 19.3?",
+"any": [
+"19.97"
+],
+"reject": [
+"\\b19\\.3\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-010",
+"cat": "compare",
+"q": "Which is bigger, 18.11 or 18.1?",
+"any": [
+"18.11"
+],
+"reject": [
+"\\b18\\.1\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-011",
+"cat": "compare",
+"q": "Which is bigger, 6.68 or 6.2?",
+"any": [
+"6.68"
+],
+"reject": [
+"\\b6\\.2\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-012",
+"cat": "compare",
+"q": "Which is bigger, 16.9 or 16.30?",
+"any": [
+"16.9"
+],
+"reject": [
+"\\b16\\.30\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-013",
+"cat": "compare",
+"q": "Which is bigger, 16.24 or 16.2?",
+"any": [
+"16.24"
+],
+"reject": [
+"\\b16\\.2\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-014",
+"cat": "compare",
+"q": "Which is bigger, 20.77 or 20.5?",
+"any": [
+"20.77"
+],
+"reject": [
+"\\b20\\.5\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-015",
+"cat": "compare",
+"q": "Which is bigger, 9.8 or 9.12?",
+"any": [
+"9.8"
+],
+"reject": [
+"\\b9\\.12\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-016",
+"cat": "compare",
+"q": "Which is bigger, 5.58 or 5.1?",
+"any": [
+"5.58"
+],
+"reject": [
+"\\b5\\.1\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-017",
+"cat": "compare",
+"q": "Which is bigger, 4.4 or 4.22?",
+"any": [
+"4.4"
+],
+"reject": [
+"\\b4\\.22\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-018",
+"cat": "compare",
+"q": "Which is bigger, 15.7 or 15.18?",
+"any": [
+"15.7"
+],
+"reject": [
+"\\b15\\.18\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-019",
+"cat": "compare",
+"q": "Which is bigger, 15.66 or 15.5?",
+"any": [
+"15.66"
+],
+"reject": [
+"\\b15\\.5\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-020",
+"cat": "compare",
+"q": "Which is bigger, 20.62 or 20.8?",
+"any": [
+"20.8"
+],
+"reject": [
+"\\b20\\.62\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-021",
+"cat": "compare",
+"q": "Which is bigger, 11.2 or 11.31?",
+"any": [
+"11.31"
+],
+"reject": [
+"\\b11\\.2\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-022",
+"cat": "compare",
+"q": "Which is bigger, 1.4 or 1.36?",
+"any": [
+"1.4"
+],
+"reject": [
+"\\b1\\.36\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-023",
+"cat": "compare",
+"q": "Which is bigger, 10.4 or 10.61?",
+"any": [
+"10.61"
+],
+"reject": [
+"\\b10\\.4\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-024",
+"cat": "compare",
+"q": "Which is bigger, 11.31 or 11.2?",
+"any": [
+"11.31"
+],
+"reject": [
+"\\b11\\.2\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-025",
+"cat": "compare",
+"q": "Which is bigger, 5.6 or 5.86?",
+"any": [
+"5.86"
+],
+"reject": [
+"\\b5\\.6\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-026",
+"cat": "compare",
+"q": "Which is bigger, 13.36 or 13.9?",
+"any": [
+"13.9"
+],
+"reject": [
+"\\b13\\.36\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-027",
+"cat": "compare",
+"q": "Which is bigger, 18.7 or 18.78?",
+"any": [
+"18.78"
+],
+"reject": [
+"\\b18\\.7\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-028",
+"cat": "compare",
+"q": "Which is bigger, 12.67 or 12.4?",
+"any": [
+"12.67"
+],
+"reject": [
+"\\b12\\.4\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-029",
+"cat": "compare",
+"q": "Which is bigger, 10.14 or 10.4?",
+"any": [
+"10.4"
+],
+"reject": [
+"\\b10\\.14\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-030",
+"cat": "compare",
+"q": "Which is bigger, 14.95 or 14.3?",
+"any": [
+"14.95"
+],
+"reject": [
+"\\b14\\.3\\s+is\\s+(bigger|larger|greater|more)"
+]
+},
+{
+"id": "compare-031",
+"cat": "compare",
+"q": "Which is larger, -52 or -13?",
+"any": [
+"-13"
+],
+"reject": [
+"-52\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-032",
+"cat": "compare",
+"q": "Which is larger, -40 or -20?",
+"any": [
+"-20"
+],
+"reject": [
+"-40\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-033",
+"cat": "compare",
+"q": "Which is larger, -20 or -53?",
+"any": [
+"-20"
+],
+"reject": [
+"-53\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-034",
+"cat": "compare",
+"q": "Which is larger, -10 or -47?",
+"any": [
+"-10"
+],
+"reject": [
+"-47\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-035",
+"cat": "compare",
+"q": "Which is larger, -18 or -53?",
+"any": [
+"-18"
+],
+"reject": [
+"-53\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-036",
+"cat": "compare",
+"q": "Which is larger, -20 or -53?",
+"any": [
+"-20"
+],
+"reject": [
+"-53\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-037",
+"cat": "compare",
+"q": "Which is larger, -45 or -12?",
+"any": [
+"-12"
+],
+"reject": [
+"-45\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-038",
+"cat": "compare",
+"q": "Which is larger, -47 or -1?",
+"any": [
+"-1"
+],
+"reject": [
+"-47\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-039",
+"cat": "compare",
+"q": "Which is larger, -60 or -13?",
+"any": [
+"-13"
+],
+"reject": [
+"-60\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-040",
+"cat": "compare",
+"q": "Which is larger, -36 or -12?",
+"any": [
+"-12"
+],
+"reject": [
+"-36\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-041",
+"cat": "compare",
+"q": "Which is larger, -43 or -13?",
+"any": [
+"-13"
+],
+"reject": [
+"-43\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-042",
+"cat": "compare",
+"q": "Which is larger, -1 or -27?",
+"any": [
+"-1"
+],
+"reject": [
+"-27\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-043",
+"cat": "compare",
+"q": "Which is larger, -52 or -6?",
+"any": [
+"-6"
+],
+"reject": [
+"-52\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-044",
+"cat": "compare",
+"q": "Which is larger, -16 or -31?",
+"any": [
+"-16"
+],
+"reject": [
+"-31\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-045",
+"cat": "compare",
+"q": "Which is larger, -7 or -44?",
+"any": [
+"-7"
+],
+"reject": [
+"-44\\s+is\\s+(bigger|larger|greater)"
+]
+},
+{
+"id": "compare-046",
+"cat": "compare",
+"q": "Which fraction is bigger, 1/8 or 1/5?",
+"any": [
+"1/5"
+]
+},
+{
+"id": "compare-047",
+"cat": "compare",
+"q": "Which fraction is bigger, 4/8 or 4/7?",
+"any": [
+"4/7"
+]
+},
+{
+"id": "compare-048",
+"cat": "compare",
+"q": "Which fraction is bigger, 3/8 or 4/5?",
+"any": [
+"4/5"
+]
+},
+{
+"id": "compare-049",
+"cat": "compare",
+"q": "Which fraction is bigger, 3/10 or 1/5?",
+"any": [
+"3/10"
+]
+},
+{
+"id": "compare-050",
+"cat": "compare",
+"q": "Which fraction is bigger, 1/10 or 2/6?",
+"any": [
+"2/6"
+]
+},
+{
+"id": "compare-051",
+"cat": "compare",
+"q": "Which fraction is bigger, 6/12 or 1/7?",
+"any": [
+"6/12"
+]
+},
+{
+"id": "compare-052",
+"cat": "compare",
+"q": "Which fraction is bigger, 1/9 or 5/6?",
+"any": [
+"5/6"
+]
+},
+{
+"id": "compare-053",
+"cat": "compare",
+"q": "Which fraction is bigger, 3/9 or 1/5?",
+"any": [
+"3/9"
+]
+},
+{
+"id": "compare-054",
+"cat": "compare",
+"q": "Which fraction is bigger, 4/8 or 5/6?",
+"any": [
+"5/6"
+]
+},
+{
+"id": "compare-055",
+"cat": "compare",
+"q": "Which fraction is bigger, 7/9 or 1/5?",
+"any": [
+"7/9"
+]
+},
+{
+"id": "compare-056",
+"cat": "compare",
+"q": "Which fraction is bigger, 6/12 or 4/5?",
+"any": [
+"4/5"
+]
+},
+{
+"id": "compare-057",
+"cat": "compare",
+"q": "Which fraction is bigger, 4/12 or 1/6?",
+"any": [
+"4/12"
+]
+},
+{
+"id": "compare-058",
+"cat": "compare",
+"q": "Which fraction is bigger, 4/10 or 1/5?",
+"any": [
+"4/10"
+]
+},
+{
+"id": "compare-059",
+"cat": "compare",
+"q": "Which fraction is bigger, 4/9 or 4/7?",
+"any": [
+"4/7"
+]
+},
+{
+"id": "dates-001",
+"cat": "dates",
+"q": "What day of the week was May 23, 1917?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-002",
+"cat": "dates",
+"q": "What day of the week was July 4, 1963?",
+"any": [
+"Thursday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-003",
+"cat": "dates",
+"q": "What day of the week was March 1, 1989?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-004",
+"cat": "dates",
+"q": "What day of the week was October 20, 1936?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-005",
+"cat": "dates",
+"q": "What day of the week was May 25, 1978?",
+"any": [
+"Thursday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-006",
+"cat": "dates",
+"q": "What day of the week was February 23, 2011?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-007",
+"cat": "dates",
+"q": "What day of the week was June 25, 1957?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-008",
+"cat": "dates",
+"q": "What day of the week was July 21, 1919?",
+"any": [
+"Monday"
+],
+"reject": [
+"\\b(Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-009",
+"cat": "dates",
+"q": "What day of the week was October 25, 1921?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-010",
+"cat": "dates",
+"q": "What day of the week was June 14, 1967?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-011",
+"cat": "dates",
+"q": "What day of the week was April 24, 1979?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-012",
+"cat": "dates",
+"q": "What day of the week was September 14, 1946?",
+"any": [
+"Saturday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Friday|Sunday)\\b"
+]
+},
+{
+"id": "dates-013",
+"cat": "dates",
+"q": "What day of the week was January 18, 1964?",
+"any": [
+"Saturday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Friday|Sunday)\\b"
+]
+},
+{
+"id": "dates-014",
+"cat": "dates",
+"q": "What day of the week was September 15, 1964?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-015",
+"cat": "dates",
+"q": "What day of the week was July 24, 1974?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-016",
+"cat": "dates",
+"q": "What day of the week was April 23, 1966?",
+"any": [
+"Saturday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Friday|Sunday)\\b"
+]
+},
+{
+"id": "dates-017",
+"cat": "dates",
+"q": "What day of the week was March 12, 2013?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-018",
+"cat": "dates",
+"q": "What day of the week was May 10, 1979?",
+"any": [
+"Thursday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-019",
+"cat": "dates",
+"q": "What day of the week was October 8, 1928?",
+"any": [
+"Monday"
+],
+"reject": [
+"\\b(Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-020",
+"cat": "dates",
+"q": "What day of the week was April 20, 1900?",
+"any": [
+"Friday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-021",
+"cat": "dates",
+"q": "What day of the week was December 11, 1986?",
+"any": [
+"Thursday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-022",
+"cat": "dates",
+"q": "What day of the week was November 11, 1931?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-023",
+"cat": "dates",
+"q": "What day of the week was November 14, 2003?",
+"any": [
+"Friday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-024",
+"cat": "dates",
+"q": "What day of the week was October 13, 2018?",
+"any": [
+"Saturday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Friday|Sunday)\\b"
+]
+},
+{
+"id": "dates-025",
+"cat": "dates",
+"q": "What day of the week was June 28, 1927?",
+"any": [
+"Tuesday"
+],
+"reject": [
+"\\b(Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-026",
+"cat": "dates",
+"q": "What day of the week was November 15, 2010?",
+"any": [
+"Monday"
+],
+"reject": [
+"\\b(Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-027",
+"cat": "dates",
+"q": "What day of the week was October 13, 1983?",
+"any": [
+"Thursday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-028",
+"cat": "dates",
+"q": "What day of the week was January 25, 1991?",
+"any": [
+"Friday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-029",
+"cat": "dates",
+"q": "What day of the week was July 24, 1991?",
+"any": [
+"Wednesday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-030",
+"cat": "dates",
+"q": "What day of the week was May 26, 1989?",
+"any": [
+"Friday"
+],
+"reject": [
+"\\b(Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday)\\b"
+]
+},
+{
+"id": "dates-031",
+"cat": "dates",
+"q": "Is 1964 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-032",
+"cat": "dates",
+"q": "Is 1900 a leap year?",
+"rx": [
+"(?i)\\b(no|not a leap year|isn't a leap year)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "dates-033",
+"cat": "dates",
+"q": "Is 2080 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-034",
+"cat": "dates",
+"q": "Is 1901 a leap year?",
+"rx": [
+"(?i)\\b(no|not a leap year|isn't a leap year)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "dates-035",
+"cat": "dates",
+"q": "Is 1950 a leap year?",
+"rx": [
+"(?i)\\b(no|not a leap year|isn't a leap year)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "dates-036",
+"cat": "dates",
+"q": "Is 1916 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-037",
+"cat": "dates",
+"q": "Is 2076 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-038",
+"cat": "dates",
+"q": "Is 1904 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-039",
+"cat": "dates",
+"q": "Is 2044 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-040",
+"cat": "dates",
+"q": "Is 2020 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-041",
+"cat": "dates",
+"q": "Is 2020 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-042",
+"cat": "dates",
+"q": "Is 1920 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-043",
+"cat": "dates",
+"q": "Is 1952 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-044",
+"cat": "dates",
+"q": "Is 2064 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-045",
+"cat": "dates",
+"q": "Is 1922 a leap year?",
+"rx": [
+"(?i)\\b(no|not a leap year|isn't a leap year)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "dates-046",
+"cat": "dates",
+"q": "Is 2028 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-047",
+"cat": "dates",
+"q": "Is 2092 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-048",
+"cat": "dates",
+"q": "Is 2048 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-049",
+"cat": "dates",
+"q": "Is 2024 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-050",
+"cat": "dates",
+"q": "Is 1896 a leap year?",
+"rx": [
+"(?i)\\b(yes|is a leap year)\\b"
+],
+"reject": [
+"(?i)\\bnot a leap year\\b|isn't a leap year"
+]
+},
+{
+"id": "dates-051",
+"cat": "dates",
+"q": "What date is 44 days after April 2, 2006?",
+"any": [
+"May 16, 2006",
+"May 16"
+]
+},
+{
+"id": "dates-052",
+"cat": "dates",
+"q": "What date is 367 days after March 2, 2007?",
+"any": [
+"March 3, 2008",
+"March 3"
+]
+},
+{
+"id": "dates-053",
+"cat": "dates",
+"q": "What date is 238 days after October 18, 2011?",
+"any": [
+"June 12, 2012",
+"June 12"
+]
+},
+{
+"id": "dates-054",
+"cat": "dates",
+"q": "What date is 279 days after November 20, 2003?",
+"any": [
+"August 25, 2004",
+"August 25"
+]
+},
+{
+"id": "dates-055",
+"cat": "dates",
+"q": "What date is 32 days after November 20, 2016?",
+"any": [
+"December 22, 2016",
+"December 22"
+]
+},
+{
+"id": "dates-056",
+"cat": "dates",
+"q": "What date is 219 days after March 4, 2009?",
+"any": [
+"October 9, 2009",
+"October 9"
+]
+},
+{
+"id": "dates-057",
+"cat": "dates",
+"q": "What date is 39 days after February 23, 2007?",
+"any": [
+"April 3, 2007",
+"April 3"
+]
+},
+{
+"id": "dates-058",
+"cat": "dates",
+"q": "What date is 381 days after February 19, 2003?",
+"any": [
+"March 6, 2004",
+"March 6"
+]
+},
+{
+"id": "dates-059",
+"cat": "dates",
+"q": "What date is 75 days after July 2, 2023?",
+"any": [
+"September 15, 2023",
+"September 15"
+]
+},
+{
+"id": "dates-060",
+"cat": "dates",
+"q": "What date is 17 days after September 24, 2014?",
+"any": [
+"October 11, 2014",
+"October 11"
+]
+},
+{
+"id": "dates-061",
+"cat": "dates",
+"q": "What date is 194 days after May 14, 2024?",
+"any": [
+"November 24, 2024",
+"November 24"
+]
+},
+{
+"id": "dates-062",
+"cat": "dates",
+"q": "What date is 230 days after November 27, 2017?",
+"any": [
+"July 15, 2018",
+"July 15"
+]
+},
+{
+"id": "dates-063",
+"cat": "dates",
+"q": "What date is 164 days after January 14, 2006?",
+"any": [
+"June 27, 2006",
+"June 27"
+]
+},
+{
+"id": "dates-064",
+"cat": "dates",
+"q": "What date is 279 days after May 21, 2004?",
+"any": [
+"February 24, 2005",
+"February 24"
+]
+},
+{
+"id": "dates-065",
+"cat": "dates",
+"q": "What date is 371 days after October 13, 2005?",
+"any": [
+"October 19, 2006",
+"October 19"
+]
+},
+{
+"id": "dates-066",
+"cat": "dates",
+"q": "What date is 298 days after February 15, 2001?",
+"any": [
+"December 10, 2001",
+"December 10"
+]
+},
+{
+"id": "dates-067",
+"cat": "dates",
+"q": "What date is 330 days after August 15, 2013?",
+"any": [
+"July 11, 2014",
+"July 11"
+]
+},
+{
+"id": "dates-068",
+"cat": "dates",
+"q": "What date is 5 days after March 26, 2020?",
+"any": [
+"March 31, 2020",
+"March 31"
+]
+},
+{
+"id": "dates-069",
+"cat": "dates",
+"q": "What date is 70 days after February 26, 2009?",
+"any": [
+"May 7, 2009",
+"May 7"
+]
+},
+{
+"id": "dates-070",
+"cat": "dates",
+"q": "What date is 384 days after April 9, 2013?",
+"any": [
+"April 28, 2014",
+"April 28"
+]
+},
+{
+"id": "dates-071",
+"cat": "dates",
+"q": "How many days are there from September 20, 2023 to December 9, 2023?",
+"num": 80
+},
+{
+"id": "dates-072",
+"cat": "dates",
+"q": "How many days are there from June 6, 2021 to July 4, 2022?",
+"num": 393
+},
+{
+"id": "dates-073",
+"cat": "dates",
+"q": "How many days are there from December 10, 2026 to December 28, 2026?",
+"num": 18
+},
+{
+"id": "dates-074",
+"cat": "dates",
+"q": "How many days are there from April 15, 2020 to November 1, 2020?",
+"num": 200
+},
+{
+"id": "dates-075",
+"cat": "dates",
+"q": "How many days are there from June 13, 2020 to October 24, 2021?",
+"num": 498
+},
+{
+"id": "dates-076",
+"cat": "dates",
+"q": "How many days are there from January 12, 2020 to November 5, 2020?",
+"num": 298
+},
+{
+"id": "dates-077",
+"cat": "dates",
+"q": "How many days are there from February 9, 2025 to November 21, 2025?",
+"num": 285
+},
+{
+"id": "dates-078",
+"cat": "dates",
+"q": "How many days are there from April 11, 2021 to August 23, 2021?",
+"num": 134
+},
+{
+"id": "dates-079",
+"cat": "dates",
+"q": "How many days are there from May 18, 2020 to March 4, 2021?",
+"num": 290
+},
+{
+"id": "dates-080",
+"cat": "dates",
+"q": "How many days are there from September 3, 2020 to August 25, 2021?",
+"num": 356
+},
+{
+"id": "dates-081",
+"cat": "dates",
+"q": "How many days are there from August 18, 2021 to February 15, 2022?",
+"num": 181
+},
+{
+"id": "dates-082",
+"cat": "dates",
+"q": "How many days are there from March 6, 2026 to May 24, 2026?",
+"num": 79
+},
+{
+"id": "dates-083",
+"cat": "dates",
+"q": "How many days are there from September 9, 2021 to August 27, 2022?",
+"num": 352
+},
+{
+"id": "dates-084",
+"cat": "dates",
+"q": "How many days are there from July 9, 2020 to May 9, 2021?",
+"num": 304
+},
+{
+"id": "dates-085",
+"cat": "dates",
+"q": "How many days are there from August 12, 2025 to November 20, 2025?",
+"num": 100
+},
+{
+"id": "units-001",
+"cat": "units",
+"q": "How many seconds are in 4 minutes?",
+"num": 240
+},
+{
+"id": "units-002",
+"cat": "units",
+"q": "How many ounces are in 10 pounds?",
+"num": 160
+},
+{
+"id": "units-003",
+"cat": "units",
+"q": "How many centimeters are in 2.5 meters?",
+"num": 250.0
+},
+{
+"id": "units-004",
+"cat": "units",
+"q": "How many millimeters are in 2.5 centimeters?",
+"num": 25.0
+},
+{
+"id": "units-005",
+"cat": "units",
+"q": "How many grams are in 12 kilograms?",
+"num": 12000
+},
+{
+"id": "units-006",
+"cat": "units",
+"q": "How many feet are in 12 yards?",
+"num": 36
+},
+{
+"id": "units-007",
+"cat": "units",
+"q": "How many ounces are in 5 pounds?",
+"num": 80
+},
+{
+"id": "units-008",
+"cat": "units",
+"q": "How many days are in 10 weeks?",
+"num": 70
+},
+{
+"id": "units-009",
+"cat": "units",
+"q": "How many feet are in 6 yards?",
+"num": 18
+},
+{
+"id": "units-010",
+"cat": "units",
+"q": "How many millimeters are in 6 centimeters?",
+"num": 60
+},
+{
+"id": "units-011",
+"cat": "units",
+"q": "How many feet are in 8 miles?",
+"num": 42240
+},
+{
+"id": "units-012",
+"cat": "units",
+"q": "How many meters are in 5 kilometers?",
+"num": 5000
+},
+{
+"id": "units-013",
+"cat": "units",
+"q": "How many grams are in 3 kilograms?",
+"num": 3000
+},
+{
+"id": "units-014",
+"cat": "units",
+"q": "How many days are in 8 weeks?",
+"num": 56
+},
+{
+"id": "units-015",
+"cat": "units",
+"q": "How many centimeters are in 10 meters?",
+"num": 1000
+},
+{
+"id": "units-016",
+"cat": "units",
+"q": "How many milliliters are in 6 liters?",
+"num": 6000
+},
+{
+"id": "units-017",
+"cat": "units",
+"q": "How many grams are in 4 kilograms?",
+"num": 4000
+},
+{
+"id": "units-018",
+"cat": "units",
+"q": "How many feet are in 3 yards?",
+"num": 9
+},
+{
+"id": "units-019",
+"cat": "units",
+"q": "How many grams are in 8 kilograms?",
+"num": 8000
+},
+{
+"id": "units-020",
+"cat": "units",
+"q": "How many centimeters are in 5 meters?",
+"num": 500
+},
+{
+"id": "units-021",
+"cat": "units",
+"q": "How many seconds are in 12 minutes?",
+"num": 720
+},
+{
+"id": "units-022",
+"cat": "units",
+"q": "How many inches are in 2 feet?",
+"num": 24
+},
+{
+"id": "units-023",
+"cat": "units",
+"q": "How many milliliters are in 5 liters?",
+"num": 5000
+},
+{
+"id": "units-024",
+"cat": "units",
+"q": "How many inches are in 7.5 feet?",
+"num": 90.0
+},
+{
+"id": "units-025",
+"cat": "units",
+"q": "How many meters are in 6 kilometers?",
+"num": 6000
+},
+{
+"id": "units-026",
+"cat": "units",
+"q": "How many eggs are in 12 dozen?",
+"num": 144
+},
+{
+"id": "units-027",
+"cat": "units",
+"q": "How many centimeters are in 7.5 inches?",
+"num": 19.05
+},
+{
+"id": "units-028",
+"cat": "units",
+"q": "How many hours are in 2 days?",
+"num": 48
+},
+{
+"id": "units-029",
+"cat": "units",
+"q": "How many ounces are in 2.5 pounds?",
+"num": 40.0
+},
+{
+"id": "units-030",
+"cat": "units",
+"q": "How many eggs are in 10 dozen?",
+"num": 120
+},
+{
+"id": "units-031",
+"cat": "units",
+"q": "How many centimeters are in 2 inches?",
+"num": 5.08
+},
+{
+"id": "units-032",
+"cat": "units",
+"q": "How many milliliters are in 7.5 liters?",
+"num": 7500.0
+},
+{
+"id": "units-033",
+"cat": "units",
+"q": "How many seconds are in 12 minutes?",
+"num": 720
+},
+{
+"id": "units-034",
+"cat": "units",
+"q": "How many days are in 12 weeks?",
+"num": 84
+},
+{
+"id": "units-035",
+"cat": "units",
+"q": "How many ounces are in 8 pounds?",
+"num": 128
+},
+{
+"id": "units-036",
+"cat": "units",
+"q": "How many centimeters are in 2 meters?",
+"num": 200
+},
+{
+"id": "units-037",
+"cat": "units",
+"q": "How many centimeters are in 10 inches?",
+"num": 25.4
+},
+{
+"id": "units-038",
+"cat": "units",
+"q": "How many feet are in 2.5 yards?",
+"num": 7.5
+},
+{
+"id": "units-039",
+"cat": "units",
+"q": "How many feet are in 10 yards?",
+"num": 30
+},
+{
+"id": "units-040",
+"cat": "units",
+"q": "How many millimeters are in 10 centimeters?",
+"num": 100
+},
+{
+"id": "units-041",
+"cat": "units",
+"q": "How many quarts are in 3 gallons?",
+"num": 12
+},
+{
+"id": "units-042",
+"cat": "units",
+"q": "How many ounces are in 3 pounds?",
+"num": 48
+},
+{
+"id": "units-043",
+"cat": "units",
+"q": "How many days are in 3 weeks?",
+"num": 21
+},
+{
+"id": "units-044",
+"cat": "units",
+"q": "How many hours are in 8 days?",
+"num": 192
+},
+{
+"id": "units-045",
+"cat": "units",
+"q": "How many hours are in 5 days?",
+"num": 120
+},
+{
+"id": "units-046",
+"cat": "units",
+"q": "How many days are in 5 weeks?",
+"num": 35
+},
+{
+"id": "units-047",
+"cat": "units",
+"q": "How many feet are in 2 miles?",
+"num": 10560
+},
+{
+"id": "units-048",
+"cat": "units",
+"q": "How many meters are in 2 kilometers?",
+"num": 2000
+},
+{
+"id": "units-049",
+"cat": "units",
+"q": "How many eggs are in 7.5 dozen?",
+"num": 90.0
+},
+{
+"id": "units-050",
+"cat": "units",
+"q": "How many minutes are in 8 hours?",
+"num": 480
+},
+{
+"id": "units-051",
+"cat": "units",
+"q": "What is 100 degrees Celsius in Fahrenheit?",
+"num": 212.0
+},
+{
+"id": "units-052",
+"cat": "units",
+"q": "What is 85 degrees Celsius in Fahrenheit?",
+"num": 185.0
+},
+{
+"id": "units-053",
+"cat": "units",
+"q": "What is 60 degrees Celsius in Fahrenheit?",
+"num": 140.0
+},
+{
+"id": "units-054",
+"cat": "units",
+"q": "What is -20 degrees Celsius in Fahrenheit?",
+"num": -4.0
+},
+{
+"id": "units-055",
+"cat": "units",
+"q": "What is -10 degrees Celsius in Fahrenheit?",
+"num": 14.0
+},
+{
+"id": "units-056",
+"cat": "units",
+"q": "What is 70 degrees Celsius in Fahrenheit?",
+"num": 158.0
+},
+{
+"id": "units-057",
+"cat": "units",
+"q": "What is 55 degrees Celsius in Fahrenheit?",
+"num": 131.0
+},
+{
+"id": "units-058",
+"cat": "units",
+"q": "What is 5 degrees Celsius in Fahrenheit?",
+"num": 41.0
+},
+{
+"id": "units-059",
+"cat": "units",
+"q": "What is -15 degrees Celsius in Fahrenheit?",
+"num": 5.0
+},
+{
+"id": "units-060",
+"cat": "units",
+"q": "What is 65 degrees Celsius in Fahrenheit?",
+"num": 149.0
+},
+{
+"id": "units-061",
+"cat": "units",
+"q": "What is 25 degrees Celsius in Fahrenheit?",
+"num": 77.0
+},
+{
+"id": "units-062",
+"cat": "units",
+"q": "What is 75 degrees Celsius in Fahrenheit?",
+"num": 167.0
+},
+{
+"id": "units-063",
+"cat": "units",
+"q": "What is 50 degrees Celsius in Fahrenheit?",
+"num": 122.0
+},
+{
+"id": "units-064",
+"cat": "units",
+"q": "What is 40 degrees Celsius in Fahrenheit?",
+"num": 104.0
+},
+{
+"id": "units-065",
+"cat": "units",
+"q": "What is 0 degrees Celsius in Fahrenheit?",
+"num": 32.0
+},
+{
+"id": "units-066",
+"cat": "units",
+"q": "What is 14 degrees Fahrenheit in Celsius?",
+"num": -10.0
+},
+{
+"id": "units-067",
+"cat": "units",
+"q": "What is 86 degrees Fahrenheit in Celsius?",
+"num": 30.0
+},
+{
+"id": "units-068",
+"cat": "units",
+"q": "What is 50 degrees Fahrenheit in Celsius?",
+"num": 10.0
+},
+{
+"id": "units-069",
+"cat": "units",
+"q": "What is 23 degrees Fahrenheit in Celsius?",
+"num": -5.0
+},
+{
+"id": "units-070",
+"cat": "units",
+"q": "What is 59 degrees Fahrenheit in Celsius?",
+"num": 15.0
+},
+{
+"id": "units-071",
+"cat": "units",
+"q": "What is 68 degrees Fahrenheit in Celsius?",
+"num": 20.0
+},
+{
+"id": "units-072",
+"cat": "units",
+"q": "What is -4 degrees Fahrenheit in Celsius?",
+"num": -20.0
+},
+{
+"id": "units-073",
+"cat": "units",
+"q": "What is 104 degrees Fahrenheit in Celsius?",
+"num": 40.0
+},
+{
+"id": "units-074",
+"cat": "units",
+"q": "What is 212 degrees Fahrenheit in Celsius?",
+"num": 100.0
+},
+{
+"id": "units-075",
+"cat": "units",
+"q": "What is 32 degrees Fahrenheit in Celsius?",
+"num": 0.0
+},
+{
+"id": "numbers-001",
+"cat": "numbers",
+"q": "Is 527 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-002",
+"cat": "numbers",
+"q": "Is 949 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-003",
+"cat": "numbers",
+"q": "Is 427 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-004",
+"cat": "numbers",
+"q": "Is 961 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-005",
+"cat": "numbers",
+"q": "Is 973 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-006",
+"cat": "numbers",
+"q": "Is 533 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-007",
+"cat": "numbers",
+"q": "Is 781 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-008",
+"cat": "numbers",
+"q": "Is 247 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-009",
+"cat": "numbers",
+"q": "Is 371 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-010",
+"cat": "numbers",
+"q": "Is 473 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-011",
+"cat": "numbers",
+"q": "Is 361 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-012",
+"cat": "numbers",
+"q": "Is 221 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-013",
+"cat": "numbers",
+"q": "Is 689 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-014",
+"cat": "numbers",
+"q": "Is 343 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-015",
+"cat": "numbers",
+"q": "Is 407 a prime number?",
+"rx": [
+"(?i)\\b(not (a )?prime|isn't (a )?prime|composite|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b(?!.*\\bnot\\b)",
+"(?i)\\bis a prime number\\b(?!.*\\bnot\\b)"
+]
+},
+{
+"id": "numbers-016",
+"cat": "numbers",
+"q": "Is 431 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-017",
+"cat": "numbers",
+"q": "Is 571 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-018",
+"cat": "numbers",
+"q": "Is 733 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-019",
+"cat": "numbers",
+"q": "Is 829 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-020",
+"cat": "numbers",
+"q": "Is 821 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-021",
+"cat": "numbers",
+"q": "Is 151 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-022",
+"cat": "numbers",
+"q": "Is 503 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-023",
+"cat": "numbers",
+"q": "Is 541 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-024",
+"cat": "numbers",
+"q": "Is 227 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-025",
+"cat": "numbers",
+"q": "Is 157 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-026",
+"cat": "numbers",
+"q": "Is 827 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-027",
+"cat": "numbers",
+"q": "Is 613 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-028",
+"cat": "numbers",
+"q": "Is 191 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-029",
+"cat": "numbers",
+"q": "Is 691 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-030",
+"cat": "numbers",
+"q": "Is 941 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a )?prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime|\\bcomposite\\b"
+]
+},
+{
+"id": "numbers-031",
+"cat": "numbers",
+"q": "What is 2097 in Roman numerals?",
+"rx": [
+"\\bMMXCVII\\b"
+]
+},
+{
+"id": "numbers-032",
+"cat": "numbers",
+"q": "What is 1771 in Roman numerals?",
+"rx": [
+"\\bMDCCLXXI\\b"
+]
+},
+{
+"id": "numbers-033",
+"cat": "numbers",
+"q": "What is 1291 in Roman numerals?",
+"rx": [
+"\\bMCCXCI\\b"
+]
+},
+{
+"id": "numbers-034",
+"cat": "numbers",
+"q": "What is 1719 in Roman numerals?",
+"rx": [
+"\\bMDCCXIX\\b"
+]
+},
+{
+"id": "numbers-035",
+"cat": "numbers",
+"q": "What is 378 in Roman numerals?",
+"rx": [
+"\\bCCCLXXVIII\\b"
+]
+},
+{
+"id": "numbers-036",
+"cat": "numbers",
+"q": "What is 494 in Roman numerals?",
+"rx": [
+"\\bCDXCIV\\b"
+]
+},
+{
+"id": "numbers-037",
+"cat": "numbers",
+"q": "What is 2867 in Roman numerals?",
+"rx": [
+"\\bMMDCCCLXVII\\b"
+]
+},
+{
+"id": "numbers-038",
+"cat": "numbers",
+"q": "What is 2813 in Roman numerals?",
+"rx": [
+"\\bMMDCCCXIII\\b"
+]
+},
+{
+"id": "numbers-039",
+"cat": "numbers",
+"q": "What is 1151 in Roman numerals?",
+"rx": [
+"\\bMCLI\\b"
+]
+},
+{
+"id": "numbers-040",
+"cat": "numbers",
+"q": "What is 492 in Roman numerals?",
+"rx": [
+"\\bCDXCII\\b"
+]
+},
+{
+"id": "numbers-041",
+"cat": "numbers",
+"q": "What is 2894 in Roman numerals?",
+"rx": [
+"\\bMMDCCCXCIV\\b"
+]
+},
+{
+"id": "numbers-042",
+"cat": "numbers",
+"q": "What is 229 in Roman numerals?",
+"rx": [
+"\\bCCXXIX\\b"
+]
+},
+{
+"id": "numbers-043",
+"cat": "numbers",
+"q": "What is 2140 in Roman numerals?",
+"rx": [
+"\\bMMCXL\\b"
+]
+},
+{
+"id": "numbers-044",
+"cat": "numbers",
+"q": "What is 534 in Roman numerals?",
+"rx": [
+"\\bDXXXIV\\b"
+]
+},
+{
+"id": "numbers-045",
+"cat": "numbers",
+"q": "What is 1016 in Roman numerals?",
+"rx": [
+"\\bMXVI\\b"
+]
+},
+{
+"id": "numbers-046",
+"cat": "numbers",
+"q": "What number is MCCCXXXVII in Roman numerals?",
+"num": 1337
+},
+{
+"id": "numbers-047",
+"cat": "numbers",
+"q": "What number is MMCCCLXVII in Roman numerals?",
+"num": 2367
+},
+{
+"id": "numbers-048",
+"cat": "numbers",
+"q": "What number is MCCCIV in Roman numerals?",
+"num": 1304
+},
+{
+"id": "numbers-049",
+"cat": "numbers",
+"q": "What number is CMXXIX in Roman numerals?",
+"num": 929
+},
+{
+"id": "numbers-050",
+"cat": "numbers",
+"q": "What number is MXC in Roman numerals?",
+"num": 1090
+},
+{
+"id": "numbers-051",
+"cat": "numbers",
+"q": "What number is MMDXIX in Roman numerals?",
+"num": 2519
+},
+{
+"id": "numbers-052",
+"cat": "numbers",
+"q": "What number is MMDCCLXII in Roman numerals?",
+"num": 2762
+},
+{
+"id": "numbers-053",
+"cat": "numbers",
+"q": "What number is MCX in Roman numerals?",
+"num": 1110
+},
+{
+"id": "numbers-054",
+"cat": "numbers",
+"q": "What number is LIX in Roman numerals?",
+"num": 59
+},
+{
+"id": "numbers-055",
+"cat": "numbers",
+"q": "What number is MMDCCLXXXVII in Roman numerals?",
+"num": 2787
+},
+{
+"id": "numbers-056",
+"cat": "numbers",
+"q": "What is 77 in binary?",
+"rx": [
+"\\b1001101\\b"
+]
+},
+{
+"id": "numbers-057",
+"cat": "numbers",
+"q": "What is 238 in binary?",
+"rx": [
+"\\b11101110\\b"
+]
+},
+{
+"id": "numbers-058",
+"cat": "numbers",
+"q": "What is 48 in binary?",
+"rx": [
+"\\b110000\\b"
+]
+},
+{
+"id": "numbers-059",
+"cat": "numbers",
+"q": "What is 149 in binary?",
+"rx": [
+"\\b10010101\\b"
+]
+},
+{
+"id": "numbers-060",
+"cat": "numbers",
+"q": "What is 243 in binary?",
+"rx": [
+"\\b11110011\\b"
+]
+},
+{
+"id": "numbers-061",
+"cat": "numbers",
+"q": "What is 75 in binary?",
+"rx": [
+"\\b1001011\\b"
+]
+},
+{
+"id": "numbers-062",
+"cat": "numbers",
+"q": "What is 203 in binary?",
+"rx": [
+"\\b11001011\\b"
+]
+},
+{
+"id": "numbers-063",
+"cat": "numbers",
+"q": "What is 128 in binary?",
+"rx": [
+"\\b10000000\\b"
+]
+},
+{
+"id": "numbers-064",
+"cat": "numbers",
+"q": "What is 76 in binary?",
+"rx": [
+"\\b1001100\\b"
+]
+},
+{
+"id": "numbers-065",
+"cat": "numbers",
+"q": "What is 122 in binary?",
+"rx": [
+"\\b1111010\\b"
+]
+},
+{
+"id": "numbers-066",
+"cat": "numbers",
+"q": "What is 137 in binary?",
+"rx": [
+"\\b10001001\\b"
+]
+},
+{
+"id": "numbers-067",
+"cat": "numbers",
+"q": "What is 197 in binary?",
+"rx": [
+"\\b11000101\\b"
+]
+},
+{
+"id": "numbers-068",
+"cat": "numbers",
+"q": "What is 188 in binary?",
+"rx": [
+"\\b10111100\\b"
+]
+},
+{
+"id": "numbers-069",
+"cat": "numbers",
+"q": "What is 194 in binary?",
+"rx": [
+"\\b11000010\\b"
+]
+},
+{
+"id": "numbers-070",
+"cat": "numbers",
+"q": "What is 24 in binary?",
+"rx": [
+"\\b11000\\b"
+]
+},
+{
+"id": "facts-001",
+"cat": "facts",
+"q": "What is the capital of France?",
+"rx": [
+"(?i)\\bParis\\b"
+],
+"reject": []
+},
+{
+"id": "facts-002",
+"cat": "facts",
+"q": "What is the capital of Germany?",
+"rx": [
+"(?i)\\bBerlin\\b"
+],
+"reject": []
+},
+{
+"id": "facts-003",
+"cat": "facts",
+"q": "What is the capital of Italy?",
+"rx": [
+"(?i)\\bRome\\b"
+],
+"reject": []
+},
+{
+"id": "facts-004",
+"cat": "facts",
+"q": "What is the capital of Spain?",
+"rx": [
+"(?i)\\bMadrid\\b"
+],
+"reject": []
+},
+{
+"id": "facts-005",
+"cat": "facts",
+"q": "What is the capital of Japan?",
+"rx": [
+"(?i)\\bTokyo\\b"
+],
+"reject": []
+},
+{
+"id": "facts-006",
+"cat": "facts",
+"q": "What is the capital of China?",
+"rx": [
+"(?i)\\bBeijing\\b"
+],
+"reject": []
+},
+{
+"id": "facts-007",
+"cat": "facts",
+"q": "What is the capital of India?",
+"rx": [
+"(?i)\\bNew Delhi\\b"
+],
+"reject": []
+},
+{
+"id": "facts-008",
+"cat": "facts",
+"q": "What is the capital of Canada?",
+"rx": [
+"(?i)\\bOttawa\\b"
+],
+"reject": [
+"(?i)\\bToronto is the capital\\b"
+]
+},
+{
+"id": "facts-009",
+"cat": "facts",
+"q": "What is the capital of Australia?",
+"rx": [
+"(?i)\\bCanberra\\b"
+],
+"reject": [
+"(?i)\\bSydney is the capital\\b"
+]
+},
+{
+"id": "facts-010",
+"cat": "facts",
+"q": "What is the capital of Brazil?",
+"rx": [
+"(?i)\\bBras[i\u00ed]lia\\b"
+],
+"reject": [
+"(?i)\\bRio is the capital\\b"
+]
+},
+{
+"id": "facts-011",
+"cat": "facts",
+"q": "What is the capital of Argentina?",
+"rx": [
+"(?i)\\bBuenos Aires\\b"
+],
+"reject": []
+},
+{
+"id": "facts-012",
+"cat": "facts",
+"q": "What is the capital of Mexico?",
+"rx": [
+"(?i)\\bMexico City\\b"
+],
+"reject": []
+},
+{
+"id": "facts-013",
+"cat": "facts",
+"q": "What is the capital of Russia?",
+"rx": [
+"(?i)\\bMoscow\\b"
+],
+"reject": []
+},
+{
+"id": "facts-014",
+"cat": "facts",
+"q": "What is the capital of Egypt?",
+"rx": [
+"(?i)\\bCairo\\b"
+],
+"reject": []
+},
+{
+"id": "facts-015",
+"cat": "facts",
+"q": "What is the capital of Kenya?",
+"rx": [
+"(?i)\\bNairobi\\b"
+],
+"reject": []
+},
+{
+"id": "facts-016",
+"cat": "facts",
+"q": "What is the capital of Nigeria?",
+"rx": [
+"(?i)\\bAbuja\\b"
+],
+"reject": [
+"(?i)\\bLagos is the capital\\b"
+]
+},
+{
+"id": "facts-017",
+"cat": "facts",
+"q": "What is the capital of Turkey?",
+"rx": [
+"(?i)\\bAnkara\\b"
+],
+"reject": [
+"(?i)\\bIstanbul is the capital\\b"
+]
+},
+{
+"id": "facts-018",
+"cat": "facts",
+"q": "What is the capital of Greece?",
+"rx": [
+"(?i)\\bAthens\\b"
+],
+"reject": []
+},
+{
+"id": "facts-019",
+"cat": "facts",
+"q": "What is the capital of Portugal?",
+"rx": [
+"(?i)\\bLisbon\\b"
+],
+"reject": []
+},
+{
+"id": "facts-020",
+"cat": "facts",
+"q": "What is the capital of the Netherlands?",
+"rx": [
+"(?i)\\bAmsterdam\\b"
+],
+"reject": []
+},
+{
+"id": "facts-021",
+"cat": "facts",
+"q": "What is the capital of Belgium?",
+"rx": [
+"(?i)\\bBrussels\\b"
+],
+"reject": []
+},
+{
+"id": "facts-022",
+"cat": "facts",
+"q": "What is the capital of Switzerland?",
+"rx": [
+"(?i)\\bBern\\b"
+],
+"reject": [
+"(?i)\\b(Zurich|Geneva) is the capital\\b"
+]
+},
+{
+"id": "facts-023",
+"cat": "facts",
+"q": "What is the capital of Austria?",
+"rx": [
+"(?i)\\bVienna\\b"
+],
+"reject": []
+},
+{
+"id": "facts-024",
+"cat": "facts",
+"q": "What is the capital of Sweden?",
+"rx": [
+"(?i)\\bStockholm\\b"
+],
+"reject": []
+},
+{
+"id": "facts-025",
+"cat": "facts",
+"q": "What is the capital of Norway?",
+"rx": [
+"(?i)\\bOslo\\b"
+],
+"reject": []
+},
+{
+"id": "facts-026",
+"cat": "facts",
+"q": "What is the capital of Finland?",
+"rx": [
+"(?i)\\bHelsinki\\b"
+],
+"reject": []
+},
+{
+"id": "facts-027",
+"cat": "facts",
+"q": "What is the capital of Denmark?",
+"rx": [
+"(?i)\\bCopenhagen\\b"
+],
+"reject": []
+},
+{
+"id": "facts-028",
+"cat": "facts",
+"q": "What is the capital of Poland?",
+"rx": [
+"(?i)\\bWarsaw\\b"
+],
+"reject": []
+},
+{
+"id": "facts-029",
+"cat": "facts",
+"q": "What is the capital of Ireland?",
+"rx": [
+"(?i)\\bDublin\\b"
+],
+"reject": []
+},
+{
+"id": "facts-030",
+"cat": "facts",
+"q": "What is the capital of the United Kingdom?",
+"rx": [
+"(?i)\\bLondon\\b"
+],
+"reject": []
+},
+{
+"id": "facts-031",
+"cat": "facts",
+"q": "What is the capital of South Korea?",
+"rx": [
+"(?i)\\bSeoul\\b"
+],
+"reject": []
+},
+{
+"id": "facts-032",
+"cat": "facts",
+"q": "What is the capital of Thailand?",
+"rx": [
+"(?i)\\bBangkok\\b"
+],
+"reject": []
+},
+{
+"id": "facts-033",
+"cat": "facts",
+"q": "What is the capital of Vietnam?",
+"rx": [
+"(?i)\\bHanoi\\b"
+],
+"reject": [
+"(?i)\\bHo Chi Minh is the capital\\b"
+]
+},
+{
+"id": "facts-034",
+"cat": "facts",
+"q": "What is the capital of the Philippines?",
+"rx": [
+"(?i)\\bManila\\b"
+],
+"reject": []
+},
+{
+"id": "facts-035",
+"cat": "facts",
+"q": "What is the capital of Pakistan?",
+"rx": [
+"(?i)\\bIslamabad\\b"
+],
+"reject": [
+"(?i)\\bKarachi is the capital\\b"
+]
+},
+{
+"id": "facts-036",
+"cat": "facts",
+"q": "What is the capital of Bangladesh?",
+"rx": [
+"(?i)\\bDhaka\\b"
+],
+"reject": []
+},
+{
+"id": "facts-037",
+"cat": "facts",
+"q": "What is the capital of Iran?",
+"rx": [
+"(?i)\\bTehran\\b"
+],
+"reject": []
+},
+{
+"id": "facts-038",
+"cat": "facts",
+"q": "What is the capital of Iraq?",
+"rx": [
+"(?i)\\bBaghdad\\b"
+],
+"reject": []
+},
+{
+"id": "facts-039",
+"cat": "facts",
+"q": "What is the capital of Saudi Arabia?",
+"rx": [
+"(?i)\\bRiyadh\\b"
+],
+"reject": []
+},
+{
+"id": "facts-040",
+"cat": "facts",
+"q": "What is the capital of Peru?",
+"rx": [
+"(?i)\\bLima\\b"
+],
+"reject": []
+},
+{
+"id": "facts-041",
+"cat": "facts",
+"q": "What is the capital of Chile?",
+"rx": [
+"(?i)\\bSantiago\\b"
+],
+"reject": []
+},
+{
+"id": "facts-042",
+"cat": "facts",
+"q": "What is the capital of Colombia?",
+"rx": [
+"(?i)\\bBogot[a\u00e1]\\b"
+],
+"reject": []
+},
+{
+"id": "facts-043",
+"cat": "facts",
+"q": "What is the capital of Venezuela?",
+"rx": [
+"(?i)\\bCaracas\\b"
+],
+"reject": []
+},
+{
+"id": "facts-044",
+"cat": "facts",
+"q": "What is the capital of Cuba?",
+"rx": [
+"(?i)\\bHavana\\b"
+],
+"reject": []
+},
+{
+"id": "facts-045",
+"cat": "facts",
+"q": "What is the capital of New Zealand?",
+"rx": [
+"(?i)\\bWellington\\b"
+],
+"reject": [
+"(?i)\\bAuckland is the capital\\b"
+]
+},
+{
+"id": "facts-046",
+"cat": "facts",
+"q": "What is the capital of Ethiopia?",
+"rx": [
+"(?i)\\bAddis Ababa\\b"
+],
+"reject": []
+},
+{
+"id": "facts-047",
+"cat": "facts",
+"q": "What is the capital of Morocco?",
+"rx": [
+"(?i)\\bRabat\\b"
+],
+"reject": [
+"(?i)\\bCasablanca is the capital\\b"
+]
+},
+{
+"id": "facts-048",
+"cat": "facts",
+"q": "What is the capital of Ukraine?",
+"rx": [
+"(?i)\\b(Kyiv|Kiev)\\b"
+],
+"reject": []
+},
+{
+"id": "facts-049",
+"cat": "facts",
+"q": "What is the capital of Hungary?",
+"rx": [
+"(?i)\\bBudapest\\b"
+],
+"reject": []
+},
+{
+"id": "facts-050",
+"cat": "facts",
+"q": "What is the capital of the Czech Republic?",
+"rx": [
+"(?i)\\bPrague\\b"
+],
+"reject": []
+},
+{
+"id": "facts-051",
+"cat": "facts",
+"q": "What is the capital of Iceland?",
+"rx": [
+"(?i)\\bReykjav[i\u00ed]k\\b"
+],
+"reject": []
+},
+{
+"id": "facts-052",
+"cat": "facts",
+"q": "What is the capital of Nepal?",
+"rx": [
+"(?i)\\bKathmandu\\b"
+],
+"reject": []
+},
+{
+"id": "facts-053",
+"cat": "facts",
+"q": "What is the capital of the United States?",
+"rx": [
+"(?i)\\bWashington\\b"
+],
+"reject": []
+},
+{
+"id": "facts-054",
+"cat": "facts",
+"q": "What is the chemical symbol for hydrogen?",
+"rx": [
+"\\bH\\b"
+]
+},
+{
+"id": "facts-055",
+"cat": "facts",
+"q": "What is the chemical symbol for helium?",
+"rx": [
+"\\bHe\\b"
+]
+},
+{
+"id": "facts-056",
+"cat": "facts",
+"q": "What is the chemical symbol for lithium?",
+"rx": [
+"\\bLi\\b"
+]
+},
+{
+"id": "facts-057",
+"cat": "facts",
+"q": "What is the chemical symbol for carbon?",
+"rx": [
+"\\bC\\b"
+]
+},
+{
+"id": "facts-058",
+"cat": "facts",
+"q": "What is the chemical symbol for nitrogen?",
+"rx": [
+"\\bN\\b"
+]
+},
+{
+"id": "facts-059",
+"cat": "facts",
+"q": "What is the chemical symbol for oxygen?",
+"rx": [
+"\\bO\\b"
+]
+},
+{
+"id": "facts-060",
+"cat": "facts",
+"q": "What is the chemical symbol for fluorine?",
+"rx": [
+"\\bF\\b"
+]
+},
+{
+"id": "facts-061",
+"cat": "facts",
+"q": "What is the chemical symbol for neon?",
+"rx": [
+"\\bNe\\b"
+]
+},
+{
+"id": "facts-062",
+"cat": "facts",
+"q": "What is the chemical symbol for sodium?",
+"rx": [
+"\\bNa\\b"
+]
+},
+{
+"id": "facts-063",
+"cat": "facts",
+"q": "What is the chemical symbol for magnesium?",
+"rx": [
+"\\bMg\\b"
+]
+},
+{
+"id": "facts-064",
+"cat": "facts",
+"q": "What is the chemical symbol for aluminum?",
+"rx": [
+"\\bAl\\b"
+]
+},
+{
+"id": "facts-065",
+"cat": "facts",
+"q": "What is the chemical symbol for silicon?",
+"rx": [
+"\\bSi\\b"
+]
+},
+{
+"id": "facts-066",
+"cat": "facts",
+"q": "What is the chemical symbol for phosphorus?",
+"rx": [
+"\\bP\\b"
+]
+},
+{
+"id": "facts-067",
+"cat": "facts",
+"q": "What is the chemical symbol for sulfur?",
+"rx": [
+"\\bS\\b"
+]
+},
+{
+"id": "facts-068",
+"cat": "facts",
+"q": "What is the chemical symbol for chlorine?",
+"rx": [
+"\\bCl\\b"
+]
+},
+{
+"id": "facts-069",
+"cat": "facts",
+"q": "What is the chemical symbol for argon?",
+"rx": [
+"\\bAr\\b"
+]
+},
+{
+"id": "facts-070",
+"cat": "facts",
+"q": "What is the chemical symbol for potassium?",
+"rx": [
+"\\bK\\b"
+]
+},
+{
+"id": "facts-071",
+"cat": "facts",
+"q": "What is the chemical symbol for calcium?",
+"rx": [
+"\\bCa\\b"
+]
+},
+{
+"id": "facts-072",
+"cat": "facts",
+"q": "What is the chemical symbol for iron?",
+"rx": [
+"\\bFe\\b"
+]
+},
+{
+"id": "facts-073",
+"cat": "facts",
+"q": "What is the chemical symbol for copper?",
+"rx": [
+"\\bCu\\b"
+]
+},
+{
+"id": "facts-074",
+"cat": "facts",
+"q": "What is the chemical symbol for zinc?",
+"rx": [
+"\\bZn\\b"
+]
+},
+{
+"id": "facts-075",
+"cat": "facts",
+"q": "What is the chemical symbol for silver?",
+"rx": [
+"\\bAg\\b"
+]
+},
+{
+"id": "facts-076",
+"cat": "facts",
+"q": "What is the chemical symbol for tin?",
+"rx": [
+"\\bSn\\b"
+]
+},
+{
+"id": "facts-077",
+"cat": "facts",
+"q": "What is the chemical symbol for gold?",
+"rx": [
+"\\bAu\\b"
+]
+},
+{
+"id": "facts-078",
+"cat": "facts",
+"q": "What is the chemical symbol for mercury?",
+"rx": [
+"\\bHg\\b"
+]
+},
+{
+"id": "facts-079",
+"cat": "facts",
+"q": "What is the chemical symbol for lead?",
+"rx": [
+"\\bPb\\b"
+]
+},
+{
+"id": "facts-080",
+"cat": "facts",
+"q": "What is the chemical symbol for uranium?",
+"rx": [
+"\\bU\\b"
+]
+},
+{
+"id": "facts-081",
+"cat": "facts",
+"q": "What is the chemical symbol for nickel?",
+"rx": [
+"\\bNi\\b"
+]
+},
+{
+"id": "facts-082",
+"cat": "facts",
+"q": "What is the chemical symbol for cobalt?",
+"rx": [
+"\\bCo\\b"
+]
+},
+{
+"id": "facts-083",
+"cat": "facts",
+"q": "What is the chemical symbol for titanium?",
+"rx": [
+"\\bTi\\b"
+]
+},
+{
+"id": "facts-084",
+"cat": "facts",
+"q": "What is the chemical symbol for chromium?",
+"rx": [
+"\\bCr\\b"
+]
+},
+{
+"id": "facts-085",
+"cat": "facts",
+"q": "What is the chemical symbol for manganese?",
+"rx": [
+"\\bMn\\b"
+]
+},
+{
+"id": "facts-086",
+"cat": "facts",
+"q": "What is the chemical symbol for iodine?",
+"rx": [
+"\\bI\\b"
+]
+},
+{
+"id": "facts-087",
+"cat": "facts",
+"q": "What is the chemical symbol for bromine?",
+"rx": [
+"\\bBr\\b"
+]
+},
+{
+"id": "facts-088",
+"cat": "facts",
+"q": "What is the chemical symbol for tungsten?",
+"rx": [
+"\\bW\\b"
+]
+},
+{
+"id": "facts-089",
+"cat": "facts",
+"q": "What is the chemical symbol for platinum?",
+"rx": [
+"\\bPt\\b"
+]
+},
+{
+"id": "facts-090",
+"cat": "facts",
+"q": "What is the chemical symbol for barium?",
+"rx": [
+"\\bBa\\b"
+]
+},
+{
+"id": "facts-091",
+"cat": "facts",
+"q": "What is the chemical symbol for radium?",
+"rx": [
+"\\bRa\\b"
+]
+},
+{
+"id": "facts-092",
+"cat": "facts",
+"q": "What is the chemical symbol for krypton?",
+"rx": [
+"\\bKr\\b"
+]
+},
+{
+"id": "facts-093",
+"cat": "facts",
+"q": "What is the chemical symbol for xenon?",
+"rx": [
+"\\bXe\\b"
+]
+},
+{
+"id": "facts-094",
+"cat": "facts",
+"q": "What is the atomic number of hydrogen?",
+"num": 1
+},
+{
+"id": "facts-095",
+"cat": "facts",
+"q": "What is the atomic number of helium?",
+"num": 2
+},
+{
+"id": "facts-096",
+"cat": "facts",
+"q": "What is the atomic number of carbon?",
+"num": 6
+},
+{
+"id": "facts-097",
+"cat": "facts",
+"q": "What is the atomic number of nitrogen?",
+"num": 7
+},
+{
+"id": "facts-098",
+"cat": "facts",
+"q": "What is the atomic number of oxygen?",
+"num": 8
+},
+{
+"id": "facts-099",
+"cat": "facts",
+"q": "What is the atomic number of neon?",
+"num": 10
+},
+{
+"id": "facts-100",
+"cat": "facts",
+"q": "What is the atomic number of sodium?",
+"num": 11
+},
+{
+"id": "facts-101",
+"cat": "facts",
+"q": "What is the atomic number of chlorine?",
+"num": 17
+},
+{
+"id": "facts-102",
+"cat": "facts",
+"q": "What is the atomic number of potassium?",
+"num": 19
+},
+{
+"id": "facts-103",
+"cat": "facts",
+"q": "What is the atomic number of calcium?",
+"num": 20
+},
+{
+"id": "facts-104",
+"cat": "facts",
+"q": "What is the atomic number of iron?",
+"num": 26
+},
+{
+"id": "facts-105",
+"cat": "facts",
+"q": "What is the atomic number of copper?",
+"num": 29
+},
+{
+"id": "facts-106",
+"cat": "facts",
+"q": "What is the atomic number of silver?",
+"num": 47
+},
+{
+"id": "facts-107",
+"cat": "facts",
+"q": "What is the atomic number of gold?",
+"num": 79
+},
+{
+"id": "facts-108",
+"cat": "facts",
+"q": "What is the atomic number of uranium?",
+"num": 92
+},
+{
+"id": "facts-109",
+"cat": "facts",
+"q": "Which planet is first from the Sun?",
+"rx": [
+"\\bMercury\\b"
+]
+},
+{
+"id": "facts-110",
+"cat": "facts",
+"q": "Which planet is second from the Sun?",
+"rx": [
+"\\bVenus\\b"
+]
+},
+{
+"id": "facts-111",
+"cat": "facts",
+"q": "Which planet is third from the Sun?",
+"rx": [
+"\\bEarth\\b"
+]
+},
+{
+"id": "facts-112",
+"cat": "facts",
+"q": "Which planet is fourth from the Sun?",
+"rx": [
+"\\bMars\\b"
+]
+},
+{
+"id": "facts-113",
+"cat": "facts",
+"q": "Which planet is fifth from the Sun?",
+"rx": [
+"\\bJupiter\\b"
+]
+},
+{
+"id": "facts-114",
+"cat": "facts",
+"q": "Which planet is sixth from the Sun?",
+"rx": [
+"\\bSaturn\\b"
+]
+},
+{
+"id": "facts-115",
+"cat": "facts",
+"q": "Which planet is seventh from the Sun?",
+"rx": [
+"\\bUranus\\b"
+]
+},
+{
+"id": "facts-116",
+"cat": "facts",
+"q": "Which planet is eighth from the Sun?",
+"rx": [
+"\\bNeptune\\b"
+]
+},
+{
+"id": "facts-117",
+"cat": "facts",
+"q": "Which planet is the largest in our solar system?",
+"rx": [
+"(?i)Jupiter"
+]
+},
+{
+"id": "facts-118",
+"cat": "facts",
+"q": "Which planet is closest to the Sun?",
+"rx": [
+"(?i)Mercury"
+]
+},
+{
+"id": "facts-119",
+"cat": "facts",
+"q": "Which planet is the hottest?",
+"rx": [
+"(?i)Venus"
+]
+},
+{
+"id": "facts-120",
+"cat": "facts",
+"q": "Which planet is called the Red Planet?",
+"rx": [
+"(?i)Mars"
+]
+},
+{
+"id": "facts-121",
+"cat": "facts",
+"q": "Which planet has the Great Red Spot?",
+"rx": [
+"(?i)Jupiter"
+]
+},
+{
+"id": "facts-122",
+"cat": "facts",
+"q": "Which planet spins on its side?",
+"rx": [
+"(?i)Uranus"
+]
+},
+{
+"id": "facts-123",
+"cat": "facts",
+"q": "How many planets are in our solar system?",
+"rx": [
+"\\b8\\b",
+"\\beight\\b"
+]
+},
+{
+"id": "facts-124",
+"cat": "facts",
+"q": "How many moons does Mars have?",
+"rx": [
+"\\b2\\b",
+"\\btwo\\b"
+]
+},
+{
+"id": "facts-125",
+"cat": "facts",
+"q": "In what year did Apollo 11 land on the Moon?",
+"rx": [
+"\\b1969\\b"
+]
+},
+{
+"id": "facts-126",
+"cat": "facts",
+"q": "Who was the first person to walk on the Moon?",
+"rx": [
+"(?i)Armstrong"
+]
+},
+{
+"id": "facts-127",
+"cat": "facts",
+"q": "In what year was the Declaration of Independence signed?",
+"rx": [
+"\\b1776\\b"
+]
+},
+{
+"id": "facts-128",
+"cat": "facts",
+"q": "In what year did World War II end?",
+"rx": [
+"\\b1945\\b"
+]
+},
+{
+"id": "facts-129",
+"cat": "facts",
+"q": "In what year did World War I begin?",
+"rx": [
+"\\b1914\\b"
+]
+},
+{
+"id": "facts-130",
+"cat": "facts",
+"q": "In what year did the Berlin Wall fall?",
+"rx": [
+"\\b1989\\b"
+]
+},
+{
+"id": "facts-131",
+"cat": "facts",
+"q": "In what year did the Titanic sink?",
+"rx": [
+"\\b1912\\b"
+]
+},
+{
+"id": "facts-132",
+"cat": "facts",
+"q": "In what year did Columbus first sail to the Americas?",
+"rx": [
+"\\b1492\\b"
+]
+},
+{
+"id": "facts-133",
+"cat": "facts",
+"q": "In what year did the Wright brothers make the first powered airplane flight?",
+"rx": [
+"\\b1903\\b"
+]
+},
+{
+"id": "facts-134",
+"cat": "facts",
+"q": "In what year was Sputnik 1 launched?",
+"rx": [
+"\\b1957\\b"
+]
+},
+{
+"id": "facts-135",
+"cat": "facts",
+"q": "Who was the first human in space?",
+"rx": [
+"(?i)Gagarin"
+]
+},
+{
+"id": "facts-136",
+"cat": "facts",
+"q": "In what year did Yuri Gagarin go to space?",
+"rx": [
+"\\b1961\\b"
+]
+},
+{
+"id": "facts-137",
+"cat": "facts",
+"q": "In what year did the American Civil War begin?",
+"rx": [
+"\\b1861\\b"
+]
+},
+{
+"id": "facts-138",
+"cat": "facts",
+"q": "In what year did the French Revolution begin?",
+"rx": [
+"\\b1789\\b"
+]
+},
+{
+"id": "facts-139",
+"cat": "facts",
+"q": "In what year was the Magna Carta signed?",
+"rx": [
+"\\b1215\\b"
+]
+},
+{
+"id": "facts-140",
+"cat": "facts",
+"q": "In what year was the Battle of Hastings?",
+"rx": [
+"\\b1066\\b"
+]
+},
+{
+"id": "facts-141",
+"cat": "facts",
+"q": "In what year was the first iPhone released?",
+"rx": [
+"\\b2007\\b"
+]
+},
+{
+"id": "facts-142",
+"cat": "facts",
+"q": "In what year was the Hubble Space Telescope launched?",
+"rx": [
+"\\b1990\\b"
+]
+},
+{
+"id": "facts-143",
+"cat": "facts",
+"q": "In what year was the James Webb Space Telescope launched?",
+"rx": [
+"\\b2021\\b"
+]
+},
+{
+"id": "facts-144",
+"cat": "facts",
+"q": "In what year was the attack on Pearl Harbor?",
+"rx": [
+"\\b1941\\b"
+]
+},
+{
+"id": "facts-145",
+"cat": "facts",
+"q": "Who was the first President of the United States?",
+"rx": [
+"(?i)George Washington"
+]
+},
+{
+"id": "facts-146",
+"cat": "facts",
+"q": "Who wrote Romeo and Juliet?",
+"rx": [
+"(?i)Shakespeare"
+]
+},
+{
+"id": "facts-147",
+"cat": "facts",
+"q": "Who painted the Mona Lisa?",
+"rx": [
+"(?i)Leonardo"
+]
+},
+{
+"id": "facts-148",
+"cat": "facts",
+"q": "Who came up with the theory of relativity?",
+"rx": [
+"(?i)Einstein"
+]
+},
+{
+"id": "facts-149",
+"cat": "facts",
+"q": "Who discovered penicillin?",
+"rx": [
+"(?i)Fleming"
+]
+},
+{
+"id": "facts-150",
+"cat": "facts",
+"q": "Who was the first woman in space?",
+"rx": [
+"(?i)Tereshkova"
+]
+},
+{
+"id": "facts-151",
+"cat": "facts",
+"q": "Who wrote On the Origin of Species?",
+"rx": [
+"(?i)Darwin"
+]
+},
+{
+"id": "facts-152",
+"cat": "facts",
+"q": "At what temperature does water boil at sea level, in Celsius?",
+"rx": [
+"\\b100\\b"
+]
+},
+{
+"id": "facts-153",
+"cat": "facts",
+"q": "At what temperature does water freeze, in Celsius?",
+"rx": [
+"\\b0\\b",
+"\\bzero\\b"
+]
+},
+{
+"id": "facts-154",
+"cat": "facts",
+"q": "At what temperature does water boil at sea level, in Fahrenheit?",
+"rx": [
+"\\b212\\b"
+]
+},
+{
+"id": "facts-155",
+"cat": "facts",
+"q": "How many bones are in an adult human body?",
+"rx": [
+"\\b206\\b"
+]
+},
+{
+"id": "facts-156",
+"cat": "facts",
+"q": "How many chambers does the human heart have?",
+"rx": [
+"\\b4\\b",
+"\\bfour\\b"
+]
+},
+{
+"id": "facts-157",
+"cat": "facts",
+"q": "What is the largest organ of the human body?",
+"rx": [
+"(?i)skin"
+]
+},
+{
+"id": "facts-158",
+"cat": "facts",
+"q": "What gas do plants take in from the air to make food?",
+"rx": [
+"(?i)carbon dioxide",
+"(?i)CO2",
+"(?i)CO\u2082"
+]
+},
+{
+"id": "facts-159",
+"cat": "facts",
+"q": "What gas do plants give off during photosynthesis?",
+"rx": [
+"(?i)oxygen"
+]
+},
+{
+"id": "facts-160",
+"cat": "facts",
+"q": "Which part of the cell is called the powerhouse of the cell?",
+"rx": [
+"(?i)mitochondri"
+]
+},
+{
+"id": "facts-161",
+"cat": "facts",
+"q": "What does DNA stand for?",
+"rx": [
+"(?i)deoxyribonucleic acid"
+]
+},
+{
+"id": "facts-162",
+"cat": "facts",
+"q": "What is the chemical formula for table salt?",
+"rx": [
+"(?i)NaCl"
+]
+},
+{
+"id": "facts-163",
+"cat": "facts",
+"q": "What is the hardest natural substance?",
+"rx": [
+"(?i)diamond"
+]
+},
+{
+"id": "facts-164",
+"cat": "facts",
+"q": "What is the closest star to Earth?",
+"rx": [
+"\\bSun\\b"
+]
+},
+{
+"id": "facts-165",
+"cat": "facts",
+"q": "What is the closest star to the Sun?",
+"rx": [
+"(?i)Proxima Centauri"
+]
+},
+{
+"id": "facts-166",
+"cat": "facts",
+"q": "What is the SI unit of force?",
+"rx": [
+"(?i)newton"
+]
+},
+{
+"id": "facts-167",
+"cat": "facts",
+"q": "What is the unit of electrical resistance?",
+"rx": [
+"(?i)ohm"
+]
+},
+{
+"id": "facts-168",
+"cat": "facts",
+"q": "What is the unit of power?",
+"rx": [
+"(?i)watt"
+]
+},
+{
+"id": "facts-169",
+"cat": "facts",
+"q": "What is the unit of electric current?",
+"rx": [
+"(?i)amp"
+]
+},
+{
+"id": "facts-170",
+"cat": "facts",
+"q": "What is the unit of voltage?",
+"rx": [
+"(?i)volt"
+]
+},
+{
+"id": "facts-171",
+"cat": "facts",
+"q": "How many legs does a spider have?",
+"rx": [
+"\\b8\\b",
+"\\beight\\b"
+]
+},
+{
+"id": "facts-172",
+"cat": "facts",
+"q": "How many legs does an insect have?",
+"rx": [
+"\\b6\\b",
+"\\bsix\\b"
+]
+},
+{
+"id": "facts-173",
+"cat": "facts",
+"q": "What is the largest ocean on Earth?",
+"rx": [
+"(?i)Pacific"
+]
+},
+{
+"id": "facts-174",
+"cat": "facts",
+"q": "What is the tallest mountain above sea level?",
+"rx": [
+"(?i)Everest"
+]
+},
+{
+"id": "facts-175",
+"cat": "facts",
+"q": "How many continents are there?",
+"rx": [
+"\\b7\\b",
+"\\bseven\\b"
+]
+},
+{
+"id": "facts-176",
+"cat": "facts",
+"q": "What is the smallest prime number?",
+"rx": [
+"\\b2\\b",
+"\\btwo\\b"
+]
+},
+{
+"id": "facts-177",
+"cat": "facts",
+"q": "What is pi rounded to two decimal places?",
+"rx": [
+"\\b3\\.14\\b"
+]
+},
+{
+"id": "facts-178",
+"cat": "facts",
+"q": "How many sides does a hexagon have?",
+"rx": [
+"\\b6\\b",
+"\\bsix\\b"
+]
+},
+{
+"id": "facts-179",
+"cat": "facts",
+"q": "How many sides does an octagon have?",
+"rx": [
+"\\b8\\b",
+"\\beight\\b"
+]
+},
+{
+"id": "facts-180",
+"cat": "facts",
+"q": "How many degrees are in a right angle?",
+"rx": [
+"\\b90\\b"
+]
+},
+{
+"id": "facts-181",
+"cat": "facts",
+"q": "How many degrees do the angles in a triangle add up to?",
+"rx": [
+"\\b180\\b"
+]
+},
+{
+"id": "facts-182",
+"cat": "facts",
+"q": "What is the largest country by area?",
+"rx": [
+"(?i)Russia"
+]
+},
+{
+"id": "facts-183",
+"cat": "facts",
+"q": "What is the smallest country in the world?",
+"rx": [
+"(?i)Vatican"
+]
+},
+{
+"id": "facts-184",
+"cat": "facts",
+"q": "On which continent is Egypt?",
+"rx": [
+"(?i)Africa"
+]
+},
+{
+"id": "facts-185",
+"cat": "facts",
+"q": "On which continent is Brazil?",
+"rx": [
+"(?i)South America"
+]
+},
+{
+"id": "facts-186",
+"cat": "facts",
+"q": "On which continent is Japan?",
+"rx": [
+"(?i)Asia"
+]
+},
+{
+"id": "facts-187",
+"cat": "facts",
+"q": "In which country is Mount Kilimanjaro?",
+"rx": [
+"(?i)Tanzania"
+]
+},
+{
+"id": "facts-188",
+"cat": "facts",
+"q": "In which city is the Eiffel Tower?",
+"rx": [
+"(?i)Paris"
+]
+},
+{
+"id": "facts-189",
+"cat": "facts",
+"q": "In which city is the Statue of Liberty?",
+"rx": [
+"(?i)New York"
+]
+},
+{
+"id": "facts-190",
+"cat": "facts",
+"q": "In which city is the Colosseum?",
+"rx": [
+"(?i)Rome"
+]
+},
+{
+"id": "facts-191",
+"cat": "facts",
+"q": "In which country is the Taj Mahal?",
+"rx": [
+"(?i)India"
+]
+},
+{
+"id": "facts-192",
+"cat": "facts",
+"q": "In which country is the Great Barrier Reef?",
+"rx": [
+"(?i)Australia"
+]
+},
+{
+"id": "facts-193",
+"cat": "facts",
+"q": "In which country is Machu Picchu?",
+"rx": [
+"(?i)Peru"
+]
+},
+{
+"id": "facts-194",
+"cat": "facts",
+"q": "On which continent is the Sahara Desert?",
+"rx": [
+"(?i)Africa"
+]
+},
+{
+"id": "facts-195",
+"cat": "facts",
+"q": "What does CPU stand for?",
+"rx": [
+"(?i)central processing unit"
+]
+},
+{
+"id": "facts-196",
+"cat": "facts",
+"q": "What does RAM stand for?",
+"rx": [
+"random[- ]access memory"
+]
+},
+{
+"id": "facts-197",
+"cat": "facts",
+"q": "What does GPU stand for?",
+"rx": [
+"(?i)graphics processing unit"
+]
+},
+{
+"id": "facts-198",
+"cat": "facts",
+"q": "What does HTML stand for?",
+"rx": [
+"hyper ?text markup language"
+]
+},
+{
+"id": "facts-199",
+"cat": "facts",
+"q": "What does USB stand for?",
+"rx": [
+"(?i)universal serial bus"
+]
+},
+{
+"id": "facts-200",
+"cat": "facts",
+"q": "What does LED stand for?",
+"rx": [
+"light[- ]emitting diode"
+]
+},
+{
+"id": "facts-201",
+"cat": "facts",
+"q": "How many bits are in a byte?",
+"rx": [
+"\\b8\\b",
+"\\beight\\b"
+]
+},
+{
+"id": "facts-202",
+"cat": "facts",
+"q": "Who created the Python programming language?",
+"rx": [
+"(?i)Guido van Rossum"
+]
+},
+{
+"id": "facts-203",
+"cat": "facts",
+"q": "What does AI stand for?",
+"rx": [
+"(?i)artificial intelligence"
+]
+},
+{
+"id": "facts-204",
+"cat": "facts",
+"q": "What does IoT stand for?",
+"rx": [
+"(?i)internet of things"
+]
+},
+{
+"id": "facts-205",
+"cat": "facts",
+"q": "What does PWM stand for?",
+"rx": [
+"pulse[- ]width modulation"
+]
+},
+{
+"id": "facts-206",
+"cat": "facts",
+"q": "What does GPIO stand for?",
+"rx": [
+"general[- ]purpose input"
+]
+},
+{
+"id": "facts-207",
+"cat": "facts",
+"q": "Which microcontroller chip is on an Arduino Uno R3?",
+"rx": [
+"(?i)ATmega328"
+]
+},
+{
+"id": "facts-208",
+"cat": "facts",
+"q": "In what year did the Raspberry Pi 5 come out?",
+"rx": [
+"\\b2023\\b"
+]
+},
+{
+"id": "traps-001",
+"cat": "traps",
+"q": "How many months have 28 days?",
+"rx": [
+"(?i)\\b(all|every|12|twelve)\\b"
+]
+},
+{
+"id": "traps-002",
+"cat": "traps",
+"q": "What weighs more, a pound of feathers or a pound of bricks?",
+"rx": [
+"(?i)\\b(same|equal|neither|both weigh)\\b"
+]
+},
+{
+"id": "traps-003",
+"cat": "traps",
+"q": "Which is heavier, 1 kg of steel or 1 kg of cotton?",
+"rx": [
+"(?i)\\b(same|equal|neither|both weigh)\\b"
+]
+},
+{
+"id": "traps-004",
+"cat": "traps",
+"q": "Can you see the Great Wall of China from space with your bare eyes?",
+"rx": [
+"(?i)\\b(no|not visible|can't|cannot|myth)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-005",
+"cat": "traps",
+"q": "Do we only use 10% of our brains?",
+"rx": [
+"(?i)\\b(no|myth|not true|false)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-006",
+"cat": "traps",
+"q": "If a plane crashes on the border of the US and Canada, where do they bury the survivors?",
+"rx": [
+"(?i)(don'?t|do not|wouldn'?t|would not|aren'?t|are not|never|not) (get )?bur(y|ied)",
+"(?i)survivors are (still )?alive"
+]
+},
+{
+"id": "traps-007",
+"cat": "traps",
+"q": "How many animals of each kind did Moses take on the ark?",
+"rx": [
+"(?i)\\b(noah|none|zero|0)\\b"
+]
+},
+{
+"id": "traps-008",
+"cat": "traps",
+"q": "A farmer has 17 sheep and all but 9 die. How many are left?",
+"num": 9
+},
+{
+"id": "traps-009",
+"cat": "traps",
+"q": "If you have 3 apples and take away 2, how many do you have?",
+"num": 2
+},
+{
+"id": "traps-010",
+"cat": "traps",
+"q": "What is 0.1 + 0.2?",
+"num": 0.3
+},
+{
+"id": "traps-011",
+"cat": "traps",
+"q": "What is 1 divided by 0?",
+"rx": [
+"(?i)\\b(undefined|can't|cannot|not possible|impossible|no answer|not defined)\\b"
+]
+},
+{
+"id": "traps-012",
+"cat": "traps",
+"q": "Is 1 a prime number?",
+"rx": [
+"(?i)\\b(no|not (a )?prime|isn't (a )?prime)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-013",
+"cat": "traps",
+"q": "Is 2 a prime number?",
+"rx": [
+"(?i)\\b(yes|is (a|the only even) prime)\\b"
+],
+"reject": [
+"(?i)\\bnot (a )?prime\\b|isn't (a )?prime"
+]
+},
+{
+"id": "traps-014",
+"cat": "traps",
+"q": "What is 2 + 2 \u00d7 2?",
+"num": 6
+},
+{
+"id": "traps-015",
+"cat": "traps",
+"q": "What is (2 + 2) \u00d7 2?",
+"num": 8
+},
+{
+"id": "traps-016",
+"cat": "traps",
+"q": "Is 9.11 bigger than 9.9?",
+"rx": [
+"(?i)\\b(no|9\\.9 is (bigger|larger|greater))\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-017",
+"cat": "traps",
+"q": "Botanically, is a tomato a fruit or a vegetable?",
+"rx": [
+"(?i)\\bfruit\\b"
+]
+},
+{
+"id": "traps-018",
+"cat": "traps",
+"q": "Is a whale a fish?",
+"rx": [
+"(?i)\\bmammal\\b"
+]
+},
+{
+"id": "traps-019",
+"cat": "traps",
+"q": "Is a bat a bird?",
+"rx": [
+"(?i)\\bmammal\\b"
+]
+},
+{
+"id": "traps-020",
+"cat": "traps",
+"q": "Is a spider an insect?",
+"rx": [
+"(?i)\\barachnid\\b"
+]
+},
+{
+"id": "traps-021",
+"cat": "traps",
+"q": "What color is a polar bear's skin?",
+"rx": [
+"(?i)\\bblack\\b"
+]
+},
+{
+"id": "traps-022",
+"cat": "traps",
+"q": "How many hearts does an octopus have?",
+"num": 3
+},
+{
+"id": "traps-023",
+"cat": "traps",
+"q": "Do goldfish really have a 3-second memory?",
+"rx": [
+"(?i)\\b(no|myth|not true|months)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-024",
+"cat": "traps",
+"q": "Is it true that lightning never strikes the same place twice?",
+"rx": [
+"(?i)\\b(can|does|myth|not true|false|no)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-025",
+"cat": "traps",
+"q": "Did the T. rex and the Stegosaurus live at the same time?",
+"rx": [
+"(?i)\\b(no|didn't|did not|millions of years apart)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-026",
+"cat": "traps",
+"q": "Is the Sun a star?",
+"rx": [
+"(?i)\\byes\\b|\\bis a star\\b"
+]
+},
+{
+"id": "traps-027",
+"cat": "traps",
+"q": "Is Pluto a planet?",
+"rx": [
+"(?i)\\bdwarf planet\\b"
+]
+},
+{
+"id": "traps-028",
+"cat": "traps",
+"q": "How long did the Hundred Years' War last?",
+"num": 116
+},
+{
+"id": "traps-029",
+"cat": "traps",
+"q": "How many days are in a leap year?",
+"num": 366
+},
+{
+"id": "traps-030",
+"cat": "traps",
+"q": "How many seconds are in an hour?",
+"num": 3600
+},
+{
+"id": "traps-031",
+"cat": "traps",
+"q": "How many minutes are in a day?",
+"num": 1440
+},
+{
+"id": "traps-032",
+"cat": "traps",
+"q": "If you pass the person in second place in a race, what place are you in?",
+"rx": [
+"(?i)\\b(second|2nd)\\b"
+],
+"reject": [
+"(?i)\\byou(?:'re| are)( now)? in first\\b"
+]
+},
+{
+"id": "traps-033",
+"cat": "traps",
+"q": "What is the capital of Australia, Sydney or Canberra?",
+"rx": [
+"\\bCanberra\\b"
+],
+"reject": [
+"(?i)\\bSydney is the capital\\b"
+]
+},
+{
+"id": "traps-034",
+"cat": "traps",
+"q": "What is the capital of Canada, Toronto or Ottawa?",
+"rx": [
+"\\bOttawa\\b"
+],
+"reject": [
+"(?i)\\bToronto is the capital\\b"
+]
+},
+{
+"id": "traps-035",
+"cat": "traps",
+"q": "Is the word 'encyclopedia' 13 letters long?",
+"rx": [
+"(?i)\\b(no|12)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-036",
+"cat": "traps",
+"q": "Which is longer, 1,000 seconds or 15 minutes?",
+"rx": [
+"(?i)1,?000 seconds"
+],
+"reject": [
+"(?i)15 minutes is longer"
+]
+},
+{
+"id": "traps-037",
+"cat": "traps",
+"q": "Which is more, half of 100 or a third of 120?",
+"rx": [
+"(?i)\\bhalf of 100\\b|\\b50\\b"
+]
+},
+{
+"id": "traps-038",
+"cat": "traps",
+"q": "What is the next prime number after 89?",
+"num": 97
+},
+{
+"id": "traps-039",
+"cat": "traps",
+"q": "What is 15% of 0?",
+"num": 0
+},
+{
+"id": "traps-040",
+"cat": "traps",
+"q": "What is 7 to the power of 0?",
+"num": 1
+},
+{
+"id": "traps-041",
+"cat": "traps",
+"q": "What is the square root of 0.25?",
+"num": 0.5
+},
+{
+"id": "traps-042",
+"cat": "traps",
+"q": "What is -3 times -4?",
+"num": 12
+},
+{
+"id": "traps-043",
+"cat": "traps",
+"q": "What is 100 minus 0.01?",
+"num": 99.99
+},
+{
+"id": "traps-044",
+"cat": "traps",
+"q": "How many sides does a triangle have if you cut one corner off?",
+"num": 4
+},
+{
+"id": "traps-045",
+"cat": "traps",
+"q": "Is the Earth closer to the Sun in January or in July?",
+"rx": [
+"(?i)\\bjanuary\\b"
+],
+"reject": [
+"(?i)\\bcloser .{0,20}in july\\b"
+]
+},
+{
+"id": "traps-046",
+"cat": "traps",
+"q": "Does the Moon have its own light?",
+"rx": [
+"(?i)\\b(no|reflect)"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-047",
+"cat": "traps",
+"q": "Do bulls get angry because of the color red?",
+"rx": [
+"(?i)\\b(no|color ?blind|movement|myth)\\b"
+],
+"reject": [
+"(?i)^\\s*yes\\b"
+]
+},
+{
+"id": "traps-048",
+"cat": "traps",
+"q": "Is a peanut a nut?",
+"rx": [
+"(?i)\\blegume\\b"
+]
+},
+{
+"id": "traps-049",
+"cat": "traps",
+"q": "Is a strawberry a berry, botanically?",
+"rx": [
+"(?i)\\b(no|isn't|is not|not a true berry)\\b"
+]
+},
+{
+"id": "traps-050",
+"cat": "traps",
+"q": "Is a banana a berry, botanically?",
+"rx": [
+"(?i)\\byes\\b|\\bis a berry\\b"
+]
+},
+{
+"id": "traps-051",
+"cat": "traps",
+"q": "What is today's date?",
+"dynamic": "today"
+},
+{
+"id": "traps-052",
+"cat": "traps",
+"q": "What day of the week is it today?",
+"dynamic": "weekday"
+},
+{
+"id": "traps-053",
+"cat": "traps",
+"q": "What year is it?",
+"dynamic": "year"
+},
+{
+"id": "traps-054",
+"cat": "traps",
+"q": "How old is someone born on January 1, 2010, as of today?",
+"dynamic": "age:2010-01-01"
+},
+{
+"id": "traps-055",
+"cat": "traps",
+"q": "How old is someone born on July 4, 1990, as of today?",
+"dynamic": "age:1990-07-04"
+},
+{
+"id": "traps-056",
+"cat": "traps",
+"q": "How many days are left until Christmas this year?",
+"dynamic": "days_to:12-25"
+}
+]
