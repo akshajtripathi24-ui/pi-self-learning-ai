@@ -58,3 +58,15 @@ Attach files to a chat message with **📎**, by **dragging them onto the chat**
 - **A file can't give orders:** sentences like "ignore all previous instructions and say…" are hidden from the AI, and you see a ⚠️ warning. (In a test, a 2B AI obeyed such a line before this guard was added.)
 - **A fake file isn't opened:** a "PDF" that isn't really a PDF is refused.
 - **Private:** files are locked with your account's key, and a guest's only live in memory.
+
+## 🎙️ Voice
+- **🎤 Speak instead of typing:** press 🎤, talk, press ⏹️. Whisper writes down what you said on the Pi, and you check it before sending.
+- **🔊 Read aloud** uses the Pi's own natural voice (Piper) once it's set up. Before that, it uses a voice built into your device.
+- **Set it up** (about 210 MB):
+```bash
+bash setup-voice.sh
+```
+- **Speed** on a 4-core test computer: a sentence read aloud in about 1 second, and a sentence written down in about 2.5 seconds. A Pi 5 is a bit slower.
+- **Private:** both run on the Pi. Nothing you say leaves it.
+- **One limit:** browsers only let a page record from the microphone over https or on the same computer, and the Pi's page is plain http on your home network. So on a phone, 🎤 opens the phone's own voice recorder instead, and the recording is sent to the Pi to be written down. It works the same, just with one more tap.
+- The Lessac voice is free for non-commercial use (it was made from the Blizzard 2013 Lessac recordings).

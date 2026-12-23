@@ -267,6 +267,8 @@ body.art-full .artpanel{width:100vw}
 #chatthink.on{opacity:1;background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .steps.think{margin:0 0 8px}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
+#chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
+#chatmic.rec{background:color-mix(in srgb,var(--bad) 22%,transparent);box-shadow:inset 0 0 0 1px var(--bad);animation:pulse 1.2s infinite}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -746,7 +748,7 @@ body.art-full .artpanel{width:100vw}
     <p id="chatstage"></p>
     <div class="chips hide" id="chatfiles"></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -1286,16 +1288,30 @@ async function regenerate() {
 }
 // 🔊 read aloud, with the browser's own voice (nothing is sent anywhere)
 let speaking = null, speech = null;                   // the button that says "Stop reading", and what it's reading
-function say(text, btn) {
-  if (!('speechSynthesis' in window)) { alert("Sorry, this browser can't read aloud."); return; }
+let piAudio = null;
+async function say(text, btn) {
   const wasMe = speaking && speaking.dataset.say === btn.dataset.say;
+  if (piAudio) { piAudio.pause(); piAudio = null; }
+  if (voiceInfo.tts && !wasMe) {                         // the Pi's own natural voice (Piper), when it's set up
+    document.querySelectorAll('[data-say]').forEach(b => b.textContent = '🔊 Read aloud');
+    speaking = btn; btn.textContent = '⏳ Getting the voice ready…';
+    try {
+      const r = await fetch('/api/voice/tts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: speakable(text)})});
+      if (!r.ok) throw new Error((await r.json()).error);
+      const a = new Audio(URL.createObjectURL(await r.blob()));
+      if (speaking !== btn) return;                      // (you pressed something else meanwhile)
+      piAudio = a; btn.textContent = '⏹️ Stop reading';
+      a.onended = () => { if (piAudio === a) { btn.textContent = '🔊 Read aloud'; speaking = piAudio = null; } };
+      a.play(); return;
+    } catch (e) { btn.textContent = '🔊 Read aloud'; speaking = null; toast('⚠️ ' + e.message); return; }
+  }
+  if (!('speechSynthesis' in window)) { alert("Sorry, this browser can't read aloud."); return; }
   speech = null;
   speechSynthesis.cancel();
   document.querySelectorAll('[data-say]').forEach(b => b.textContent = '🔊 Read aloud');
   speaking = null;
   if (wasMe) return;                                  // pressing it again stops it
-  const words = text.replace(/d\/dx/g, 'the derivative of').replace(/\^2\b/g, ' squared').replace(/\^3\b/g, ' cubed')
-    .replace(/\^(\d+)/g, ' to the power of $1').replace(/[×*]/g, ' times ').replace(/÷/g, ' divided by ').replace(/√/g, 'the square root of ');
+  const words = speakable(text);
   const u = new SpeechSynthesisUtterance(words);
   const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith('en'));
   if (voice) u.voice = voice;
@@ -2010,6 +2026,39 @@ $('keymake').onclick = async () => {
     $('keynew').classList.remove('hide'); $('keynew').innerHTML = `${esc(r.key)}<div class="muted" style="font-size:12px;letter-spacing:0;margin-top:6px">Copy it now: it's only shown once (the Pi keeps just a fingerprint of it).</div>`;
     $('keyname').value = ''; loadKeys(); } catch (e) { toast('⚠️ ' + e.message); }
 };
+
+// ---------------------------------------------------------------- 🎤 voice typing (Whisper on the Pi)
+let voiceInfo = {tts: false, stt: false};
+api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); }).catch(() => {});
+function speakable(text) {
+  return text.replace(/```[\s\S]*?```/g, ' (code) ').replace(/[#*_`|>]/g, ' ').replace(/d\/dx/g, 'the derivative of').replace(/\^2\b/g, ' squared')
+    .replace(/\^3\b/g, ' cubed').replace(/\^(\d+)/g, ' to the power of $1').replace(/[×*]/g, ' times ').replace(/÷/g, ' divided by ').replace(/√/g, 'the square root of ');
+}
+let recorder = null, chunks = [], recStart = 0, recTimer = null;
+async function transcribe(blob) {
+  $('chatstage').textContent = '🎤 Writing down what you said…';
+  try {
+    const r = await fetch('/api/voice/stt', {method: 'POST', body: blob}); const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    if (!j.text) { $('chatstage').textContent = "🎤 I didn't hear any words. Try again, a bit closer to the mic."; return; }
+    $('chatin').value = ($('chatin').value ? $('chatin').value + ' ' : '') + j.text; growBox(); countWords(); $('chatin').focus();
+    $('chatstage').textContent = '🎤 Check it, then press send.';
+  } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+}
+$('chatmic').onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $('chatvoicefile').click(); return; }   // (plain http: use the phone's recorder)
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    recorder = new MediaRecorder(stream); chunks = []; recStart = Date.now();
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); $('chatmic').classList.remove('rec'); $('chatmic').textContent = '🎤';
+      const b = new Blob(chunks, {type: recorder.mimeType}); recorder = null; if (b.size > 2000) transcribe(b); else $('chatstage').textContent = ''; };
+    recorder.start(); $('chatmic').classList.add('rec'); $('chatmic').textContent = '⏹️';
+    recTimer = setInterval(() => { const s = Math.round((Date.now() - recStart) / 1000); $('chatstage').textContent = `🔴 Listening… ${s} s (press ⏹️ when you're done)`; if (s >= 110) recorder && recorder.stop(); }, 500);
+  } catch (e) { $('chatvoicefile').click(); }
+};
+$('chatvoicefile').onchange = e => { const f = e.target.files[0]; if (f) transcribe(f); e.target.value = ''; };
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

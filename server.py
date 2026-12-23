@@ -34,6 +34,9 @@ import selftrain
 import images
 import files
 import apikeys
+import subprocess
+import sys
+import tempfile
 import mathengine
 import tools
 from chat import describe
@@ -254,6 +257,30 @@ class Lab:
                 "usage": {"input_tokens": round(words_in * 1.3), "output_tokens": round(len(text.split()) * 1.3)},
                 "pi_ai": {"checked_by": checked, "model": self.bot.llm.model_name}}
 
+    # ------------------------------------------------------------ voice (Piper reads aloud, Whisper listens)
+    VOICE_PY = os.environ.get("VOICE_PYTHON", sys.executable)
+    VOICE_DIR = os.environ.get("VOICE_DIR", os.path.expanduser("~/voice"))
+
+    def voice_ready(self):
+        """{"tts": bool, "stt": bool}: are Piper and Whisper installed (checked once, it takes a second)?"""
+        if getattr(self, "_voice", None) is None:
+            def can(mod):
+                try:
+                    return subprocess.run([self.VOICE_PY, "-c", "import %s" % mod], capture_output=True, timeout=30).returncode == 0
+                except Exception:
+                    return False
+            self._voice = {"tts": os.path.exists(os.path.join(self.VOICE_DIR, "en_US-lessac-medium.onnx")) and (can("piper_tts") or can("piper")),
+                           "stt": can("faster_whisper")}
+        return self._voice
+
+    def voice_run(self, what, arg, text=None, timeout=120):
+        env = dict(os.environ, VOICE_DIR=self.VOICE_DIR)
+        r = subprocess.run([self.VOICE_PY, os.path.join(HERE, "voice_worker.py"), what, arg], input=(text or "").encode(), capture_output=True,
+                           timeout=timeout, env=env, preexec_fn=lambda: os.nice(5))
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr.decode("utf-8", "ignore").strip().splitlines()[-1][:200] if r.stderr else "the voice program stopped")
+        return r.stdout.decode("utf-8", "ignore").strip()
+
     def improve_prompt(self, idea):
         """Feature 116: a short idea ("a cool robot") becomes a detailed picture description, in under 40 words."""
         try:
@@ -439,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.collapse_status())
             if path == "/api/chatbot":
                 return self._send(200, lab.chatbot_status())
+            if path == "/api/voice":
+                return self._send(200, lab.voice_ready())
             if path == "/v1/models":
                 if not lab.bot.llm.model_name:
                     lab.bot.llm.check()
@@ -664,6 +693,21 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
             if path.startswith("/v1/"):                       # the local API (like the Claude API), with an API key
                 return self._api(path)
+            if path == "/api/voice/stt":                      # 🎤 your recording -> words (Whisper, on the Pi)
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                if not lab.voice_ready()["stt"]:
+                    return self._send(503, {"error": "Voice typing isn't set up on the Pi yet. Run: bash setup-voice.sh"})
+                if n > 8 * 1024 * 1024:
+                    return self._send(413, {"error": "That recording is too long (the limit is about 2 minutes)."})
+                with tempfile.NamedTemporaryFile(suffix=".audio") as f:
+                    f.write(self.rfile.read(n))
+                    f.flush()
+                    try:
+                        return self._send(200, {"text": lab.voice_run("stt", f.name)})
+                    except Exception as e:
+                        return self._send(500, {"error": "The recording couldn't be read: %s" % str(e)[:150]})
             if path == "/api/files/upload":                   # a file: raw bytes, not JSON (up to 10 MB)
                 s = self._who()
                 if not s:
@@ -797,6 +841,20 @@ class Handler(BaseHTTPRequestHandler):
                 if not got["good"] or fix:                      # the self-training checks it against Wikipedia
                     lab.train.add_feedback(got)
                 return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
+            if path == "/api/voice/tts":                      # 🔊 words -> speech (Piper, on the Pi)
+                if not self._who():
+                    return self._need_login()
+                if not lab.voice_ready()["tts"]:
+                    return self._send(503, {"error": "The Pi's voice isn't set up yet. Run: bash setup-voice.sh"})
+                text = " ".join(str(body.get("text", "")).split())[:3000]
+                if not text:
+                    return self._send(400, {"error": "Nothing to read."})
+                with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+                    try:
+                        lab.voice_run("tts", f.name, text)
+                    except Exception as e:
+                        return self._send(500, {"error": "It couldn't read that aloud: %s" % str(e)[:150]})
+                    return self._send(200, open(f.name, "rb").read(), "audio/wav")
             if path == "/api/keys":                           # API keys, made in Settings (signed-in accounts only)
                 s_ = self._who()
                 if not s_ or s_.get("guest"):
