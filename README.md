@@ -93,6 +93,8 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `images.py` | Making pictures: the queue, the word check, the picture checker, the AI-made label and the private gallery |
 | `files.py` | Reading files: PDF, Word, Excel, PowerPoint, CSV, text and code, split into parts, with the guard against files that give orders |
 | `tables.py` | Checked tables: all 118 elements, every country's capital, the planets, science constants and abbreviations |
+| `setup-all.sh` | **Sets up everything in one command** (packages, the AI model, pictures, voice, circuit boards), starts it and checks the web page opens. Run it after every `git pull` |
+| `setup-voice.sh` | Installs voice: Whisper (listening) and Piper (reading aloud), both on the Pi |
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |

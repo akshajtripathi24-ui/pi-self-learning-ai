@@ -899,3 +899,15 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 - On a test file, "which region earned the most revenue?" gave South: 5,000, which is 980 + 2,010 + 2,010 with the duplicate row counted, and the answer said so.
 - Rain against sales gave −0.94, "a strong link: when one goes up, the other goes down".
 - In the browser, the answer, the chart and the code fold work on a phone and a computer, with no errors.
+
+### 89. One command to set up everything
+**Problem:** after the 2.0 update, the web page didn't open on my Pi, and setting up meant running about 8 commands in the right order.
+**Fix:** `bash setup-all.sh` does everything:
+1. installs the packages (files, spreadsheets and charts, 3D, sound, KiCad)
+2. builds the AI model server only if it isn't there, or restarts it if it is
+3. sets up pictures and voice, skipping what's already done
+4. checks that every part of the code loads before starting it, so a missing package shows up by name
+5. starts the AI, and makes it start on every boot
+6. checks that the web page really answers
+
+At the end it lists what worked. If the page doesn't answer, it prints the AI's log so the exact error is on screen. One step failing doesn't stop the others, and it's safe to run again after every `git pull`.
