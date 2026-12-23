@@ -1,4 +1,4 @@
-# 🧠 Self-Learning AI 2.0: the 644-feature plan
+# 🧠 Self-Learning AI 2.0: the 661-feature plan
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -39,7 +39,7 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
 | N. 🛡️ Safety and privacy | 461–485 |
 | O. ⚡ Speed on the Pi | 486–500 |
 | P. 🖌️ Full UI revamp | 501–525 |
-| R. 🟣 More of Claude's own features | 526–644 |
+| R. 🟣 More of Claude's own features, plus 3D and other files | 526–661 |
 | Q. 🐞 Full bug check on every device | last step |
 
 ---
@@ -619,7 +619,7 @@ The whole website gets a new design, built first so every new feature fits into 
 524. **Consistent buttons:** the same button looks and works the same on every page.
 525. **The project page** (on the Akshaj Tech website) gets updated to show the new look.
 
-## R. 🟣 More of Claude's own features (526–644)
+## R. 🟣 More of Claude's own features (526–661)
 Everything in this part copies something the real Claude can do (in the Claude apps, Claude Code or the Claude API), rebuilt to run on the Pi. None of these repeat an earlier number.
 
 **Making files, like Claude's file creation**
@@ -633,6 +633,25 @@ Everything in this part copies something the real Claude can do (in the Claude a
 533. **Fill in a template** (your own .docx or .xlsx) with new content.
 534. **Convert files** (CSV to Excel, Markdown to Word, Word to PDF).
 535. **"Make this a file" on any answer**.
+
+**3D files and more file types** (added at your request)
+645. **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
+646. **OpenSCAD source (.scad)** you can download and change yourself.
+647. **More 3D formats:** OBJ and 3MF, besides STL.
+648. **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
+649. **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
+650. **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
+651. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
+652. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
+653. **Laser-cutter and CNC files:** SVG and DXF outlines.
+654. **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
+655. **Data files:** JSON, CSV, XML and YAML.
+656. **Picture files:** PNG and SVG from its drawings and charts.
+657. **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
+658. **Audio files (.wav)** of any answer read aloud by the Pi's voice.
+659. **ZIP files** when it makes several files at once (like a whole Arduino project).
+660. **File preview** before you download: see the text, picture, table or 3D model first.
+661. **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
 
 **Analysis, like Claude's code execution**
 536. **Data analysis** with real Python (pandas) on files you upload.
@@ -792,11 +811,11 @@ I can't promise an exact "1000× more accurate", because nobody can measure accu
 ---
 
 ## How we'd build it
-644 features is a lot, so we'd build in stages and test each one:
+661 features is a lot, so we'd build in stages and test each one:
 1. **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
 2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
 3. **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).
-4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making, analysis, artifact and memory features (R).
+4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making (including 3D files), analysis, artifact and memory features (R).
 5. **Stage 5:** Look and feel, the platform, safety and speed (396–500), plus Claude's connectors, skills, agents, apps, sharing and API features (R).
 6. **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
 

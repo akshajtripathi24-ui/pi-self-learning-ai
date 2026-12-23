@@ -6998,7 +6998,7 @@
 "cat": "facts",
 "q": "What does HTML stand for?",
 "rx": [
-"hyper ?text markup language"
+"(?i)hyper ?text markup language"
 ]
 },
 {

@@ -13,14 +13,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?|-?\.\d+")
 
 
+WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                     "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+
+
 def numbers_in(text):
+    """Every number in the answer, written as digits or as a word ("three vowels" is 3)."""
     out = []
     for m in NUM.findall(text.replace("−", "-")):
         try:
             out.append(float(m.replace(",", "")))
         except ValueError:
             pass
-    return out
+    return out + [float(WORDS[w]) for w in re.findall(r"[a-z]+", text.lower()) if w in WORDS]
 
 
 def expected_dynamic(kind, today):
@@ -65,7 +70,8 @@ def check(t, answer, today=None):
     if "any" in t:
         ok.append(any(w.lower() in a.lower() for w in t["any"]))
     if "rx" in t:
-        ok.append(any(re.search(p, a) for p in t["rx"]))
+        # capitals don't matter ("Random-Access Memory" is right), except in a chemical symbol like P or Au
+        ok.append(any(re.search(p, a, 0 if re.fullmatch(r"\\b[A-Z][a-z]?\\b", p) else re.I) for p in t["rx"]))
     return all(ok) if ok else False
 
 

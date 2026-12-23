@@ -684,3 +684,21 @@ Plus pressing Ctrl + C, which changes nothing.
 **Also:** a 👎 on "Mars has 5 moons" came back "Wikipedia agreed", because the chat's number check skips 0 to 10 (they're often words). The self-training uses a stricter check that knows "two" is 2.
 
 **Result:** in a test with sample articles, all 5 flashcard re-quizzes were right with the memory, a memory version that forgot was undone by itself, and the feedback checks gave the right result in all 3 cases.
+
+### 67. The accuracy test's first mistakes, and the fixes
+The "before" test (the old version) got 18 of its first 530 questions wrong. Looking at each one:
+- **The spelling fixer answered the question, wrongly.** "Spell mississippi backwards" was "fixed" into "Mississippi spelled backwards is ssiptissim", and "Spell bookkeeper backwards" got an extra "the", so Python's letter tool no longer understood it. **Fix:** if Python or the math engine already understands what you typed, it isn't "fixed" at all. And a fix has to start the same way as your message ("Spell…" must stay "Spell…").
+- **No Python tool for vowels** ("How many vowels (a, e, i, o, u) are in committee?" broke on the brackets) **or making change** ("$1.08 paid with a $20 bill": the AI said $19.92). **Fix:** both are tools now.
+- **Arithmetic like 27 × 79 = 2113** slipped through the old answer check (#65, already fixed).
+- **Two bugs in the test itself:** it only read digits, so "three vowels" was marked wrong even when right, and some patterns cared about capital letters ("Random-Access Memory"). Fixed, and the saved "before" answers were scored again with the fixed test, so it's still fair: only 1 answer changed. The test generator also wasn't repeatable (it picked letters from a Python set, whose order changes between runs), so `tests.json` is now frozen and never overwritten.
+
+**New accuracy features (from the 2.0 plan):**
+- **Checked tables (73–76):** all 118 elements, every country's capital (with the full story where it's complicated, like Bolivia's two capitals), the planets, science constants and tech abbreviations. They're complete, not just the test's questions. They answer 137 of the 998 test questions, so the "after" score will also be shown without them.
+- **Time zones (98):** "What time is it in Tokyo?" from the Pi's clock and the time zone rules.
+- **A confidence label on every answer (55):** ✅ Checked, 🔁 From checked facts, 🟡 From memory, 💭 Opinion or reasons, or ⚠️ Double-check this.
+- **Numbered sources [1] [2] (52).**
+- **No fake links (83):** links the AI made up are removed. Only links to pages it really read are kept.
+- **Quote guard (62):** a quote that isn't word for word in the sources is flagged.
+- **Health, law and money caution (94):** a short note to check with a parent or a professional.
+
+**Result:** the 8 questions it got wrong or couldn't handle now all come out right and checked, using the real 2B model.

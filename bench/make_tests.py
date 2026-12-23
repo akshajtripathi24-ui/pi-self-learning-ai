@@ -103,7 +103,7 @@ WORDS = ["strawberry", "mississippi", "banana", "bookkeeper", "committee", "rasp
          "referee", "coffee", "letter", "tomorrow", "embarrass", "success", "pepper", "giraffe", "llama", "robotics",
          "microcontroller", "arduino", "electricity", "astronaut", "satellite", "algorithm", "Tennessee", "hippopotamus"]
 for w in R.sample(WORDS, 30):
-    letters = sorted(set(w.lower()), key=lambda c: -w.lower().count(c))
+    letters = sorted(set(w.lower()), key=lambda c: (-w.lower().count(c), c))   # (ties in letter order: a set's order changes from run to run)
     c = R.choice(letters[:3])
     add("letters", "How many %s's are in the word %s?" % (c, w), num=w.lower().count(c))
 for w in R.sample(WORDS, 25):
@@ -265,7 +265,7 @@ FACTS = [
     ("In which country is the Taj Mahal?", ["India"]), ("In which country is the Great Barrier Reef?", ["Australia"]),
     ("In which country is Machu Picchu?", ["Peru"]), ("On which continent is the Sahara Desert?", ["Africa"]),
     ("What does CPU stand for?", ["central processing unit"]), ("What does RAM stand for?", ["random[- ]access memory"]),
-    ("What does GPU stand for?", ["graphics processing unit"]), ("What does HTML stand for?", ["hyper ?text markup language"]),
+    ("What does GPU stand for?", ["graphics processing unit"]), ("What does HTML stand for?", ["(?i)hyper ?text markup language"]),
     ("What does USB stand for?", ["universal serial bus"]), ("What does LED stand for?", ["light[- ]emitting diode"]),
     ("How many bits are in a byte?", [r"\b8\b", r"\beight\b"]), ("Who created the Python programming language?", ["Guido van Rossum"]),
     ("What does AI stand for?", ["artificial intelligence"]), ("What does IoT stand for?", ["internet of things"]),
@@ -332,7 +332,11 @@ DYNAMIC = [("What is today's date?", "today"), ("What day of the week is it toda
 for q, d in DYNAMIC:
     add("traps", q, dynamic=d)
 
+# tests.json is the frozen test set that every "before" and "after" score uses, so it's never overwritten:
+# a new set goes into tests-new.json (rename it yourself if you really want to replace the old one)
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests.json")
+if os.path.exists(out):
+    out = out.replace("tests.json", "tests-new.json")
 json.dump(T, open(out, "w"), indent=0)
 cats = {}
 for t in T:

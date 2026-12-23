@@ -42,7 +42,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 7 | [Chat with it](docs/07-chat.md) | How the Chat tab fixes spelling, splits questions and checks math |
 | 8 | [Accounts and Settings](docs/08-accounts.md) | Signing in, setting up email codes, two-step verification, and how your data is kept private |
 | 9 | [Moving to a Raspberry Pi 5](docs/09-pi5.md) | Running this project on a Pi 5 with a bigger AI model (other projects stay on the Pi 4), and copying everything it learned |
-| 10 | [The 2.0 plan](docs/10-feature-plan.md) | All 644 planned features, and which stage each one is in |
+| 10 | [The 2.0 plan](docs/10-feature-plan.md) | All 661 planned features, and which stage each one is in |
 | 11 | [Self-training](docs/11-self-training.md) | How it quizzes itself on Wikipedia, what the checks are, and what it can and can't learn |
 
 ## What you need

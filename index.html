@@ -186,6 +186,10 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 .bubble .fix a{color:var(--accent);cursor:pointer}
 .bubble .acts{display:flex;gap:4px;margin-top:8px;white-space:normal;flex-wrap:wrap}
 .bubble .act{background:transparent;border:1px solid transparent;color:var(--muted);padding:4px 9px;font-size:12.5px;border-radius:8px;font-weight:600;box-shadow:none}
+.conf{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.conf-checked{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.conf-learned{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.conf-unsure{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
 .bubble details.steps{margin-top:8px;font-size:13.5px;color:var(--muted);white-space:normal;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px}
@@ -842,9 +846,11 @@ async function loadChat() {
       else if (a.unchecked && a.unchecked.length) notes += `<div class="fix">⚠️ These numbers aren't in the sources, so double-check them: ${esc(a.unchecked.join(', '))}</div>`;
       if (a.tutor) notes += `<div class="fix">🧠 Your tiny math AI (course ${a.tutor.course}, trained on this Pi) says: <b>${esc(a.tutor.answer == null ? '?' : a.tutor.answer)}</b> ${a.tutor.ok ? '✅' : `❌ (it's still learning: ${a.tutor.mastered ? 'mastered the course, but not this one' : 'level ' + a.tutor.level + ' of ' + a.tutor.levels})`}</div>`;
       const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
-      const links = srcs.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(', ');
+      const links = srcs.map((s, k) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${k + 1}] ${esc(s.title)}</a>`).join(' ');
       if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}</div>`;
       else if (a.lookup_failed) notes += `<div class="fix">🔎 It tried to look this up, but couldn't, so this answer is from its memory (it may be out of date)</div>`;
+      if (a.links_removed) notes += `<div class="fix">🔗 ${a.links_removed} made-up link${a.links_removed > 1 ? 's were' : ' was'} removed (only links to pages it really read are kept)</div>`;
+      if (a.bad_quotes && a.bad_quotes.length) notes += `<div class="fix">⚠️ This quote isn't word for word in the sources, so it may be made up: "${esc(a.bad_quotes[0])}"</div>`;
       if (a.examples) notes += `<div class="fix">📒 Used ${a.examples} checked example${a.examples > 1 ? 's' : ''} from the Chatbot's practice</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
@@ -853,6 +859,10 @@ async function loadChat() {
       if (a.retried && !a.refused) notes += `<div class="fix">🔁 It first said it couldn't help, so it tried again with a simpler question</div>`;
       if (a.refused) notes += `<div class="fix">🤔 ${a.explained ? 'It said no without a reason, so it was asked why. You can press 🔄 Try again.' : 'This small AI said no. If it\'s a normal question, try asking it a different way, or press 🔄 Try again.'}</div>`;
       if (a.stopped) notes += `<div class="fix">⏹️ ${a.interrupted ? 'Cut off: the Pi restarted while it was writing' : 'Stopped'}</div>`;
+      const CONF = {checked: ['✅', 'Checked', 'Python or the sources checked this answer'], learned: ['🔁', 'From checked facts', 'It used facts it checked in self-training'],
+        memory: ['🟡', 'From memory', "From the AI's memory: likely right, but nothing checked it"], opinion: ['💭', 'Opinion or reasons', 'Reasons or opinions, not one single fact'],
+        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"]};
+      if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
       const regen = last && !c.busy ? '<button class="act" data-regen="1">🔄 Try again</button>' : '';

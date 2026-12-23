@@ -13,6 +13,8 @@ import datetime
 import math
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
+import tables
 from fractions import Fraction
 
 NUM = r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?"          # 1,234.5 or 9.11 or -3
@@ -65,7 +67,7 @@ def letters(q):
         return {"kind": "letters", "text": 'The word "%s" has %d %s%s (%s)' % (word, n, ch, "" if n == 1 else "'s", spelled),
                 "steps": ["Spell it out: %s" % " ".join(word.upper())] + (["The %s is letter number %s" % (ch, ", ".join(map(str, where)))] if where else [])}
     # "How many letters are in the word encyclopedia?" (and vowels, consonants)
-    m = re.search(r"how many\s+(letters|characters|vowels|consonants)\s+(?:are\s+)?(?:there\s+)?in\s+(?:the\s+(?:word|name)\s+)?"
+    m = re.search(r"how many\s+(letters|characters|vowels|consonants)\s*(?:\([^)]{0,40}\)\s*)?(?:are\s+)?(?:there\s+)?in\s+(?:the\s+(?:word|name)\s+)?"
                   r"['\"“]?([A-Za-z][A-Za-z'-]{0,40})['\"”]?", s, re.I)
     if m and m.group(2).lower() not in ("the", "a", "an", "this", "that", "it", "my", "your", "our", "alphabet"):
         what, word = m.group(1).lower(), m.group(2).strip("'")
@@ -86,6 +88,57 @@ def letters(q):
         word = m.group(1)
         return {"kind": "letters", "text": '"%s" backwards is "%s"' % (word, word[::-1].lower()), "steps": []}
     return None
+
+
+def money(q):
+    """Making change: "Something costs $1.08 and I pay with a $20 bill. How much change do I get?" (the 2B said $19.92)."""
+    low = q.lower()
+    if "change" not in low:
+        return None
+    m = re.search(r"cost(?:s|ing)?\s+\$\s?(\d[\d,]*(?:\.\d{1,2})?)", low) or re.search(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)\s+(?:item|thing|toy|snack|book)", low)
+    p = re.search(r"(?:pay|paid|give|gave|hand|use|used)\s+(?:with\s+|over\s+)?(?:a|an|one)?\s*\$\s?(\d[\d,]*(?:\.\d{1,2})?)", low)
+    if not m or not p:
+        return None
+    cost, paid = Decimal(m.group(1).replace(",", "")), Decimal(p.group(1).replace(",", ""))
+    if paid < cost:
+        return {"kind": "math", "text": "$%s isn't enough: you need $%s more" % (format(paid, ",.2f"), format(cost - paid, ",.2f")), "steps": []}
+    ch = paid - cost
+    return {"kind": "math", "text": "The change is $%s" % format(ch, ",.2f"),
+            "steps": ["Change = money paid − cost", "$%s − $%s = $%s" % (format(paid, ",.2f"), format(cost, ",.2f"), format(ch, ",.2f"))]}
+
+
+CITY_ZONES = {"tokyo": "Asia/Tokyo", "japan": "Asia/Tokyo", "london": "Europe/London", "england": "Europe/London", "uk": "Europe/London",
+              "paris": "Europe/Paris", "france": "Europe/Paris", "berlin": "Europe/Berlin", "germany": "Europe/Berlin", "madrid": "Europe/Madrid",
+              "spain": "Europe/Madrid", "rome": "Europe/Rome", "italy": "Europe/Rome", "moscow": "Europe/Moscow", "dubai": "Asia/Dubai",
+              "india": "Asia/Kolkata", "delhi": "Asia/Kolkata", "new delhi": "Asia/Kolkata", "mumbai": "Asia/Kolkata", "bangalore": "Asia/Kolkata",
+              "beijing": "Asia/Shanghai", "shanghai": "Asia/Shanghai", "china": "Asia/Shanghai", "hong kong": "Asia/Hong_Kong",
+              "singapore": "Asia/Singapore", "seoul": "Asia/Seoul", "south korea": "Asia/Seoul", "sydney": "Australia/Sydney",
+              "melbourne": "Australia/Melbourne", "perth": "Australia/Perth", "auckland": "Pacific/Auckland", "new zealand": "Pacific/Auckland",
+              "new york": "America/New_York", "washington": "America/New_York", "boston": "America/New_York", "miami": "America/New_York",
+              "atlanta": "America/New_York", "raleigh": "America/New_York", "chicago": "America/Chicago", "dallas": "America/Chicago",
+              "houston": "America/Chicago", "denver": "America/Denver", "phoenix": "America/Phoenix", "los angeles": "America/Los_Angeles",
+              "san francisco": "America/Los_Angeles", "seattle": "America/Los_Angeles", "california": "America/Los_Angeles",
+              "anchorage": "America/Anchorage", "alaska": "America/Anchorage", "honolulu": "Pacific/Honolulu", "hawaii": "Pacific/Honolulu",
+              "toronto": "America/Toronto", "vancouver": "America/Vancouver", "mexico city": "America/Mexico_City",
+              "sao paulo": "America/Sao_Paulo", "são paulo": "America/Sao_Paulo", "buenos aires": "America/Argentina/Buenos_Aires",
+              "cairo": "Africa/Cairo", "egypt": "Africa/Cairo", "lagos": "Africa/Lagos", "nairobi": "Africa/Nairobi",
+              "johannesburg": "Africa/Johannesburg", "istanbul": "Europe/Istanbul", "bangkok": "Asia/Bangkok", "jakarta": "Asia/Jakarta",
+              "manila": "Asia/Manila", "karachi": "Asia/Karachi", "tehran": "Asia/Tehran", "reykjavik": "Atlantic/Reykjavik", "utc": "UTC", "gmt": "UTC"}
+
+
+def zones(q, now=None):
+    """"What time is it in Tokyo?" from the Pi's clock and the time zone rules (daylight saving included)."""
+    m = re.search(r"\bwhat\s+time\s+is\s+it\s+(?:right\s+now\s+|now\s+)?in\s+([a-zà-ÿ .]{2,30}?)\s*(?:right now|now)?\s*\??$", q.strip().lower()) or \
+        re.search(r"\b(?:current\s+)?time\s+in\s+([a-zà-ÿ .]{2,30}?)\s*(?:right now|now)?\s*\??$", q.strip().lower())
+    if not m or m.group(1).strip() not in CITY_ZONES:
+        return None
+    from zoneinfo import ZoneInfo
+    place = m.group(1).strip()
+    t = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(ZoneInfo(CITY_ZONES[place]))
+    name = place.upper() if place in ("utc", "gmt", "uk") else place.title()
+    return {"kind": "dates", "text": "In %s it's %s on %s (from the Pi's clock and the time zone rules)" % (
+        name, t.strftime("%I:%M %p").lstrip("0"), t.strftime("%A, %B %d").replace(" 0", " ")), "steps": [],
+            "must": [t.strftime("%I:%M").lstrip("0")]}
 
 
 # ------------------------------------------------------------------ 4. which number is bigger
@@ -564,7 +617,7 @@ def lists(q):
     return {"kind": "lists", "text": "The %s of %s is %s" % (what, listed, show(v)), "steps": []}
 
 
-HELPERS = [dates, clock, letters, units, numerals, rounding, lists, numbers, compare]
+HELPERS = [zones, dates, clock, letters, money, tables.find, units, numerals, rounding, lists, numbers, compare]
 
 
 def find(question, now=None):
@@ -574,7 +627,7 @@ def find(question, now=None):
         return None
     for h in HELPERS:
         try:
-            r = h(q, now) if h is dates else h(q)
+            r = h(q, now) if h in (dates, zones) else h(q)
         except (ValueError, ArithmeticError, OverflowError, KeyError, IndexError, InvalidOperation):
             r = None                                         # (an impossible date like February 30, or a huge number)
         if r:
@@ -607,6 +660,9 @@ def key(r):
     t = re.sub(r"\s*\([^)]*\)", "", r["text"])                # (the part in brackets is extra explanation)
     yn = re.match(r"\s*(yes|no)\b", t, re.I)
     k = {"yes": None if not yn else yn.group(1).lower() == "yes", "numbers": [], "words": [], "not": []}
+    if r.get("must") is not None:                            # a table answer says exactly what must be in the answer
+        k["words"] = list(r["must"])
+        return k
     if r["kind"] == "compare":
         m = re.search(r"(%s) is bigger than (%s)" % (NUM, NUM), t)
         if m:

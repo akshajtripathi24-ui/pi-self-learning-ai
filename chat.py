@@ -115,6 +115,50 @@ def hide_source(text):
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
+CAUTION = re.compile(r"\b(?:medicine|medication|dose|dosage|pills?|symptoms?|sick|illness|disease|injur(?:y|ed)|rash|fever|"
+                     r"pain|allerg\w*|diagnos\w*|doctor|pregnan\w*|lawsuit|sue|legal|illegal|lawyer|contract|police|arrest|"
+                     r"invest\w*|stocks?|crypto\w*|bitcoin|loan|debt|credit card|tax(?:es)?)\b", re.I)
+CAUTION_NOTE = ("\nThis is about health, the law or money. Answer helpfully, then add one short sentence saying to check with a parent "
+                "or a professional (a doctor, lawyer or financial adviser) before acting on it.")
+URL = re.compile(r"\b(?:https?://|www\.)[^\s)\]>\"']+", re.I)
+QUOTE = re.compile(r"[\"“]([^\"”]{25,300})[\"”]")
+
+
+def finish(entry, looked):
+    """The last checks on an answer, and its confidence label.
+    - Links: the AI can make up web addresses that look real. Only links to the pages it really read are kept.
+    - Quotes: a quote of 25+ characters has to be word for word in the sources (if it looked something up).
+    - The label: "checked" (Python or the sources checked it), "opinion" (reasons or opinions, not one fact),
+      "unsure" (something couldn't be checked) or "memory" (from the AI's memory: likely right, but not checked)."""
+    a = entry.get("a") or ""
+    real = {x["url"].rstrip("/") for x in entry.get("sources") or []}
+    removed = 0
+
+    def drop(m):
+        nonlocal removed
+        if m.group(0).rstrip("/.,") in real:
+            return m.group(0)
+        removed += 1
+        return "(link removed: it couldn't be checked)"
+    a = URL.sub(drop, a)
+    if removed:
+        entry["a"], entry["links_removed"] = a, removed
+    if looked:
+        flat = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+        bad = [q for q in QUOTE.findall(a) if flat(q) not in flat(looked.get("text", ""))]
+        if bad:
+            entry["bad_quotes"] = bad[:3]
+    if entry.get("checked") in ("exact", "facts", "replaced"):
+        conf = "checked"
+    elif entry.get("guess") or entry.get("balanced"):
+        conf = "opinion"
+    elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
+        conf = "unsure"
+    else:
+        conf = "memory" if not entry.get("learned") else "learned"
+    entry["confidence"] = conf
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -285,6 +329,11 @@ def only_fixed(original, fixed):
     fixed_words = set(re.findall(r"[A-Za-z']+", fixed))
     if any(name not in fixed_words for name in names(original)):
         return False
+    # a question or command must still start the same way: "Spell mississippi backwards" was "fixed" into
+    # "Mississippi spelled backwards is ssiptissim" (a wrong answer, not a fix)
+    first = re.match(r"\W*([a-z']+)", a)
+    if first and re.fullmatch(STARTS, first.group(1)) and not re.match(r"\W*(?:please\s+)?" + re.escape(first.group(1)) + r"\b", b):
+        return False
     # it mustn't add sentences that aren't questions (that's usually an answer)
     statements = lambda t: sum(not _is_question(x) for x in _sentences(t))
     if statements(fixed) > statements(original):
@@ -295,6 +344,9 @@ def only_fixed(original, fixed):
     return len(new) <= max(1, len(_words(fixed)) // 5)
 
 
+STARTS = (r"(?:what|what's|whats|how|why|when|where|who|whose|which|can|could|is|are|was|were|do|does|did|should|will|would|"
+          r"spell|count|list|write|convert|reverse|define|translate|multiply|divide|add|subtract|solve|find|calculate|compute|"
+          r"explain|tell|describe|name|give|round|simplify|factor|sort)")
 QWORDS = r"(?:what|what's|whats|how|why|when|where|who|whose|which|can|could|is|are|was|were|do|does|did|should|will|would)"
 ASKS = re.compile(r"^\W*(?:%s|solve|find|calculate|compute|work out|explain|tell me|describe|name|give)\b" % QWORDS, re.I)
 JOIN = re.compile(r",?\s+(and then|and also|and|also|plus|then)\s+(?=%s\b)" % QWORDS, re.I)
@@ -747,6 +799,9 @@ class Chat:
                 fixed = msg["fixed"]
             elif self.spelled_right(msg["you"]):
                 fixed = msg["you"]                             # nothing misspelled: skip the fixing step (saves 5-8 s)
+            elif tools.find(msg["you"]) or mathengine.find_problem(msg["you"]):
+                fixed = msg["you"]                             # Python already understands it exactly: "fixing" it can only
+                                                               # break it ("Spell bookkeeper backwards" got an extra "the")
             else:
                 self._set("fixing")
                 fixed = llm.ask(FIX_PROMPT.format(examples=self._fix_examples(msg["you"]), text=msg["you"]),
@@ -813,7 +868,7 @@ class Chat:
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
-                          + look_note + (FOLLOWUPS if wants_next else ""))
+                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
@@ -870,6 +925,9 @@ class Chat:
                     stopped = self._write(entry, simple, 0.6, stage="balancing")
                 if not stopped and not self.stop_asked and entry["a"] and not entry.get("refused"):
                     stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note)
+                if not entry.get("writing"):
+                    with self.lock:
+                        finish(entry, looked)
                 if (compare and len(questions) == 1 and not found and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
                         and not entry.get("balanced") and random.random() < COMPARE_CHANCE):
                     stopped = self._second(entry, convo)                  # sometimes: a second answer to choose from
