@@ -1121,6 +1121,7 @@ class Chat:
                 if not entry.get("writing"):
                     with self.lock:
                         finish(entry, looked)
+                        entry["seconds"] = round(time.time() - msg["time"], 1)   # "Answered in 12 s"
                 if (compare and len(questions) == 1 and not found and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
                         and not entry.get("balanced") and random.random() < COMPARE_CHANCE):
                     stopped = self._second(entry, convo)                  # sometimes: a second answer to choose from
