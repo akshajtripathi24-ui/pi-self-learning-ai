@@ -314,8 +314,9 @@ class Lab:
                 hot = temp >= 78 or (hot and temp > 70)
             for c in self.all_courses:
                 c.hot = hot
-            if self.math.paused or hot or self.chat.busy:     # (it rests while the chat answers, so the chat gets the whole Pi)
-                time.sleep(0.5 if self.chat.busy else 2)
+            chatting = self.chat.busy or time.time() < self.bot.hold_until   # (an answer, or a chat in the last minute, or the API)
+            if self.math.paused or hot or chatting:           # (it rests then, so the chat gets the whole Pi: memory speed too)
+                time.sleep(0.5 if chatting else 2)
                 continue
             course = self.training()
             try:

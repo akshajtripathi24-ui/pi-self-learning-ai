@@ -948,3 +948,13 @@ Guide: [16-file-formats.md](16-file-formats.md).
 **Fix:** like Claude, it only looks at your other chats when you refer to them ("like before", "last time", "remember…", "the other chat").
 **Tested:** two apple questions in separate chats were both right (10 and 63). A third chat asking "what did you tell me before about the boxes of apples?" still remembered both.
 **Honest note for the score:** the "before" version had this feature too, so the before/after comparison is still fair. This fix came after the "after" test started, so the score doesn't include it.
+
+### 93. The AI was slow on my Pi: 1.5 to 1.9 words a second
+**Problem:** after updating, chat answers came out at about 1.9 tokens a second. `bash check-pi.sh` (a new one-command checkup) showed:
+- **not heat:** 65.9 °C, and the Pi never slowed itself down
+- **the model:** my Pi was still running the big 4B model in the older Q4_K_M format
+- **the math AI** training at full speed (course 3 restarting from zero after #90), competing with the chat for the Pi's memory speed
+
+**Fix:**
+1. Switch to the 2B model in the Q4_0 format (about 2 to 3 times faster): `bash setup-llamacpp.sh 2b`. It's also the model the accuracy test uses.
+2. The math AI now rests during an answer **and for a minute after each message** (or API call), not only while an answer is being written. So during a conversation it gets out of the way completely.
