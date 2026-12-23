@@ -21,7 +21,8 @@ step() {                       # step "name" command...  (runs it, remembers if 
 step "System packages" sudo apt-get update
 step "Python packages, PDF, 3D, sound and KiCad" sudo apt-get install -y git python3-pip python3-numpy python3-cryptography \
   python3-pil python3-docx python3-openpyxl python3-reportlab python3-pandas python3-matplotlib poppler-utils openscad ffmpeg \
-  kicad kicad-footprints
+  kicad kicad-footprints pandoc
+step "LibreOffice (converting office files and PDFs)" sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
 step "PowerPoint files (python-pptx)" bash -c "python3 -c 'import pptx' 2>/dev/null || pip3 install --break-system-packages python-pptx"
 
 # 2. The AI model server (llama.cpp): only built if it isn't there yet (a long build)
@@ -42,7 +43,7 @@ else
 fi
 
 # 4. Check the code can start before starting it (a missing package shows up here, with its name)
-step "Checking the AI's code loads" python3 -c "import chat, files, images, makefiles, analyze, pcb, threed, apikeys, selftrain; print('All the parts load.')"
+step "Checking the AI's code loads" python3 -c "import chat, files, images, makefiles, analyze, convert, pcb, threed, apikeys, selftrain; print('All the parts load.')"
 
 # 5. Start it, and start it on every boot
 step "Starting the AI (and on every boot)" bash setup-autostart.sh

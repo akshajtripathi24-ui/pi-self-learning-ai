@@ -49,6 +49,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
+| 16 | [Every file type](docs/16-file-formats.md) | Making 20 kinds of file, and converting files you attach ("convert this to PDF") |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -98,6 +99,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
+| `convert.py` | Turns a file you attach into another format (pandoc, LibreOffice, Pillow, pandas, SQLite) |
 | `analyze.py` | Data analysis: pandas answers questions about your spreadsheets and draws charts, and shows the code it ran |
 | `gerber.py` | Draws a circuit board's factory files (Gerber and drill) as pictures |
 | `pcb.py` | Circuit boards: works out the circuit, places KiCad parts, routes the traces, runs KiCad's check, exports factory files |

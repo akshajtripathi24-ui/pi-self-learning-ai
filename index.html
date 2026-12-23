@@ -592,7 +592,7 @@ body.art-full .artpanel{width:100vw}
     <label>Knowledge files (read in every chat in this project)</label>
     <div id="projfiles" class="uses"></div>
     <div class="bar"><button class="ghost small" id="projupload" type="button">📎 Upload a file</button><input type="file" id="projfile" hidden multiple
-      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.html,.css,.json"></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.html,.css,.json"></div>
     <div class="bar"><button id="projsave">Save</button><button class="ghost" id="projchat">💬 New chat in this project</button><button class="ghost" id="projdel">🗑️ Delete project</button><span class="msg" id="projmsg"></span></div>
     <label>Chats in this project</label><div id="projchats"></div>
   </section>
@@ -751,7 +751,7 @@ body.art-full .artpanel{width:100vw}
     <p id="chatstage"></p>
     <div class="chips hide" id="chatfiles"></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -1753,7 +1753,7 @@ async function loadImgJobs() {                        // pictures being drawn in
 
 // ---------------------------------------------------------------- attaching files and pictures (📎, drag and drop, paste)
 let pending = [];                                       // files waiting to be sent with your next message
-const FILE_ICON = k => ({pdf: '📕', docx: '📘', xlsx: '📗', pptx: '📙', csv: '📊', tsv: '📊', image: '🖼️'})[k] || '📄';
+const FILE_ICON = k => ({pdf: '📕', docx: '📘', odt: '📘', rtf: '📘', xlsx: '📗', ods: '📗', pptx: '📙', odp: '📙', csv: '📊', tsv: '📊', json: '🧾', db: '🗄️', epub: '📖', tex: '📐', html: '🌐', image: '🖼️', png: '🖼️', jpg: '🖼️', webp: '🖼️', gif: '🖼️', ico: '🖼️', bmp: '🖼️', tiff: '🖼️'})[k] || '📄';
 function showPending() {
   $('chatfiles').classList.toggle('hide', !pending.length);
   $('chatfiles').innerHTML = pending.map((f, k) => `<span class="chip filechip${f.error ? ' bad' : ''}">${f.id ? FILE_ICON(f.kind) : f.error ? '⚠️' : '⏳'} ${esc(f.name)}${f.error ? ` · ${esc(f.error)}` : f.id ? '' : ' · uploading…'}<button type="button" data-unpend="${k}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join('');

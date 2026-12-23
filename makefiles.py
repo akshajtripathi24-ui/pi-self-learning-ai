@@ -4,10 +4,22 @@ The AI writes the content as simple Markdown (# title, ## headings, - lists, | t
 real file. Every file is opened again before you get it, to check it really works (feature 661).
 """
 import csv
+import os
+import json
 import io
 import re
 
 KINDS = {
+    # (more specific names first: "LibreOffice spreadsheet" is an ODS, not an Excel file)
+    "epub": ("e-book (EPUB)", r"\bepub\b|\be-?book\b"),
+    "odt": ("LibreOffice document (ODT)", r"\bodt\b|\blibre\s*office\s+(?:writer|document|doc|text)\b|\bopen\s*document\s+text\b"),
+    "ods": ("LibreOffice spreadsheet (ODS)", r"\bods\b|\blibre\s*office\s+(?:calc|spreadsheet|sheet)\b"),
+    "odp": ("LibreOffice slide deck (ODP)", r"\bodp\b|\blibre\s*office\s+(?:impress|slides?|presentation)\b"),
+    "rtf": ("rich text file (RTF)", r"\brtf\b|\brich\s+text\b"),
+    "tex": ("LaTeX file", r"\blatex\b|\.tex\b|\btex\s+file\b"),
+    "html": ("HTML file", r"\bhtml\s+(?:file|document)\b|\.html\b"),
+    "db": ("SQLite database", r"\bsqlite\b|\bdatabase\s+file\b|\bdatabase\b|\.db\b"),
+    "json": ("JSON file", r"\bjson\b"),
     "docx": ("Word document", r"\bword\s+(?:document|doc|file)\b|\bdocx\b|\bms\s+word\b"),
     "pdf": ("PDF", r"\bpdf\b"),
     "xlsx": ("Excel spreadsheet", r"\bspreadsheet\b|\bexcel\b|\bxlsx\b|\bworkbook\b"),
@@ -25,6 +37,15 @@ NOTES = {
     "txt": "Write the whole text, with a title on the first line.",
     "xlsx": "Write the data as one Markdown table (| Column | Column |, then |---|---|, then one row per line). Put numbers as plain numbers, without units in the cells. Put a # title above it.",
     "csv": "Write the data as one Markdown table (| Column | Column |, then |---|---|, then one row per line). Numbers as plain numbers.",
+    "epub": "Write the whole book: a # title first, then each chapter as a ## heading with a few paragraphs.",
+    "odt": "Write the whole document: a # title first, then ## headings, short paragraphs and - lists. Use | tables | if they help.",
+    "rtf": "Write the whole document: a # title first, then ## headings, short paragraphs and - lists.",
+    "tex": "Write the whole document in Markdown: a # title, ## sections, paragraphs, - lists, and math like $x^2$. The Pi turns it into LaTeX.",
+    "html": "Write the whole document: a # title first, then ## headings, short paragraphs and - lists.",
+    "ods": "Write the data as one Markdown table (| Column | Column |, then |---|---|, then one row per line). Put numbers as plain numbers. Put a # title above it.",
+    "odp": "Write the slides: a # title for the deck, then each slide as a ## heading followed by 3 to 5 short - bullet points. 4 to 8 slides.",
+    "db": "Write the data as one Markdown table (| Column | Column |, then |---|---|, then one row per line). Numbers as plain numbers. Put a # title above it.",
+    "json": "Write the data as one Markdown table (| Column | Column |, then |---|---|, then one row per line). Numbers as plain numbers. Put a # title above it.",
     "pptx": "Write the slides: a # title for the deck, then each slide as a ## heading followed by 3 to 5 short - bullet points. 4 to 8 slides.",
 }
 
@@ -249,8 +270,108 @@ def make(kind, md, fallback_title="Pi AI"):
         out = io.StringIO()
         csv.writer(out).writerows([[plain(c) for c in r] for r in table])
         data = out.getvalue().encode("utf-8")
+    elif kind in ("epub", "odt", "rtf", "tex", "html"):          # pandoc turns the Markdown into the file
+        data = _pandoc(md, kind, title)
+    elif kind in ("ods", "odp"):                                  # made as Excel / PowerPoint, then LibreOffice converts it
+        data = office_convert(xlsx(bs, title) if kind == "ods" else pptx(bs, title), "xlsx" if kind == "ods" else "pptx", kind)
+    elif kind in ("db", "json"):
+        table = next((b[1] for b in bs if b[0] == "table"), None)
+        if not table or len(table) < 2:
+            raise ValueError("the AI didn't write a table this time. Press Try again.")
+        head = [re.sub(r"\W+", "_", plain(c)).strip("_") or "column%d" % i for i, c in enumerate(table[0], 1)]
+        rows = [[number(plain(c)) if number(plain(c)) is not None else plain(c) for c in r] + [None] * (len(head) - len(r)) for r in table[1:]]
+        if kind == "json":
+            data = json.dumps([dict(zip(head, r)) for r in rows], indent=2, ensure_ascii=False).encode("utf-8")
+        else:
+            data = _sqlite(re.sub(r"\W+", "_", title).strip("_").lower() or "data", head, rows)
     elif kind == "md":
         data = (md or "").strip().encode("utf-8") + b"\n"
     else:
         data = plain(re.sub(r"^#+\s*", "", md or "", flags=re.M)).strip().encode("utf-8") + b"\n"
     return "%s.%s" % (name, kind), data
+
+
+def _pandoc(md, kind, title):
+    import shutil
+    import subprocess
+    import tempfile
+    if not shutil.which("pandoc"):
+        raise ValueError("making %s files needs pandoc on the Pi (sudo apt install pandoc)" % kind.upper())
+    to = {"tex": "latex"}.get(kind, kind)
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "out." + kind)
+        r = subprocess.run(["pandoc", "-f", "markdown", "-t", to, "-s", "--metadata", "title=" + title, "-o", out],
+                           input=(md or "").encode("utf-8"), capture_output=True, timeout=120)
+        if r.returncode != 0 or not os.path.exists(out):
+            raise ValueError("pandoc couldn't make it: " + r.stderr.decode("utf-8", "ignore")[-200:])
+        return open(out, "rb").read()
+
+
+def office_convert(data, src, dst):
+    """LibreOffice (headless) turns one office file into another: docx -> pdf, xlsx -> ods, pptx -> odp, odt -> docx..."""
+    import shutil
+    import subprocess
+    import tempfile
+    exe = shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:
+        raise ValueError("this needs LibreOffice on the Pi (bash setup-all.sh installs it)")
+    with tempfile.TemporaryDirectory() as d:
+        src_path = os.path.join(d, "in." + src)
+        open(src_path, "wb").write(data)
+        r = subprocess.run([exe, "--headless", "-env:UserInstallation=file://" + os.path.join(d, "profile"), "--convert-to", dst,
+                            "--outdir", d, src_path], capture_output=True, timeout=180)
+        out = os.path.join(d, "in." + dst.split(":")[0])
+        if not os.path.exists(out):
+            raise ValueError("LibreOffice couldn't convert it: " + (r.stderr or r.stdout).decode("utf-8", "ignore")[-200:])
+        return open(out, "rb").read()
+
+
+def _sqlite(table, head, rows):
+    import sqlite3
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "data.db")
+        con = sqlite3.connect(path)
+        vals = lambda i: [r[i] for r in rows if r[i] is not None]
+        typ = lambda i: ("INTEGER" if all(isinstance(v, int) for v in vals(i)) else "REAL" if all(isinstance(v, (int, float)) for v in vals(i))
+                         else "TEXT")
+        con.execute('CREATE TABLE "%s" (%s)' % (table, ", ".join('"%s" %s' % (h, typ(i)) for i, h in enumerate(head))))
+        con.executemany('INSERT INTO "%s" VALUES (%s)' % (table, ",".join("?" * len(head))), rows)
+        con.commit()
+        con.close()
+        return open(path, "rb").read()
+
+
+def verify(kind, data):
+    """Opens a made file again to check it really works. Raises ValueError if it doesn't."""
+    import zipfile
+    if kind in ("epub", "odt", "ods", "odp", "docx", "xlsx", "pptx"):
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+            bad = z.testzip()
+        except zipfile.BadZipFile:
+            raise ValueError("the %s file didn't open (it isn't a valid file)" % kind.upper())
+        if bad:
+            raise ValueError("part of the %s file is damaged" % kind.upper())
+        if kind in ("epub", "odt", "ods", "odp") and "mimetype" not in z.namelist():
+            raise ValueError("the %s file is missing its type" % kind.upper())
+    elif kind == "rtf" and not data.startswith(b"{\\rtf"):
+        raise ValueError("the RTF file doesn't start like one")
+    elif kind == "tex" and b"\\begin{document}" not in data:
+        raise ValueError("the LaTeX file has no document in it")
+    elif kind == "html" and b"<html" not in data[:2000].lower():
+        raise ValueError("the HTML file has no page in it")
+    elif kind == "json":
+        json.loads(data.decode("utf-8"))
+    elif kind == "db":
+        import sqlite3
+        import tempfile
+        with tempfile.NamedTemporaryFile(suffix=".db") as f:
+            f.write(data)
+            f.flush()
+            con = sqlite3.connect(f.name)
+            n = con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            con.close()
+            if not n:
+                raise ValueError("the database has no table in it")
+    return True

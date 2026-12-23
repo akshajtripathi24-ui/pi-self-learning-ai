@@ -27,6 +27,7 @@ import tools
 import files as filelib
 import makefiles
 import analyze
+import convert
 import pcb
 import tempfile
 import threed
@@ -1341,6 +1342,28 @@ class Chat:
                         chat["updated"] = time.time()
                         self._save(chat)
                     continue
+                target = convert.wanted(q) if self.files and msg.get("files") else None
+                if target:                                         # "convert this to PDF": the attached file, in a new format
+                    f = msg["files"][0]
+                    entry = {"q": q, "a": "", "writing": False}
+                    try:
+                        data = self.files.raw(chat.get("owner"), f["id"])
+                        if data is None:
+                            raise ValueError("That file isn't there any more.")
+                        name, out = convert.convert(f["name"], data, target)
+                        info = self.files.add(chat.get("owner"), name, out, made=True)
+                        entry["made"] = {"id": info["id"], "name": info["name"], "kind": name.rsplit(".", 1)[-1], "size": info["size"]}
+                        entry["a"] = "🔁 Here's **%s** as **%s**. It was opened again to check it works." % (f["name"], name)
+                        entry["confidence"] = "checked"
+                    except ValueError as e:
+                        entry["a"] = str(e)
+                    except Exception as e:
+                        entry["a"] = "Sorry, that conversion didn't work (%s)." % str(e)[:150]
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
                 tables = [f for f in (msg.get("files") or []) if str(f.get("name", "")).lower().endswith(analyze.TABLES)] if self.files else []
                 if tables and analyze.wanted(q, tables):           # "which month sold the most?" about your spreadsheet: pandas works it out
                     entry = {"q": q, "a": "", "writing": False, "confidence": "checked"}
@@ -1568,7 +1591,8 @@ class Chat:
                                 topic = re.sub(r"^.*?\b(?:document|doc|pdf|spreadsheet|sheet|workbook|excel|slides?|deck|presentation|powerpoint|csv|file)\b"
                                                r"\s*(?:of|about|on|for|with|listing|showing)?\s*", "", q, flags=re.I).strip(" ?.!") or chat.get("title") or "Pi AI"
                                 name, data = makefiles.make(want_file, entry["a"], topic[:1].upper() + topic[1:60])
-                                info = self.files.add(chat.get("owner"), name, data)
+                                makefiles.verify(want_file, data)                     # (opened again: a broken file is never handed over)
+                                info = self.files.add(chat.get("owner"), name, data, made=True)
                                 entry["made"] = {"id": info["id"], "name": info["name"], "kind": want_file, "size": info["size"]}
                             except Exception as e:
                                 entry["made_error"] = str(e)[:200]

@@ -26,7 +26,7 @@ MAX_FILES = 200                              # per account
 TEXT = {".txt", ".md", ".py", ".ino", ".c", ".cpp", ".h", ".js", ".ts", ".html", ".css", ".json", ".xml", ".yaml", ".yml",
         ".toml", ".ini", ".cfg", ".sh", ".java", ".rs", ".go", ".rb", ".php", ".sql", ".log", ".srt", ".tex", ".scad"}
 IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
-KINDS = TEXT | set(IMAGES) | {".pdf", ".docx", ".xlsx", ".csv", ".tsv", ".pptx", ".stl"}
+KINDS = TEXT | set(IMAGES) | {".pdf", ".docx", ".xlsx", ".csv", ".tsv", ".pptx", ".stl", ".odt", ".ods", ".odp", ".epub", ".rtf"}
 CHUNK = 900                                  # characters in one part of a long file
 READ_PARTS = 3                               # how many parts are read for one question
 WORD = re.compile(r"[a-z0-9]{3,}")
@@ -43,8 +43,10 @@ def magic_ok(ext, data):
     """The file really is what its name says (a .pdf starts with %PDF, a .docx is a ZIP, a picture is a picture)."""
     if ext == ".pdf":
         return data[:5] == b"%PDF-"
-    if ext in (".docx", ".xlsx", ".pptx"):
+    if ext in (".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".epub"):
         return data[:4] == b"PK\x03\x04"
+    if ext == ".rtf":
+        return data[:5] == b"{\\rtf"
     if ext in (".png",):
         return data[:8] == b"\x89PNG\r\n\x1a\n"
     if ext in (".jpg", ".jpeg"):
@@ -63,6 +65,45 @@ def magic_ok(ext, data):
 
 
 # ------------------------------------------------------------------ pulling the text out
+def zip_xml_text(data, ext):
+    """The text of an ODT/ODS/ODP (content.xml) or an EPUB (its XHTML chapters), as parts."""
+    import html as _html
+    import zipfile
+    z = zipfile.ZipFile(io.BytesIO(data))
+    names = ["content.xml"] if ext != ".epub" else sorted(n for n in z.namelist() if n.lower().endswith((".xhtml", ".html", ".htm")))
+    parts = []
+    for i, n in enumerate(names[:200]):
+        if n not in z.namelist():
+            continue
+        x = z.read(n)[:5_000_000].decode("utf-8", "ignore")
+        if ext == ".ods":                                # a spreadsheet: one line a row, cells split by |
+            x = re.sub(r"<table:table-row\b[^>]*>", "\n", x)
+            x = re.sub(r"<table:table-cell\b[^>]*>", " | ", x)
+        else:
+            x = re.sub(r"<(?:text:p|text:h|p|h\d|li|br|div|table:table-row)\b[^>]*>", "\n", x)
+            x = re.sub(r"<(?:table:table-cell)\b[^>]*>", " | ", x)
+        t = _html.unescape(re.sub(r"<[^>]+>", "", x))
+        t = re.sub(r"\n\s*\n+", "\n", t).strip()
+        if t:
+            parts.append(("chapter %d" % (i + 1) if ext == ".epub" else "document", t))
+    return parts
+
+
+def rtf_text(data):
+    """Plain text from an RTF file (pandoc if it's there, else the control words are stripped)."""
+    try:
+        r = subprocess.run(["pandoc", "-f", "rtf", "-t", "plain"], input=data, capture_output=True, timeout=60)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.decode("utf-8", "ignore")
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    t = data.decode("latin-1", "ignore")
+    t = re.sub(r"\\par[d]?\b", "\n", t)
+    t = re.sub(r"\\[a-z]+-?\d* ?|[{}]", "", t)
+    return t.strip()
+
+
+
 def pdf_pages(data):
     """A list of page texts. Uses pdftotext (poppler) if it's installed, else pypdf."""
     try:
@@ -154,6 +195,10 @@ def extract(name, data):
             text = "\n".join(" | ".join(r) for r in rows if any(x.strip() for x in r))
             if text:
                 parts.append(("sheet %s" % title, text))
+    elif ext in (".odt", ".ods", ".odp", ".epub"):           # LibreOffice files and e-books: ZIPs of XML pages
+        parts = zip_xml_text(data, ext)
+    elif ext == ".rtf":
+        parts = [("document", rtf_text(data))]
     elif ext in (".csv", ".tsv"):
         text = data.decode("utf-8-sig", "ignore")
         rows = list(csv.reader(io.StringIO(text), delimiter="\t" if ext == ".tsv" else ","))[:5000]
@@ -251,7 +296,14 @@ class Files:
         self.lock_ = threading.Lock()
 
     MADE = {".zip": "application/zip", ".svg": "image/svg+xml", ".kicad_pcb": "application/octet-stream", ".csv": "text/csv",
-            ".gbr": "application/octet-stream"}
+            ".gbr": "application/octet-stream", ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation", ".odt": "application/vnd.oasis.opendocument.text",
+            ".ods": "application/vnd.oasis.opendocument.spreadsheet", ".odp": "application/vnd.oasis.opendocument.presentation",
+            ".epub": "application/epub+zip", ".rtf": "application/rtf", ".tex": "application/x-tex", ".html": "text/html",
+            ".md": "text/markdown", ".txt": "text/plain", ".json": "application/json", ".db": "application/vnd.sqlite3",
+            ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp",
+            ".tiff": "image/tiff", ".ico": "image/x-icon"}
 
     def add(self, owner, name, data, made=False):
         """made=True: a file the AI made (like a circuit board's ZIP), kept for download but not read."""

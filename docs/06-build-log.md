@@ -920,3 +920,25 @@ At the end it lists what worked. If the page doesn't answer, it prints the AI's 
 
 **Tested:** a deliberately damaged brain file made it use the backup, and with both damaged it started fresh. Both math courses start instead of crashing.
 **Honest note:** my Pi had no backup yet (the old code didn't make one), so course 3 starts learning from the beginning. Courses 1 and 2 weren't damaged.
+
+### 91. Every file type: 9 more formats, and converting files you attach
+**New:**
+- It can now make **e-books (EPUB), LibreOffice files (ODT, ODS, ODP), RTF, LaTeX, HTML, SQLite databases and JSON**, as well as Word, PDF, Excel, PowerPoint, CSV, Markdown and text. Each one is opened again before you get it (the ZIP inside checked, the database's tables listed, the JSON read back).
+- **"Convert this to PDF"** turns a file you attach into another format: documents, spreadsheets, slides, pictures (including icons) and data (JSON, databases).
+- ODT, ODS, ODP, RTF and EPUB files can now be attached and read too.
+
+Guide: [16-file-formats.md](16-file-formats.md).
+
+**Problem 1:** a database stored whole numbers like "3 pets" as decimals (3.0). **Fix:** columns of whole numbers are stored as INTEGER.
+
+**Problem 2:** a LibreOffice spreadsheet's text came out with every cell on its own line. **Fix:** spreadsheets are read one row per line, with cells split by |.
+
+**Honest:**
+- PDF to Word isn't offered, because it doesn't come out well; it gives the text instead.
+- Formats it can't make (like Photoshop) get the closest one it can.
+- Videos and audio aren't supported yet.
+
+**Tested:**
+- All 11 file kinds made and opened again. The slides came out as 3 real slides, and the spreadsheet as LibreOffice kept its total row.
+- 17 conversion requests, including the honest refusals, gave the right answer.
+- In the browser, a Word file to PDF, an ODT to Word, and a CSV to a database each downloaded correctly on a phone and a computer, with no errors.
