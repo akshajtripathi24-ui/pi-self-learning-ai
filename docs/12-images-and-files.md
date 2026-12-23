@@ -5,6 +5,13 @@ Type **"draw a robot on Mars"** in the Chat (or "make a picture of…", "/image 
 
 It runs on the Pi with [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (the picture version of llama.cpp) and **SD-Turbo**, a small, fast picture model. **Powered by Stability AI** (Stability AI Community License: free for personal, non-commercial use).
 
+![The first picture Pi AI made: "draw a robot exploring Mars, cartoon"](images/first-picture.jpg)
+
+*The first picture, from the chat: "draw a robot exploring Mars, cartoon". The AI turned it into a detailed description, it was drawn in 2 steps, checked (0% chance of adult content) and labeled "AI-made". It took 99 seconds on a 4-core test computer.*
+
+### How long it takes
+On a 4-core test computer: about **35 to 50 seconds of drawing**, then turning it into a picture. The full decoder takes 43 seconds for that last part; the **tiny decoder (TAESD)** takes 5 seconds and looks almost the same, so "Fast" and "Better" use it, and "Best" uses the full one. A Raspberry Pi 5 is slower than the test computer, so expect about 1 to 3 minutes a picture.
+
 ### Set it up (once, on a Raspberry Pi 5 with 64-bit Raspberry Pi OS)
 ```bash
 cd ~/selflearning && git pull
@@ -15,7 +22,7 @@ bash setup-images.sh
 ```bash
 sudo systemctl restart selflearning
 ```
-It builds the engine for your Pi (about 10 to 15 minutes) and downloads the model (about 2 GB) and the picture checker (about 87 MB).
+It builds the engine for your Pi (about 10 to 15 minutes) and downloads the model (about 2 GB), the fast decoder (about 10 MB) and the picture checker (about 87 MB).
 
 ### On the Images page
 - **Style:** photo, cartoon, pixel art, watercolor, pencil sketch, 3D render or poster.

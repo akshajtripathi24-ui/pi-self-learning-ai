@@ -349,6 +349,9 @@ class Images:
                "-n", "blurry, low quality, distorted, text, watermark, nsfw, nude",
                "--steps", str(job["steps"]), "--cfg-scale", "1.0", "-W", str(w), "-H", str(h),
                "--seed", str(job["seed"]), "-o", out, "-t", str(max(1, (os.cpu_count() or 4) - 1))]
+        taesd = os.path.join(SD_DIR, "taesd.safetensors")
+        if job["quality"] != "best" and os.path.exists(taesd):   # the tiny decoder: 5 s instead of 43 s, almost the same picture
+            cmd += ["--taesd", taesd]
         job["status"], job["running"], job["started"] = "drawing", True, time.time()
         t0 = time.time()
         last_step = t0

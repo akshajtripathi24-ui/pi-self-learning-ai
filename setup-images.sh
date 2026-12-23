@@ -47,6 +47,10 @@ if [ ! -s sd_turbo-q8_0.gguf ]; then
   wget -q --show-progress -O sd_turbo-q8_0.gguf.part "https://huggingface.co/Green-Sky/SD-Turbo-GGUF/resolve/main/sd_turbo-f16-q8_0.gguf"
   mv sd_turbo-q8_0.gguf.part sd_turbo-q8_0.gguf
 fi
+if [ ! -s taesd.safetensors ]; then
+  echo "Downloading the fast picture decoder (about 10 MB)..."
+  wget -q -O taesd.safetensors "https://huggingface.co/madebyollin/taesd/resolve/main/diffusion_pytorch_model.safetensors"
+fi
 if [ ! -s nsfw/model_int8.onnx ]; then
   echo "Downloading the picture checker (about 87 MB)..."
   for f in onnx/model_int8.onnx config.json preprocessor_config.json; do
@@ -57,6 +61,7 @@ cat > NOTICE.txt <<'NOTE'
 This Stability AI Model is licensed under the Stability AI Community License, Copyright (c) Stability AI Ltd. All Rights Reserved.
 The model file is SD-Turbo by Stability AI, converted to the GGUF format (8-bit) by Green-Sky on Hugging Face. It was not changed by this project.
 The picture checker is Falconsai/nsfw_image_detection (Apache 2.0), as an 8-bit ONNX file from onnx-community.
+The fast decoder is TAESD by madebyollin (MIT).
 NOTE
 echo
 echo "Done. Restart the AI so it finds the picture engine:  sudo systemctl restart selflearning"
