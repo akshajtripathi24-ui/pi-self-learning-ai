@@ -658,7 +658,8 @@ class Handler(BaseHTTPRequestHandler):
                     cid = lab.chat.send(me, body.get("text", ""), body.get("chat") or None,
                                         compare=body.get("compare", True) is not False, suggest=body.get("suggest", True) is not False,
                                         fix=body.get("fix", True) is not False,
-                                        attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [])
+                                        attach=[str(x) for x in (body.get("files") or [])][:5] if isinstance(body.get("files"), list) else [],
+                                        style=str(body.get("style", "normal")), length=str(body.get("length", "medium")))
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:
@@ -692,6 +693,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not got["good"] or fix:                      # the self-training checks it against Wikipedia
                     lab.train.add_feedback(got)
                 return self._send(200, {"ok": True, "checking": not got["good"] or bool(fix)})
+            if path == "/api/chat/star":
+                return self._send(200, {"ok": lab.chat.star(me, str(body.get("chat", "")), bool(body.get("on")))})
+            if path == "/api/chat/edit":
+                try:
+                    cid = lab.chat.edit(me, str(body.get("chat", "")), body.get("text", ""))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                if not cid:
+                    return self._send(409, {"error": "Wait until it finishes answering."})
+                return self._send(200, lab.chat.status(me, cid))
             if path == "/api/chat/rename":
                 return self._send(200, {"ok": lab.chat.rename(me, str(body.get("chat", "")), body.get("title", ""))})
             if path == "/api/chat/delete":

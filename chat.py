@@ -246,6 +246,13 @@ def draw_request(text):
     return what, style, size
 
 
+# Styles, like Claude's (Normal, Concise, Explanatory, Formal), and how long answers should be
+STYLES = {"normal": "", "concise": "\nStyle: be very brief. The answer only, in as few words as possible.",
+          "explanatory": "\nStyle: explain like a patient teacher: the answer, then why, with one simple example.",
+          "formal": "\nStyle: formal and precise, like a textbook. No jokes or emoji."}
+LENGTHS = {"short": (160, "\nKeep it to 1 or 2 sentences."), "medium": (300, ""), "long": (650, "\nYou can write a longer, detailed answer (up to about 3 paragraphs).")}
+
+
 def guess_kind(question):
     """"why" for why-someone-feels questions, "opinion" for opinions, else None."""
     if WHY_PERSON.search(question) or WHY_SOMEONE.search(question):
@@ -538,7 +545,8 @@ class Chat:
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
         self.stop_asked = False
-        self.cut_in = False                # you sent a new question while it wrote follow-ups: the answer is done, finish fast
+        self.cut_in = False
+        self.max_tokens = 300                # you sent a new question while it wrote follow-ups: the answer is done, finish fast
         self.known = {}                    # word -> is it one token? (so each word is only checked once)
 
     @staticmethod
@@ -658,12 +666,13 @@ class Chat:
 
     def _list(self, owner):
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
-        return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"])} for c in rows]
+        rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
+        return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred"))} for c in rows]
 
     def status(self, owner, chat_id=None):
         with self.lock:
             c = self._mine(owner, chat_id)
-            chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "messages": c["messages"][-60:]})) if c else None
+            chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
                     "busy": self.busy, "busy_chat": self.busy_chat if mine else None, "someone_else": self.busy and not mine,
@@ -688,6 +697,32 @@ class Chat:
                 return True
         return False
 
+    def star(self, owner, chat_id, on):
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c:
+                return False
+            c["starred"] = bool(on)
+            self._save(c)
+            return True
+
+    def edit(self, owner, chat_id, text):
+        """Edit your last message and get a new answer (like Claude's ✏️ on your message)."""
+        text = " ".join(str(text).split())[:600]
+        if not text:
+            raise ValueError("Type your message first.")
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if self.busy or not c or not c["messages"]:
+                return None
+            msg = c["messages"][-1]
+            msg["edited"] = msg.get("edited", 0) + 1
+            msg["you"], msg["fixed"], msg["answers"], msg["error"], msg["stopped"], msg["suggestions"] = text, None, [], None, False, []
+            self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
+        self.bot.hold_until = time.time() + 120
+        threading.Thread(target=self._work, args=(c, msg, False, False, True), daemon=True).start()
+        return c["id"]
+
     def delete(self, owner, chat_id):
         with self.lock:
             if not self._mine(owner, chat_id) or (self.busy and self.busy_chat == chat_id):
@@ -699,7 +734,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=()):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium"):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -719,7 +754,8 @@ class Chat:
             if owner not in self.keys:
                 raise ValueError("Please sign in again.")
             c = self._mine(owner, chat_id) or self._new(owner)
-            msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time()}
+            msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
+                   "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
             if attach and self.files:                          # attached files: only your own, and they must exist
                 mine = {f["id"]: f for f in self.files.list(owner)}
                 msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
@@ -1037,7 +1073,8 @@ class Chat:
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
-                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + (FOLLOWUPS if wants_next else ""))
+                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + STYLES[msg.get("style", "normal")]
+                          + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
                 if examples:
                     system += "\nHere are similar problems that were solved and checked:\n" + "\n".join(
                         "PROBLEM: %s MATH: %s ANSWER: %s" % (e["problem"], e["math"], e["answer"]) for e in examples)
@@ -1081,7 +1118,12 @@ class Chat:
                 with self.lock:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)
+                self.max_tokens = LENGTHS[msg.get("length", "medium")][0]
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next)
+                if not stopped and entry["a"] and not entry.get("next_q") and len(entry["a"]) > self.max_tokens * 2.5 \
+                        and not re.search(r"[.!?)\]\"'”`]\s*$", entry["a"]):
+                    with self.lock:
+                        entry["cut"] = True                         # it ran out of room mid-sentence: show "▶ Continue"
                 if wants_next and entry.get("next_q"):
                     with self.lock:
                         msg["suggestions"] = entry["next_q"]        # shown the moment the answer is done
@@ -1226,7 +1268,7 @@ class Chat:
                     entry["next"] = nxt
         stopped = False
         try:
-            stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked, max_tokens=300, temperature=temperature)
+            stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked, max_tokens=self.max_tokens, temperature=temperature)
         finally:                                    # even if the model crashes halfway, it's not "writing" any more
             with self.lock:
                 entry[field] = entry[field].strip()
