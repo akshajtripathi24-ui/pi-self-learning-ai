@@ -246,9 +246,16 @@ class MathCourse:
         self.speed = deque(maxlen=20)
         self._skills = {}
         if os.path.exists(self.model_file) and os.path.exists(self.state_file):
-            self.model, _ = TinyGPT.load(self.model_file)
-            with open(self.state_file) as f:
-                self.state = json.load(f)
+            got = TinyGPT.load_safe(self.model_file)       # (a damaged file, say from a power cut, doesn't stop the website)
+            try:
+                with open(self.state_file) as f:
+                    self.state = json.load(f)
+            except (ValueError, OSError):
+                got = None
+            if got:
+                self.model = got[0]
+            else:
+                self.reset()
         else:
             self.reset()
         self.saved_at = time.time()

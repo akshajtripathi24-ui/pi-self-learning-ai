@@ -7,6 +7,8 @@ network), then a guess for every possible next token. It learns with backpropaga
 Everything is written out by hand with numpy (no PyTorch), so you can see every step.
 """
 import json
+import time
+import os
 import math
 
 import numpy as np
@@ -173,10 +175,37 @@ class TinyGPT:
 
     # ------------------------------------------------------------ saving and loading
     def save(self, path, extra=None):
-        np.savez_compressed(path, **{"p_" + k: v for k, v in self.p.items()}, **{"m_" + k: v for k, v in self.m.items()},
-                            **{"v_" + k: v for k, v in self.v.items()},
-                            meta=np.array(json.dumps({"V": self.V, "T": self.T, "d": self.d, "H": self.H, "L": self.L,
-                                                      "steps": self.steps, "extra": extra or {}})))
+        """Saves safely: writes a new file first, then swaps it in, keeping the last good one as path + ".bak".
+        So if the power goes off in the middle of saving, the saved brain is never left half-written."""
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as fh:
+            np.savez_compressed(fh, **{"p_" + k: v for k, v in self.p.items()}, **{"m_" + k: v for k, v in self.m.items()},
+                                **{"v_" + k: v for k, v in self.v.items()},
+                                meta=np.array(json.dumps({"V": self.V, "T": self.T, "d": self.d, "H": self.H, "L": self.L,
+                                                          "steps": self.steps, "extra": extra or {}})))
+            fh.flush()
+            os.fsync(fh.fileno())
+        if os.path.exists(path):
+            os.replace(path, path + ".bak")
+        os.replace(tmp, path)
+
+    @classmethod
+    def load_safe(cls, path):
+        """(model, extra), or None if the file and its backup are both damaged (the damaged file is moved aside, not deleted)."""
+        for p in (path, path + ".bak"):
+            if not os.path.exists(p):
+                continue
+            try:
+                got = cls.load(p)
+                if p != path:
+                    print("The saved brain %s was damaged, so the backup was used." % os.path.basename(path), flush=True)
+                return got
+            except Exception as e:
+                print("Couldn't read %s (%s)." % (p, str(e)[:80]), flush=True)
+        if os.path.exists(path):
+            os.replace(path, path + ".damaged-%d" % int(time.time()))
+            print("The saved brain %s was damaged, so it was moved aside and this course starts again." % os.path.basename(path), flush=True)
+        return None
 
     @classmethod
     def load(cls, path):

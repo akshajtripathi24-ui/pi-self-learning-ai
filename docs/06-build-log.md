@@ -911,3 +911,12 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 6. checks that the web page really answers
 
 At the end it lists what worked. If the page doesn't answer, it prints the AI's log so the exact error is on screen. One step failing doesn't stop the others, and it's safe to run again after every `git pull`.
+
+### 90. A power cut broke the math AI's saved brain, and the whole website with it
+**Problem:** after the update, the web page wouldn't open on my Pi. The log showed `zipfile.BadZipFile: File is not a zip file` while loading course 3's saved brain (`math3_model.npz`). The Pi had lost power at some point, probably in the middle of saving, which left the file half-written. One damaged file stopped the whole website from starting.
+**Fix:**
+- **Saving is safe now.** The brain is written to a new file first, written all the way to the card, then swapped in. The last good copy is kept as a `.bak` backup.
+- **A damaged file can't stop the website.** If the saved brain can't be read, it uses the backup. If the backup is damaged too, it moves the broken file aside (renamed `.damaged-…`, not deleted) and that course starts learning again.
+
+**Tested:** a deliberately damaged brain file made it use the backup, and with both damaged it started fresh. Both math courses start instead of crashing.
+**Honest note:** my Pi had no backup yet (the old code didn't make one), so course 3 starts learning from the beginning. Courses 1 and 2 weren't damaged.
