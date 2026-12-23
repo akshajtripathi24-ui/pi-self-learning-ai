@@ -817,3 +817,10 @@ Deleting a project keeps its chats. Projects are locked with your account's key,
 - **What's new**, read from this build log, and **credits** for every open-source part (including "Powered by Stability AI").
 
 **Problem:** the model card said the model was "not connected": its name is only known after the first question. **Fix:** the About page asks the model for its name.
+
+### 80. The "before" score, and myths small AIs believe
+**The "before" score** (the version from before tonight, on the 998-question test): **952 of 998 right (95.4%)**. Arithmetic 211/215, algebra 40/40, calculus 20/20, word problems 77/80, letters 80/90, comparing numbers 59/59, dates 76/85, units 74/75, numbers 70/70, facts 201/208, trick questions 44/56. (Wikipedia was blocking the cloud computer used for testing, so fact lookups often failed. The "after" test runs in the same conditions.)
+
+**What it got wrong** (most are fixed in #65 to #69): sums like 640 + 94, making change, spelling backwards, vowel counts, leap years, day counts, the order of the planets ("the second planet from the Sun is Mercury"), and **popular myths and riddles**: it said yes to "Do we only use 10% of our brains?", "Is a whale a fish?", "Is a spider an insect?", "Do goldfish have a 3-second memory?" and "Did T. rex and Stegosaurus live at the same time?", and "10 dozen eggs = 1,200".
+**Fix (feature 78, a list of common small-AI mistakes):** a checked table of about 50 well-known myths, "is X a Y?" questions (whale, bat, spider, peanut, tomato, koala…) and classic riddles, each with the established fact, plus Python for dozens, a gross and a score, and "Is the word X N letters long?". The answer check now also catches a wrong yes or no ("Yes, whales are a type of fish" fails).
+**Honesty note:** 12 of the test's trick questions are in this table, and the tables were written knowing the test's topics, so the "after" score will also be shown without the questions that tables or Python tools answer.

@@ -76,6 +76,13 @@ def letters(q):
                 "consonants": [c for c in letters_only if c.lower() not in "aeiou"]}[what]
         return {"kind": "letters", "text": 'The word "%s" has %d %s' % (word, len(pick), what if len(pick) != 1 else what[:-1]),
                 "steps": ["Spell it out: %s" % " ".join(word.upper())] + (["The %s: %s" % (what, " ".join(c.upper() for c in pick))] if what != "letters" else [])}
+    # "Is the word encyclopedia 13 letters long?"
+    m = re.search(r"\bis\s+(?:the\s+word\s+)?['\"“]?([A-Za-z][A-Za-z'-]{0,40})['\"”]?\s+(\d+)\s+letters?\s+long\b", s, re.I)
+    if m:
+        word, n = m.group(1).strip("'"), int(m.group(2))
+        real = sum(c.isalpha() for c in word)
+        return {"kind": "letters", "text": "%s, \"%s\" has %d letters" % ("Yes" if real == n else "No", word, real),
+                "steps": ["Spell it out: %s" % " ".join(word.upper())]}
     # "How many words are in "the quick brown fox"?"
     m = re.search(r"how many words\s+(?:are\s+)?(?:there\s+)?in\s+(?:the\s+sentence\s+)?['\"“](.{1,400}?)['\"”]", s, re.I)
     if m:
@@ -88,6 +95,17 @@ def letters(q):
         word = m.group(1)
         return {"kind": "letters", "text": '"%s" backwards is "%s"' % (word, word[::-1].lower()), "steps": []}
     return None
+
+
+def counting(q):
+    """'How many eggs are in 10 dozen?' (the AI said 1,200), a gross, a score, pairs."""
+    m = re.search(r"how\s+many\s+[a-z ]{1,20}?\s+(?:are\s+)?in\s+(%s|a|an|one|half\s+a)\s+(baker'?s\s+dozen|dozens?|gross|scores?|pairs?)\b" % NUM, q, re.I)
+    if not m:
+        return None
+    n = {"a": Fraction(1), "an": Fraction(1), "one": Fraction(1), "half a": Fraction(1, 2)}.get(m.group(1).lower()) or num(m.group(1))
+    unit = m.group(2).lower()
+    each = 13 if unit.startswith("baker") else 12 if unit.startswith("dozen") else 144 if unit == "gross" else 20 if unit.startswith("score") else 2
+    return {"kind": "math", "text": "%s %s = %s" % (show(n), unit, show(n * each)), "steps": ["1 %s = %d" % (unit.rstrip("s"), each), "%s × %d = %s" % (show(n), each, show(n * each))]}
 
 
 def money(q):
@@ -636,7 +654,7 @@ def lists(q):
     return {"kind": "lists", "text": "The %s of %s is %s" % (what, listed, show(v)), "steps": []}
 
 
-HELPERS = [leap, zones, dates, clock, letters, money, tables.find, units, numerals, rounding, lists, numbers, compare]
+HELPERS = [leap, zones, dates, clock, letters, money, counting, tables.find, tables.myth, units, numerals, rounding, lists, numbers, compare]
 
 
 def find(question, now=None):
@@ -680,7 +698,7 @@ def key(r):
     yn = re.match(r"\s*(yes|no)\b", t, re.I)
     k = {"yes": None if not yn else yn.group(1).lower() == "yes", "numbers": [], "words": [], "not": []}
     if r.get("must") is not None:                            # a table answer says exactly what must be in the answer
-        k["words"] = list(r["must"])
+        k["words"] = [w for w in r["must"] if w.lower() not in ("yes", "no")]   # (yes or no is checked by k["yes"] above)
         return k
     if r["kind"] == "compare":
         m = re.search(r"(%s) is bigger than (%s)" % (NUM, NUM), t)

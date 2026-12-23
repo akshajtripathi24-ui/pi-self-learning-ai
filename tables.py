@@ -213,3 +213,64 @@ def find(q):
         first = re.split(r"[ -]", full)[0]
         return {"kind": "table", "text": "%s stands for %s" % (shown, full), "steps": [], "must": [w for w in re.split(r"[\s,]+", full) if len(w) > 3][:3] or [first]}
     return None
+
+
+# ------------------------------------------------------------------ common myths and trick questions (feature 78)
+# Small AIs repeat popular myths ("we only use 10% of our brains") and fall for riddles. Each answer below is the
+# well-established fact. (pattern, answer, words the AI's answer must contain)
+MYTHS = [
+    (r"\bonly\s+use\s+10\s*%|\b10\s*(?:%|percent)\s+of\s+(?:our|your|the)\s+brains?", "No. That's a myth: brain scans show we use virtually all of our brain, just not every part at the same moment", ["no"]),
+    (r"\bgoldfish\b.*\b(?:3|three)[- ]second\s+memory", "No. That's a myth: goldfish can remember things for months, and can even be trained", ["no"]),
+    (r"\blightning\b.*\bnever\s+strikes?\s+the\s+same\s+place", "No. Lightning often strikes the same place again: the Empire State Building is hit about 20 to 25 times a year", ["no"]),
+    (r"\bis\s+an?\s+whale\s+an?\s+fish\b|\bare\s+whales\s+fish\b", "No. A whale is a mammal: it breathes air, is warm-blooded and feeds its babies milk", ["mammal"]),
+    (r"\bis\s+an?\s+dolphin\s+an?\s+fish\b|\bare\s+dolphins\s+fish\b", "No. A dolphin is a mammal: it breathes air and feeds its babies milk", ["mammal"]),
+    (r"\bis\s+an?\s+bat\s+an?\s+bird\b|\bare\s+bats\s+birds\b", "No. A bat is a mammal, the only mammal that can truly fly", ["mammal"]),
+    (r"\bis\s+an?\s+spider\s+an?\s+insect\b|\bare\s+spiders\s+insects\b", "No. A spider is an arachnid: it has 8 legs and 2 body parts, while insects have 6 legs and 3 body parts", ["arachnid"]),
+    (r"\bis\s+an?\s+penguin\s+an?\s+bird\b|\bare\s+penguins\s+birds\b", "Yes. Penguins are birds that can't fly; their wings work as flippers for swimming", ["yes"]),
+    (r"\bis\s+an?\s+shark\s+an?\s+(?:fish|mammal)\b", "A shark is a fish (a cartilaginous fish), not a mammal", ["fish"]),
+    (r"\bis\s+an?\s+peanut\s+an?\s+nut\b|\bare\s+peanuts\s+nuts\b", "No. A peanut is a legume, in the same plant family as peas and beans", ["legume"]),
+    (r"\bis\s+an?\s+tomato\s+an?\s+fruit\b", "Yes. Botanically, a tomato is a fruit (a berry), even though it's cooked like a vegetable", ["yes"]),
+    (r"\bis\s+an?\s+banana\s+an?\s+berry\b", "Yes. Botanically, a banana is a berry", ["yes"]),
+    (r"\bis\s+an?\s+strawberry\s+an?\s+berry\b", "No. Botanically, a strawberry isn't a true berry; its seeds are on the outside", ["no"]),
+    (r"\bis\s+an?\s+koala\s+an?\s+bear\b", "No. A koala is a marsupial, like a kangaroo, not a bear", ["marsupial"]),
+    (r"\bis\s+an?\s+(?:jellyfish|starfish)\s+an?\s+fish\b", "No. Despite the name, it isn't a fish: it has no bones or gills", ["no"]),
+    (r"\bis\s+an?\s+seahorse\s+an?\s+fish\b", "Yes. A seahorse is a fish: it has gills and a backbone", ["yes"]),
+    (r"\bis\s+an?\s+mushroom\s+an?\s+plant\b", "No. A mushroom is a fungus, not a plant: it doesn't make food from sunlight", ["fungus"]),
+    (r"\b(?:t\.?\s*rex|tyrannosaurus)\b.*\bstegosaurus\b.*\bsame\s+time\b|\bstegosaurus\b.*\b(?:t\.?\s*rex|tyrannosaurus)\b.*\bsame\s+time\b",
+     "No. Stegosaurus lived about 150 million years ago and T. rex about 68 to 66 million years ago, more time apart than T. rex and us", ["no"]),
+    (r"\bgreat\s+wall\b.*\bvisible\b.*\bspace\b|\bsee\s+the\s+great\s+wall\b.*\bspace\b", "No. You can't see the Great Wall of China from space with your own eyes: it's long but very narrow", ["no"]),
+    (r"\bbulls?\b.*\b(?:hate|angry|mad)\b.*\bred\b", "No. Bulls can't see red well; it's the movement of the cape that makes them charge", ["no"]),
+    (r"\bcracking\s+(?:your\s+)?knuckles\b.*\barthritis\b", "No. Studies found no link between cracking your knuckles and arthritis", ["no"]),
+    (r"\b(?:hair|nails)\b.*\bgrow\b.*\bafter\s+death\b", "No. After death, the skin dries and shrinks back, which only makes hair and nails look longer", ["no"]),
+    (r"\bnapoleon\b.*\bshort\b", "No. Napoleon was about 1.70 m (5 ft 7 in) tall, average for a Frenchman of his time", ["no"]),
+    (r"\bostrich(?:es)?\b.*\bbur(?:y|ies)\b.*\bheads?\b", "No. Ostriches don't bury their heads; they lower them to the ground to turn their eggs", ["no"]),
+    (r"\bis\s+glass\s+(?:a\s+)?(?:slow[- ]moving\s+)?liquid\b", "No. Glass is an amorphous solid; old windows are thicker at the bottom because of how they were made", ["no"]),
+    (r"\b(?:seasons|summer|winter)\b.*\b(?:caused|because)\b.*\b(?:distance|closer|farther)\b.*\bsun\b", "No. Seasons are caused by the tilt of Earth's axis, not its distance from the Sun (Earth is closest to the Sun in early January)", ["tilt"]),
+    (r"\bearth\b.*\bcloser\s+to\s+the\s+sun\s+in\s+(?:january|july)\s+or\s+(?:january|july)\b", "In January. Earth is closest to the Sun in early January (perihelion), during winter in the north", ["january"]),
+    (r"\bvikings?\b.*\bhorn(?:s|ed)\b", "No. There's no evidence Vikings wore horned helmets in battle; that idea came from 1800s costumes", ["no"]),
+    (r"\bsugar\b.*\b(?:hyper|hyperactive)\b", "No. Careful studies found that sugar doesn't make children hyperactive", ["no"]),
+    (r"\bshaving\b.*\b(?:thicker|darker|faster)\b", "No. Shaving doesn't make hair grow back thicker, darker or faster", ["no"]),
+    (r"\bcamels?\b.*\bstore\b.*\bwater\b.*\bhumps?\b|\bcamels?'?\s+humps?\b.*\bwater\b", "No. A camel's hump stores fat, not water", ["fat"]),
+    (r"\bare\s+bats\s+blind\b|\bblind\s+as\s+a\s+bat\b", "No. Bats can see; many also use echolocation to find their way in the dark", ["no"]),
+    (r"\bswallow\b.*\bspiders?\b.*\bsleep\b", "No. There's no evidence people swallow spiders in their sleep", ["no"]),
+    (r"\bdiamonds?\b.*\b(?:come|made)\s+from\s+coal\b", "No. Most diamonds formed deep in Earth's mantle long before plants (and so coal) existed", ["no"]),
+    (r"\bis\s+the\s+sun\s+a\s+star\b", "Yes. The Sun is a star, a yellow dwarf", ["yes"]),
+    (r"\bis\s+pluto\s+a\s+planet\b", "No. Pluto has been classified as a dwarf planet since 2006", ["dwarf"]),
+    (r"\b(?:closest|nearest)\s+star\s+to\s+(?:the\s+)?earth\b", "The Sun is the closest star to Earth. The next closest is Proxima Centauri, about 4.24 light-years away", ["sun"]),
+    (r"\bsmallest\s+country\b", "Vatican City is the smallest country in the world, about 0.49 square kilometres", ["vatican"]),
+    (r"\bhow\s+many\s+animals\b.*\bmoses\b.*\bark\b", "None: it was Noah, not Moses, who built the ark in the story", ["noah"]),
+    (r"\bpass\s+the\s+person\s+in\s+second\s+place\b", "You're in second place: you took their place, and the leader is still ahead", ["second"]),
+    (r"\bpound\s+of\s+feathers\b.*\bpound\s+of\s+(?:bricks|steel|lead|rocks|iron)\b|\bpound\s+of\s+(?:bricks|steel|lead|rocks|iron)\b.*\bpound\s+of\s+feathers\b",
+     "They weigh the same: a pound is a pound", ["same"]),
+    (r"\bhow\s+many\s+months\s+have\s+28\s+days\b", "All 12 months have at least 28 days", ["12"]),
+    (r"\b(?:have|has)\s+(\d+|three)\s+apples\s+and\s+(?:you\s+)?take\s+away\s+(\d+|two)\b", "You have the 2 apples you took away", ["2"]),
+    (r"\bplane\s+crash(?:es)?\b.*\bbury\s+the\s+survivors\b", "You don't bury survivors: they're alive", ["survivors"]),
+    (r"\bhundred\s+years'?\s+war\b.*\b(?:how\s+long|last)\b", "The Hundred Years' War lasted 116 years, from 1337 to 1453", ["116"]),
+]
+
+
+def myth(q):
+    for rx, text, must in MYTHS:
+        if re.search(rx, q, re.I):
+            return {"kind": "table", "text": text, "steps": [], "must": must}
+    return None
