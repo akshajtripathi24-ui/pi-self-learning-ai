@@ -1,0 +1,601 @@
+# 🧠 Self-Learning AI 2.0: the 500-feature plan
+
+Nothing here is built yet. This is the list to approve first.
+Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
+It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikidata.
+
+### Three honest limits, before the list
+1. **No AI can be right 100% of the time, not even Claude.** What this plan *can* do:
+   - check every answer many ways,
+   - show where facts came from,
+   - say "I'm not sure" instead of guessing.
+
+   That makes wrong answers rare and easy to spot.
+2. **The Pi can't retrain the big 4B brain.** That needs a big graphics card. What it *can* do:
+   - learn from its own checked work by saving it in a memory notebook,
+   - retrain its **small helper brains** every night,
+   - keep a new brain only if it scores better on a test.
+
+   This is real self-training, with a checker, like the rest of this project.
+3. **Making a picture takes a few minutes on a Pi**, not seconds like big cloud AIs. It still works.
+
+*"Look like a real AI model"* means a polished product: model card, version numbers, an API and benchmarks. It will say honestly that it's built on the open Qwen model plus my own small models.
+
+| Part | Features |
+|---|---|
+| A. 🔁 Self-training engine | 1–50 |
+| B. ✅ Accuracy and honesty | 51–110 |
+| C. 🎨 Making images | 111–150 |
+| D. 👁️ Reading images and files | 151–180 |
+| E. 💬 Chat features like Claude's | 181–235 |
+| F. 🤔 Thinking and reasoning | 236–260 |
+| G. 🧰 Tools | 261–295 |
+| H. 📚 Knowledge and search | 296–325 |
+| I. 🧠 Memory and personal settings | 326–350 |
+| J. 📁 Projects and artifacts | 351–380 |
+| K. 🎙️ Voice | 381–395 |
+| L. ✨ Look and feel | 396–430 |
+| M. 🏷️ "Real AI model" platform | 431–460 |
+| N. 🛡️ Safety and privacy | 461–485 |
+| O. ⚡ Speed on the Pi | 486–500 |
+
+---
+
+## A. 🔁 Self-training engine (1–50)
+It trains itself, and something always checks its work.
+
+**The training loop**
+1. **Nightly training:** while you sleep, it practices, checks its answers and learns from the checked ones.
+2. **Wikipedia quizzes:** it reads a random Wikipedia article, writes questions about it, answers them, then checks the answers against the article.
+3. **Only checked answers count:** an answer is saved for learning only if it matches the source text or the math engine.
+4. **Memory notebook:** every checked answer is saved. Later questions find similar ones and use them as examples.
+5. **Mistake notebook 2.0:** wrong answers are saved with the right answer and why it was wrong.
+6. **Weak-topic finder:** it tracks its score for each topic (science, history, math, spelling and more) and practices the weakest ones most.
+7. **Difficulty levels:** easy, medium and hard questions. It moves up a level at 90% correct.
+8. **Spaced repetition:** it re-quizzes old mistakes after 1, 3, 7 and 30 days, like flashcards.
+9. **Nightly helper-brain training:** a small 0.5B helper model is fine-tuned overnight (LoRA) on checked answers.
+10. **Test before keeping:** a new helper brain is kept only if it beats the old one on a test it never practiced on.
+11. **Automatic undo:** if a new brain does worse, it goes back to the old one by itself.
+12. **Brain versions:** every saved brain gets a version number (v1, v2, v3…) and a date.
+13. **Collapse guard:** at least half of every training set is real text (Wikipedia), never only its own writing. This uses the lesson from the collapse experiment.
+14. **No-repeat filter:** near-duplicate practice questions are thrown out so it doesn't memorize the same thing.
+15. **Fact freshness:** facts learned from Wikipedia are re-checked after 30 days, in case the article changed.
+
+**Learning from you**
+16. **Learns from 👍 and 👎:** answers you like become examples, and answers you dislike get re-checked.
+17. **"That's wrong" button:** you type the right answer. It checks it against a source and, if it holds up, learns it.
+18. **Learns from your two-answer picks:** it learns whether you like careful or creative answers better, for each topic.
+19. **Self-critique:** after answering, it reads its own answer, lists problems and writes a better version. Only checked improvements are kept.
+20. **Teacher and student:** the 4B model teaches the small helper brain, and it learns to answer quick questions alone, faster.
+21. **Router training:** a tiny brain learns which tool each question needs (math, Wikipedia, Python, image or chat).
+22. **Spelling-fixer brain:** a tiny model trained on your real typos, so fixing your message is faster.
+23. **Title-writer brain:** learns to write short chat titles from your saved titles.
+
+**The math AI**
+24. **Math AI Course 4:** fractions, negative numbers, exponents and order of operations.
+25. **Math AI Course 5:** systems of equations, inequalities and basic trig.
+26. **Math AI Course 6:** word problems turned into equations.
+27. **Bigger math brain:** a larger tiny GPT for the hard courses, still in plain numpy.
+28. **Automatic course moves:** it moves itself to the next course after passing two tests in a row.
+
+**Watching it learn**
+29. **"What I learned today" report:** each morning, a list of new facts it checked and mistakes it fixed.
+30. **Optional email digest** of that report.
+31. **Training dashboard:** live charts of score, topics, brain versions and temperature.
+32. **Learning curve chart:** score over days for each topic.
+33. **Brain comparison:** ask the same question to v1 and the newest brain side by side.
+34. **Practice replay:** scroll back through any night's practice questions and checks.
+
+**Keeping the Pi safe while it trains**
+35. **Heat-safe training:** it pauses at 78 °C and slows down at 72 °C.
+36. **Power-safe training:** it saves its progress every few minutes, so a power cut loses nothing.
+37. **Quiet hours:** training only runs when nobody is chatting.
+38. **Training queue:** chat always gets the Pi first, and training waits.
+
+**Smarter practice**
+39. **Confidence learning:** it learns when it's usually right or wrong, so "I'm not sure" shows up at the right times.
+40. **Question variety:** practice covers who, what, when, where, why, how-many and compare questions.
+41. **Trick questions:** it practices on known AI traps (letter counts, 9.11 vs 9.9, dates).
+42. **Topic packs:** robotics, space, AI, biology, geography and history packs you can switch on.
+43. **Your own topic:** type a topic, like "volcanoes", and it trains on it tonight.
+44. **Learning goals:** you set a goal ("get 95% on space") and it trains until it reaches it.
+45. **Saved examples library:** the best checked examples are used inside prompts automatically.
+46. **Forgetting test:** it checks that old skills didn't get worse after new training.
+
+**Housekeeping**
+47. **Training log in the build log style:** every problem it runs into is written down.
+48. **Export and import brains:** copy all its learning to another Pi.
+49. **Reset button:** go back to any earlier brain version.
+50. **Training settings page:** choose topics, hours, heat limit and how strict the checker is.
+
+## B. ✅ Accuracy and honesty (51–110)
+51. **Source-first answers:** facts come from a lookup first, then the AI writes the answer from them.
+52. **Numbered citations [1] [2]** that link to the exact Wikipedia section.
+53. **Claim checker:** each sentence of an answer is checked against the sources. Unsupported sentences get marked ⚠️.
+54. **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
+55. **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
+56. **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
+57. **Vote of 3:** for hard questions it answers 3 times and keeps the answer that agrees most.
+58. **Number guard:** every number in an answer must come from a source, the math engine or Python.
+59. **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
+60. **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
+61. **Name guard:** people, places and companies are spelled the way the source spells them.
+62. **Quote guard:** a quote is shown only if it appears word for word in a source.
+63. **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
+64. **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
+65. **Today's date in every answer** that depends on time.
+66. **Knowledge-cutoff honesty:** it knows its model's training stopped at some date and looks up anything newer.
+67. **Retry with a stricter prompt** if the checker fails, up to 2 times.
+68. **Fallback answer:** if checks still fail, it gives the sourced facts plainly instead of a made-up answer.
+69. **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
+70. **Math double check:** the math engine and Python both solve it, and they must agree.
+71. **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
+72. **Chart check:** numbers in a chart must match the table it came from.
+73. **Science constants table:** speed of light, gravity and more, with exact values from a checked table.
+74. **Periodic table built in:** element facts from a checked table, not from memory.
+75. **Country facts table:** capitals, flags and continents from Wikidata.
+76. **Planet and space table:** distances, moons and sizes from a checked table.
+77. **Spelling and definitions** from Wiktionary.
+78. **Common-mistake list:** known small-AI errors it watches for (like "the Great Wall is visible from space").
+79. **Opinion vs fact label:** it says when something is an opinion.
+80. **"Explain how you know"** button: shows the sources and checks behind an answer.
+81. **Uncertain words:** it uses "about" and "around" when a source gives a range.
+82. **Rounding rules:** rounded numbers say they're rounded.
+83. **No fake links:** every link is tested before it's shown.
+84. **No fake books or papers:** it only names sources it actually found.
+85. **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
+86. **Follow-up check:** in a follow-up, facts from earlier answers are re-checked, not assumed.
+87. **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
+88. **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
+89. **Test set of 1,000 questions** with known answers, run every night.
+90. **Trap test set:** 200 tricky questions small AIs often fail.
+91. **Score history:** accuracy over time on the test sets.
+92. **Wrong-answer reports:** you can flag an answer, and it goes into a list to fix.
+93. **Fixed-answer memory:** once a flagged answer is corrected and checked, it never makes that mistake again.
+94. **Medical, legal and money caution:** it reminds you to ask a grown-up or an expert for these.
+95. **Calculator-style exactness:** big-number math up to 1,000 digits.
+96. **Fractions stay exact** (1/3, not 0.333…), with a decimal next to them.
+97. **Significant figures** for science answers.
+98. **Time zone math** for "what time is it in Tokyo?".
+99. **Calendar facts:** holidays, leap years and weekdays from Python.
+100. **Sports and records:** looked up fresh, never from memory.
+101. **"Newest" questions** ("newest iPhone") are always looked up.
+102. **Translation check:** translated words are checked against Wiktionary.
+103. **Answer length check:** it stays on topic and doesn't pad answers.
+104. **No made-up personal facts** about you: it only knows what you told it.
+105. **Self-consistency across chats:** if it said something different before, it notices and checks.
+106. **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
+107. **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
+108. **Reading the whole section,** not just the first sentence, for numbers.
+109. **Error bars on estimates,** like "about 8 to 9 billion people".
+110. **Honest model card note:** exactly which checks ran for each answer.
+
+## C. 🎨 Making images (111–150)
+Runs on the Pi with a small open image model (Stable Diffusion Turbo through OnnxStream, which is made for Raspberry Pis). It takes a few minutes per picture.
+111. **Text to image:** type "a robot reading a book" and get a picture.
+112. **Progress bar** with time left, since a picture takes minutes on a Pi.
+113. **Preview while drawing:** see the picture sharpen step by step.
+114. **Sizes:** square, tall (Shorts and phone wallpaper) and wide (thumbnail).
+115. **Styles:** photo, cartoon, pixel art, watercolor, sketch, 3D render and blueprint.
+116. **Prompt helper:** the chatbot turns "a cool robot" into a detailed picture description.
+117. **Negative prompt:** things to leave out ("no text, no blur").
+118. **Seed number:** the same seed and words make the same picture again.
+119. **4 variations:** make 4 versions overnight and pick the best one.
+120. **Remix:** change one thing in a picture you made ("make it blue").
+121. **Upscale:** make a picture bigger and sharper.
+122. **Background remover:** cut out the subject (like my thumbnail cut-outs).
+123. **Image to image:** start from your sketch or photo.
+124. **Sketch pad:** draw a rough shape in the browser, and it turns it into a picture.
+125. **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
+126. **Chat title images:** an optional small picture for each chat.
+127. **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
+128. **Chart maker:** bar, line and pie charts from data, exact.
+129. **Thumbnail helper:** YouTube-style layouts with big text over a picture.
+130. **Text on pictures:** exact text added afterward, since image AIs spell badly.
+131. **Gallery:** all your pictures, with their prompts, searchable.
+132. **Favorites and folders** in the gallery.
+133. **Download** as PNG or JPG.
+134. **Share link** for one picture, on your home network only.
+135. **Image queue:** ask for several pictures, and they're made one after another.
+136. **Night mode for pictures:** big batches wait until night.
+137. **Heat-safe drawing:** pauses if the Pi gets too hot.
+138. **"AI-made" label** stamped in the corner by default.
+139. **Safety filter on the words:** blocks harmful or adult requests.
+140. **Safety filter on the picture:** a checker model looks at every result before you see it.
+141. **No real people:** it won't make realistic pictures of real, named people.
+142. **Picture describer check:** a vision model describes the result, and if it doesn't match your request, it tries again.
+143. **Style presets you save** ("my channel style").
+144. **Color palette picker.**
+145. **Aspect-ratio guides** for YouTube, Shorts and posts.
+146. **Image history in chat:** pictures appear right in the conversation.
+147. **"Make a picture of this answer":** one tap turns an answer into an illustration.
+148. **Icon maker:** simple flat icons for your projects.
+149. **Image time and settings info** saved with each picture.
+150. **Picture practice:** at night it practices prompts and keeps the ones its checker rates best (part of self-training).
+
+## D. 👁️ Reading images and files (151–180)
+Uses a small vision model on the Pi (like Moondream or a small Qwen vision model).
+151. **Upload a photo and ask about it** ("what is this part?").
+152. **Read text in images (OCR):** signs, worksheets and screenshots.
+153. **Circuit photo helper:** points out parts on a breadboard photo.
+154. **Error screenshot helper:** reads the error and suggests fixes.
+155. **Math photo solver:** reads a written problem, then the math engine solves it exactly.
+156. **Diagram explainer:** explains charts and diagrams in photos.
+157. **Plant, rock and bug guesses,** marked as guesses.
+158. **Compare two pictures:** what's different.
+159. **Count objects in a photo,** marked as an estimate.
+160. **Describe a picture** for accessibility.
+161. **PDF upload:** ask questions about a PDF, with page numbers cited.
+162. **Word documents:** read .docx files.
+163. **Spreadsheets:** read CSV and Excel files and answer questions about them.
+164. **Code files:** upload .py, .ino or .js and ask about them.
+165. **Text files and Markdown.**
+166. **Multiple files at once.**
+167. **File summary:** a one-paragraph summary of any file.
+168. **Quote finder:** it finds the exact sentence in a file that answers you.
+169. **Table extractor:** pulls tables out of PDFs.
+170. **Drag and drop** files into the chat.
+171. **Paste images** straight from the clipboard.
+172. **File size and type check** before uploading.
+173. **Files stay on the Pi,** locked with your account's encryption.
+174. **File library:** see and delete your uploaded files.
+175. **Camera button** on phones to take a photo for the chat.
+176. **Webcam snapshot** from the Pi camera, if one is connected.
+177. **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
+178. **Image answer check:** answers about images get a confidence label too.
+179. **Long document mode:** splits big files into parts and searches them.
+180. **Per-chat file list:** files attached to a chat stay with that chat.
+
+## E. 💬 Chat features like Claude's (181–235)
+181. **Edit your message** and get a new answer.
+182. **Branches:** switch between the old and new answers (◀ 1/2 ▶).
+183. **Copy button** on every answer and code block.
+184. **Markdown rendering:** headings, lists, tables and bold text.
+185. **Math rendering:** real fractions, powers and square roots on screen (LaTeX).
+186. **Code highlighting** for Python, Arduino C++, JavaScript and more.
+187. **Run code button:** run Python answers in a safe sandbox and see the output.
+188. **Styles:** Normal, Concise, Explanatory and Formal, like Claude's styles.
+189. **Your own style:** write how you want it to talk.
+190. **Response length slider:** short, medium or long.
+191. **Explain like I'm 10 / like a teacher / like an expert** buttons.
+192. **Continue button** when an answer gets cut off.
+193. **Starred chats** at the top of the list.
+194. **Chat folders.**
+195. **Pinned messages** inside a chat.
+196. **Search inside a chat.**
+197. **Search all chats by words in messages,** not just titles.
+198. **Share a chat as a read-only link** on your home network.
+199. **Export to PDF,** besides Markdown.
+200. **Print-friendly view.**
+201. **Message timestamps.**
+202. **Word and token counter.**
+203. **"Answered in 12 s" speed stat** under each answer.
+204. **Stop and keep editing:** stop, fix your question and resend.
+205. **Quick replies:** "Explain more", "Give an example", "Make it shorter".
+206. **Rewrite tools** for your own text: fix grammar, make it formal, make it shorter.
+207. **Summarize this chat.**
+208. **Turn a chat into notes or flashcards.**
+209. **Quiz me** on what we talked about.
+210. **Study mode:** it asks you questions and gives hints instead of answers (learn, don't copy).
+211. **Homework helper mode** that explains steps instead of just giving answers.
+212. **Brainstorm mode:** many ideas, fast.
+213. **Debate mode:** shows both sides of a question.
+214. **Story mode:** co-write a story, one paragraph each.
+215. **Translator mode** for many languages.
+216. **Writing coach:** feedback on your essays.
+217. **Code tutor mode** for Arduino and Python.
+218. **Robotics helper mode:** knows your projects and parts.
+219. **Prompt library:** saved prompts you use often.
+220. **Slash commands:** /image, /math, /wiki, /code and /quiz.
+221. **Keyboard shortcuts:** Enter to send, Shift+Enter for a new line, Ctrl+K for search.
+222. **Message queue:** type your next question while it's still answering.
+223. **Notifications** when a long answer or picture is ready.
+224. **Read-aloud upgrade** with better voices (see Voice).
+225. **Emoji reactions** on answers.
+226. **Feedback notes:** say why you liked or disliked an answer.
+227. **Model picker:** ⚡ Fast (small brain) or 🧠 Smart (4B brain).
+228. **Temperature control** in settings for advanced users.
+229. **System prompt editor** for advanced users.
+230. **Chat templates:** start a chat set up for a task.
+231. **Welcome screen** with example questions.
+232. **Daily fact** on the welcome screen, checked from Wikipedia.
+233. **Recently asked** questions list.
+234. **Undo delete** for 10 seconds.
+235. **Chat statistics:** questions asked, words, topics.
+
+## F. 🤔 Thinking and reasoning (236–260)
+236. **Thinking mode:** it thinks step by step before answering (the Qwen model can do this).
+237. **Show thinking:** a fold-out box with its reasoning, like Claude's.
+238. **Thinking time limit** so the Pi doesn't think forever.
+239. **Auto-think:** it thinks only for hard questions.
+240. **Plan first:** for big tasks it writes a plan, then does each step.
+241. **Step checker:** each step of a plan is checked before the next.
+242. **Break down hard problems** into smaller questions.
+243. **Compare options** in a table with pros and cons.
+244. **Logic puzzles helper** with a Python solver for exact answers.
+245. **Chess and checkers move checker** with a real game engine for exactness.
+246. **Sudoku solver** that is exact, with explained steps.
+247. **Probability calculator** that is exact.
+248. **Physics formula solver:** speed, force and energy with units.
+249. **Chemistry balancer:** balances equations exactly.
+250. **Geometry helper:** areas, volumes and angles, exact.
+251. **Statistics helper:** mean, median and standard deviation on your data.
+252. **Graph a function:** draws y = x² and others accurately.
+253. **Estimate mode:** Fermi estimates with clear assumptions.
+254. **"Show your work"** for every reasoning answer.
+255. **Reasoning check:** a second pass looks for mistakes in the steps.
+256. **Counterexample finder** for "is this always true?".
+257. **Units through every step.**
+258. **Reasoning practice** at night, part of self-training.
+259. **Thinking summary:** one line on how it got the answer.
+260. **Reasoning score** on the accuracy page.
+
+## G. 🧰 Tools (261–295)
+261. **Python sandbox:** runs code safely, with time and memory limits.
+262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
+263. **Unit converter.**
+264. **Currency converter,** clearly marked with the date of the rate.
+265. **Timer and stopwatch.**
+266. **Reminders,** shown when you open the chat.
+267. **To-do list** the AI can add to.
+268. **Calendar math:** days until, and dates after.
+269. **World clock.**
+270. **Weather** from your weather station (your own ESP32 data).
+271. **Smart-home status:** ask "is the door locked?" (with permission).
+272. **ISS tracker tie-in:** "when does the space station fly over?" from your tracker.
+273. **Stock tracker tie-in:** prices from your stock tracker, with a "not advice" note.
+274. **Random tools:** dice, coin flip and random number, made fairly.
+275. **Password generator,** made on the Pi and never saved.
+276. **QR code maker.**
+277. **Color converter** (hex, RGB).
+278. **Binary, hex and decimal converter.**
+279. **Resistor color code** helper.
+280. **Ohm's law** and LED resistor calculator.
+281. **Battery life calculator** for robots.
+282. **Servo angle helper.**
+283. **Pin-out lookup** for Arduino Uno, ESP32 and Pi GPIO.
+284. **Code formatter.**
+285. **Regex tester.**
+286. **JSON checker.**
+287. **CSV to chart.**
+288. **Word counter and reading time.**
+289. **Citation maker** in MLA and APA styles from a Wikipedia source.
+290. **Flashcard maker** with export.
+291. **Mind-map maker.**
+292. **Timeline maker** from dates in an answer.
+293. **Map pins** for places, with OpenStreetMap and no Google.
+294. **Tool picker:** it chooses the right tool by itself.
+295. **Tool log:** shows which tools were used for an answer.
+
+## H. 📚 Knowledge and search (296–325)
+296. **Wikipedia search 2.0:** searches several articles and reads the best sections.
+297. **Wikidata facts** for exact numbers and dates.
+298. **Wiktionary** for words, meanings and translations.
+299. **Wikibooks and Wikiversity** for how-to topics.
+300. **Simple English Wikipedia** option for easier answers.
+301. **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
+302. **Search results card:** shows the articles it read.
+303. **"Read more" links** to each source.
+304. **Article summaries** on request.
+305. **Compare two things** ("Mars vs Earth") from both articles.
+306. **"On this day"** history facts.
+307. **News-free by default:** it doesn't pretend to know breaking news.
+308. **Search filters:** science, history, geography.
+309. **Image search on Wikimedia Commons,** with credits.
+310. **Book info** from Open Library.
+311. **Space data** from NASA open data where available.
+312. **Your project pages** as a knowledge source.
+313. **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
+314. **Your Robotics Decoded scripts** as a knowledge source.
+315. **Knowledge base editor:** add your own facts, checked before they're used.
+316. **Local search index** for fast lookups.
+317. **Lookup cache** with expiry dates.
+318. **Source previews** on hover.
+319. **Language picker** for lookups.
+320. **Follow-up lookups:** "tell me more" reads the next section.
+321. **Related topics** suggestions.
+322. **Fact of the day** practice (ties into self-training).
+323. **Search history,** private and deletable.
+324. **Lookup speed stat.**
+325. **Lookups that fail say so,** instead of making something up.
+
+## I. 🧠 Memory and personal settings (326–350)
+326. **Memory you can see:** a page listing what it remembers about you.
+327. **Edit or delete any memory.**
+328. **"Remember this"** command.
+329. **"Forget this"** command.
+330. **Memory on/off switch.**
+331. **Incognito chat:** nothing remembered or saved.
+332. **Remembers your projects** (with permission) to give better robotics help.
+333. **Remembers your level** in math and coding.
+334. **Remembers your favorite style** and answer length.
+335. **Custom instructions** ("always explain with examples").
+336. **Name and nickname** it calls you.
+337. **Pronoun setting.**
+338. **Interests list** for better examples.
+339. **Memory search.**
+340. **Memory sources:** shows which chat each memory came from.
+341. **Memory expiry** for old, unused memories.
+342. **Per-project memory** (memories inside a project stay there).
+343. **Memory export.**
+344. **Startup greeting** that uses your name.
+345. **Learning streak:** days in a row you learned something.
+346. **Progress tracker** for topics you study.
+347. **Goals** ("learn Python loops") with check-ins.
+348. **Theme memory** (dark or light).
+349. **Device memory:** remembers settings per device.
+350. **Account switcher** that's faster.
+
+## J. 📁 Projects and artifacts (351–380)
+351. **Projects:** group chats and files for one topic, like Claude Projects.
+352. **Project knowledge:** files added to a project are used in every chat inside it.
+353. **Project instructions:** custom instructions per project.
+354. **Artifacts panel:** code, documents and pages open in a side panel, like Claude's.
+355. **Live HTML preview:** web pages it writes run in the panel.
+356. **Document artifacts:** essays and reports with versions.
+357. **Code artifacts** with run, copy and download.
+358. **Chart artifacts.**
+359. **Diagram artifacts.**
+360. **Artifact versions:** see and restore earlier versions.
+361. **Edit artifacts by asking** ("make the title bigger").
+362. **Mini apps:** small calculators or games it builds that run in the panel.
+363. **Arduino sketch artifacts** with a pin diagram.
+364. **Slide maker:** simple presentations from an outline.
+365. **Worksheet maker** with an answer key.
+366. **Quiz maker** you can take in the panel.
+367. **Flashcard deck artifacts.**
+368. **Lesson plan maker.**
+369. **Story artifacts** with chapters.
+370. **Script writer** for your YouTube videos, in your style.
+371. **Video description and tags helper.**
+372. **Thumbnail text ideas.**
+373. **Artifact gallery.**
+374. **Export artifacts** as files.
+375. **Share artifacts** on your home network.
+376. **Templates** for common artifacts.
+377. **Artifact safety:** code in previews can't reach your files.
+378. **Side-by-side view:** chat on the left, artifact on the right.
+379. **Full-screen artifact view.**
+380. **Artifact search.**
+
+## K. 🎙️ Voice (381–395)
+381. **Voice typing** with Whisper running on the Pi (your voice never leaves the Pi).
+382. **Push-to-talk button.**
+383. **Natural read-aloud voices** with Piper, running on the Pi.
+384. **Voice choices:** several voices and speeds.
+385. **Voice conversation mode:** talk back and forth hands-free.
+386. **Wake word** ("Hey Pi"), off by default.
+387. **Interrupt** by talking while it speaks.
+388. **Read math aloud properly.**
+389. **Voice notes:** record and get a summary.
+390. **Pronunciation helper.**
+391. **Language practice by voice.**
+392. **Voice settings page.**
+393. **Captions** while it speaks.
+394. **Voice speed stat.**
+395. **Smart speaker mode** with a USB mic and speaker on the Pi.
+
+## L. ✨ Look and feel (396–430)
+396. **New design** that looks like a real AI app.
+397. **Dark mode and light mode.**
+398. **Your own name and logo** for the AI (you pick the name).
+399. **Smooth typing animation.**
+400. **Sidebar that collapses.**
+401. **Phone-friendly layout,** checked on many screen sizes.
+402. **Installable app (PWA),** like your Akshaj Tech app.
+403. **Loading skeletons** instead of blank screens.
+404. **Friendly error messages** that say what to do.
+405. **Accessibility:** big text option, screen-reader labels and high contrast.
+406. **Keyboard navigation** everywhere.
+407. **Font size setting.**
+408. **Animations off** setting.
+409. **Color themes.**
+410. **Status light:** shows if the Pi is busy, training or ready.
+411. **Pi health card:** temperature, memory and speed.
+412. **Onboarding tour** for new users.
+413. **Help page** inside the app.
+414. **"What's new" page** with each version.
+415. **Tooltips** on every button.
+416. **Empty states** with helpful tips.
+417. **Toast messages** for saved, copied and deleted.
+418. **Settings search.**
+419. **Better account page.**
+420. **Profile cards.**
+421. **Chat list grouped by date** (Today, Yesterday, Last week).
+422. **Drag to reorder** starred chats.
+423. **Multi-select** to delete or move chats.
+424. **Smooth scrolling** that follows new text.
+425. **"Jump to latest"** button.
+426. **Responsive images** in chat.
+427. **Right-to-left language support.**
+428. **Offline page** when the Pi is unreachable.
+429. **Sound effects,** off by default.
+430. **Fun loading messages** while the Pi thinks.
+
+## M. 🏷️ "Real AI model" platform (431–460)
+431. **A real name and version** (for example "Akshaj AI 2.0"; you choose the name).
+432. **Model card page:** what it's built on (Qwen plus my own models), what it's good and bad at, and its test scores, all honest.
+433. **Benchmarks page:** scores on my test sets, updated nightly.
+434. **Changelog** for every version.
+435. **Local API** that other programs can call, in the same style as big AI APIs.
+436. **API keys** for your own programs.
+437. **API usage stats.**
+438. **Python client** to use it from code.
+439. **Command-line chat** on the Pi.
+440. **Streaming API.**
+441. **Tool-use API.**
+442. **Image API.**
+443. **API docs page.**
+444. **Rate limits** so one program can't hog the Pi.
+445. **Status page:** up, busy or training.
+446. **Uptime stats.**
+447. **Error reports page.**
+448. **Version picker:** try an older version.
+449. **Model sizes:** Fast, Smart and Image, each with its own card.
+450. **Token counter** like big AIs.
+451. **Context window info.**
+452. **Speed stats** (tokens per second).
+453. **System requirements page.**
+454. **Install script** for another Pi 5.
+455. **Backup and restore** everything.
+456. **Update button:** pulls the newest version from GitHub.
+457. **Your other projects can use it** (smart home, LitterBot).
+458. **Demo mode** for showing it in a video.
+459. **Video-friendly mode:** hides private info like emails and coordinates.
+460. **About page** with your story and the build log.
+
+## N. 🛡️ Safety and privacy (461–485)
+461. **Everything stays on the Pi.** It sends only Wikipedia-style lookups and no chat text to companies.
+462. **No Google or Gemini.**
+463. **Encrypted chats, files and memories** (it already encrypts chats, and this extends it to everything).
+464. **Kid-safe filter** on answers and pictures.
+465. **Harmful request refusals** that are clear and kind.
+466. **Image safety checker** (see C).
+467. **No real-people images.**
+468. **Private info guard:** warns before you type addresses or phone numbers.
+469. **Guest mode** stays (nothing saved).
+470. **Auto-lock** after time away.
+471. **Login alerts** for new devices.
+472. **Session list:** see and sign out other devices.
+473. **Two-step verification** stays and improves.
+474. **Password strength meter.**
+475. **Delete my account and data** button.
+476. **Download my data** button.
+477. **Home-network only** by default, not open to the internet.
+478. **Safe code sandbox** with no network or file access.
+479. **Prompt-injection guard:** text inside files or pages can't give it orders.
+480. **Audit log** of admin actions.
+481. **Parent view,** optional: usage summary without reading chats.
+482. **Time limits,** optional.
+483. **Content report button.**
+484. **Safety test set,** run nightly.
+485. **Privacy page** explaining all of this simply.
+
+## O. ⚡ Speed on the Pi (486–500)
+486. **Faster model settings** for llama.cpp on the Pi 5.
+487. **Keep the model loaded** so first answers are quick.
+488. **Answer cache** for repeated questions.
+489. **Small brain first:** easy questions go to the fast helper brain.
+490. **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
+491. **Shorter prompts** where possible.
+492. **Background lookups** that start while it fixes your spelling.
+493. **Parallel checks** when the Pi has room.
+494. **Image model only loaded when needed,** to save memory.
+495. **Memory watchdog** that frees memory before the Pi runs out.
+496. **SD card wear care:** fewer writes, saved in batches.
+497. **Optional SSD support** for speed.
+498. **Speed dashboard.**
+499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
+500. **Heat-aware speed:** it slows down gently instead of crashing when hot.
+
+---
+
+## How we'd build it
+500 features is a lot, so we'd build in stages and test each one on the Pi:
+1. **Stage 1:** Self-training engine (1–50) and accuracy (51–110). This is the core you asked for.
+2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
+3. **Stage 3:** Chat features, thinking and tools (181–295).
+4. **Stage 4:** Knowledge, memory, projects and voice (296–395).
+5. **Stage 5:** Look and feel, the platform, safety and speed (396–500).
+
+Each stage gets its own build-log entries, guide updates and project-page updates.
