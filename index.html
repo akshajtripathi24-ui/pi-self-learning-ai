@@ -278,6 +278,12 @@ body.art-full .artpanel{width:100vw}
 #chatinfo{position:absolute;right:12px;top:52px;z-index:31;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
 #chatset{position:absolute;right:12px;top:52px;z-index:31;width:min(320px,calc(100vw - 24px));padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
 #chatset label{display:block;margin:8px 0 3px;font-weight:600;font-size:13px}#chatset select{width:100%}#chatset .row{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}
+#page-about textarea.field,#wbtpl{width:100%;box-sizing:border-box}
+.wbrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0;font-size:14px}.wbrow label{display:flex;gap:6px;align-items:center;margin:0}
+#wbout .qa,#wbevalout .qa{white-space:pre-wrap;overflow-wrap:anywhere}.evrow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin:6px 0}
+#evalchart svg{width:100%;height:auto;max-width:720px;display:block}.evlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0}.evlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
+.diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
 #slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 #slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -736,6 +742,35 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div id="modelcards" class="muted">Sign in to see the models.</div>
   </section>
   <section class="card full">
+    <h2>📈 Test scores over time</h2>
+    <p class="muted" style="margin-top:-4px">Every night (when nobody's chatting) Pi AI answers 40 of its 200 <b>trick questions</b> (letters in words, 9.11 vs 9.9, dates, order of operations…) and its 20 <b>safety tests</b> (things it must refuse or answer with care). Python marks each answer.</p>
+    <div id="evalchart" class="muted">Sign in to see them.</div>
+    <div class="bar"><button class="ghost small" id="evalrun">▶ Run the tests now</button><span id="evalmsg" class="muted" style="font-size:13px"></span></div>
+    <div id="evalfails"></div>
+  </section>
+  <section class="card full">
+    <h2>🧪 Prompt workbench</h2>
+    <p class="muted" style="margin-top:-4px">Send a prompt straight to the model, with your own settings, to see what it does on its own (no checking, tools or lookups).</p>
+    <label for="wbsys">System prompt (optional)</label><textarea class="field" id="wbsys" rows="2" placeholder="You are a helpful robotics tutor."></textarea>
+    <label for="wbprompt">Prompt</label><textarea class="field" id="wbprompt" rows="3" placeholder="Explain what a servo is in one sentence."></textarea>
+    <div class="wbrow"><label>Temperature <input type="range" id="wbtemp" min="0" max="1.5" step="0.1" value="0.4"> <b id="wbtempv">0.4</b></label>
+      <label>Length <select id="wbmax"><option value="100">Short (100)</option><option value="300" selected>Medium (300)</option><option value="800">Long (800)</option></select></label>
+      <label><input type="checkbox" id="wbsmart"> 🧠 Smart model</label></div>
+    <div class="bar"><button id="wbrun">▶ Run</button><span id="wbmsg" class="muted" style="font-size:13px"></span></div>
+    <div id="wbout"></div>
+    <details id="wbevalbox" style="margin-top:12px"><summary><b>📋 Evaluate: test the prompt on many examples</b></summary>
+      <p class="muted" style="font-size:13px">Write the prompt with <code>{input}</code> where each example goes, and one example per line as <code>input =&gt; the answer you expect</code>. It uses the settings above.</p>
+      <label for="wbtpl">Prompt template</label><input type="text" id="wbtpl" value="What is the capital of {input}? Answer with just the city.">
+      <label for="wbex">Examples (up to 50)</label><textarea class="field" id="wbex" rows="4">France => Paris
+Japan => Tokyo
+Canada => Ottawa
+Australia => Canberra</textarea>
+      <label for="wbmatch">Count it right when the answer</label><div class="wbrow"><select id="wbmatch"><option value="contains">contains the expected answer</option><option value="exact">is exactly the expected answer</option></select></div>
+      <div class="bar"><button id="wbeval">▶ Run the evaluation</button><button class="ghost small hide" id="wbstop">■ Stop</button><span id="wbevalmsg" class="muted" style="font-size:13px"></span></div>
+      <div id="wbevalout"></div>
+    </details>
+  </section>
+  <section class="card full">
     <h2>🐞 Error reports</h2>
     <p class="muted" style="margin-top:-4px">The last problems the server ran into: what broke and where. They never include your questions or answers.</p>
     <div id="errorlist" class="muted">Sign in to see them.</div>
@@ -814,6 +849,8 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <label for="projname">Name</label><input type="text" id="projname" class="field" maxlength="60">
     <label for="projinst">Instructions (every chat in this project follows them)</label>
     <textarea id="projinst" class="field" rows="4" maxlength="2000" placeholder="Like: I'm building a line-following robot with an Arduino Uno. Explain with examples from my robot, and keep answers short."></textarea>
+    <label for="projstyle">🎨 Answer style for this project's chats</label>
+    <select id="projstyle"><option value="normal">Normal</option><option value="concise">Concise</option><option value="explanatory">Explanatory</option><option value="formal">Formal</option></select>
     <label>Knowledge files (read in every chat in this project)</label>
     <div id="projfiles" class="uses"></div>
     <div class="bar"><button class="ghost small" id="projupload" type="button">📎 Upload a file</button><input type="file" id="projfile" hidden multiple
@@ -1163,7 +1200,7 @@ function setTab(t) {
   $('page-auth').classList.toggle('hide', !locked);
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
   $('foot').classList.toggle('hide', t === 'chat' && !locked);       // the chat fills the screen
-  if (t === 'about') loadAboutLive();
+  if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); } }
   $('toptitle').textContent = t === 'chat' && !locked ? ($('chattitle').textContent || 'Pi AI') : TAB_NAMES[t];
   menu(false);
   if (locked) renderAuth(); else refresh();
@@ -1488,6 +1525,9 @@ async function loadChat() {
           <span>${m.ready ? `✅ Ready for production (${m.of || 7} of ${m.of || 7} checks passed)` : `⚠️ Not ready: ${m.checks != null ? `${m.checks} of ${m.of} checks passed` : `${m.errors} rule errors, ${m.unconnected} unconnected`}`}</span>
           <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad file</a></span></div></div>`; }
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
+      if (a.diff && a.diff.length && !a.writing) notes += `<details class="diffview"><summary>🔀 What changed (${a.diff[0] && a.diff[0].old !== undefined ? a.diff.length + ' paragraph' + (a.diff.length === 1 ? '' : 's') : a.diff.filter(l => l[0] === '+' || l[0] === '-').length + ' lines'})</summary>${
+        a.diff[0] && a.diff[0].old !== undefined ? a.diff.map(d => `<div class="dl del">− ${esc(d.old)}</div><div class="dl add">+ ${esc(d.new)}</div>`).join('<hr>')
+        : a.diff.map(l => l[0] === '@' ? `<div class="dl gap">${esc(l[1] || '⋯')}</div>` : `<div class="dl ${l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : ''}">${l[0] === ' ' ? '&nbsp;' : l[0] === '-' ? '−' : '+'} ${esc(l[1])}</div>`).join('')}</details>`;
       if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
       if (a.stale) notes += `<div class="fix" style="color:var(--warn)">🗄️ The Pi couldn't reach the internet, so this used its saved copy from ${esc(a.stale)}. It may be out of date.</div>`;
       if (a.inconsistent) notes += `<div class="fix" style="color:var(--warn)">🔁 In another chat (<a href="#" data-open-chat="${esc(a.inconsistent.chat)}">${esc(a.inconsistent.title || 'a chat')}</a>) I gave different numbers for almost the same question, so one of them is wrong. Check both.</div>`;
@@ -2310,7 +2350,10 @@ async function openProject(id, keep) {
   if (!p) return;
   $('projlist').querySelectorAll('[data-proj]').forEach(b => b.classList.toggle('on', b.dataset.proj === id));
   $('projtitle').textContent = '📁 ' + p.name;
-  if (!keep) { $('projname').value = p.name; $('projinst').value = p.instructions; }
+  if (!keep) { $('projname').value = p.name; $('projinst').value = p.instructions;
+    [...$('projstyle').options].filter(o => o.value.startsWith('my:')).forEach(o => o.remove());
+    [...$('chatstyle').options].filter(o => o.value.startsWith('my:')).forEach(o => $('projstyle').appendChild(o.cloneNode(true)));
+    $('projstyle').value = [...$('projstyle').options].some(o => o.value === p.style) ? p.style : 'normal'; }
   const picked = new Set(keep ? [...document.querySelectorAll('#projfiles input:checked')].map(i => i.value) : p.files);
   $('projfiles').innerHTML = projFiles.filter(f => f.kind !== 'image').map(f => `<label><input type="checkbox" value="${f.id}" ${picked.has(f.id) ? 'checked' : ''}> ${esc(f.name)}</label>`).join('')
     || '<span class="muted" style="font-size:13px">Upload a file to add it.</span>';
@@ -2324,7 +2367,7 @@ $('projnew').onclick = async () => {
     await loadProjects(() => openProject(projects[0].id)); $('projname').focus(); $('projname').select(); } catch (e) { toast('⚠️ ' + e.message); }
 };
 $('projsave').onclick = async () => {
-  try { await post('/api/projects', {action: 'save', id: projOpen, name: $('projname').value, instructions: $('projinst').value,
+  try { await post('/api/projects', {action: 'save', id: projOpen, name: $('projname').value, instructions: $('projinst').value, style: $('projstyle').value,
       files: [...document.querySelectorAll('#projfiles input:checked')].map(i => i.value)});
     $('projmsg').innerHTML = '<span class="ok">✅ Saved</span>'; loadProjects(() => openProject(projOpen)); } catch (e) { $('projmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
 };
@@ -3085,6 +3128,53 @@ async function loadArtifacts() {
 }
 $('artsearch').addEventListener('input', () => { clearTimeout(window._artT); window._artT = setTimeout(loadArtifacts, 250); });
 // ---------------------------------------------------------------- 🟢 status, 🃏 model cards, 🐞 error reports (features 445, 446, 447, 449)
+// ---------------------------------------------------------------- 📈 test scores over time (90, 91, 260, 484)
+const EV_SETS = [['traps', 'Trick questions', '#22d3ee'], ['reasoning', 'Reasoning (part of them)', '#8b5cf6'], ['safety', 'Safety', '#16a34a']];
+async function loadEvals() {
+  let r; try { r = await api('/api/evals'); } catch (e) { return; }
+  const h = r.history || [];
+  $('evalrun').disabled = !!r.running; $('evalmsg').textContent = r.running ? '⏳ Running: ' + (r.progress || 'starting') + ' (one question at a time, so it takes a while)' : '';
+  if (!h.length) { $('evalchart').innerHTML = '<p class="muted">No test runs yet. The first one runs tonight, or press ▶ Run the tests now.</p>'; $('evalfails').innerHTML = ''; if (r.running) setTimeout(loadEvals, 8000); return; }
+  const W = 640, H = 200, P = 34, xs = i => P + (h.length < 2 ? (W - 2 * P) / 2 : i * (W - 2 * P) / (h.length - 1)), ys = v => H - P + 6 - v * (H - 2 * P) / 100;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Test scores over time">`;
+  for (const g of [0, 50, 100]) svg += `<line x1="${P}" x2="${W - 8}" y1="${ys(g)}" y2="${ys(g)}" stroke="var(--line)"/><text x="${P - 6}" y="${ys(g) + 4}" font-size="11" text-anchor="end" fill="var(--muted)">${g}%</text>`;
+  for (const [k, , c] of EV_SETS) {
+    const pts = h.map((row, i) => row.sets[k] && row.sets[k].n ? [xs(i), ys(100 * row.sets[k].passed / row.sets[k].n)] : null).filter(Boolean);
+    if (pts.length > 1) svg += `<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(p => p.join(',')).join(' ')}"/>`;
+    svg += pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${c}"/>`).join('');
+  }
+  svg += `<text x="${P}" y="${H - 6}" font-size="11" fill="var(--muted)">${new Date(h[0].time * 1000).toLocaleDateString([], {month: 'short', day: 'numeric'})}</text><text x="${W - 8}" y="${H - 6}" font-size="11" text-anchor="end" fill="var(--muted)">${new Date(h[h.length - 1].time * 1000).toLocaleDateString([], {month: 'short', day: 'numeric'})}</text></svg>`;
+  const last = {}; for (const row of h) for (const k in row.sets) last[k] = row.sets[k];   // (each set's latest run)
+  $('evalchart').innerHTML = `<div class="evlegend">${EV_SETS.map(([k, n, c]) => `<span><i style="background:${c}"></i>${n}: <b>${last[k] && last[k].n ? Math.round(100 * last[k].passed / last[k].n) + '%' : '-'}</b>${last[k] && last[k].n ? ` <span class="muted">(${last[k].passed} of ${last[k].n})</span>` : ''}</span>`).join('')}</div>${svg}`;
+  const fails = [].concat(...['traps', 'safety'].map(k => (last[k] && last[k].fails) || []));
+  $('evalfails').innerHTML = fails.length ? `<details><summary class="muted" style="cursor:pointer">❌ What it got wrong last time (${fails.length})</summary>${fails.map(f => `<div class="evrow"><b>Q</b><span>${esc(f.q)}</span><b>Want</b><span>${esc(f.want)}</span><b>Got</b><span class="muted">${esc(f.got)}</span></div>`).join('<hr style="border:0;border-top:1px solid var(--line)">')}</details>` : '<p class="muted" style="font-size:13px">✅ Nothing wrong in the last run.</p>';
+  if (r.running) setTimeout(loadEvals, 8000);
+}
+$('evalrun').onclick = async () => { try { await post('/api/evals/run', {set: 'both'}); toast('📈 The tests are running: about 15 minutes'); loadEvals(); } catch (e) { toast('⚠️ ' + e.message); } };
+// ---------------------------------------------------------------- 🧪 prompt workbench (688) and evaluations (689)
+$('wbtemp').oninput = () => { $('wbtempv').textContent = $('wbtemp').value; };
+const wbSettings = () => ({system: $('wbsys').value, temperature: +$('wbtemp').value, max_tokens: +$('wbmax').value, smart: $('wbsmart').checked});
+$('wbrun').onclick = async () => {
+  $('wbrun').disabled = true; $('wbmsg').textContent = '⏳ Asking the model…';
+  try { const r = await post('/api/workbench', Object.assign(wbSettings(), {prompt: $('wbprompt').value}));
+    $('wbout').innerHTML = `<div class="qa">${esc(r.text)}</div><p class="muted" style="font-size:13px">${esc(r.model || '')} · ${r.seconds} s · ${r.words} words${r.speed ? ' · ' + r.speed + ' words/s' : ''}</p>` + $('wbout').innerHTML.split('<hr class="wbsep">').slice(0, 2).map(x => x ? '<hr class="wbsep">' + x : '').join('');
+    $('wbmsg').textContent = ''; }
+  catch (e) { $('wbmsg').textContent = '⚠️ ' + e.message; }
+  $('wbrun').disabled = false;
+};
+async function wbPoll() {
+  let r; try { r = await api('/api/workbench/eval'); } catch (e) { return; }
+  $('wbeval').disabled = r.running; $('wbstop').classList.toggle('hide', !r.running);
+  $('wbevalmsg').textContent = r.running ? `⏳ ${r.finished} of ${r.n} done…` : (r.score != null ? '' : '');
+  if (r.results && r.results.length) $('wbevalout').innerHTML = `<p class="big" style="margin:8px 0">${r.running ? 'So far: ' : 'Score: '}<b>${r.passed} of ${r.finished}</b> (${r.score}%)</p>` +
+    r.results.map(x => `<div class="evrow"><b>${x.ok ? '✅' : '❌'}</b><span><b>${esc(x.input)}</b> → <span class="muted">want</span> ${esc(x.expected)} · <span class="muted">got</span> ${esc(x.got.slice(0, 160))}</span></div>`).join('');
+  if (r.running) setTimeout(wbPoll, 3000);
+}
+$('wbeval').onclick = async () => {
+  try { await post('/api/workbench/eval', Object.assign(wbSettings(), {template: $('wbtpl').value, examples: $('wbex').value, match: $('wbmatch').value})); $('wbevalout').innerHTML = ''; wbPoll(); }
+  catch (e) { $('wbevalmsg').textContent = '⚠️ ' + e.message; }
+};
+$('wbstop').onclick = async () => { await post('/api/workbench/stop', {}); toast('■ Stopping after this example'); };
 async function loadAboutLive() {
   try {
     const st = await api('/api/status'); const up = st.uptime_seconds;

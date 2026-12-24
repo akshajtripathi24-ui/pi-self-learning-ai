@@ -722,6 +722,19 @@ def describe(kind, what, answer):
             "percent": "%s = %s" % (what, answer)}.get(kind, "%s = %s" % (what.replace("*", "×"), answer))
 
 
+def line_diff(old, new, most=120):
+    """🔀 Feature 655: what changed, line by line ([" ", "-", "+"] and the line), with 1 line of context, for the diff view."""
+    out = []
+    for l in difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=1):
+        if l.startswith(("+++", "---")):
+            continue
+        out.append(["@", ""] if l.startswith("@@") else [l[:1] or " ", l[1:][:300]])
+        if len(out) >= most:
+            out.append(["@", "… (more changes)"])
+            break
+    return out
+
+
 def content_words(text):
     return {w for w in re.findall(r"[a-z]{4,}", (text or "").lower()) if w not in COMMON}
 
@@ -1129,7 +1142,7 @@ class Chat:
                 q.strip().rstrip("."), d, "" if d == 1 else "s", ("\n\n⚠️ Check it: " + "; ".join(problems) + ".") if problems else "", new))
         with self.lock:
             msg["answers"].append({"q": q, "a": text, "writing": False, "confidence": None, "model": self.bot.llm.used(), "smart": True,
-                                   "seconds": round(time.time() - msg["time"], 1)})
+                                   "seconds": round(time.time() - msg["time"], 1), "diff": line_diff(old, new) if new else None})
             self._save(chat)
         return True
 
@@ -1586,6 +1599,7 @@ class Chat:
                 old_of = dict(paras)
                 show = list(new.items())[:3]
                 entry.update(made={"id": info["id"], "name": info["name"], "kind": ext, "size": info["size"]}, model=self.bot.llm.used(), smart=True,
+                             diff=[{"old": old_of[w][:600], "new": t[:600]} for w, t in list(new.items())[:40]],
                              a="%s **%s**: Python counted **%d of %d paragraphs changed**, and put them back in the same places, so the layout "
                                "stays.%s\n\n%s" % ("🌍 Translated" if lang else "✍️ Edited", f["name"], len(new), len(paras),
                                                     " (Only the first 80 paragraphs were done.)" if len(filetools.paragraphs(f["name"], raw_)) > 80 else "",
@@ -1908,6 +1922,10 @@ class Chat:
             try:
                 if st["tool"] == "RESEARCH":
                     found = research.gather(st["what"], lambda t: None)
+                    if not found:                            # ✅ checked: nothing found? try again with just the main words
+                        found = research.gather(" ".join(lookup.topics(st["what"]) or st["what"].split()[:4]) if hasattr(lookup, "topics") else st["what"], lambda t: None)
+                    if not found:
+                        raise ValueError("no articles found")
                     for f in found:
                         if all(f["title"] != x["title"] for x in sources):
                             sources.append(dict(f, n=len(sources) + 1))
@@ -1926,11 +1944,19 @@ class Chat:
                                   ("\nUse ONLY these facts, and put the source number like [2] after facts from them:\n" + facts) if facts else "",
                                   ("\nExact results Python worked out (use them as they are): " + "; ".join(results)) if results else "",
                                   ("\nWhat was written in an earlier step (build on it, don't repeat it):\n" + written[:1500]) if written else ""))
-                    with self.bot.llm.smart():
-                        out = self.bot.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": st["what"]}],
-                                                max_tokens=900, temperature=0.4)
+                    why, tries = "", 0
+                    for tries in (1, 2):                     # ✅ step checker (feature 241): checked before the next step, one retry
+                        with self.bot.llm.smart():
+                            out = self.bot.llm.chat([{"role": "system", "content": system + (("\nYour last try had a problem: %s. Fix that." % why) if why else "")},
+                                                     {"role": "user", "content": st["what"]}], max_tokens=900, temperature=0.4 if tries == 1 else 0.2)
+                        good, why = agentlib.check_write(out, sources, results)
+                        if good:
+                            break
                     written = (written + "\n\n" + out.strip()).strip() if written else out.strip()
-                    st["note"] = "%d words" % len(out.split())
+                    st["note"] = "%d words, %s" % (len(out.split()), "checked ✓" if good else "⚠️ " + why)
+                    if not good:
+                        st["status"] = "fail"
+                        continue
                 elif st["tool"] == "FILE":
                     kind = agentlib.file_kind(st["what"] + " " + job)
                     if not kind or not written:
@@ -2005,7 +2031,7 @@ class Chat:
                     counts[c["project"]] = counts.get(c["project"], 0) + 1
             return sorted(({"id": pid, "chats": counts.get(pid, 0), **json.loads(json.dumps(p))} for pid, p in ps.items()), key=lambda p: -p["time"])
 
-    def project_save(self, owner, pid=None, name=None, instructions=None, files=None):
+    def project_save(self, owner, pid=None, name=None, instructions=None, files=None, style=None):
         with self.lock:
             ps = self.projects.setdefault(owner, {})
             if pid and pid not in ps:
@@ -2022,6 +2048,8 @@ class Chat:
                 p["instructions"] = str(instructions).strip()[:2000]
             if files is not None:
                 p["files"] = [str(f) for f in files][:20]
+            if style is not None:                            # 🎨 a style for every chat in this project (feature 634)
+                p["style"] = str(style) if str(style) in STYLES or re.fullmatch(r"my:\w{1,16}", str(style)) else "normal"
             p["time"] = time.time()
             self._save_projects(owner)
             return dict(p, id=pid)
@@ -2047,7 +2075,13 @@ class Chat:
             note += " The project's instructions (follow them): %s" % p["instructions"]
         return note, p
 
-    @staticmethod
+    def _msg_style(self, chat, msg):
+        """The style for this message: the one picked in the chat, or else its project's style (feature 634)."""
+        st = msg.get("style", "normal")
+        if st in ("", "normal") and chat.get("project"):
+            st = self.projects.get(chat.get("owner"), {}).get(chat["project"], {}).get("style") or "normal"
+        return self._style_note(chat.get("owner"), st)
+
     def _consistency(self, chat, q, answer):
         """An earlier answer, in another chat, to almost the same question, with different numbers: one of them is wrong."""
         nums = lambda t: {n.replace(",", "") for n in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", t or "") if len(n.replace(",", "")) >= 2}
@@ -3536,11 +3570,13 @@ class Chat:
                         self._save(chat)
                     continue
                 prev3d = next((a for a in reversed((history[-1].get("answers") or []) if history else []) if a.get("made3d")), None)
+                edit_diff = None
                 if prev3d and threed.EDIT.match(q) and self.files:  # ✏️ "make the walls 3 mm thick": change the last model (feature 543)
                     raw_ = self.files.raw(chat.get("owner"), prev3d["made3d"]["scad"])
                     new_code, changed = threed.edit(raw_.decode() if raw_ else "", q)
                     if new_code:
                         shape = (new_code, "Changed the model: %s." % "; ".join(changed))
+                        edit_diff = line_diff(raw_.decode() if raw_ else "", new_code)
                     else:
                         with self.lock:
                             msg["answers"].append({"q": q, "writing": False, "confidence": None, "a": "🧊 I couldn't change the model: %s." % changed})
@@ -3565,7 +3601,8 @@ class Chat:
                 if shape:                                           # a box, tube, plate, robot part...: Python writes it, exact sizes
                     code, said = shape
                     entry = {"q": q, "a": "%s\n\n```openscad\n%s```\nMade by Python with exact sizes, then measured. Download the STL to print it, "
-                                         "or the OpenSCAD file to change the sizes." % (said, code), "writing": False, "confidence": "checked"}
+                                         "or the OpenSCAD file to change the sizes." % (said, code), "writing": False, "confidence": "checked",
+                             "diff": edit_diff}
                     try:
                         stl, rep = threed.build(code, q, expect=[])
                         base = re.sub(r"[^\w -]", "", re.sub(r"\s*×\s*", "x", said.split(" with ")[0].split(",")[0]))[:40].strip() or "model"
@@ -3729,7 +3766,7 @@ class Chat:
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + math_note + guess_note
                           + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
-                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._style_note(chat.get("owner"), msg.get("style", "normal"))
+                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._msg_style(chat, msg)
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE + (APP_NOTE if APPY.search(q) else "") if CODEY.search(q) and not found and not want_file and not want_3d else "")
                           + (makefiles.note(want_file) if want_file else "") + (threed.NOTE if want_3d else "")
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))

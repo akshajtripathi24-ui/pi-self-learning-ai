@@ -87,3 +87,23 @@ def show(steps):
     mark = {"todo": "☐", "run": "⏳", "done": "✅", "fail": "⚠️"}
     return "\n".join("%s %d. %s **%s**: %s%s" % (mark.get(s.get("status", "todo"), "☐"), i + 1, TOOLS[s["tool"]], s["tool"].title(), s["what"],
                                                  (" (%s)" % s["note"]) if s.get("note") else "") for i, s in enumerate(steps))
+
+
+REFUSAL = re.compile(r"\b(?:i\s+(?:can(?:'|’)?t|cannot|am\s+unable\s+to)|as\s+an\s+ai|i\s+don(?:'|’)?t\s+have\s+(?:access|the\s+newest))\b", re.I)
+
+
+def check_write(out, sources, results):
+    """✅ Feature 241: a WRITE step is checked by Python before the next step starts. Returns (ok, why)."""
+    words = len(out.split())
+    if words < 30:
+        return False, "it was only %d words" % words
+    if REFUSAL.search(out[:300]):
+        return False, "it said it couldn't do it"
+    bad = sorted({int(n) for n in re.findall(r"\[(\d{1,2})\]", out) if not 1 <= int(n) <= len(sources)})
+    if bad:
+        return False, "it cited source%s %s, which %s exist" % ("s" if len(bad) > 1 else "", ", ".join("[%d]" % b for b in bad), "don't" if len(bad) > 1 else "doesn't")
+    for r in results:                                   # Python's exact results must be used as they are
+        nums = re.findall(r"\d[\d,]*(?:\.\d+)?", r)
+        if nums and not any(n in out for n in nums[-1:]):
+            return False, "it didn't use Python's exact result (%s)" % nums[-1]
+    return True, ""

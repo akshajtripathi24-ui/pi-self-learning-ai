@@ -38,6 +38,7 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import evals
+import workbench
 import safety
 import apifiles
 import files
@@ -135,7 +136,8 @@ class Lab:
         self.images.describer = self.describe_picture
         self.evals = evals.Evals(self.chat, DATA)
         self.batches = apifiles.Batches(self)              # 📦 message batches for the API
-        self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)          # 📈 the trap and safety test sets (run every night)
+        self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)
+        self.workbench = workbench.Workbench(self)         # 🧪 prompt workbench and evaluations          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -811,6 +813,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._who():
                     return self._need_login()
                 return self._send(200, model_cards(lab))
+            if path == "/api/workbench/eval":                 # 🧪 an evaluation's progress and results
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                return self._send(200, lab.workbench.view(s_["aid"]))
             if path == "/api/evals":                          # 📈 the test sets' score history
                 if not self._who():
                     return self._need_login()
@@ -1404,6 +1411,21 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path in ("/api/workbench", "/api/workbench/eval", "/api/workbench/stop"):   # 🧪 prompt workbench and evaluations (688, 689)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                try:
+                    if path == "/api/workbench":
+                        return self._send(200, lab.workbench.run(body))
+                    if path == "/api/workbench/stop":
+                        lab.workbench.stop(s_["aid"])
+                        return self._send(200, lab.workbench.view(s_["aid"]))
+                    return self._send(200, lab.workbench.start_eval(s_["aid"], body))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                except RuntimeError as e:
+                    return self._send(503, {"error": str(e)})
             if path == "/api/artifact/data":                  # 💾 an artifact's saved data (piStore, feature 602)
                 s_ = self._who()
                 if not s_:
@@ -1571,7 +1593,7 @@ class Handler(BaseHTTPRequestHandler):
                     if act == "save":
                         mine = {f["id"] for f in lab.files.list(me)}
                         files_ = [f for f in body["files"] if f in mine] if isinstance(body.get("files"), list) else None
-                        lab.chat.project_save(me, body.get("id") or None, body.get("name"), body.get("instructions"), files_)
+                        lab.chat.project_save(me, body.get("id") or None, body.get("name"), body.get("instructions"), files_, body.get("style"))
                     elif act == "delete":
                         lab.chat.project_delete(me, str(body.get("id", "")))
                 except ValueError as e:
