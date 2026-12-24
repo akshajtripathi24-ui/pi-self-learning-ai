@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 357 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 358 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -765,7 +765,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Connectors and MCP, like Claude's connectors**
 641. ✅ **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
-642. **Pi AI as an MCP server**: other programs on your network can use it as a tool.
+642. ✅ **Pi AI as an MCP server**: other programs on your network can use it as a tool.
 643. **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
 644. ✅ **Permission prompts for connectors**: Allow once, Always allow or Deny.
 645. ✅ **Connectors page to turn each one on or off**.

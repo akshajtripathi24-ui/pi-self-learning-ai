@@ -65,6 +65,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 20 | [Skills](docs/20-skills.md) | 🧩 Saved instruction packs used only when a question needs them; make them by chatting or in Settings |
 | 21 | [Connectors](docs/21-connectors.md) | 🔌 Pi AI reads your ISS tracker, stock tracker, docking AI and weather station, with your permission |
 | 22 | [Agent mode](docs/22-agent.md) | 🤖 "/agent …": it plans the steps, waits for ▶ Run it, then researches, writes, calculates and makes the file |
+| 23 | [MCP server](docs/23-mcp.md) | 🔌 other AI apps (like Claude Code) can use Pi AI as a tool: exact math, look-ups and questions |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -116,6 +117,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
 | `agent.py` | Agent mode: plans a job in steps, checks the plan, and the tools each step can use |
+| `mcpserver.py` | Pi AI as an MCP server at /mcp (JSON-RPC), with 3 read-only tools |
 | `connectors.py` | Connectors: reads your other projects' APIs (read-only), with permission |
 | `skills.py` | Skills: built-in and your own instruction packs, and which ones a question needs |
 | `maketools.py` | More exact tools: dice, passwords, colours, resistor bands, Ohm's law, LED resistors, battery life, geometry, probability, balancing equations |

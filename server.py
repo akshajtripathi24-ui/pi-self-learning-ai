@@ -40,6 +40,7 @@ import tempfile
 import mathengine
 import tools
 from chat import describe
+import mcpserver as mcp
 from urllib.parse import unquote
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
@@ -454,6 +455,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         lab = self.lab
         try:
+            if path == "/mcp":                                # (no server-sent events stream: answers come back with each POST)
+                self.send_response(405); self.send_header("Allow", "POST"); self.send_header("Content-Length", "0"); self.end_headers()
+                return
             if path in ("/", "/index.html"):
                 with open(os.path.join(HERE, "index.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -620,6 +624,22 @@ class Handler(BaseHTTPRequestHandler):
         except accounts.AuthError as e:
             return self._send(400, {"error": str(e)})
 
+    def _mcp(self):
+        origin = self.headers.get("Origin")
+        if origin and urlparse(origin).netloc != self.headers.get("Host"):   # (a web page on another site can't use it)
+            return self._send(403, mcp._err(None, -32000, "Requests from other websites aren't allowed."))
+        key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+        owner, err = self.lab.apikeys.check(key)
+        if err:
+            return self._send(err[0], mcp._err(None, -32001, err[1]))
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 300000:
+            return self._send(413, mcp._err(None, -32600, "That request is too big."))
+        code, answer = mcp.handle_body(self.lab, self.rfile.read(n) if n else b"")
+        if answer is None:
+            return self._send(code, b"")
+        return self._send(code, answer)
+
     def _api(self, path):
         lab = self.lab
         key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
@@ -694,6 +714,8 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
             if path.startswith("/v1/"):                       # the local API (like the Claude API), with an API key
                 return self._api(path)
+            if path == "/mcp":                                # 🔌 Pi AI as an MCP server, for other AI apps (same API keys)
+                return self._mcp()
             if path == "/api/voice/stt":                      # 🎤 your recording -> words (Whisper, on the Pi)
                 s = self._who()
                 if not s:

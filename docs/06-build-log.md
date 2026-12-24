@@ -1155,3 +1155,16 @@ None of these use the AI model, so they answer straight away.
 - With 🔎 off, there was no lookup, on a phone and a computer, with no errors.
 - With two models (0.8B fast + 2B smart): a 0.8B answer, then 🧠 Try smart gave a 2B answer, and the button changed to ⚡ Try fast.
 - The stopwatch read 0:03 after 4 seconds, stopped at 0:04, and still said 0:04 (stopped) after reloading, on a phone and a computer.
+
+### 108. Pi AI as an MCP server
+**New:** 🔌 other AI apps (like Claude Code) can use Pi AI as a tool, through MCP at `/mcp`, with the same API keys. It has three read-only tools: `solve_math` (exact, with steps), `look_up` (Wikipedia with links) and `ask_pi_ai`. Guide: [23-mcp.md](23-mcp.md).
+
+**Problem 1:** I first named the file `mcp.py`. That's the same name as the official MCP package, so on a Pi with that package installed, Python would load the wrong one. **Fix:** renamed it to `mcpserver.py`.
+
+**Problem 2 (in my test, not in Pi AI):** the official client crashed with an unclear error. The real cause was my test script using old names for this client version (`serverInfo` instead of `server_info`).
+
+**Safety:**
+- No key or a wrong key gets 401.
+- A request from a web page on another site gets 403, so a website can't use it behind your back.
+
+**Tested** with the official MCP Python client: it connected and listed the tools. "solve 3x + 7 = 25" gave x = 6 with steps, "15% of 240" gave 36, "why is the sky blue" was sent to ask_pi_ai instead, the honey bee look-up came back with its link, and ask_pi_ai answered in 1.5 seconds. Not tested yet: Claude Code connecting to a real Pi.
