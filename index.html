@@ -173,7 +173,7 @@ footer{text-align:center;color:var(--faint);font-size:12px;padding:18px}footer a
 .chathead{display:flex;align-items:center;gap:4px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
 .chathead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;min-width:0}
 .chathead .model{font-size:12px;color:var(--muted);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;white-space:nowrap}
-@media(max-width:860px){.nochat .chathead{display:none}.chathead{padding:2px 8px;justify-content:flex-end}.chathead b,.chathead .model,.chathead>span[style]{display:none}.chathead .iconbtn{width:36px;height:34px;font-size:16px}}
+@media(max-width:860px){.nochat .chathead{display:none}.chathead{padding:2px 8px;justify-content:flex-end}.chathead>b,.chathead>.model,.chathead>span[style]{display:none}.chathead .iconbtn{width:36px;height:34px;font-size:16px}}
 .chatlog{flex:1;overflow-y:auto;padding:24px 16px 8px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
 .chatlog>*{width:100%;max-width:780px;margin-left:auto;margin-right:auto}
 .bubble{position:relative;font-size:15.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -275,6 +275,11 @@ body.art-full .artpanel{width:100vw}
 .timercard.done{opacity:.75}.timercard.done [data-tstop],.timercard.done [data-swstop]{display:none}
 .chathead{position:relative}
 #chatlookup.off{opacity:.45;filter:grayscale(1)}
+#chatinfo{position:absolute;right:12px;top:52px;z-index:31;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
+#chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
+#askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.usagebars{display:flex;gap:6px;align-items:flex-end;height:90px}.usagebars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.usagebars i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--accent)}.usagebars small{font-size:11px;color:var(--muted);margin-top:3px}
 #exportmenu{position:absolute;right:12px;top:52px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25)}
 #exportmenu.hide{display:none}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
@@ -377,6 +382,7 @@ body.art-full .artpanel{width:100vw}
   <div class="sidefoot"><div class="me" id="mebox"></div><button class="iconbtn" id="themebtn" aria-label="Switch light or dark theme" title="Light or dark theme">🌓</button></div>
 </aside>
 <div class="scrim" id="scrim"></div>
+<button id="askabout" class="small hide" type="button">💬 Ask about this</button>
 <aside class="artpanel" id="artpanel" aria-label="Artifact">
   <div class="arthead"><b id="arttitle">Artifact</b><span style="flex:1"></span>
     <select id="artver" aria-label="Version"></select>
@@ -537,6 +543,11 @@ body.art-full .artpanel{width:100vw}
       <div class="bar"><button id="skaddbtn" class="small">Save the skill</button></div></details>
   </section>
   <section class="card setcard full">
+    <h2>📊 Your Pi time</h2>
+    <p class="muted" style="margin-top:-4px">How long the Pi spent answering you, like the usage meter in Claude. There's no limit: it's here so you can see it. Only the times are counted, not what you asked.</p>
+    <div id="usagebox" class="muted">…</div>
+  </section>
+  <section class="card setcard">
     <h2>🔑 API keys</h2>
     <p class="muted" style="margin-top:-4px">Let your own programs ask Pi AI questions (like the smart home or a Python script), with an API shaped like the Claude API. Each key can make 20 requests a minute. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/13-api.md" target="_blank" rel="noopener">How to use it</a></p>
     <p class="muted" style="margin-top:-4px">🔌 The same keys let other AI apps (like Claude Code) use Pi AI as an MCP tool, at <code>/mcp</code>. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/23-mcp.md" target="_blank" rel="noopener">How to connect</a></p>
@@ -771,6 +782,8 @@ body.art-full .artpanel{width:100vw}
 <!-- ============================================================ part 4: talk to the AI -->
 <main id="page-chat" class="hide chatpage">
   <div class="chathead"><b id="chattitle">New chat</b><span class="model hide" id="chatproj"></span><span class="model" id="chatmodel">not connected yet</span><span style="flex:1"></span>
+    <button class="iconbtn" id="chatinfobtn" title="Sources and files in this chat" aria-label="Sources and files in this chat">📚</button>
+    <div id="chatinfo" class="hide" role="dialog" aria-label="Sources and files in this chat"></div>
     <button class="iconbtn" id="chatlookup" title="Looking things up: on (press to answer from memory only, faster)" aria-label="Look things up in this chat" aria-pressed="true">🔎</button>
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatprint" title="Print or save as PDF" aria-label="Print or save as PDF">🖨️</button>
@@ -783,8 +796,10 @@ body.art-full .artpanel{width:100vw}
     <p id="chatstage"></p>
     <div id="longnote" class="hide fix" style="margin:4px 0 0">📏 This chat is getting long, so answers can get slower. <a href="#" id="longnew">Continue in a new chat</a> (it brings a short summary of this one).</div>
     <div class="chips hide" id="chatfiles"></div>
+    <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
+    <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -827,7 +842,8 @@ body.art-full .artpanel{width:100vw}
 
 <script>
 const $ = id => document.getElementById(id);
-const api = (p, opt) => fetch(p, opt).then(async r => {
+const api = (p, opt) => fetch(p, (!opt || !opt.method || opt.method === 'GET') && !(opt && opt.signal) && window.AbortSignal && AbortSignal.timeout
+    ? {...(opt || {}), signal: AbortSignal.timeout(25000)} : opt).then(async r => {   // (a refresh that never comes back mustn't freeze the page)
   const j = await r.json();
   if (r.status === 401 && j.login && me && me.signed_in) { me = {signed_in: false}; showMe(); setTab(tab); }   // signed out (like after a restart)
   if (!r.ok) throw new Error(j.error || r.status);
@@ -1269,7 +1285,8 @@ async function loadChat() {
     }
     return h;
   }).join('') || WELCOME;
-  if (html !== chatHtml) {
+  const selecting = (() => { const sel = getSelection(); return sel && !sel.isCollapsed && sel.anchorNode && $('chatlog').contains(sel.anchorNode); })();
+  if (html !== chatHtml && !selecting) {              // (not while you're selecting text in it: that would undo your selection)
     const log = $('chatlog'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80 || !chatHtml;
     const open = [...log.querySelectorAll('details.steps')].map(d => d.open);      // keep "Show the steps" open while it updates
     log.innerHTML = chatHtml = html;
@@ -1319,7 +1336,7 @@ async function loadChat() {
   $('chatstop').classList.toggle('hide', !(c.busy && here) || suggesting);
   const p = c.picks || {};
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
-  $('chatexport').disabled = !c.chat;
+  $('chatexport').disabled = !c.chat; $('chatinfobtn').disabled = !c.chat; showUsage(c.usage);
   const lookOn = !(c.chat && c.chat.no_lookup);
   $('chatlookup').classList.toggle('off', !lookOn); $('chatlookup').setAttribute('aria-pressed', lookOn); $('chatlookup').disabled = !c.chat;
   $('chatlookup').title = lookOn ? 'Looking things up: on (press to answer from memory only, faster)' : 'Looking things up: off (press to turn it on)';
@@ -1336,7 +1353,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   if (chat && chat.busy && !['suggesting', 'titling'].includes(chat.stage)) {     // still answering: queue it (feature 222)
     queued = text; $('chatin').value = ''; growBox(); countWords(); return;
   }
-  chatSending = true;
+  chatSending = true; checkBreak(); $('improvecard').classList.add('hide');
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
@@ -1591,7 +1608,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || '';
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -2264,6 +2281,70 @@ $('chatlookup').onclick = async () => {
   await post('/api/chat/lookup', {chat: chatId, on}); toast(on ? '🔎 Looking things up in this chat' : '🔎 Off: answers come from memory only (faster) in this chat');
   chatHtml = ''; loadChat();
 };
+
+// ---------------------------------------------------------------- ✨ prompt improver (feature 630)
+$('chatimprove').onclick = async () => {
+  const text = $('chatin').value.trim();
+  if (!text) { toast('✨ Type what you want to ask first, then press ✨ to make it clearer.'); return; }
+  $('chatimprove').disabled = true; $('chatstage').textContent = '✨ Making your request clearer…';
+  try { const r = await post('/api/chat/improve', {text}); $('improvetext').textContent = r.text; $('improvecard').classList.remove('hide'); $('chatstage').textContent = ''; }
+  catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+  finally { $('chatimprove').disabled = false; }
+};
+$('improveuse').onclick = () => { $('chatin').value = $('improvetext').textContent.slice(0, 600); growBox(); $('improvecard').classList.add('hide'); $('chatin').focus(); };
+$('improvekeep').onclick = () => { $('improvecard').classList.add('hide'); $('chatin').focus(); };
+// ---------------------------------------------------------------- 💬 select part of an answer and ask about just that (feature 624)
+function quoteSel() {
+  const sel = getSelection(), text = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+  const node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+  const btn = $('askabout');
+  if (!text || text.length < 3 || !node || !node.closest('.bubble.ai')) { btn.classList.add('hide'); return; }
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  btn.style.top = Math.max(8, r.top - 44) + 'px'; btn.style.left = Math.min(innerWidth - 170, Math.max(8, r.left + r.width / 2 - 75)) + 'px';
+  btn.dataset.text = text.slice(0, 400); btn.classList.remove('hide');
+}
+document.addEventListener('selectionchange', () => setTimeout(quoteSel, 50));
+$('askabout').addEventListener('mousedown', e => e.preventDefault());       // (keep the selection while clicking)
+$('askabout').onclick = () => {
+  const q = $('askabout').dataset.text.replace(/\s+/g, ' ');
+  $('chatin').value = `About this part: "${q}"\n`.slice(0, 560); growBox(); $('askabout').classList.add('hide');
+  getSelection().removeAllRanges(); $('chatin').focus(); $('chatin').setSelectionRange(9e9, 9e9);
+};
+// ---------------------------------------------------------------- 📚 sources and files in this chat (features 614, 632)
+$('chatinfobtn').onclick = () => {
+  const box = $('chatinfo');
+  if (!box.classList.contains('hide')) { box.classList.add('hide'); return; }
+  const c = chat && chat.chat; if (!c) return;
+  const src = new Map(), made = [], att = [], pics = [];
+  c.messages.forEach(m => { (m.files || []).forEach(f => att.push(f));
+    m.answers.forEach(a => { ((a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : [])).forEach(x => x && x.url && !src.has(x.url) && src.set(x.url, x));
+      if (a.made) made.push(a.made); if (a.image) pics.push(a.q); }); });
+  const list = (title, items) => items.length ? `<h4>${title} (${items.length})</h4><ul>${items.join('')}</ul>` : '';
+  box.innerHTML = `<div class="bar" style="justify-content:space-between;margin:0 0 4px"><b>📚 In this chat</b><button class="iconbtn" id="chatinfoclose" aria-label="Close">✕</button></div>` +
+    (list('🔎 Sources it read', [...src.values()].map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a></li>`)) +
+     list('📄 Files it made', made.map(f => `<li><a href="/api/file?id=${esc(f.id)}">${esc(f.name)}</a> <small class="muted">${(f.size / 1024).toFixed(0)} KB</small></li>`)) +
+     list('📎 Files you attached', att.map(f => `<li><a href="/api/file?id=${esc(f.id)}">${esc(f.name)}</a></li>`)) +
+     list('🎨 Pictures', pics.map(q => `<li>${esc(q)}</li>`)) || '<p class="muted">No sources or files in this chat yet. When it looks things up or makes files, they show up here.</p>');
+  box.classList.remove('hide');
+  $('chatinfoclose').onclick = () => box.classList.add('hide');
+};
+document.addEventListener('click', e => { if (!e.target.closest('#chatinfo, #chatinfobtn')) $('chatinfo').classList.add('hide'); });
+// ---------------------------------------------------------------- 📊 your Pi time (feature 629)
+function showUsage(u) {
+  if (!u || !$('usagebox')) return;
+  const mins = s => s < 60 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
+  const top = Math.max(60, ...u.week.map(d => d.seconds));
+  $('usagebox').innerHTML = `<p style="margin:0 0 8px"><b style="font-size:20px">${mins(u.today.seconds)}</b> today, for ${u.today.answers} answer${u.today.answers === 1 ? '' : 's'}</p>
+    <div class="usagebars">${u.week.map(d => `<div title="${d.day}: ${mins(d.seconds)}, ${d.answers} answers"><i style="height:${Math.max(2, 100 * d.seconds / top)}%"></i><small>${new Date(d.day + 'T12:00').toLocaleDateString([], {weekday: 'narrow'})}</small></div>`).join('')}</div>`;
+}
+// ---------------------------------------------------------------- 🧘 break reminder after an hour of chatting (feature 674)
+function checkBreak() {
+  const first = +sessionStorage.getItem('chatstart') || 0, now = Date.now();
+  if (!first || now - (+sessionStorage.getItem('chatlast') || now) > 20 * 60000) sessionStorage.setItem('chatstart', now);   // (a 20-minute gap counts as a break)
+  sessionStorage.setItem('chatlast', now);
+  if (now - (+sessionStorage.getItem('chatstart')) > 60 * 60000 && !sessionStorage.getItem('breakshown')) { sessionStorage.setItem('breakshown', '1'); $('breaknote').classList.remove('hide'); }
+}
+$('breakok').onclick = e => { e.preventDefault(); $('breaknote').classList.add('hide'); sessionStorage.setItem('chatstart', Date.now()); sessionStorage.removeItem('breakshown'); };
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

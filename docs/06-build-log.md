@@ -1168,3 +1168,31 @@ None of these use the AI model, so they answer straight away.
 - A request from a web page on another site gets 403, so a website can't use it behind your back.
 
 **Tested** with the official MCP Python client: it connected and listed the tools. "solve 3x + 7 = 25" gave x = 6 with steps, "15% of 240" gave 36, "why is the sky blue" was sent to ask_pi_ai instead, the honey bee look-up came back with its link, and ask_pi_ai answered in 1.5 seconds. Not tested yet: Claude Code connecting to a real Pi.
+
+### 109. ✨ Prompt improver, "Ask about this", 📚 sources panel, 📊 Pi time and a break reminder
+**New:**
+- **✨ next to the message box** rewrites what you typed into a clearer question. You choose "Use this" or "Keep mine".
+- **💬 Ask about this:** select part of an answer, and a button puts it in the message box ("About this part: …").
+- **📚 in the chat's top bar** lists every source it read and every file it made or you attached in that chat.
+- **📊 Your Pi time** in Settings: how long the Pi spent answering you today, and a 7-day chart. Only the times are counted, not what you asked, and there's no limit.
+- **🧘 Break reminder** after an hour of chatting without a 20-minute gap.
+
+**Problem 1:** the first ✨ rewrite of "bees honey how" added "fermentation" (honey isn't fermented: the bees dry the nectar) and a made-up "high school" level. **Fix:** it's told not to add topics, facts or levels, at a lower temperature. Now it gives "How do bees make honey?".
+
+**Problem 2:** "help me with my essay about the water cycle" was rewritten as a reply to the student ("…the points you want in your essay"). **Fix:** if the rewrite talks to "you" when the request didn't, it tries once more, then says your request is fine as it is.
+
+**Problem 3:** "plants need what to grow" was *answered* ("My plants need water, sunlight and soil") instead of rewritten. **Fix:** a rewrite has to still be a question or a request. All 10 test requests then came back right, like "How many legs does a spider have?".
+
+**Problem 4:** selecting text in an answer while the follow-up suggestions were still arriving lost the selection, because the chat redrew. **Fix:** the chat waits to redraw while you have text selected in it.
+
+**Problem 5:** a refresh that never came back (like after a hiccup on a slow Pi) froze the chat until you reloaded. **Fix:** refreshes give up after 25 seconds, and the next one tries again.
+
+**Problem 6:** on phones the 📚 panel had no title, because the phone style that hides the chat's title also hid every bold word in the top bar. **Fix:** it only hides the chat's own title now.
+
+**Tested** on a phone and a computer, with no errors and no sideways scrolling:
+- ✨ turned "bees honey how" into "How do bees make honey?".
+- The selection stayed for 6 seconds while suggestions arrived.
+- The 📚 panel on the agent chat listed 3 sources and the slides file.
+- The usage chart showed 7 days, and the break note appeared after a pretend 61 minutes.
+
+**Not done yet:** the 📚 panel doesn't list artifacts (web pages and games) yet.

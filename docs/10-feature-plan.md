@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 358 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 363 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -727,7 +727,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 611. **Research reports as a document artifact** with a table of contents.
 612. **Hover a citation to see the exact quoted sentence**.
 613. ✅ **Search on/off switch per chat** (answer from memory only, or look things up).
-614. **"Sources" panel listing everything it read for a chat**.
+614. ✅ **"Sources" panel listing everything it read for a chat**.
 
 **Thinking, like Claude's extended thinking**
 615. ✅ **Thinking switch in the message box**.
@@ -741,13 +741,13 @@ Everything in this part copies something the real Claude can do (in the Claude a
 621. ✅ **Retry with the other model (Fast or Smart) from the answer menu**.
 622. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
 623. ✅ **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
-624. **Select text in an answer and ask about just** that part (quote reply).
+624. ✅ **Select text in an answer and ask about just** that part (quote reply).
 625. ✅ **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
 626. ✅ **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
 627. ✅ **Copy as Markdown or as plain text**.
 628. **Chat settings drawer**: style, model, search and thinking for this chat.
-629. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
-630. **Prompt improver**: rewrites your request to be clearer before you send it.
+629. ✅ **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
+630. ✅ **Prompt improver**: rewrites your request to be clearer before you send it.
 631. ✅ **Chat search** that also searches inside your past messages, with jumps to the exact spot.
 632. **Artifacts and files** from a chat listed in one place.
 
@@ -805,7 +805,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 671. ✅ **Never pretends to be a person**.
 672. **Admits mistakes when you point them out**, and politely holds firm when it was right.
 673. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
-674. **Break reminder after a very long session**.
+674. ✅ **Break reminder after a very long session**.
 675. **It can end a chat** that stays abusive.
 676. ✅ **Warning banner when a file or page tries to give it orders** (prompt injection).
 

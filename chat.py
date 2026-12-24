@@ -1084,6 +1084,47 @@ class Chat:
         c = self.chats.get(chat_id)
         return c if c and c.get("owner") == owner else None
 
+    # ------------------------------------------------------------ 📊 how much Pi time you've used (feature 629)
+    def _usage_file(self):
+        return os.path.join(os.path.dirname(self.folder.rstrip("/")), "usage.json")
+
+    def _count_use(self, owner, seconds):
+        """Adds one answer's time to today's total (only numbers: no questions or answers are kept here)."""
+        if not owner:
+            return
+        if not hasattr(self, "usage"):
+            try:
+                with open(self._usage_file()) as f:
+                    self.usage = json.load(f)
+            except (OSError, ValueError):
+                self.usage = {}
+        day = time.strftime("%Y-%m-%d")
+        mine = self.usage.setdefault(owner, {})
+        d = mine.setdefault(day, {"seconds": 0, "answers": 0})
+        d["seconds"] = round(d["seconds"] + max(0, seconds), 1)
+        d["answers"] += 1
+        for old in sorted(mine)[:-30]:                      # keep 30 days
+            del mine[old]
+        try:
+            tmp = self._usage_file() + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(self.usage, f)
+            os.replace(tmp, self._usage_file())
+        except OSError:
+            pass
+
+    def usage_of(self, owner):
+        if not hasattr(self, "usage"):
+            try:
+                with open(self._usage_file()) as f:
+                    self.usage = json.load(f)
+            except (OSError, ValueError):
+                self.usage = {}
+        mine = self.usage.get(owner, {})
+        days = [time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400 * k)) for k in range(6, -1, -1)]
+        return {"today": mine.get(days[-1], {"seconds": 0, "answers": 0}),
+                "week": [{"day": d, **mine.get(d, {"seconds": 0, "answers": 0})} for d in days]}
+
     def _list(self, owner):
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
@@ -1102,6 +1143,7 @@ class Chat:
                     "stage": self.stage if mine else None,
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
                     "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
+                    "usage": self.usage_of(owner),
                     "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):
@@ -1258,6 +1300,33 @@ class Chat:
         with self.lock:
             if self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner:
                 self.stop_asked = True
+
+    IMPROVE = ("Rewrite the student's request as a clear, complete question or instruction, in 1 or 2 sentences, written as the "
+               "student. Fix the wording and grammar, and you may ask for a simple step-by-step answer. Do NOT add any topics, "
+               "details, facts, terms or a school level that the student didn't mention. Write ONLY the rewritten request. Don't answer it.")
+
+    def improve(self, text):
+        """✨ The prompt improver (feature 630): a clearer version of what you typed, for you to use or ignore."""
+        text = " ".join(str(text or "").split())[:1500]
+        if len(text) < 4:
+            raise ValueError("Type a request first.")
+        if self.busy:
+            raise RuntimeError("Wait until it finishes answering.")
+        ok, why = self.bot.llm.check()
+        if not ok:
+            raise RuntimeError("The AI model isn't running: %s" % why)
+        self.bot.hold_until = time.time() + 60
+        speaks_to_you = lambda t: re.search(r"\b(?:you|your|you're)\b", t, re.I) and not re.search(r"\b(?:you|your|you're|u)\b", text, re.I)
+        for temp in (0.2, 0.5):                             # (one more try if it went wrong)
+            out = self.bot.llm.chat([{"role": "system", "content": self.IMPROVE}, {"role": "user", "content": "The request: " + text}],
+                                    max_tokens=120, temperature=temp)
+            out = re.sub(r"^\s*(?:rewritten(?: request)?|improved(?: request)?|request)\s*:\s*", "", out.strip(), flags=re.I).strip().strip('"').strip()
+            # it must still be YOUR request: not a reply to you ("tell me the main points of your essay"), and not an essay
+            asks = re.search(r"\?|^(?:please|can|could|would|will|what|how|why|which|who|where|when|is|are|do|does|explain|tell|list|"
+                             r"show|help|describe|give|write|make|create|build|compare|summarize|find|solve|check|i\s+(?:want|need|would))\b", out, re.I)
+            if out and len(out) <= max(400, 4 * len(text)) and not speaks_to_you(out) and asks:   # (a question stays a question: not an answer)
+                return out
+        raise RuntimeError("It couldn't make a clearer version this time. Your request is fine to send as it is.")
 
     def set_lookup(self, owner, chat_id, on):
         """🔎 Look things up in this chat, or answer from memory only (faster)."""
@@ -1482,6 +1551,7 @@ class Chat:
     # ------------------------------------------------------------ answering
     def _work(self, chat, msg, again=False, compare=False, suggest=True):
         llm = self.bot.llm
+        t_work = time.time()
         try:
             ok, why = llm.check()
             if not ok:
@@ -2077,6 +2147,7 @@ class Chat:
             with self.lock:
                 self.busy, self.busy_chat = False, None
                 self.stage = None
+                self._count_use(chat.get("owner"), time.time() - t_work)
                 if chat["id"] in self.chats:
                     self._save(chat)
                 if chat.get("owner") in self.leaving:          # they signed out while it was writing: lock it all now

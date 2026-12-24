@@ -841,6 +841,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/chat/stop":
                 lab.chat.stop(me)
                 return self._send(200, {"ok": True})
+            if path == "/api/chat/improve":
+                try:
+                    return self._send(200, {"text": lab.chat.improve(body.get("text"))})
+                except (ValueError, RuntimeError) as e:
+                    return self._send(400, {"error": str(e)})
             if path == "/api/chat/lookup":
                 return self._send(200, {"ok": lab.chat.set_lookup(me, str(body.get("chat", "")), bool(body.get("on")))})
             if path == "/api/chat/regenerate":
