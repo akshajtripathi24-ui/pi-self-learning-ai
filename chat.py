@@ -2360,6 +2360,8 @@ class Chat:
                     with self.lock:
                         finish(entry, looked)
                         entry["seconds"] = round(time.time() - msg["time"], 1)   # "Answered in 12 s"
+                        if entry.get("thinking"):                  # 💭 long thinking gets a short summary (Python picks the sentences)
+                            entry["think_summary"] = studytools.think_summary(entry["thinking"])
                         if want_file and entry["a"] and not stopped and not self.stop_asked:
                             try:                                         # the AI's text becomes the real file, opened again to check it
                                 topic = re.sub(r"^.*?\b(?:document|doc|pdf|spreadsheet|sheet|workbook|excel|slides?|deck|presentation|powerpoint|csv|file)\b"

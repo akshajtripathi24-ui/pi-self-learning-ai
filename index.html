@@ -280,6 +280,7 @@ body.art-full .artpanel{width:100vw}
 #slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 #slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slashitem.on,.slashitem:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .usagebars{display:flex;gap:6px;align-items:flex-end;height:90px}.usagebars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
@@ -1207,6 +1208,7 @@ async function loadChat() {
     h += m.answers.map((a, i) => {
       let notes = '';
       if (a.thinking) notes = `<details class="steps think"${a.writing && !a.a ? ' open' : ''}><summary>💭 ${a.writing && !a.a ? 'Thinking' : 'Thought'} for ${a.thought_seconds || 0} s${a.thought_cut ? ' (it used its whole thinking budget, then answered from its notes)' : ''}</summary><div class="thinktext">${esc(a.thinking.slice(-4000))}</div></details>` + notes;
+      if (a.think_summary && !a.writing) notes = `<div class="thinksum">💭 <b>In short</b> (its key steps, out of ${a.think_summary.steps}): ${a.think_summary.points.map(p => esc(p)).join(' → ')}</div>` + notes;
       if (a.engine) notes += a.engine.tool ? `<div class="fix">🧰 Python worked it out exactly: ${esc(a.engine.text)}</div>` : `<div class="fix">🧮 The math engine worked it out exactly: ${esc(a.engine.text)}</div>`;
       if (a.checked === 'replaced') notes += `<div class="fix">🔧 The AI got this wrong twice, so this is Python's exact answer</div>`;
       else if (a.checked === 'exact') notes += `<div class="fix">✅ Checked: it matches the exact answer${a.rechecked ? ' (on its second try)' : ''}</div>`;

@@ -292,3 +292,21 @@ def check_argument(text, result):
     if dropped:
         lines += ["", "*(%d more weak spot%s left out, because the AI quoted words that aren't in your text.)*" % (dropped, "" if dropped == 1 else "s")]
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- 💭 a short summary of long thinking (feature 619)
+CONCLUDE = re.compile(r"\b(?:so|therefore|thus|that means|this means|which means|the answer is|answer:|i(?:'ll| will) (?:go with|answer)|"
+                      r"in total|final(?:ly)?|conclusion|it must be|that gives|we get|equals?)\b", re.I)
+
+
+def think_summary(text, most=3):
+    """2 or 3 sentences from long thinking: where it concluded something, and its last step. Python picks them, word for word."""
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) < 600:
+        return None
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if 15 <= len(s.strip()) <= 300]
+    if len(sents) < 4:
+        return None
+    picked = [i for i, s in enumerate(sents) if CONCLUDE.search(s)]
+    keep = picked[-most:] or [len(sents) - 2, len(sents) - 1]     # the last steps where it concluded something (or its last two)
+    return {"points": [sents[i] for i in keep], "steps": len(sents)}
