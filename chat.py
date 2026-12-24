@@ -140,6 +140,11 @@ def finish(entry, looked):
     - The label: "checked" (Python or the sources checked it), "opinion" (reasons or opinions, not one fact),
       "unsure" (something couldn't be checked) or "memory" (from the AI's memory: likely right, but not checked)."""
     a = entry.get("a") or ""
+    # a small model can get stuck repeating itself ("1,786.0000000000..."): runs of the same thing are cut back
+    stuck = re.sub(r"(.{1,12}?)\1{9,}", r"\1", a)
+    if stuck != a:
+        stuck = re.sub(r"(\d[\d,]*)\.0\b", r"\1", stuck)          # ("1,786.0" was "1,786.0000...": just 1,786)
+        entry["a"], entry["repeated"], a = stuck, True, stuck
     real = {x["url"].rstrip("/") for x in entry.get("sources") or []}
     removed = 0
 
@@ -164,7 +169,7 @@ def finish(entry, looked):
     elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
         conf = "unsure"
     else:
-        conf = "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
+        conf = "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
     entry["confidence"] = conf
 
 
@@ -446,6 +451,24 @@ COMMON = {"what", "when", "where", "which", "while", "with", "would", "could", "
 SMART_ASK = re.compile(r"\b(?:explain|why|how\s+(?:does|do|did|can|could|would|should|to)|essay|story|poem|write|rewrite|compare|summari[sz]e|"
                        r"describe|plan|analy[sz]e|code|program|script|letter|email|debug|prove|steps|difference\s+between|"
                        r"pros\s+and\s+cons|advice|help\s+me|brainstorm|ideas?|teach|translate|improve|review)\b", re.I)
+def clean_read(t):
+    """Text the model read from a picture, made plain: no LaTeX dollar signs or commands, "2 5" -> "25" inside a
+    number that was spaced out, and "47 x 38" -> "47 × 38"."""
+    t = re.sub(r"\$+", "", t or "")
+    t = re.sub(r"\\(?:times|cdot)", "×", t)
+    t = re.sub(r"\\div", "÷", t)
+    t = re.sub(r"\\(?:left|right|,|;|!|quad)", " ", t)
+    t = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", t)
+    # digits the model spaced apart ("2 5") only when it spaced EVERY number that way ("3 x + 7 = 2 5" has "2 5")
+    if re.search(r"\d \d", t) and not re.search(r"\d\d", t):
+        t = re.sub(r"(?<=\d) (?=\d)", "", t)
+    t = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " × ", t)
+    return re.sub(r"[ \t]+", " ", t).strip()
+
+
+# "Solve this" with a photo of a math problem
+SOLVE_PIC = re.compile(r"\b(?:solve|answer|work\s+(?:it|this)\s+out|calculate|what'?s\s+the\s+answer|help\s+(?:me\s+)?with\s+(?:this|it)|"
+                       r"do\s+(?:this|it)|how\s+do\s+(?:i|you)\s+(?:solve|do)\s+(?:this|it))\b", re.I)
 REMEMBER_CUES = re.compile(r"\b(before|earlier|last time|remember|previous|other chat|already asked|asked about)\b", re.I)
 
 QUESTION_WORDS = ["what", "why", "how", "when", "where", "who", "which", "whose", "can", "could", "is", "are", "do",
@@ -1119,6 +1142,9 @@ class Chat:
             self._seen_at = now
             try:
                 url = self.bot.cfg["llamacpp_url"].rstrip("/") + "/props"
+                router = getattr(self.bot.llm, "router", None)
+                if router:                                 # one port, two models: ask about the smart one (it has the vision part)
+                    url += "?model=" + router["smart"]
                 with urllib.request.urlopen(url, timeout=3) as r:
                     j = json.load(r)
                 self._sees = bool((j.get("modalities") or {}).get("vision"))
@@ -1479,6 +1505,27 @@ class Chat:
                         self._save(chat)
                     continue
                 self._set("answering")
+                read_text = None
+                if (self.files and SOLVE_PIC.search(q) and not mathengine.find_problem(q) and not tools.find(q)
+                        and any(f.get("kind") == "image" for f in msg.get("files") or []) and self.can_see()):
+                    # 📷 a math problem in a photo: the model only READS it, then the math engine solves it exactly
+                    pic = next(f for f in msg["files"] if f.get("kind") == "image")
+                    url = small_picture(self.files.raw(chat.get("owner"), pic["id"]) or b"", "image/png")
+                    if url:
+                        self._set("reading")
+                        try:
+                            with self.bot.llm.smart():
+                                txt = self.bot.llm.chat([{"role": "user", "content": [
+                                    {"type": "image_url", "image_url": {"url": url}},
+                                    {"type": "text", "text": "Write down exactly the text and math in this picture as plain text "
+                                                             "(not LaTeX), nothing else."}]}],
+                                    max_tokens=200, temperature=0.0).strip()
+                        except Exception:
+                            txt = ""
+                        txt = clean_read(txt)
+                        if txt and (mathengine.find_problem(txt) or tools.find(txt)):
+                            read_text, q = txt, txt.replace("\n", " ")
+                        self._set("answering")
                 found = mathengine.find_problem(q)                       # 3. the math engine works out any math exactly
                 engine = tutor = None
                 examples = []
@@ -1554,6 +1601,9 @@ class Chat:
                 if pics and not self.can_see():
                     pics = []
                     system += "\nThe student attached a picture, but you can't see pictures yet. Say so in one short sentence."
+                elif pics:                                            # 👁️ it can see: honest about what it can and can't tell
+                    system += ("\nThe student attached a picture. Describe only what you can really see in it. If you guess what "
+                               "something is or what it's for, say it's a guess. Don't make up words or numbers you can't read.")
                 if self.trainer and not found and not docs:                # facts it checked in self-training
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
@@ -1573,12 +1623,15 @@ class Chat:
                     earlier = [(a["q"], a["a"]) for a in msg["answers"] if a["a"]]   # questions answered earlier in this message
                 for eq, ea in earlier:
                     convo += [{"role": "user", "content": eq}, {"role": "assistant", "content": ea[:400]}]
+                if pics and read_text:                                  # (already read: Python has the problem, no need to look again)
+                    pics = []
                 if pics:                                                # the picture itself, for the AI's vision
                     convo.append({"role": "user", "content": [{"type": "text", "text": q}] + [
                         {"type": "image_url", "image_url": {"url": f["data_url"]}} for f in pics[:2]]})
                 else:
                     convo.append({"role": "user", "content": q})
-                entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached],
+                entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached], "seen": bool(pics),
+                         "read_text": read_text,
                          "tricks": tricks[:3] if docs else [],
                          "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
@@ -1593,7 +1646,7 @@ class Chat:
                     self.max_tokens = max(self.max_tokens, 1100)
                 think = bool(msg.get("think"))
                 # two models: writing, explaining, code, files, thinking and long answers go to the smart one
-                entry["smart"] = bool(think or want_file or want_3d or docs or msg.get("length") == "long" or
+                entry["smart"] = bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
                                       (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next and not think, think=think)

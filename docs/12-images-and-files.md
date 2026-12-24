@@ -70,3 +70,20 @@ bash setup-voice.sh
 - **Private:** both run on the Pi. Nothing you say leaves it.
 - **One limit:** browsers only let a page record from the microphone over https or on the same computer, and the Pi's page is plain http on your home network. So on a phone, 🎤 opens the phone's own voice recorder instead, and the recording is sent to the Pi to be written down. It works the same, just with one more tap.
 - The Lessac voice is free for non-commercial use (it was made from the Blizzard 2013 Lessac recordings).
+
+## 👁️ Seeing pictures
+Attach a photo or a screenshot (📎, drag it in, or paste it) and ask about it:
+```
+What is this a picture of?
+Which month is highest in this chart?
+Can you solve this?            (a photo of a math problem)
+Why does my code give this error?   (a screenshot)
+```
+- **It reads text in pictures:** worksheets, signs, screenshots and error messages. In tests it read every line exactly.
+- **Math from a photo is exact:** the model only *reads* the problem, and then the math engine solves it, so a photo of "3x + 7 = 25" gets x = 6 checked by Python. The answer shows what it read ("📷 Read from your picture: …").
+- **Honest label:** picture answers are marked **👁️ From the picture**, because small AIs can misread pictures. It's told to describe only what it can see, and to say when it's guessing.
+- Picture questions go to the smart model when you have two.
+
+**Set it up:** the vision part is an extra file for the model (about 0.7 GB). `bash setup-llamacpp.sh 2b` (or `4b`) and `bash setup-two-models.sh` download it now. Without it, Pi AI says it can't see pictures yet.
+
+**Speed** on the 4-core test computer with the 2B: 5 to 20 seconds per picture question.

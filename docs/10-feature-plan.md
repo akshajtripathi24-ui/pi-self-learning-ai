@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 320 of 700 features done (✅).** Every section was checked against the code; a feature only gets ✅ when it really works, so ones that only partly work are left unmarked.
+**Progress: 327 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -220,16 +220,16 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 
 ## D. 👁️ Reading images and files (151–180)
 Uses a small vision model on the Pi (like Moondream or a small Qwen vision model).
-151. **Upload a photo and ask about it** ("what is this part?").
-152. **Read text in images (OCR):** signs, worksheets and screenshots.
+151. ✅ **Upload a photo and ask about it** ("what is this part?").
+152. ✅ **Read text in images (OCR):** signs, worksheets and screenshots.
 153. **Circuit photo helper:** points out parts on a breadboard photo.
-154. **Error screenshot helper:** reads the error and suggests fixes.
-155. **Math photo solver:** reads a written problem, then the math engine solves it exactly.
-156. **Diagram explainer:** explains charts and diagrams in photos.
+154. ✅ **Error screenshot helper:** reads the error and suggests fixes.
+155. ✅ **Math photo solver:** reads a written problem, then the math engine solves it exactly.
+156. ✅ **Diagram explainer:** explains charts and diagrams in photos.
 157. **Plant, rock and bug guesses,** marked as guesses.
 158. **Compare two pictures:** what's different.
 159. **Count objects in a photo,** marked as an estimate.
-160. **Describe a picture** for accessibility.
+160. ✅ **Describe a picture** for accessibility.
 161. ✅ **PDF upload:** ask questions about a PDF, with page numbers cited.
 162. ✅ **Word documents:** read .docx files.
 163. ✅ **Spreadsheets:** read CSV and Excel files and answer questions about them.
@@ -247,7 +247,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 175. **Camera button** on phones to take a photo for the chat.
 176. **Webcam snapshot** from the Pi camera, if one is connected.
 177. **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
-178. **Image answer check:** answers about images get a confidence label too.
+178. ✅ **Image answer check:** answers about images get a confidence label too.
 179. ✅ **Long document mode:** splits big files into parts and searches them.
 180. ✅ **Per-chat file list:** files attached to a chat stay with that chat.
 

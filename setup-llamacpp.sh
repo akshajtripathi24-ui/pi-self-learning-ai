@@ -82,6 +82,12 @@ if [ "$SIZE" = "4b" ] || [ "$SIZE" = "2b" ]; then
     echo "Deleted the old 4B file (qwen3.5-4b-q4_k_m.gguf, 2.7 GB): the Q4_0 one replaces it."
   fi
   EXTRA_ARGS="--jinja"                                       # (thinking is switched on or off per message)
+  # 👁️ the vision part: lets it see pictures you attach (about 0.7 GB more). VISION=no to leave it out.
+  if [ "${VISION:-yes}" != "no" ]; then
+    MMPROJ="$HOME/models/qwen3.5-$SIZE-mmproj-f16.gguf"
+    wget -c -O "$MMPROJ" "https://huggingface.co/unsloth/Qwen3.5-$NAME-GGUF/resolve/main/mmproj-F16.gguf"
+    EXTRA_ARGS="$EXTRA_ARGS --mmproj $MMPROJ"
+  fi
 else
   MODEL="$HOME/models/qwen2.5-$SIZE-instruct-q4_k_m.gguf"
   REPO="Qwen2.5-${SIZE%b}B-Instruct-GGUF"

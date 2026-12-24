@@ -1161,6 +1161,7 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.read_text) notes += `<div class="fix">📷 Read from your picture: "${esc(a.read_text.replace(/\n/g, ' ').slice(0, 160))}", then worked out exactly by Python</div>`;
       if (a.analysis) {
         if (a.analysis.chart) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.analysis.chart}" alt="Chart made by Python from your file" loading="lazy"></div>`;
         notes += `<details class="codefold"><summary>🐍 Show the code it ran</summary><pre><code>${esc(a.analysis.code)}</code></pre></details>`; }
@@ -1181,7 +1182,7 @@ async function loadChat() {
       if (a.stopped) notes += `<div class="fix">⏹️ ${a.interrupted ? 'Cut off: the Pi restarted while it was writing' : 'Stopped'}</div>`;
       const CONF = {checked: ['✅', 'Checked', 'Python or the sources checked this answer'], learned: ['🔁', 'From checked facts', 'It used facts it checked in self-training'],
         memory: ['🟡', 'From memory', "From the AI's memory: likely right, but nothing checked it"], opinion: ['💭', 'Opinion or reasons', 'Reasons or opinions, not one single fact'],
-        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself'], yours: ['🧠', 'From your memory', 'From things you asked it to remember']};
+        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself'], seen: ['👁️', 'From the picture', 'It looked at your picture. Small AIs can misread pictures, so check anything important'], yours: ['🧠', 'From your memory', 'From things you asked it to remember']};
       if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
@@ -1264,7 +1265,7 @@ async function loadChat() {
   const speed = c.speed ? ` · ${c.speed} tokens a second` : '';
   const here = !c.someone_else && (!c.busy_chat || c.busy_chat === chatId);
   $('chatstage').textContent = !c.busy || c.stage === 'suggesting' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
-    (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
+    (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'reading' ? '📷 Reading your picture… ' : c.stage === 'researching' ? '🔬 Researching… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
   const suggesting = c.busy && ['suggesting', 'titling'].includes(c.stage);   // you can already send your next question
   $('chatsend').disabled = c.busy && !suggesting;
   $('chatsend').classList.toggle('hide', c.busy && here && !suggesting);

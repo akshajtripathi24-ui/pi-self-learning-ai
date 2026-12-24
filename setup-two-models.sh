@@ -22,10 +22,15 @@ echo
 echo "════════ The 2B (the fast one) ════════"
 wget -c -O "$HOME/models/qwen3.5-2b-q4_0.gguf" "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"
 
-# The router's folder: one file per model, named by what it's for
+# The router's folder: one entry per model, named by what it's for. The smart one is a folder, so its vision part
+# (mmproj) can sit next to it: the router finds it there by itself and loads it with the model.
 ROUTER="$HOME/models/pi-ai"
-mkdir -p "$ROUTER"
-ln -sf "$HOME/models/qwen3.5-4b-q4_0.gguf" "$ROUTER/smart.gguf"
+mkdir -p "$ROUTER/smart"
+rm -f "$ROUTER/smart.gguf"                       # (the older layout, before vision)
+ln -sf "$HOME/models/qwen3.5-4b-q4_0.gguf" "$ROUTER/smart/qwen3.5-4b-q4_0.gguf"
+if [ -s "$HOME/models/qwen3.5-4b-mmproj-f16.gguf" ]; then
+  ln -sf "$HOME/models/qwen3.5-4b-mmproj-f16.gguf" "$ROUTER/smart/mmproj-qwen3.5-4b-f16.gguf"
+fi
 ln -sf "$HOME/models/qwen3.5-2b-q4_0.gguf" "$ROUTER/fast.gguf"
 
 sudo tee /etc/systemd/system/llamaserver.service > /dev/null << SERVICE

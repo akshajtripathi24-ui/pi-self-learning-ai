@@ -1030,3 +1030,21 @@ Guide: [18-exact-tools.md](18-exact-tools.md).
 **Problem 2:** "Balance H2 + O2 -> H2O" wasn't recognised with a capital B (that search has to be case-sensitive for the formulas). "Area of a triangle with base 6 and height 4" wasn't recognised either (only "6 by 4" was). **Fix:** both are understood now.
 
 **Tested:** 40 questions gave the right answers, including C3H8 + 5O2 → 3CO2 + 4H2O, Ca(OH)2 + 2HCl → CaCl2 + 2H2O and 7 with two dice = 1/6. Ordinary questions ("What is the capital of France?", "Tell me about LED lights") aren't caught by them. None of the 998 test questions changes which tool answers it. In the real chat, the dice, a password and a balanced equation came back in 1.5 seconds.
+
+### 99. Seeing pictures, and math from a photo
+**New:** Pi AI can look at pictures you attach: describe them, read text in them (worksheets, screenshots, error messages), read charts, and solve a photo of a math problem **exactly**. For math, the model only reads the problem, and the math engine solves it. Picture answers get their own label, 👁️ From the picture. It uses Qwen3.5's vision part (mmproj), which the setup scripts now download. In two-model mode it's in the smart model's own folder, where llama.cpp's router finds it by itself. Guide: [12-images-and-files.md](12-images-and-files.md#️-seeing-pictures).
+
+**Problem 1:** for a picture of a circuit board, it said it was "likely a 6-channel audio amplifier", a guess it couldn't make from the picture. **Fix:** it's told to describe only what it can see and to say when it's guessing.
+
+**Problem 2:** it wrote the problem it read in maths typesetting, with spaces inside numbers (`$$3 x + 7 = 2 5$$`), and "47 x 38" used the letter x. **Fix:** a tidy-up step removes the typesetting, joins spaced-out numbers (only when every number was spaced out) and turns "x" between numbers into ×.
+
+**Problem 3:** once, it got stuck writing "1,786.000000000…". **Fix:**
+- once the problem has been read, the picture isn't sent to the model again
+- any answer stuck repeating the same thing 10 or more times is cut back (normal numbers like 1000000 are left alone)
+
+**Tested:**
+- A chart: it found May as the highest (estimated about 1,050; the real value is 1,040).
+- "3x + 7 = 25" from a photo: x = 6, checked by Python.
+- "47 × 38" from a photo: 1,786, checked, in about 5 seconds.
+- An error screenshot: read word for word. Its suggested fix was partly wrong (it blamed the wrong library), which is a limit of the small model.
+- In the browser, it worked on a phone and a computer, with no errors.
