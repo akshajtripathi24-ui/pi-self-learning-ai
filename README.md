@@ -60,6 +60,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
 | 16 | [Every file type](docs/16-file-formats.md) | Making 20 kinds of file, and converting files you attach ("convert this to PDF") |
 | 17 | [Research mode](docs/17-research.md) | "Research …": several searches, several articles, a report with numbered, checked sources |
+| 18 | [Exact tools](docs/18-exact-tools.md) | Dice, passwords, colours, resistors, Ohm's law, LED resistors, batteries, geometry, probability and chemistry, worked out by Python |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -110,6 +111,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
+| `maketools.py` | More exact tools: dice, passwords, colours, resistor bands, Ohm's law, LED resistors, battery life, geometry, probability, balancing equations |
 | `research.py` | Research mode: plans searches, reads articles, and checks the report's sources and numbers |
 | `convert.py` | Turns a file you attach into another format (pandoc, LibreOffice, Pillow, pandas, SQLite) |
 | `analyze.py` | Data analysis: pandas answers questions about your spreadsheets and draws charts, and shows the code it ran |

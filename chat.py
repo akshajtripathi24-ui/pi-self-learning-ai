@@ -1491,7 +1491,17 @@ class Chat:
                     if engine["steps"]:
                         math_note += "\nThe steps: " + " ".join("%d) %s." % (i + 1, st.rstrip(".")) for i, st in enumerate(engine["steps"]))
                     tutor = self.tutor(kind, what) if self.tutor else None   # ...and your trained math AI has a go too
-                elif (tool := tools.find(q)):                           # 3b. Python's exact helpers (letters, dates, units...)
+                elif (tool := tools.find(q)) and tool["kind"] in ("random", "color", "chemistry"):
+                    # dice, coins, passwords, colour codes, balanced equations: shown exactly as Python made them (a model
+                    # rewriting a password or a dice roll could change it)
+                    entry = {"q": q, "a": tool["text"] + "".join("\n- " + st for st in tool.get("steps", [])), "writing": False,
+                             "confidence": "checked", "checked_by": "python", "seconds": round(time.time() - msg["time"], 1)}
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
+                elif tool:                                              # 3b. Python's exact helpers (letters, dates, units...)
                     engine = {"kind": tool["kind"], "what": q, "answer": tool["text"], "text": tool["text"], "steps": tool["steps"], "tool": True}
                     math_note = ("\nPython worked this out exactly, so it's right (even if you remember something else): %s. "
                                  "Say this answer first." % tool["text"])

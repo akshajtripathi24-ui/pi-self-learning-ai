@@ -1010,3 +1010,23 @@ Each answer shows which wrote it: "⏱️ 6 s · 🧠 4B". If the fast model isn
   The moons of Mercury, Venus, Earth and Mars (which never change) and the other two were added to the checked tables. Jupiter, Saturn, Uranus and Neptune keep getting new moons, so those are still looked up fresh. **Honest note:** these were added *because* they were wrong in the test, so from now on they count as table answers, not model answers.
 
 The About page now shows the score with this note, from `bench/scores.json`.
+
+### 98. Ten more exact tools
+**New:** Python now works out:
+- dice, coins and random numbers (fairly, with the `secrets` module)
+- passwords
+- colour codes (hex and RGB)
+- resistor colour bands, both ways
+- Ohm's law, LED resistors and battery life
+- areas and volumes
+- exact probabilities (as fractions)
+- balanced chemical equations (exact, with fractions)
+- word counts and reading time
+
+Guide: [18-exact-tools.md](18-exact-tools.md).
+
+**Problem 1:** when Python finds an answer, the model normally rewrites it in its own words, which could change a password or a dice roll. **Fix:** dice, coins, passwords, colour codes and balanced equations are shown exactly as Python made them.
+
+**Problem 2:** "Balance H2 + O2 -> H2O" wasn't recognised with a capital B (that search has to be case-sensitive for the formulas). "Area of a triangle with base 6 and height 4" wasn't recognised either (only "6 by 4" was). **Fix:** both are understood now.
+
+**Tested:** 40 questions gave the right answers, including C3H8 + 5O2 → 3CO2 + 4H2O, Ca(OH)2 + 2HCl → CaCl2 + 2H2O and 7 with two dice = 1/6. Ordinary questions ("What is the capital of France?", "Tell me about LED lights") aren't caught by them. None of the 998 test questions changes which tool answers it. In the real chat, the dice, a password and a balanced equation came back in 1.5 seconds.

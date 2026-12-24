@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 310 of 700 features done (✅).** Every section was checked against the code; a feature only gets ✅ when it really works, so ones that only partly work are left unmarked.
+**Progress: 329 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -320,10 +320,10 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 244. **Logic puzzles helper** with a Python solver for exact answers.
 245. **Chess and checkers move checker** with a real game engine for exactness.
 246. **Sudoku solver** that is exact, with explained steps.
-247. **Probability calculator** that is exact.
+247. ✅ **Probability calculator** that is exact.
 248. **Physics formula solver:** speed, force and energy with units.
-249. **Chemistry balancer:** balances equations exactly.
-250. **Geometry helper:** areas, volumes and angles, exact.
+249. ✅ **Chemistry balancer:** balances equations exactly.
+250. ✅ **Geometry helper:** areas, volumes and angles, exact.
 251. ✅ **Statistics helper:** mean, median and standard deviation on your data.
 252. **Graph a function:** draws y = x² and others accurately.
 253. **Estimate mode:** Fermi estimates with clear assumptions.
@@ -349,21 +349,21 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 271. **Smart-home status:** ask "is the door locked?" (with permission).
 272. **ISS tracker tie-in:** "when does the space station fly over?" from your tracker.
 273. **Stock tracker tie-in:** prices from your stock tracker, with a "not advice" note.
-274. **Random tools:** dice, coin flip and random number, made fairly.
-275. **Password generator,** made on the Pi and never saved.
+274. ✅ **Random tools:** dice, coin flip and random number, made fairly.
+275. ✅ **Password generator,** made on the Pi and never saved.
 276. **QR code maker.**
-277. **Color converter** (hex, RGB).
+277. ✅ **Color converter** (hex, RGB).
 278. ✅ **Binary, hex and decimal converter.**
-279. **Resistor color code** helper.
-280. **Ohm's law** and LED resistor calculator.
-281. **Battery life calculator** for robots.
+279. ✅ **Resistor color code** helper.
+280. ✅ **Ohm's law** and LED resistor calculator.
+281. ✅ **Battery life calculator** for robots.
 282. **Servo angle helper.**
 283. **Pin-out lookup** for Arduino Uno, ESP32 and Pi GPIO.
 284. **Code formatter.**
 285. **Regex tester.**
 286. **JSON checker.**
 287. ✅ **CSV to chart.**
-288. **Word counter and reading time.**
+288. ✅ **Word counter and reading time.**
 289. **Citation maker** in MLA and APA styles from a Wikipedia source.
 290. **Flashcard maker** with export.
 291. **Mind-map maker.**
