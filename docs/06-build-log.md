@@ -1281,3 +1281,17 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 - Editing the first of three messages gave version 2 (6 × 8 = 48). ‹ brought back all three original messages, and › returned to the new one.
 - The click-counter page was listed in 📚 and opened in the artifact panel.
 - A "hype robot blogger" sample became 5 style instructions plus Python's measurements, and the next answer came out full of exclamation marks.
+
+### 115. 💡 Brainstorm and rank, and 🧐 check my argument
+**New:**
+- **"Brainstorm ways to make my robot faster"** gives about 6 ideas in a table, best first. The AI rates each idea's impact and effort (1 to 5). Python removes repeats, works out a score (impact × 2 − effort) and sorts them, so big, easy wins come first.
+- **"Check my argument: …"** finds your main claim, your strongest point, and 2 to 4 weak spots, each with your exact words, the problem and a fix. **Python checks every quote is really in your text**, and leaves out any the AI made up (it says how many).
+- Both use the JSON-schema answers from #112, so the small model has to answer in the exact shape Python expects.
+
+**Problem 1:** the first robot brainstorm suggested "camera calibration" and "sensor fusion" for a line follower with no camera. **Fix:** it's told to fit the exact project and not assume parts the student didn't mention, and to mix quick, simple ideas with bigger ones. Plant science-fair ideas then came out practical. Robot ideas are still more technical than they should be: that's the 2B model's limit.
+
+**Problem 2:** long ideas were cut off in the middle of a word ("…to trap humidity and lig"). **Fix:** they're cut at a word, with "…".
+
+**Tested** with the real AI:
+- The brainstorm took 16 seconds. The model repeated some ideas, so the robot table had 4 rows after Python removed the repeats.
+- The phone argument check took 12 seconds. It found "Every student in my class agrees with me" (no evidence) and "Banning phones has never worked anywhere" (too general). Both quotes are really in the text. It missed "teachers use phones too, so it's only fair".

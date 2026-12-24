@@ -1828,6 +1828,32 @@ class Chat:
                                                    "seconds": round(time.time() - msg["time"], 1), "model": self.bot.llm.used(), "smart": True})
                             self._save(chat)
                         continue
+                bt, at = studytools.brainstorm_topic(q), studytools.argument_text(q)
+                if bt or at:                                       # 💡 brainstorm + rank, or 🧐 weak spots: JSON from the AI, checked by Python
+                    self._set("writing")
+                    try:
+                        sys_ = ("Brainstorm 6 different ideas a student could really try for their topic, mixing simple, quick ideas with "
+                                "bigger ones. Fit their exact project: don't assume parts or tools they didn't mention. For each: the idea in "
+                                "a few plain words, why it helps in one short sentence, impact 1-5 (how much it helps) and effort 1-5 (1 = "
+                                "a few minutes, 5 = weeks). Be honest with the numbers: simple fixes are often low effort."
+                                if bt else
+                                "Check the student's argument. Give their main claim, their strongest point, and 2 to 4 weak spots. For each weak "
+                                "spot, copy the exact words from their text in 'quote', say the problem (like an overclaim, no evidence, a "
+                                "small sample, or a reason that doesn't follow), and a fix. Be kind and specific.")
+                        with self.bot.llm.smart():
+                            raw = self.bot.llm.chat([{"role": "system", "content": sys_}, {"role": "user", "content": (bt or at)[:3000]}],
+                                                    max_tokens=900, temperature=0.4, schema=studytools.BRAINSTORM_SCHEMA if bt else studytools.ARGUE_SCHEMA)
+                        data = json.loads(raw)
+                        text = studytools.rank_ideas(bt, data["ideas"]) if bt else studytools.check_argument(at, data)
+                    except Exception as e:
+                        text = None
+                        print(time.strftime("%Y-%m-%d %H:%M:%S"), "Brainstorm / argument check didn't work:", repr(e)[:200], flush=True)
+                    if text:
+                        with self.lock:
+                            msg["answers"].append({"q": q, "a": text, "writing": False, "confidence": None, "model": self.bot.llm.used(), "smart": True,
+                                                   "seconds": round(time.time() - msg["time"], 1)})
+                            self._save(chat)
+                        continue
                 quick = None                                       # ⏲️ timers, ✅ the to-do list, and "which one do you mean?"
                 if (tm := assist.timer(q)):
                     quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],

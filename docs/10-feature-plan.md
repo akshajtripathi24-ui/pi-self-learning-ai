@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 377 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 379 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -834,9 +834,9 @@ Everything in this part copies something the real Claude can do (in the Claude a
 694. **Write emails and letters in your tone**, as a document you can copy.
 695. **Summarize a long document into bullet points**, with page numbers.
 696. **Turn notes into a polished essay outline**.
-697. **Brainstorm**, then rank the ideas in a table.
+697. ✅ **Brainstorm**, then rank the ideas in a table.
 698. ✅ **Rewrite for a reading level** (age 8, age 12 or adult).
-699. **Check your argument for weak spots**.
+699. ✅ **Check your argument for weak spots**.
 700. ✅ **Make a study plan** from a test date and topics.
 
 ## Q. 🐞 Full bug check on every device (the last step)

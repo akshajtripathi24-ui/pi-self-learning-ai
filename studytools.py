@@ -215,3 +215,80 @@ def style_stats(sample):
     if re.search(r"\b(?:I|I'm|my|me)\b", sample) and len(re.findall(r"\b(?:I|I'm|my|me)\b", sample)) / max(1, len(words)) > 0.02:
         notes.append("Writes in the first person (I, my).")
     return notes
+
+
+# ---------------------------------------------------------------- 💡 brainstorm, then rank (feature 697)
+BRAINSTORM = re.compile(r"^\s*(?:please\s+)?(?:brainstorm|give\s+me\s+(?:some\s+)?ideas?\s+(?:for|about|on)|come\s+up\s+with\s+(?:some\s+)?ideas?\s+(?:for|about))\s*:?\s*(.{3,300})$", re.I | re.S)
+BRAINSTORM_SCHEMA = {"type": "object", "properties": {"ideas": {"type": "array", "minItems": 5, "maxItems": 8, "items": {
+    "type": "object", "properties": {"idea": {"type": "string"}, "why": {"type": "string"},
+                                    "impact": {"type": "integer", "minimum": 1, "maximum": 5}, "effort": {"type": "integer", "minimum": 1, "maximum": 5}},
+    "required": ["idea", "why", "impact", "effort"]}}}, "required": ["ideas"]}
+
+
+def brainstorm_topic(q):
+    m = BRAINSTORM.match(q or "")
+    return m.group(1).strip(" ?.") if m else None
+
+
+def rank_ideas(topic, ideas):
+    """Python ranks the ideas: score = impact x 2 - effort (more good, less work first), ties keep the AI's order."""
+    seen, clean = set(), []
+    for it in ideas:
+        key = re.sub(r"\W+", " ", it["idea"].lower()).strip()
+        if key and key not in seen:
+            seen.add(key)
+            clean.append(it)
+    ranked = sorted(enumerate(clean), key=lambda x: (-(x[1]["impact"] * 2 - x[1]["effort"]), x[0]))
+    def cut(t, n):                                         # (at a word, not in the middle of one)
+        t = " ".join(t.replace("|", "/").split())
+        return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    rows = "\n".join("| %d | %s | %s | %s | %s | **%d** |" % (k + 1, cut(it["idea"], 100), cut(it["why"], 140),
+                                                            "⭐" * it["impact"], "🔨" * it["effort"], it["impact"] * 2 - it["effort"])
+                     for k, (_, it) in enumerate(ranked))
+    return ("💡 **%d ideas for: %s**, best first\n\n| # | Idea | Why | Impact | Effort | Score |\n|---|---|---|---|---|---|\n%s\n\n"
+            "*The AI rated impact and effort (1 to 5); Python worked out the score (impact × 2 − effort) and sorted them, so "
+            "big wins that are easy come first. The ratings are the AI's guesses, so trust your own judgement too.*") % (len(ranked), topic, rows)
+
+
+# ---------------------------------------------------------------- 🧐 check an argument for weak spots (feature 699)
+ARGUE = re.compile(r"^\s*(?:please\s+)?(?:check|find|look\s+for|what\s+are)\s+(?:the\s+)?(?:weak\s+spots|weaknesses|holes|flaws|problems)\s+(?:in|of)\s+"
+                   r"(?:my|this|the)\s+(?:argument|essay|reasoning|paragraph|claim)\s*:?\s*(.{60,})$|"
+                   r"^\s*(?:please\s+)?(?:check|critique)\s+(?:my|this)\s+argument\s*:?\s*(.{60,})$", re.I | re.S)
+ARGUE_SCHEMA = {"type": "object", "properties": {
+    "claim": {"type": "string"}, "strongest_point": {"type": "string"},
+    "weak_spots": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "object", "properties": {
+        "quote": {"type": "string"}, "problem": {"type": "string"}, "fix": {"type": "string"}}, "required": ["quote", "problem", "fix"]}}},
+    "required": ["claim", "strongest_point", "weak_spots"]}
+
+
+def argument_text(q):
+    m = ARGUE.match(q or "")
+    return (m.group(1) or m.group(2)).strip() if m else None
+
+
+def _norm(t):
+    return re.sub(r"[^a-z0-9 ]+", "", re.sub(r"\s+", " ", (t or "").lower())).strip()
+
+
+def check_argument(text, result):
+    """Keeps only weak spots whose quote really is in the text (Python checks it), and writes the answer."""
+    body = _norm(text)
+    kept, dropped = [], 0
+    for w in result["weak_spots"]:
+        q = _norm(w["quote"])
+        words = q.split()
+        found = q and (q in body or (len(words) >= 4 and difflib.SequenceMatcher(a=q, b=body).find_longest_match(0, len(q), 0, len(body)).size >= 0.8 * len(q)))
+        if found:
+            kept.append(w)
+        else:
+            dropped += 1
+    lines = ["🧐 **Your main claim:** %s" % result["claim"], "", "💪 **Strongest point:** %s" % result["strongest_point"], ""]
+    if kept:
+        lines.append("**Weak spots** (each quote checked by Python: it's really in your text):")
+        for k, w in enumerate(kept, 1):
+            lines += ["", "%d. > %s" % (k, w["quote"].strip()), "   - **Problem:** %s" % w["problem"], "   - **Try:** %s" % w["fix"]]
+    else:
+        lines.append("I couldn't find a weak spot I could point to in your exact words.")
+    if dropped:
+        lines += ["", "*(%d more weak spot%s left out, because the AI quoted words that aren't in your text.)*" % (dropped, "" if dropped == 1 else "s")]
+    return "\n".join(lines)
