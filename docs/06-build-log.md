@@ -1138,3 +1138,20 @@ None of these use the AI model, so they answer straight away.
 **Tested:**
 - "Study guide about honey bees as a Word document": 3 articles read, 639 words written, a real .docx, in 55 seconds.
 - "4 slides about honey bees", on a phone and a computer, with no errors: ▶ Run it, then a real .pptx in 42 to 59 seconds, with every source number checked.
+
+### 107. Your answer rules, "try the other model", and lookups on or off for each chat
+**New:**
+- **"How should Pi AI answer you?"** in Settings, next to "Tell the AI more about you". Whatever you write (like "keep answers short" or "use metric units") is followed in every chat.
+- **⚡ Try fast / 🧠 Try smart** next to 🔄 Try again, when two models run: answer again with the other model, to compare.
+- **🔎 in the chat's top bar** turns looking things up on or off for that chat. Off is faster, and answers come from what it already knows.
+- **⏱️ Stopwatch:** "start a stopwatch" counts up until you press Stop, and stays stopped after reloading the page (it goes with the timers from #104).
+
+**Problem 1:** the 🔎 button didn't change when pressed, because the chat's setting wasn't sent to the page. **Fix:** it is now.
+
+**Problem 2 (in the plan list):** I first ticked the wrong three features (a settings drawer, a usage meter and a prompt improver, which aren't built). **Fix:** unticked, and ticked the right ones (custom instructions, the search switch, and retry with the other model).
+
+**Tested:**
+- The rule "end every answer with: Keep building!" was followed.
+- With 🔎 off, there was no lookup, on a phone and a computer, with no errors.
+- With two models (0.8B fast + 2B smart): a 0.8B answer, then 🧠 Try smart gave a 2B answer, and the button changed to ⚡ Try fast.
+- The stopwatch read 0:03 after 4 seconds, stopped at 0:04, and still said 0:04 (stopped) after reloading, on a phone and a computer.

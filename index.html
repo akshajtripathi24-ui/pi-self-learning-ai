@@ -272,8 +272,9 @@ body.art-full .artpanel{width:100vw}
 .timercard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:15px}
 .timercard .tbar{flex:1;min-width:80px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
 .timercard .tbar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s linear}
-.timercard.done{opacity:.75}.timercard.done [data-tstop]{display:none}
+.timercard.done{opacity:.75}.timercard.done [data-tstop],.timercard.done [data-swstop]{display:none}
 .chathead{position:relative}
+#chatlookup.off{opacity:.45;filter:grayscale(1)}
 #exportmenu{position:absolute;right:12px;top:52px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25)}
 #exportmenu.hide{display:none}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
@@ -479,6 +480,8 @@ body.art-full .artpanel{width:100vw}
     <label for="setabout">Tell the AI more about you (optional)</label>
     <textarea id="setabout" class="field" rows="4" maxlength="400" placeholder="like: I'm learning SolidWorks and building a Mars rover with an Arduino. Explain things with examples."></textarea>
     <div class="muted" id="setaboutn" style="font-size:12px;text-align:right">0 / 400</div>
+    <label for="setprefs">How should Pi AI answer you? (followed in every chat)</label>
+    <textarea id="setprefs" class="field" rows="3" maxlength="400" placeholder="like: Keep answers short. Use examples from robotics. Use metric units."></textarea>
     <div class="bar"><button id="setsaveabout">Save</button></div>
     <div class="err" id="setaboutmsg"></div>
   </section>
@@ -767,6 +770,7 @@ body.art-full .artpanel{width:100vw}
 <!-- ============================================================ part 4: talk to the AI -->
 <main id="page-chat" class="hide chatpage">
   <div class="chathead"><b id="chattitle">New chat</b><span class="model hide" id="chatproj"></span><span class="model" id="chatmodel">not connected yet</span><span style="flex:1"></span>
+    <button class="iconbtn" id="chatlookup" title="Looking things up: on (press to answer from memory only, faster)" aria-label="Look things up in this chat" aria-pressed="true">🔎</button>
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatprint" title="Print or save as PDF" aria-label="Print or save as PDF">🖨️</button>
     <button class="iconbtn" id="chatexport" title="Export this chat" aria-label="Export this chat">⬇️</button>
@@ -1196,6 +1200,7 @@ async function loadChat() {
       if (a.agent && a.agent.state === 'planned') notes += `<div class="bar" style="margin-top:8px"><button class="small" data-runplan>▶ Run it</button></div>`;
       if (a.choices) notes += `<div class="bar choices" style="margin-top:8px;flex-wrap:wrap">${a.choices.map(c => `<button class="ghost small" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
       if (a.timer) notes += `<div class="timercard" data-end="${Math.round((a.timer_from + a.timer) * 1000)}" data-total="${a.timer}">⏲️ <b class="tleft">…</b><div class="tbar"><i></i></div><button class="ghost small" data-tstop>Stop</button></div>`;
+      if (a.stopwatch_from) notes += `<div class="timercard sw" data-start="${Math.round(a.stopwatch_from * 1000)}">⏱️ <b class="tleft">0:00</b><button class="ghost small" data-swstop>Stop</button></div>`;
       if (a.permission) notes += `<div class="bar permask" style="margin-top:8px"><button class="small" data-permit="once" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">✅ Allow once</button><button class="ghost small" data-permit="always" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Always allow</button><button class="ghost small" data-permit="deny" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Deny</button></div>`;
       if (a.connector && !a.writing) notes += `<div class="fix">🔌 From your ${esc(a.connector)}</div>`;
       if (a.skills && a.skills.length && !a.writing) notes += `<div class="fix">🧩 Used: ${a.skills.map(esc).join(', ')}</div>`;
@@ -1225,7 +1230,8 @@ async function loadChat() {
       if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
-      const regen = last && !c.busy ? '<button class="act" data-regen="1">🔄 Try again</button>' : '';
+      const regen = last && !c.busy ? '<button class="act" data-regen="1">🔄 Try again</button>' + (c.two_models && a.model
+        ? `<button class="act" data-regen="1" data-model="${a.smart ? 'fast' : 'smart'}" title="Answer again with the ${a.smart ? 'fast' : 'smart'} model">${a.smart ? '⚡ Try fast' : '🧠 Try smart'}</button>` : '') : '';
       if (pair) {
         const done = !a.writing && !a.writing_b;
         const opts = ['a', 'b'].map((k, j) => `<div class="opt"><b>Answer ${j + 1}</b>${esc(a[k])}${(k === 'a' ? a.writing : a.writing_b) ? '<span class="cursor">▌</span>' : ''}` +
@@ -1313,6 +1319,9 @@ async function loadChat() {
   const p = c.picks || {};
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
   $('chatexport').disabled = !c.chat;
+  const lookOn = !(c.chat && c.chat.no_lookup);
+  $('chatlookup').classList.toggle('off', !lookOn); $('chatlookup').setAttribute('aria-pressed', lookOn); $('chatlookup').disabled = !c.chat;
+  $('chatlookup').title = lookOn ? 'Looking things up: on (press to answer from memory only, faster)' : 'Looking things up: off (press to turn it on)';
   const long = c.chat && c.chat.messages.length >= 30 && !c.busy;     // (feature 623: long chats get slower on a Pi)
   $('longnote').classList.toggle('hide', !long);
 }
@@ -1342,8 +1351,9 @@ $('chatstop').onclick = async () => {
   try { await post('/api/chat/stop', {}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
   loadChat();
 };
-async function regenerate() {
-  try { await post('/api/chat/regenerate', {chat: chatId}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+async function regenerate(e) {
+  const model = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.model : undefined;
+  try { await post('/api/chat/regenerate', {chat: chatId, model}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
   chatAsk++; chatLoading = false; chatHtml = '';        // show the new answer starting, not an out-of-date refresh
   loadChat();
 }
@@ -1580,7 +1590,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400';
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || '';
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -1614,7 +1624,7 @@ $('setsaveprofile').onclick = async () => { const r = await act('setprofilemsg',
 $('setabout').oninput = () => $('setaboutn').textContent = $('setabout').value.length + ' / 400';
 $('setsaveabout').onclick = async () => {
   const uses = [...$('setuses').querySelectorAll('input:checked')].map(i => i.value);
-  const r = await act('setaboutmsg', () => post('/api/me/update', {uses, about: $('setabout').value}), '✅ Saved. The AI will use this from your next question.');
+  const r = await act('setaboutmsg', () => post('/api/me/update', {uses, about: $('setabout').value, prefs: $('setprefs').value}), '✅ Saved. The AI will use this from your next question.');
   if (r) me = Object.assign(me, r);
 };
 let emailToken = null;
@@ -2208,6 +2218,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-runplan]')) { e.target.closest('[data-runplan]').disabled = true; $('chatin').value = '▶ Run the plan'; growBox(); sendChat(false); return; }
   const c = e.target.closest('[data-choice]');
   if (c) { c.closest('.choices').querySelectorAll('button').forEach(x => x.disabled = true); $('chatin').value = 'What is ' + c.dataset.choice + '?'; growBox(); sendChat(false); return; }
+  const sw = e.target.closest('[data-swstop]');
+  if (sw) { const card = sw.closest('.timercard'); store.set('swstop:' + card.dataset.start, String(Date.now())); tickTimers(); return; }
   const t = e.target.closest('[data-tstop]');
   if (t) { const card = t.closest('.timercard'); store.set('timerdone:' + card.dataset.end, '1'); card.classList.add('done'); card.querySelector('.tleft').textContent = 'Stopped'; }
 });
@@ -2216,8 +2228,17 @@ function ring() {
     [0, 0.35, 0.7].forEach(at => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.15;
       o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + 0.2); }); } catch (e) {}
 }
+function fmtTime(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
 function tickTimers() {
-  document.querySelectorAll('.timercard:not(.done)').forEach(card => {
+  document.querySelectorAll('.timercard.sw').forEach(card => {             // ⏱️ stopwatches count up until you press Stop
+    const start = +card.dataset.start, stopped = +store.get('swstop:' + start) || 0;
+    card.querySelector('.tleft').textContent = fmtTime(Math.max(0, Math.floor(((stopped || Date.now()) - start) / 1000))) + (stopped ? ' (stopped)' : '');
+    card.classList.toggle('done', !!stopped);
+  });
+  document.querySelectorAll('.timercard:not(.done):not(.sw)').forEach(card => {
     const end = +card.dataset.end, left = Math.max(0, Math.round((end - Date.now()) / 1000)), total = +card.dataset.total || 1;
     if (store.get('timerdone:' + end)) { card.classList.add('done'); card.querySelector('.tleft').textContent = left ? 'Stopped' : "⏰ Time's up!"; return; }
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
@@ -2234,6 +2255,13 @@ $('longnew').onclick = e => {
   const qs = chat.chat.messages.slice(-6).map(m => m.you.slice(0, 80));
   const summary = `Continuing from my chat "${chat.chat.title}". We talked about: ${qs.join('; ')}. `;
   $('chatnew').click(); setTimeout(() => { $('chatin').value = summary; growBox(); $('chatin').focus(); }, 300);
+};
+
+$('chatlookup').onclick = async () => {
+  if (!chat || !chat.chat) return;
+  const on = !!chat.chat.no_lookup;
+  await post('/api/chat/lookup', {chat: chatId, on}); toast(on ? '🔎 Looking things up in this chat' : '🔎 Off: answers come from memory only (faster) in this chat');
+  chatHtml = ''; loadChat();
 };
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }

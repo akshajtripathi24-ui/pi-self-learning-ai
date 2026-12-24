@@ -77,6 +77,10 @@ def timer(q):
     return {"seconds": int(total), "label": m.group(1).strip()}
 
 
+def stopwatch(q):
+    return bool(re.search(r"\b(?:start|begin|run)\s+(?:a\s+|the\s+)?stop\s?watch\b|^\s*stop\s?watch\s*[.!]?\s*$", q or "", re.I))
+
+
 def todo(q):
     t = (q or "").strip()
     if re.search(r"\b(?:what(?:'s| is)\s+on|show(?:\s+me)?|read|list)\s+(?:my\s+)?(?:to-?do|todo)(?:\s+list)?\b", t, re.I):

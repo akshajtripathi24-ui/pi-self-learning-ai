@@ -435,12 +435,12 @@ class Accounts:
 
     def me(self, s):
         if s.get("guest"):
-            return {"username": "Guest", "email": None, "name": "Guest", "avatar": None, "uses": [], "about": "", "twofa": "off",
+            return {"username": "Guest", "email": None, "name": "Guest", "avatar": None, "uses": [], "about": "", "prefs": "", "twofa": "off",
                     "use_options": USE_OPTIONS, "email_ready": self.send.email_ready(), "guest": True}
         p = self.profile(s)
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
-                "about": p["about"], "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
+                "about": p["about"], "prefs": p.get("prefs", ""), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
         p = self.profile(s)
@@ -453,6 +453,8 @@ class Accounts:
             p["uses"] = [u for u in USE_OPTIONS if u in (changes["uses"] or [])]
         if "about" in changes:
             p["about"] = str(changes["about"] or "").strip()[:400]
+        if "prefs" in changes:                               # how you like answers (followed in every chat)
+            p["prefs"] = str(changes["prefs"] or "").strip()[:400]
         if "avatar" in changes:
             p["avatar"] = check_avatar(changes["avatar"])
         with self.lock:

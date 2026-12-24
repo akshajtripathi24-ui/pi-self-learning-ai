@@ -819,8 +819,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/chat/stop":
                 lab.chat.stop(me)
                 return self._send(200, {"ok": True})
+            if path == "/api/chat/lookup":
+                return self._send(200, {"ok": lab.chat.set_lookup(me, str(body.get("chat", "")), bool(body.get("on")))})
             if path == "/api/chat/regenerate":
-                cid = lab.chat.regenerate(me, str(body.get("chat", "")))
+                cid = lab.chat.regenerate(me, str(body.get("chat", "")), body.get("model"))
                 if not cid:
                     return self._send(409, {"error": "Wait until it finishes answering."})
                 return self._send(200, lab.chat.status(me, cid))

@@ -794,6 +794,8 @@ class Chat:
             bits.append("In their own words: %s" % profile["about"][:400])
         self.notes[owner] = ("\nAbout the student, from their settings (use it to help them, but don't repeat it back): "
                              + " ".join(bits)) if bits else ""
+        if profile.get("prefs"):                             # their own rules for answers: followed in every chat
+            self.notes[owner] += "\nHow the student wants you to answer (always follow this): %s" % profile["prefs"][:400]
 
     # ------------------------------------------------------------ saving and listing chats
     def save_all(self):
@@ -1092,14 +1094,15 @@ class Chat:
         with self.lock:
             c = self._mine(owner, chat_id)
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
-                                          "incognito": bool(c.get("incognito")), "project": c.get("project"),
+                                          "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
                                           "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
                     "busy": self.busy, "busy_chat": self.busy_chat if mine else None, "someone_else": self.busy and not mine,
                     "stage": self.stage if mine else None,
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
-                    "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner)}
+                    "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
+                    "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):
         cid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
@@ -1256,14 +1259,25 @@ class Chat:
             if self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner:
                 self.stop_asked = True
 
-    def regenerate(self, owner, chat_id):
-        """The 🔄 button: answer your last message again, a bit differently."""
+    def set_lookup(self, owner, chat_id, on):
+        """🔎 Look things up in this chat, or answer from memory only (faster)."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c:
+                return False
+            c["no_lookup"] = not on
+            self._save(c)
+            return True
+
+    def regenerate(self, owner, chat_id, model=None):
+        """The 🔄 button: answer your last message again, a bit differently. model="smart" or "fast": with that model."""
         with self.lock:
             c = self._mine(owner, chat_id)
             if self.busy or not c or not c["messages"]:
                 return None
             msg = c["messages"][-1]
             msg["answers"], msg["error"], msg["stopped"], msg["suggestions"] = [], None, False, []
+            msg["force_model"] = model if model in ("smart", "fast") else None
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         threading.Thread(target=self._work, args=(c, msg, True, False, True), daemon=True).start()
@@ -1530,6 +1544,8 @@ class Chat:
                 if (tm := assist.timer(q)):
                     quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],
                              "timer_from": time.time()}
+                elif assist.stopwatch(q):
+                    quick = {"a": "⏱️ Stopwatch started. Press Stop when you're done.", "stopwatch_from": time.time()}
                 elif (td := assist.todo(q)):
                     owner = chat.get("owner")
                     with self.lock:
@@ -1839,7 +1855,7 @@ class Chat:
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
+                if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
                     self._set("looking")
                     try:
                         looked = lookup.lookup(q, earlier)
@@ -1927,7 +1943,7 @@ class Chat:
                 if think and msg.get("think") == "auto":
                     entry["auto_think"] = True                    # (shown: "🤔 Thought first: this looked like a puzzle")
                 # two models: writing, explaining, code, files, thinking and long answers go to the smart one
-                entry["smart"] = bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
+                entry["smart"] = msg.get("force_model") == "smart" or msg.get("force_model") != "fast" and bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
                                       (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
                 stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next and not think, think=think)

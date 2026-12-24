@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 354 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 357 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -414,7 +414,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 332. **Remembers your projects** (with permission) to give better robotics help.
 333. **Remembers your level** in math and coding.
 334. **Remembers your favorite style** and answer length.
-335. **Custom instructions** ("always explain with examples").
+335. ✅ **Custom instructions** ("always explain with examples").
 336. **Name and nickname** it calls you.
 337. **Pronoun setting.**
 338. **Interests list** for better examples.
@@ -726,7 +726,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 610. ✅ **Live research view**: see each search and each source as it works.
 611. **Research reports as a document artifact** with a table of contents.
 612. **Hover a citation to see the exact quoted sentence**.
-613. **Search on/off switch per chat** (answer from memory only, or look things up).
+613. ✅ **Search on/off switch per chat** (answer from memory only, or look things up).
 614. **"Sources" panel listing everything it read for a chat**.
 
 **Thinking, like Claude's extended thinking**
@@ -738,7 +738,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Chat, the way Claude works**
 620. **Edit any earlier message**, not just the last one, and branch from there.
-621. **Retry with the other model (Fast or Smart) from the answer menu**.
+621. ✅ **Retry with the other model (Fast or Smart) from the answer menu**.
 622. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
 623. ✅ **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
 624. **Select text in an answer and ask about just** that part (quote reply).
