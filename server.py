@@ -944,6 +944,11 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as e:
                     return self._send(500, {"error": "The PDF couldn't be made (%s)." % str(e)[:100]})
                 return self._send(200, data, "application/pdf")
+            if path == "/api/schedules":                      # ⏰ your scheduled tasks and reminders
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                return self._send(200, {"schedules": lab.chat.schedule_action(s_["aid"], str(body.get("action", "list")), str(body.get("id", "")))})
             if path == "/api/skills":
                 s_ = self._who()
                 if not s_:

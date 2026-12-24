@@ -94,3 +94,70 @@ def todo(q):
     if m and re.search(r"to-?do|todo|done\s+with|cross\s+off|check\s+off", t, re.I):
         return "done", m.group(1).strip(" \"'")
     return None
+
+
+# ---------------------------------------------------------------- ⏰ scheduled tasks and reminders (feature 662)
+#   "every morning at 7, quiz me on 5 spelling words"  -> {"repeat": "daily", "time": "07:00", "task": "quiz me on 5 spelling words"}
+#   "quiz me on states every weekday at 4pm"            -> {"repeat": "weekdays", ...}
+#   "remind me at 5pm to do my homework"                -> {"repeat": "once", "time": "17:00", "task": "do my homework", "remind": True}
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+PART_OF_DAY = {"morning": "07:00", "afternoon": "15:00", "evening": "18:00", "night": "20:00", "day": "08:00"}
+_TIME = r"(?P<time>\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|noon|midnight)"
+_EVERY = r"(?:(?:every|each)\s+(?P<every>day|morning|afternoon|evening|night|weekday|school\s*day|week|%s)s?|(?P<daily>daily))" % "|".join(WEEKDAYS)
+
+
+def _clock(t):
+    t = (t or "").strip().lower().replace(".", "")
+    if t == "noon":
+        return "12:00"
+    if t == "midnight":
+        return "00:00"
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", t)
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+    if ap == "pm" and h < 12:
+        h += 12
+    if ap == "am" and h == 12:
+        h = 0
+    return "%02d:%02d" % (h, mi) if h < 24 and mi < 60 else None
+
+
+TASK_VERB = re.compile(r"^(?:please\s+)?(?:quiz|tell|give|send|ask|teach|show|make|write|help|check|summarize|read|test|list|share|suggest|"
+                       r"create|pick|explain|remind|draw|plan|practice|review)\b", re.I)
+
+
+def schedule(q):
+    q = (q or "").strip().rstrip(".!")
+    m = re.match(r"^\s*(?:please\s+)?remind\s+me\s+(?P<day>today\s+|tomorrow\s+)?at\s+" + _TIME + r"\s+(?:to|that|about)\s+(?P<task>.{2,200})$", q, re.I)
+    if m:
+        t = _clock(m.group("time"))
+        return t and {"repeat": "once", "time": t, "task": m.group("task").strip(), "remind": True,
+                      "tomorrow": bool(m.group("day") and "tomorrow" in m.group("day").lower())}
+    for rx in (r"^\s*(?:please\s+)?" + _EVERY + r"(?:\s+at\s+" + _TIME + r")?\s*,?\s+(?P<task>.{3,300})$",
+               r"^\s*(?:please\s+)?at\s+" + _TIME + r"\s+" + _EVERY + r"\s*,?\s+(?P<task>.{3,300})$",
+               r"^\s*(?P<task>.{3,300}?)\s*,?\s+" + _EVERY + r"(?:\s+at\s+" + _TIME + r")?$"):
+        m = re.match(rx, q, re.I)
+        if not m:
+            continue
+        every = (m.group("every") or "day").lower().replace(" ", "")
+        t = _clock(m.group("time")) if m.group("time") else PART_OF_DAY.get(every, "08:00")
+        if not t:
+            return None
+        repeat = ("weekdays" if every in ("weekday", "schoolday") else "weekly:%d" % WEEKDAYS.index(every) if every in WEEKDAYS
+                  else "weekly:%d" % 0 if every == "week" else "daily")
+        task = m.group("task").strip(" ,")
+        if len(task) < 3 or not TASK_VERB.match(task):      # ("I go to school every day" is a fact, not a task)
+            return None
+        return {"repeat": repeat, "time": t, "task": task}
+    return None
+
+
+def describe_schedule(s):
+    t = s["time"]
+    h, mi = int(t[:2]), int(t[3:])
+    clock = "%d:%02d %s" % (h % 12 or 12, mi, "am" if h < 12 else "pm")
+    r = s["repeat"]
+    when = ("every day" if r == "daily" else "every weekday" if r == "weekdays" else
+            "every %s" % WEEKDAYS[int(r.split(":")[1])].title() if r.startswith("weekly") else ("tomorrow" if s.get("tomorrow") else "today"))
+    return "%s at %s" % (when, clock)

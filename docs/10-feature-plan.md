@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 364 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 366 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -341,7 +341,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 263. ✅ **Unit converter.**
 264. **Currency converter,** clearly marked with the date of the rate.
 265. ✅ **Timer and stopwatch.**
-266. **Reminders,** shown when you open the chat.
+266. ✅ **Reminders,** shown when you open the chat.
 267. ✅ **To-do list** the AI can add to.
 268. ✅ **Calendar math:** days until, and dates after.
 269. ✅ **World clock.**
@@ -789,7 +789,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
 660. ✅ **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
 661. **Background tasks** with a notification when they're done.
-662. **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
+662. ✅ **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
 
 **Apps, like Claude's apps**
 663. **Quick-ask popup**: a tiny window for fast questions.

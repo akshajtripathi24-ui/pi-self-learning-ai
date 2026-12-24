@@ -662,6 +662,7 @@ class Chat:
         self.stage, self.stage_since = None, 0
         self.stop_asked = False
         self.cut_in = False
+        threading.Thread(target=self._scheduler, daemon=True).start()     # ⏰ scheduled tasks and reminders
         self.max_tokens = 300                # you sent a new question while it wrote follow-ups: the answer is done, finish fast
         self.known = {}                    # word -> is it one token? (so each word is only checked once)
 
@@ -897,6 +898,74 @@ class Chat:
             if action != "list":
                 self._save_skills(owner)
             return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
+
+    # ------------------------------------------------------------ ⏰ scheduled tasks (feature 662)
+    def _scheduler(self):
+        while True:
+            time.sleep(20)
+            try:
+                self._run_due()
+            except Exception as e:                            # (one bad task mustn't stop the others)
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "Scheduled task problem:", repr(e)[:200], flush=True)
+
+    def _run_due(self, now=None):
+        now = now or time.time()
+        lt, today = time.localtime(now), time.strftime("%Y-%m-%d", time.localtime(now))
+        hm = time.strftime("%H:%M", lt)
+        due = []
+        with self.lock:
+            for owner, st in list(self.skills.items()):
+                if owner not in self.keys:                    # (signed out: their chats are locked, so it can't write one)
+                    continue
+                for sc in st.get("schedules", []):
+                    if sc.get("last") == today or hm < sc["time"]:
+                        continue
+                    r = sc["repeat"]
+                    if (r == "once" and sc.get("date") != today) or (r == "weekdays" and lt.tm_wday > 4) or \
+                            (r.startswith("weekly:") and lt.tm_wday != int(r.split(":")[1])):
+                        continue
+                    late = (lt.tm_hour * 60 + lt.tm_min) - (int(sc["time"][:2]) * 60 + int(sc["time"][3:]))
+                    if late > 180:                            # more than 3 hours late (the Pi was off): skip today's, honestly
+                        sc["last"], sc["missed"] = today, sc.get("missed", 0) + 1
+                        self._save_skills(owner)
+                        continue
+                    due.append((owner, sc, late))
+        for owner, sc, late in due:
+            if self.busy:                                     # answering someone: try again in 20 seconds
+                return
+            note = (" (ran %d minutes late: the Pi was busy or off)" % late) if late > 10 else ""
+            if sc.get("remind"):                              # a reminder needs no AI: just show it
+                with self.lock:
+                    c = self._new(owner)
+                    c["title"], c["titled"], c["sched_unseen"] = "⏰ " + sc["task"][:50], True, True
+                    c["messages"].append({"you": "⏰ Reminder (%s)" % assist.describe_schedule(sc), "fixed": "⏰ Reminder", "error": None,
+                                          "time": time.time(), "answers": [{"q": "reminder", "a": "⏰ **Reminder:** %s%s" % (sc["task"], note),
+                                                                           "writing": False, "skill_made": True}]})
+                    self._save(c)
+            else:
+                cid = self.send(owner, sc["task"], suggest=False, compare=False, fix=False)
+                if not cid:
+                    return
+                with self.lock:
+                    c = self.chats.get(cid)
+                    if c:
+                        c["title"], c["titled"], c["sched_unseen"] = "⏰ " + sc["task"][:50], True, True
+                        if note:
+                            c["messages"][-1]["sched_note"] = note
+            with self.lock:
+                sc["last"] = today
+                st = self.skills.get(owner, {})
+                if sc["repeat"] == "once":
+                    st["schedules"] = [x for x in st.get("schedules", []) if x["id"] != sc["id"]]
+                self._save_skills(owner)
+
+    def schedule_action(self, owner, action, sid=None):
+        with self.lock:
+            st = self.skills.setdefault(owner, {"items": [], "off": []})
+            if action == "delete":
+                st["schedules"] = [x for x in st.get("schedules", []) if x["id"] != sid]
+                self._save_skills(owner)
+            return [dict(x, when=assist.describe_schedule(x)) for x in st.get("schedules", [])]
 
     # ------------------------------------------------------------ 🤖 agent mode: run a plan step by step
     def _run_plan(self, chat, msg, q):
@@ -1142,6 +1211,9 @@ class Chat:
     def status(self, owner, chat_id=None):
         with self.lock:
             c = self._mine(owner, chat_id)
+            if c and chat_id and c.get("sched_unseen"):        # you opened it: it's seen
+                c["sched_unseen"] = False
+            unseen = [{"id": x["id"], "title": x["title"]} for x in self.chats.values() if x.get("owner") == owner and x.get("sched_unseen")]
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
                                           "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
                                           "messages": c["messages"][-60:]})) if c else None
@@ -1151,7 +1223,7 @@ class Chat:
                     "stage": self.stage if mine else None,
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
                     "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
-                    "usage": self.usage_of(owner),
+                    "usage": self.usage_of(owner), "scheduled_ready": unseen,
                     "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):
@@ -1624,6 +1696,26 @@ class Chat:
                 if (tm := assist.timer(q)):
                     quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],
                              "timer_from": time.time()}
+                elif (sc := assist.schedule(q)):
+                    owner = chat.get("owner")
+                    when = time.localtime(time.time() + (86400 if sc.get("tomorrow") else 0))
+                    if sc["repeat"] == "once" and not sc.get("tomorrow") and time.strftime("%H:%M") >= sc["time"]:
+                        when, sc["tomorrow"] = time.localtime(time.time() + 86400), True      # (5pm has passed: tomorrow)
+                    item = dict(sc, id=secrets.token_hex(4), made=time.time(), last=None, missed=0,
+                                date=time.strftime("%Y-%m-%d", when) if sc["repeat"] == "once" else None)
+                    with self.lock:
+                        st = self.skills.setdefault(owner, {"items": [], "off": []})
+                        items = st.setdefault("schedules", [])
+                        if len(items) >= 20:
+                            text = "You have 20 scheduled tasks, the most you can have. Delete one in Settings → Skills first."
+                        else:
+                            items.append(item)
+                            self._save_skills(owner)
+                            text = ("⏰ %s **%s**, %s. %s\n\nIt runs while you're signed in on this Pi (your chats are locked with your "
+                                    "sign-in), so if the Pi restarts, sign in again. See or delete it in Settings → Skills." % (
+                                        "Reminder set:" if sc.get("remind") else "Scheduled:", sc["task"], assist.describe_schedule(sc),
+                                        "It'll show up as a new chat marked ⏰." if sc.get("remind") else "Each time, it shows up as a new chat marked ⏰."))
+                    quick = {"a": text}
                 elif assist.stopwatch(q):
                     quick = {"a": "⏱️ Stopwatch started. Press Stop when you're done.", "stopwatch_from": time.time()}
                 elif (td := assist.todo(q)):

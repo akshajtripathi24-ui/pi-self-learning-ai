@@ -66,6 +66,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 21 | [Connectors](docs/21-connectors.md) | 🔌 Pi AI reads your ISS tracker, stock tracker, docking AI and weather station, with your permission |
 | 22 | [Agent mode](docs/22-agent.md) | 🤖 "/agent …": it plans the steps, waits for ▶ Run it, then researches, writes, calculates and makes the file |
 | 23 | [MCP server](docs/23-mcp.md) | 🔌 other AI apps (like Claude Code) can use Pi AI as a tool: exact math, look-ups and questions |
+| 24 | [Commands and schedules](docs/24-commands-and-schedules.md) | ⌨️ your own /commands, and ⏰ "every morning at 7, quiz me…" and reminders |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.

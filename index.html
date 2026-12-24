@@ -544,6 +544,9 @@ body.art-full .artpanel{width:100vw}
       <label for="skwhen">When to use it (words in your question, separated by commas)</label><input type="text" id="skwhen" class="field" maxlength="200" placeholder="worksheet, practice sheet">
       <label for="skinstr">What it should do</label><textarea id="skinstr" class="field" rows="3" maxlength="1500" placeholder="10 questions from easy to hard, a line for my name, and the answer key at the end"></textarea>
       <div class="bar"><button id="skaddbtn" class="small">Save the skill</button></div></details>
+    <h3 style="margin:18px 0 4px">⏰ Scheduled tasks and reminders</h3>
+    <p class="muted" style="margin-top:0">Make them by chatting: <i>every morning at 7, quiz me on 5 spelling words</i>, or <i>remind me at 5pm to do my homework</i>. Each run shows up as a new chat marked ⏰. They run while you're signed in on this Pi (your chats are locked with your sign-in).</p>
+    <div id="schedlist"></div>
     <h3 style="margin:18px 0 4px">⌨️ Your slash commands</h3>
     <p class="muted" style="margin-top:0">Shortcuts you type in the chat. <code>{input}</code> is replaced by what you type after the command. You can also make one by chatting: <i>/command /spell: Check the spelling of {input}</i></p>
     <div id="cmdlist"></div>
@@ -1346,6 +1349,12 @@ async function loadChat() {
   const p = c.picks || {};
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
   $('chatexport').disabled = !c.chat; $('chatinfobtn').disabled = !c.chat; showUsage(c.usage);
+  (c.scheduled_ready || []).forEach(x => {                // ⏰ a scheduled task just ran: tell you once (and on the computer, if you allowed it)
+    if (x.id === chatId || sessionStorage.getItem('schedtold:' + x.id)) return;
+    sessionStorage.setItem('schedtold:' + x.id, '1');
+    toast(`${x.title} is ready. Open it from your chats.`);
+    try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('Pi AI', {body: x.title + ' is ready'}); } catch (e) {}
+  });
   const lookOn = !(c.chat && c.chat.no_lookup);
   $('chatlookup').classList.toggle('off', !lookOn); $('chatlookup').setAttribute('aria-pressed', lookOn); $('chatlookup').disabled = !c.chat;
   $('chatlookup').title = lookOn ? 'Looking things up: on (press to answer from memory only, faster)' : 'Looking things up: off (press to turn it on)';
@@ -2207,7 +2216,7 @@ function cites(html, sources) {
 // ---------------------------------------------------------------- 🧩 skills (Settings)
 async function loadSkills() {
   let r; try { r = await post('/api/skills', {action: 'list'}); } catch (e) { return; }
-  showCommands(r.commands);
+  showCommands(r.commands); loadSchedules();
   $('skilllist').innerHTML = r.skills.map(k => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start">
       <input type="checkbox" data-skon="${esc(k.id)}" ${k.on ? 'checked' : ''} aria-label="Use the skill ${esc(k.name)}" style="margin-top:4px">
       <span class="p" style="flex:1"><b>${esc(k.name)}</b>${k.builtin ? ' <span class="muted" style="font-size:12px">· built in</span>' : ''}<br>
@@ -2215,6 +2224,12 @@ async function loadSkills() {
       ${k.builtin ? '' : `<button class="ghost small" data-skdel="${esc(k.id)}" aria-label="Delete the skill ${esc(k.name)}">🗑️</button>`}</div>`).join('');
   $('skilllist').querySelectorAll('[data-skon]').forEach(c => c.onchange = async () => { await post('/api/skills', {action: 'toggle', arg: {id: c.dataset.skon, on: c.checked}}); loadSkills(); });
   $('skilllist').querySelectorAll('[data-skdel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this skill?')) return; await post('/api/skills', {action: 'delete', arg: {id: b.dataset.skdel}}); loadSkills(); });
+}
+async function loadSchedules() {
+  let r; try { r = await post('/api/schedules', {action: 'list'}); } catch (e) { return; }
+  $('schedlist').innerHTML = r.schedules.length ? r.schedules.map(x => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1;overflow-wrap:anywhere">${x.remind ? '🔔' : '⏰'} <b>${esc(x.task)}</b><br><span class="muted" style="font-size:13px">${esc(x.when)}${x.last ? ' · last ran ' + esc(x.last) : ''}${x.missed ? ` · missed ${x.missed} (the Pi was off or you were signed out)` : ''}</span></span><button class="ghost small" data-scheddel="${esc(x.id)}" aria-label="Delete this scheduled task">🗑️</button></div>`).join('')
+    : '<p class="muted" style="font-size:13px">None yet.</p>';
+  $('schedlist').querySelectorAll('[data-scheddel]').forEach(b => b.onclick = async () => { await post('/api/schedules', {action: 'delete', id: b.dataset.scheddel}); loadSchedules(); });
 }
 function showCommands(cmds) {
   myCommands = cmds || []; cmdsLoaded = true;

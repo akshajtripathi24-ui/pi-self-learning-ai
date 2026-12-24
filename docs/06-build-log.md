@@ -1206,3 +1206,20 @@ None of these use the AI model, so they answer straight away.
 **Problem:** on a phone, the "yours" tag was cut off at the end of long commands, and the menu stopped at 8 commands, hiding /agent and /command. **Fix:** the tag sits next to the name, and the menu scrolls with all of them.
 
 **Tested** on a phone and a computer, with no errors: /eli5 was made by chatting. Typing "/el" showed only /eli5, Enter filled it in, and "magnets" got a 2-sentence answer for a 5-year-old. Settings listed it with a delete button.
+
+### 111. ⏰ Scheduled tasks and reminders
+**New:** "every morning at 7, quiz me on 5 spelling words", "quiz me on state capitals every weekday at 4pm" or "remind me at 5pm to do my homework". Each run shows up as a new chat marked ⏰, with a pop-up if the page is open. See and delete them in Settings → Skills. Guide: [24-commands-and-schedules.md](24-commands-and-schedules.md).
+
+**Problem 1:** "I go to school every day" and "what happens every day at noon" were taken as scheduled tasks. **Fix:** a task has to start with what to do (quiz me, tell me, give me…).
+
+**Problem 2:** the "every day / daily" part of the pattern wasn't grouped, so the pattern split in two and crashed. **Fix:** grouped. Found by the first test, before it reached the chat.
+
+**Problem 3:** a one-off reminder said "It'll pop up here" and then "Each time…", but it shows up as a new chat and only once. **Fix:** the wording matches what happens.
+
+**Honest limit:** it only runs while you're signed in on the Pi, because your chats are locked with a key that only exists then. If a run is more than 3 hours late (the Pi was off), it skips that day and counts it as missed, instead of quizzing you at midnight.
+
+**Tested:**
+- A quiz and a reminder set for 1 minute later both ran: the quiz as a ⏰ chat with an AI answer, the reminder as its own chat.
+- The one-off reminder deleted itself afterwards, and the daily one was marked "last ran today".
+- Simulated times: daily, weekdays (yes on Friday, no on Saturday), Fridays only, too early, 4½ hours late (skipped and counted as missed), signed out (doesn't run) and busy (waits) all did the right thing.
+- On a phone and a computer, the "⏰ … is ready" pop-up came at the right minute, with no errors.
