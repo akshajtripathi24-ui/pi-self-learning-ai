@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 329 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 320 of 700 features done (✅).** Every section was checked against the code; a feature only gets ✅ when it really works, so ones that only partly work are left unmarked.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
