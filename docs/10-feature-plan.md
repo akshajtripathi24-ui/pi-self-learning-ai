@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 372 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 377 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -737,9 +737,9 @@ Everything in this part copies something the real Claude can do (in the Claude a
 619. **Thinking summary for long thinking**, so you don't have to read it all.
 
 **Chat, the way Claude works**
-620. **Edit any earlier message**, not just the last one, and branch from there.
+620. ✅ **Edit any earlier message**, not just the last one, and branch from there.
 621. ✅ **Retry with the other model (Fast or Smart) from the answer menu**.
-622. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
+622. ✅ **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
 623. ✅ **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
 624. ✅ **Select text in an answer and ask about just** that part (quote reply).
 625. ✅ **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
@@ -749,12 +749,12 @@ Everything in this part copies something the real Claude can do (in the Claude a
 629. ✅ **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
 630. ✅ **Prompt improver**: rewrites your request to be clearer before you send it.
 631. ✅ **Chat search** that also searches inside your past messages, with jumps to the exact spot.
-632. **Artifacts and files** from a chat listed in one place.
+632. ✅ **Artifacts and files** from a chat listed in one place.
 
 **Styles and personalization, like Claude**
-633. **Make a style** from a writing sample you paste in.
+633. ✅ **Make a style** from a writing sample you paste in.
 634. **Styles per project**.
-635. **Preferences page**: "What should Pi AI know about how you like answers?".
+635. ✅ **Preferences page**: "What should Pi AI know about how you like answers?".
 636. ✅ **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
 
 **Memory, like Claude's memory**

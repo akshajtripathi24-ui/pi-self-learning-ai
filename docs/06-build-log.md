@@ -1260,3 +1260,24 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 - The 6-day plan put cells, atoms, forces and energy on days 1–4, practice on day 5, and review on day 6.
 - Rewrites went from grade 25.7 to 5.3 (asked: age 8, honestly flagged as still too hard) and from 14.6 to 4.3 (asked: age 10).
 - Two Word drafts: 1 changed, 1 added and 1 removed sentence, on a phone and a computer, with no errors.
+
+### 114. Edit any message (with versions), long chats that remember their start, your own writing styles
+**New:**
+- **✏️ Edit any of your messages.** The chat continues from there in a new version, and the old version (with everything after it) is kept. Switch with **‹ 1 / 2 ›**, like in Claude. Versions inside versions are kept too.
+- **🗜️ Long chats remember their start.** The AI sees the last 3 exchanges word for word. Older messages are now turned into a short summary that it reads with each answer, so a long chat never runs out of room.
+- **✍️ Your own writing styles** from a sample you paste. The AI describes the style, Python measures it (sentence length, reading level, exclamation marks, first person), and it appears in the ✍️ Style menu.
+- **🧩 Artifacts** (web pages and games it wrote) are now listed in the 📚 panel, and open from there.
+- Ticked in the plan: the "How should Pi AI answer you?" box from #107 is the preferences feature (635).
+
+**Problem 1:** editing your last message used to replace it, so that answer was gone for good. **Fix:** every edit keeps the old version.
+
+**Problem 2:** switching versions mixed up the edits made inside a version. **Fix:** each version keeps its own inner versions, and they come back with it. A test of edit → edit inside → switch → switch back → edit again kept every version right.
+
+**Problem 3 (my test, not Pi AI):** the long-chat test looked like it forgot the robot's name "Zippy". In fact Pi AI had split "What's my robot called, and which board does it use?" into two questions, and the first answer said "Your robot is named Zippy". My test only printed the second one. The summary itself kept the name, the Nano and the motors every time.
+
+**Honest note:** in that second answer, the small model added "L298N or L6230 drivers", which the student never said. The summary doesn't cause that, but it doesn't stop it either.
+
+**Tested** on a phone and a computer, with no errors:
+- Editing the first of three messages gave version 2 (6 × 8 = 48). ‹ brought back all three original messages, and › returned to the new one.
+- The click-counter page was listed in 📚 and opened in the artifact panel.
+- A "hype robot blogger" sample became 5 style instructions plus Python's measurements, and the next answer came out full of exclamation marks.

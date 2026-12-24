@@ -1266,6 +1266,7 @@ class Chat:
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
                                           "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
                                           "offset": max(0, len(c["messages"]) - 60),
+                                          "summarized": (c.get("summary") or {}).get("upto", 0),
                                           "branches": {k: {"n": len(b["tails"]), "cur": b["cur"]} for k, b in c.get("branches", {}).items()},
                                           "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner

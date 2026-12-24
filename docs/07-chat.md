@@ -22,6 +22,13 @@ Like other chatbots, you can have lots of separate chats:
 - **🆚 Two answers to pick from:** about 1 in 4 times, you get two answers side by side and pick the one you like better with 👍. One is written *carefully* (temperature 0.4) and one *creatively* (temperature 0.95), in a random order so you can't tell which is which. The one you pick becomes the answer (the other one is tucked away under "Show the other one"), and the sidebar counts which kind you pick more often: your own little experiment! It takes about twice as long on a Pi, so you can turn it off with the switch under your chats.
 - **⬇️ Export:** downloads the whole chat as a text file (Markdown, `.md`), including the math engine's steps.
 
+## Newer chat features
+- **✏️ Edit any of your messages**, not just the last one. The chat carries on from there in a new version, and the old one is kept: switch between them with **‹ 1 / 2 ›** on that message, like in Claude.
+- **🗜️ Long chats remember their start.** The AI only sees your last 3 exchanges word for word, so after that, older messages are turned into a short summary (under 120 words) that it reads with every answer. It's made in the spare moment after an answer, and your next question interrupts it.
+- **✍️ Your own writing styles:** Settings → Skills → "Make a style from a sample". Paste some writing, the AI describes the style, and Python measures sentence length, reading level and habits like exclamation marks. Then pick it in the chat's ✍️ Style menu.
+- **📚 In this chat** (top bar) lists the sources it read, the files it made, your attached files, pictures and **artifacts** (web pages and games). Click an artifact to open it.
+- **✨** makes your question clearer, **💬 Ask about this** appears when you select part of an answer, and **🔎** turns looking things up on or off for one chat.
+
 ## What happens when you press Send
 1. **✏️ It fixes your message.** The AI rewrites it with the spelling and grammar fixed, and shows you what it understood: "I read this as: What is the biggest planet?"
 2. **🛡️ A safety check makes sure it *only* fixed it.** Small AIs sometimes answer the question instead of fixing it ("…is Jupiter."), or change it. The check refuses the fix if:
