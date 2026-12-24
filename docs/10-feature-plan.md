@@ -252,66 +252,66 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 180. ✅ **Per-chat file list:** files attached to a chat stay with that chat.
 
 ## E. 💬 Chat features like Claude's (181–235)
-181. **Edit your message** and get a new answer.
+181. ✅ **Edit your message** and get a new answer.
 182. **Branches:** switch between the old and new answers (◀ 1/2 ▶).
-183. **Copy button** on every answer and code block.
-184. **Markdown rendering:** headings, lists, tables and bold text.
+183. ✅ **Copy button** on every answer and code block.
+184. ✅ **Markdown rendering:** headings, lists, tables and bold text.
 185. **Math rendering:** real fractions, powers and square roots on screen (LaTeX).
-186. **Code highlighting** for Python, Arduino C++, JavaScript and more.
+186. ✅ **Code highlighting** for Python, Arduino C++, JavaScript and more.
 187. **Run code button:** run Python answers in a safe sandbox and see the output.
-188. **Styles:** Normal, Concise, Explanatory and Formal, like Claude's styles.
+188. ✅ **Styles:** Normal, Concise, Explanatory and Formal, like Claude's styles.
 189. **Your own style:** write how you want it to talk.
-190. **Response length slider:** short, medium or long.
+190. ✅ **Response length slider:** short, medium or long.
 191. **Explain like I'm 10 / like a teacher / like an expert** buttons.
-192. **Continue button** when an answer gets cut off.
-193. **Starred chats** at the top of the list.
+192. ✅ **Continue button** when an answer gets cut off.
+193. ✅ **Starred chats** at the top of the list.
 194. **Chat folders.**
 195. **Pinned messages** inside a chat.
-196. **Search inside a chat.**
-197. **Search all chats by words in messages,** not just titles.
+196. ✅ **Search inside a chat.**
+197. ✅ **Search all chats by words in messages,** not just titles.
 198. **Share a chat as a read-only link** on your home network.
 199. **Export to PDF,** besides Markdown.
-200. **Print-friendly view.**
+200. ✅ **Print-friendly view.**
 201. **Message timestamps.**
-202. **Word and token counter.**
-203. **"Answered in 12 s" speed stat** under each answer.
-204. **Stop and keep editing:** stop, fix your question and resend.
-205. **Quick replies:** "Explain more", "Give an example", "Make it shorter".
+202. ✅ **Word and token counter.**
+203. ✅ **"Answered in 12 s" speed stat** under each answer.
+204. ✅ **Stop and keep editing:** stop, fix your question and resend.
+205. ✅ **Quick replies:** "Explain more", "Give an example", "Make it shorter".
 206. **Rewrite tools** for your own text: fix grammar, make it formal, make it shorter.
-207. **Summarize this chat.**
+207. ✅ **Summarize this chat.**
 208. **Turn a chat into notes or flashcards.**
-209. **Quiz me** on what we talked about.
-210. **Study mode:** it asks you questions and gives hints instead of answers (learn, don't copy).
-211. **Homework helper mode** that explains steps instead of just giving answers.
-212. **Brainstorm mode:** many ideas, fast.
-213. **Debate mode:** shows both sides of a question.
-214. **Story mode:** co-write a story, one paragraph each.
-215. **Translator mode** for many languages.
-216. **Writing coach:** feedback on your essays.
-217. **Code tutor mode** for Arduino and Python.
-218. **Robotics helper mode:** knows your projects and parts.
-219. **Prompt library:** saved prompts you use often.
-220. **Slash commands:** /image, /math, /wiki, /code and /quiz.
-221. **Keyboard shortcuts:** Enter to send, Shift+Enter for a new line, Ctrl+K for search.
-222. **Message queue:** type your next question while it's still answering.
+209. ✅ **Quiz me** on what we talked about.
+210. ✅ **Study mode:** it asks you questions and gives hints instead of answers (learn, don't copy).
+211. ✅ **Homework helper mode** that explains steps instead of just giving answers.
+212. ✅ **Brainstorm mode:** many ideas, fast.
+213. ✅ **Debate mode:** shows both sides of a question.
+214. ✅ **Story mode:** co-write a story, one paragraph each.
+215. ✅ **Translator mode** for many languages.
+216. ✅ **Writing coach:** feedback on your essays.
+217. ✅ **Code tutor mode** for Arduino and Python.
+218. ✅ **Robotics helper mode:** knows your projects and parts.
+219. ✅ **Prompt library:** saved prompts you use often.
+220. ✅ **Slash commands:** /image, /math, /wiki, /code and /quiz.
+221. ✅ **Keyboard shortcuts:** Enter to send, Shift+Enter for a new line, Ctrl+K for search.
+222. ✅ **Message queue:** type your next question while it's still answering.
 223. **Notifications** when a long answer or picture is ready.
-224. **Read-aloud upgrade** with better voices (see Voice).
+224. ✅ **Read-aloud upgrade** with better voices (see Voice).
 225. **Emoji reactions** on answers.
-226. **Feedback notes:** say why you liked or disliked an answer.
+226. ✅ **Feedback notes:** say why you liked or disliked an answer.
 227. **Model picker:** ⚡ Fast (small brain) or 🧠 Smart (4B brain).
 228. **Temperature control** in settings for advanced users.
 229. **System prompt editor** for advanced users.
 230. **Chat templates:** start a chat set up for a task.
-231. **Welcome screen** with example questions.
+231. ✅ **Welcome screen** with example questions.
 232. **Daily fact** on the welcome screen, checked from Wikipedia.
 233. **Recently asked** questions list.
-234. **Undo delete** for 10 seconds.
-235. **Chat statistics:** questions asked, words, topics.
+234. ✅ **Undo delete** for 10 seconds.
+235. ✅ **Chat statistics:** questions asked, words, topics.
 
 ## F. 🤔 Thinking and reasoning (236–260)
-236. **Thinking mode:** it thinks step by step before answering (the Qwen model can do this).
-237. **Show thinking:** a fold-out box with its reasoning, like Claude's.
-238. **Thinking time limit** so the Pi doesn't think forever.
+236. ✅ **Thinking mode:** it thinks step by step before answering (the Qwen model can do this).
+237. ✅ **Show thinking:** a fold-out box with its reasoning, like Claude's.
+238. ✅ **Thinking time limit** so the Pi doesn't think forever.
 239. **Auto-think:** it thinks only for hard questions.
 240. **Plan first:** for big tasks it writes a plan, then does each step.
 241. **Step checker:** each step of a plan is checked before the next.
@@ -324,7 +324,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 248. **Physics formula solver:** speed, force and energy with units.
 249. **Chemistry balancer:** balances equations exactly.
 250. **Geometry helper:** areas, volumes and angles, exact.
-251. **Statistics helper:** mean, median and standard deviation on your data.
+251. ✅ **Statistics helper:** mean, median and standard deviation on your data.
 252. **Graph a function:** draws y = x² and others accurately.
 253. **Estimate mode:** Fermi estimates with clear assumptions.
 254. **"Show your work"** for every reasoning answer.
@@ -338,13 +338,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 ## G. 🧰 Tools (261–295)
 261. **Python sandbox:** runs code safely, with time and memory limits.
 262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
-263. **Unit converter.**
+263. ✅ **Unit converter.**
 264. **Currency converter,** clearly marked with the date of the rate.
 265. **Timer and stopwatch.**
 266. **Reminders,** shown when you open the chat.
 267. **To-do list** the AI can add to.
-268. **Calendar math:** days until, and dates after.
-269. **World clock.**
+268. ✅ **Calendar math:** days until, and dates after.
+269. ✅ **World clock.**
 270. **Weather** from your weather station (your own ESP32 data).
 271. **Smart-home status:** ask "is the door locked?" (with permission).
 272. **ISS tracker tie-in:** "when does the space station fly over?" from your tracker.
@@ -353,7 +353,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 275. **Password generator,** made on the Pi and never saved.
 276. **QR code maker.**
 277. **Color converter** (hex, RGB).
-278. **Binary, hex and decimal converter.**
+278. ✅ **Binary, hex and decimal converter.**
 279. **Resistor color code** helper.
 280. **Ohm's law** and LED resistor calculator.
 281. **Battery life calculator** for robots.
@@ -362,29 +362,29 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 284. **Code formatter.**
 285. **Regex tester.**
 286. **JSON checker.**
-287. **CSV to chart.**
+287. ✅ **CSV to chart.**
 288. **Word counter and reading time.**
 289. **Citation maker** in MLA and APA styles from a Wikipedia source.
 290. **Flashcard maker** with export.
 291. **Mind-map maker.**
 292. **Timeline maker** from dates in an answer.
 293. **Map pins** for places, with OpenStreetMap and no Google.
-294. **Tool picker:** it chooses the right tool by itself.
-295. **Tool log:** shows which tools were used for an answer.
+294. ✅ **Tool picker:** it chooses the right tool by itself.
+295. ✅ **Tool log:** shows which tools were used for an answer.
 
 ## H. 📚 Knowledge and search (296–325)
-296. **Wikipedia search 2.0:** searches several articles and reads the best sections.
+296. ✅ **Wikipedia search 2.0:** searches several articles and reads the best sections.
 297. **Wikidata facts** for exact numbers and dates.
 298. **Wiktionary** for words, meanings and translations.
 299. **Wikibooks and Wikiversity** for how-to topics.
 300. **Simple English Wikipedia** option for easier answers.
 301. **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
-302. **Search results card:** shows the articles it read.
-303. **"Read more" links** to each source.
+302. ✅ **Search results card:** shows the articles it read.
+303. ✅ **"Read more" links** to each source.
 304. **Article summaries** on request.
-305. **Compare two things** ("Mars vs Earth") from both articles.
+305. ✅ **Compare two things** ("Mars vs Earth") from both articles.
 306. **"On this day"** history facts.
-307. **News-free by default:** it doesn't pretend to know breaking news.
+307. ✅ **News-free by default:** it doesn't pretend to know breaking news.
 308. **Search filters:** science, history, geography.
 309. **Image search on Wikimedia Commons,** with credits.
 310. **Book info** from Open Library.
@@ -394,7 +394,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 314. **Your Robotics Decoded scripts** as a knowledge source.
 315. **Knowledge base editor:** add your own facts, checked before they're used.
 316. **Local search index** for fast lookups.
-317. **Lookup cache** with expiry dates.
+317. ✅ **Lookup cache** with expiry dates.
 318. **Source previews** on hover.
 319. **Language picker** for lookups.
 320. **Follow-up lookups:** "tell me more" reads the next section.
@@ -402,15 +402,15 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 322. **Fact of the day** practice (ties into self-training).
 323. **Search history,** private and deletable.
 324. **Lookup speed stat.**
-325. **Lookups that fail say so,** instead of making something up.
+325. ✅ **Lookups that fail say so,** instead of making something up.
 
 ## I. 🧠 Memory and personal settings (326–350)
-326. **Memory you can see:** a page listing what it remembers about you.
-327. **Edit or delete any memory.**
-328. **"Remember this"** command.
-329. **"Forget this"** command.
-330. **Memory on/off switch.**
-331. **Incognito chat:** nothing remembered or saved.
+326. ✅ **Memory you can see:** a page listing what it remembers about you.
+327. ✅ **Edit or delete any memory.**
+328. ✅ **"Remember this"** command.
+329. ✅ **"Forget this"** command.
+330. ✅ **Memory on/off switch.**
+331. ✅ **Incognito chat:** nothing remembered or saved.
 332. **Remembers your projects** (with permission) to give better robotics help.
 333. **Remembers your level** in math and coding.
 334. **Remembers your favorite style** and answer length.
@@ -419,7 +419,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 337. **Pronoun setting.**
 338. **Interests list** for better examples.
 339. **Memory search.**
-340. **Memory sources:** shows which chat each memory came from.
+340. ✅ **Memory sources:** shows which chat each memory came from.
 341. **Memory expiry** for old, unused memories.
 342. **Per-project memory** (memories inside a project stay there).
 343. **Memory export.**
@@ -427,25 +427,25 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 345. **Learning streak:** days in a row you learned something.
 346. **Progress tracker** for topics you study.
 347. **Goals** ("learn Python loops") with check-ins.
-348. **Theme memory** (dark or light).
-349. **Device memory:** remembers settings per device.
+348. ✅ **Theme memory** (dark or light).
+349. ✅ **Device memory:** remembers settings per device.
 350. **Account switcher** that's faster.
 
 ## J. 📁 Projects and artifacts (351–380)
-351. **Projects:** group chats and files for one topic, like Claude Projects.
-352. **Project knowledge:** files added to a project are used in every chat inside it.
-353. **Project instructions:** custom instructions per project.
-354. **Artifacts panel:** code, documents and pages open in a side panel, like Claude's.
-355. **Live HTML preview:** web pages it writes run in the panel.
+351. ✅ **Projects:** group chats and files for one topic, like Claude Projects.
+352. ✅ **Project knowledge:** files added to a project are used in every chat inside it.
+353. ✅ **Project instructions:** custom instructions per project.
+354. ✅ **Artifacts panel:** code, documents and pages open in a side panel, like Claude's.
+355. ✅ **Live HTML preview:** web pages it writes run in the panel.
 356. **Document artifacts:** essays and reports with versions.
-357. **Code artifacts** with run, copy and download.
+357. ✅ **Code artifacts** with run, copy and download.
 358. **Chart artifacts.**
 359. **Diagram artifacts.**
-360. **Artifact versions:** see and restore earlier versions.
+360. ✅ **Artifact versions:** see and restore earlier versions.
 361. **Edit artifacts by asking** ("make the title bigger").
-362. **Mini apps:** small calculators or games it builds that run in the panel.
+362. ✅ **Mini apps:** small calculators or games it builds that run in the panel.
 363. **Arduino sketch artifacts** with a pin diagram.
-364. **Slide maker:** simple presentations from an outline.
+364. ✅ **Slide maker:** simple presentations from an outline.
 365. **Worksheet maker** with an answer key.
 366. **Quiz maker** you can take in the panel.
 367. **Flashcard deck artifacts.**
@@ -455,23 +455,23 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 371. **Video description and tags helper.**
 372. **Thumbnail text ideas.**
 373. **Artifact gallery.**
-374. **Export artifacts** as files.
+374. ✅ **Export artifacts** as files.
 375. **Share artifacts** on your home network.
 376. **Templates** for common artifacts.
-377. **Artifact safety:** code in previews can't reach your files.
-378. **Side-by-side view:** chat on the left, artifact on the right.
-379. **Full-screen artifact view.**
+377. ✅ **Artifact safety:** code in previews can't reach your files.
+378. ✅ **Side-by-side view:** chat on the left, artifact on the right.
+379. ✅ **Full-screen artifact view.**
 380. **Artifact search.**
 
 ## K. 🎙️ Voice (381–395)
-381. **Voice typing** with Whisper running on the Pi (your voice never leaves the Pi).
-382. **Push-to-talk button.**
-383. **Natural read-aloud voices** with Piper, running on the Pi.
+381. ✅ **Voice typing** with Whisper running on the Pi (your voice never leaves the Pi).
+382. ✅ **Push-to-talk button.**
+383. ✅ **Natural read-aloud voices** with Piper, running on the Pi.
 384. **Voice choices:** several voices and speeds.
 385. **Voice conversation mode:** talk back and forth hands-free.
 386. **Wake word** ("Hey Pi"), off by default.
 387. **Interrupt** by talking while it speaks.
-388. **Read math aloud properly.**
+388. ✅ **Read math aloud properly.**
 389. **Voice notes:** record and get a summary.
 390. **Pronunciation helper.**
 391. **Language practice by voice.**
@@ -481,258 +481,258 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 395. **Smart speaker mode** with a USB mic and speaker on the Pi.
 
 ## L. ✨ Look and feel (396–430)
-396. **New design** that looks like a real AI app.
-397. **Dark mode and light mode.**
+396. ✅ **New design** that looks like a real AI app.
+397. ✅ **Dark mode and light mode.**
 398. **Your own name and logo** for the AI (you pick the name).
-399. **Smooth typing animation.**
-400. **Sidebar that collapses.**
-401. **Phone-friendly layout,** checked on many screen sizes.
-402. **Installable app (PWA),** like your Akshaj Tech app.
+399. ✅ **Smooth typing animation.**
+400. ✅ **Sidebar that collapses.**
+401. ✅ **Phone-friendly layout,** checked on many screen sizes.
+402. ✅ **Installable app (PWA),** like your Akshaj Tech app.
 403. **Loading skeletons** instead of blank screens.
-404. **Friendly error messages** that say what to do.
+404. ✅ **Friendly error messages** that say what to do.
 405. **Accessibility:** big text option, screen-reader labels and high contrast.
 406. **Keyboard navigation** everywhere.
 407. **Font size setting.**
 408. **Animations off** setting.
 409. **Color themes.**
-410. **Status light:** shows if the Pi is busy, training or ready.
+410. ✅ **Status light:** shows if the Pi is busy, training or ready.
 411. **Pi health card:** temperature, memory and speed.
 412. **Onboarding tour** for new users.
 413. **Help page** inside the app.
-414. **"What's new" page** with each version.
-415. **Tooltips** on every button.
-416. **Empty states** with helpful tips.
-417. **Toast messages** for saved, copied and deleted.
+414. ✅ **"What's new" page** with each version.
+415. ✅ **Tooltips** on every button.
+416. ✅ **Empty states** with helpful tips.
+417. ✅ **Toast messages** for saved, copied and deleted.
 418. **Settings search.**
 419. **Better account page.**
 420. **Profile cards.**
-421. **Chat list grouped by date** (Today, Yesterday, Last week).
+421. ✅ **Chat list grouped by date** (Today, Yesterday, Last week).
 422. **Drag to reorder** starred chats.
 423. **Multi-select** to delete or move chats.
-424. **Smooth scrolling** that follows new text.
-425. **"Jump to latest"** button.
-426. **Responsive images** in chat.
+424. ✅ **Smooth scrolling** that follows new text.
+425. ✅ **"Jump to latest"** button.
+426. ✅ **Responsive images** in chat.
 427. **Right-to-left language support.**
-428. **Offline page** when the Pi is unreachable.
+428. ✅ **Offline page** when the Pi is unreachable.
 429. **Sound effects,** off by default.
 430. **Fun loading messages** while the Pi thinks.
 
 ## M. 🏷️ "Real AI model" platform (431–460)
-431. **A real name and version** (for example "Akshaj AI 2.0"; you choose the name).
-432. **Model card page:** what it's built on (Qwen plus my own models), what it's good and bad at, and its test scores, all honest.
-433. **Benchmarks page:** scores on my test sets, updated nightly.
-434. **Changelog** for every version.
-435. **Local API** that other programs can call, in the same style as big AI APIs.
-436. **API keys** for your own programs.
-437. **API usage stats.**
+431. ✅ **A real name and version** (for example "Akshaj AI 2.0"; you choose the name).
+432. ✅ **Model card page:** what it's built on (Qwen plus my own models), what it's good and bad at, and its test scores, all honest.
+433. ✅ **Benchmarks page:** scores on my test sets, updated nightly.
+434. ✅ **Changelog** for every version.
+435. ✅ **Local API** that other programs can call, in the same style as big AI APIs.
+436. ✅ **API keys** for your own programs.
+437. ✅ **API usage stats.**
 438. **Python client** to use it from code.
 439. **Command-line chat** on the Pi.
 440. **Streaming API.**
 441. **Tool-use API.**
 442. **Image API.**
-443. **API docs page.**
-444. **Rate limits** so one program can't hog the Pi.
+443. ✅ **API docs page.**
+444. ✅ **Rate limits** so one program can't hog the Pi.
 445. **Status page:** up, busy or training.
 446. **Uptime stats.**
 447. **Error reports page.**
 448. **Version picker:** try an older version.
 449. **Model sizes:** Fast, Smart and Image, each with its own card.
-450. **Token counter** like big AIs.
+450. ✅ **Token counter** like big AIs.
 451. **Context window info.**
-452. **Speed stats** (tokens per second).
+452. ✅ **Speed stats** (tokens per second).
 453. **System requirements page.**
-454. **Install script** for another Pi 5.
+454. ✅ **Install script** for another Pi 5.
 455. **Backup and restore** everything.
 456. **Update button:** pulls the newest version from GitHub.
-457. **Your other projects can use it** (smart home, LitterBot).
+457. ✅ **Your other projects can use it** (smart home, LitterBot).
 458. **Demo mode** for showing it in a video.
 459. **Video-friendly mode:** hides private info like emails and coordinates.
-460. **About page** with your story and the build log.
+460. ✅ **About page** with your story and the build log.
 
 ## N. 🛡️ Safety and privacy (461–485)
-461. **Everything stays on the Pi.** It sends only Wikipedia-style lookups and no chat text to companies.
-462. **No Google or Gemini.**
-463. **Encrypted chats, files and memories** (it already encrypts chats, and this extends it to everything).
+461. ✅ **Everything stays on the Pi.** It sends only Wikipedia-style lookups and no chat text to companies.
+462. ✅ **No Google or Gemini.**
+463. ✅ **Encrypted chats, files and memories** (it already encrypts chats, and this extends it to everything).
 464. **Kid-safe filter** on answers and pictures.
-465. **Harmful request refusals** that are clear and kind.
-466. **Image safety checker** (see C).
-467. **No real-people images.**
+465. ✅ **Harmful request refusals** that are clear and kind.
+466. ✅ **Image safety checker** (see C).
+467. ✅ **No real-people images.**
 468. **Private info guard:** warns before you type addresses or phone numbers.
-469. **Guest mode** stays (nothing saved).
+469. ✅ **Guest mode** stays (nothing saved).
 470. **Auto-lock** after time away.
 471. **Login alerts** for new devices.
 472. **Session list:** see and sign out other devices.
-473. **Two-step verification** stays and improves.
+473. ✅ **Two-step verification** stays and improves.
 474. **Password strength meter.**
-475. **Delete my account and data** button.
+475. ✅ **Delete my account and data** button.
 476. **Download my data** button.
-477. **Home-network only** by default, not open to the internet.
+477. ✅ **Home-network only** by default, not open to the internet.
 478. **Safe code sandbox** with no network or file access.
-479. **Prompt-injection guard:** text inside files or pages can't give it orders.
+479. ✅ **Prompt-injection guard:** text inside files or pages can't give it orders.
 480. **Audit log** of admin actions.
 481. **Parent view,** optional: usage summary without reading chats.
 482. **Time limits,** optional.
 483. **Content report button.**
 484. **Safety test set,** run nightly.
-485. **Privacy page** explaining all of this simply.
+485. ✅ **Privacy page** explaining all of this simply.
 
 ## O. ⚡ Speed on the Pi (486–500)
-486. **Faster model settings** for llama.cpp on the Pi 5.
-487. **Keep the model loaded** so first answers are quick.
+486. ✅ **Faster model settings** for llama.cpp on the Pi 5.
+487. ✅ **Keep the model loaded** so first answers are quick.
 488. **Answer cache** for repeated questions.
-489. **Small brain first:** easy questions go to the fast helper brain.
-490. **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
+489. ✅ **Small brain first:** easy questions go to the fast helper brain.
+490. ✅ **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
 491. **Shorter prompts** where possible.
 492. **Background lookups** that start while it fixes your spelling.
 493. **Parallel checks** when the Pi has room.
-494. **Image model only loaded when needed,** to save memory.
+494. ✅ **Image model only loaded when needed,** to save memory.
 495. **Memory watchdog** that frees memory before the Pi runs out.
 496. **SD card wear care:** fewer writes, saved in batches.
 497. **Optional SSD support** for speed.
 498. **Speed dashboard.**
 499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
-500. **Heat-aware speed:** it slows down gently instead of crashing when hot.
+500. ✅ **Heat-aware speed:** it slows down gently instead of crashing when hot.
 
 ## P. 🖌️ Full UI revamp (501–525)
 The whole website gets a new design, built first so every new feature fits into it.
-501. **New design system:** one set of colors, fonts, spacing and corner shapes used everywhere.
-502. **New chat screen:** a clean center column, roomy message bubbles and a sticky message box.
-503. **New sidebar:** chats, projects, gallery and settings, with icons and smooth open and close.
-504. **New welcome screen** with your AI's name, a greeting and example cards.
-505. **New message box:** grows as you type, with buttons for files, images, voice and tools.
-506. **New answer layout:** sources, confidence label, speed and buttons tidy under each answer.
-507. **New settings screen** with tabs (Account, Personalization, Memory, Training, Privacy, Speed).
-508. **New training dashboard** with charts that look like a real AI lab.
-509. **New gallery** for pictures, in a grid.
-510. **New artifacts side panel** that slides in.
-511. **New math AI and collapse-experiment pages** in the same style.
-512. **New sign-in screens.**
-513. **New icons** that all match, instead of mixed emoji.
-514. **Smooth animations** that are short and never in the way, with an "animations off" setting.
-515. **Dark and light themes** designed together, not one copied from the other.
-516. **Phone layout:** bottom bar, thumb-friendly buttons and a full-screen chat.
-517. **Tablet and iPad layout:** sidebar plus chat, landscape and portrait.
-518. **Laptop and desktop layout:** wide screens use the space well.
-519. **Touch and mouse** both work well (hover effects only where there's a mouse).
-520. **Safe areas** for iPhone notches and home bars.
-521. **Same look on Chrome, Safari, Edge and Firefox.**
-522. **Readable everywhere:** text contrast checked, and no text smaller than 14 px.
-523. **Fast first load:** the page shows in under a second on home Wi-Fi.
-524. **Consistent buttons:** the same button looks and works the same on every page.
-525. **The project page** (on the Akshaj Tech website) gets updated to show the new look.
+501. ✅ **New design system:** one set of colors, fonts, spacing and corner shapes used everywhere.
+502. ✅ **New chat screen:** a clean center column, roomy message bubbles and a sticky message box.
+503. ✅ **New sidebar:** chats, projects, gallery and settings, with icons and smooth open and close.
+504. ✅ **New welcome screen** with your AI's name, a greeting and example cards.
+505. ✅ **New message box:** grows as you type, with buttons for files, images, voice and tools.
+506. ✅ **New answer layout:** sources, confidence label, speed and buttons tidy under each answer.
+507. ✅ **New settings screen** with tabs (Account, Personalization, Memory, Training, Privacy, Speed).
+508. ✅ **New training dashboard** with charts that look like a real AI lab.
+509. ✅ **New gallery** for pictures, in a grid.
+510. ✅ **New artifacts side panel** that slides in.
+511. ✅ **New math AI and collapse-experiment pages** in the same style.
+512. ✅ **New sign-in screens.**
+513. ✅ **New icons** that all match, instead of mixed emoji.
+514. ✅ **Smooth animations** that are short and never in the way, with an "animations off" setting.
+515. ✅ **Dark and light themes** designed together, not one copied from the other.
+516. ✅ **Phone layout:** bottom bar, thumb-friendly buttons and a full-screen chat.
+517. ✅ **Tablet and iPad layout:** sidebar plus chat, landscape and portrait.
+518. ✅ **Laptop and desktop layout:** wide screens use the space well.
+519. ✅ **Touch and mouse** both work well (hover effects only where there's a mouse).
+520. ✅ **Safe areas** for iPhone notches and home bars.
+521. ✅ **Same look on Chrome, Safari, Edge and Firefox.**
+522. ✅ **Readable everywhere:** text contrast checked, and no text smaller than 14 px.
+523. ✅ **Fast first load:** the page shows in under a second on home Wi-Fi.
+524. ✅ **Consistent buttons:** the same button looks and works the same on every page.
+525. ✅ **The project page** (on the Akshaj Tech website) gets updated to show the new look.
 
 ## R. 🟣 More of Claude's own features (526–700)
 Everything in this part copies something the real Claude can do (in the Claude apps, Claude Code or the Claude API), rebuilt to run on the Pi. None of these repeat an earlier number.
 
 **Making files, like Claude's file creation**
-526. **Word documents** (.docx) you can download, with headings, tables and pictures.
-527. **Spreadsheets** (.xlsx) with formulas that really work.
-528. **Slide decks** (.pptx) from an outline or a chat.
-529. **PDF files**, made from any answer or artifact.
-530. **Markdown**, text and CSV files.
-531. **File cards in the chat** with Download and Open buttons.
+526. ✅ **Word documents** (.docx) you can download, with headings, tables and pictures.
+527. ✅ **Spreadsheets** (.xlsx) with formulas that really work.
+528. ✅ **Slide decks** (.pptx) from an outline or a chat.
+529. ✅ **PDF files**, made from any answer or artifact.
+530. ✅ **Markdown**, text and CSV files.
+531. ✅ **File cards in the chat** with Download and Open buttons.
 532. **Edit a file you uploaded and get the changed version back**.
 533. **Fill in a template** (your own .docx or .xlsx) with new content.
-534. **Convert files** (CSV to Excel, Markdown to Word, Word to PDF).
+534. ✅ **Convert files** (CSV to Excel, Markdown to Word, Word to PDF).
 535. **"Make this a file" on any answer**.
 
 **3D files and more file types** (added at your request)
-536. **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
-537. **OpenSCAD source (.scad)** you can download and change yourself.
+536. ✅ **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
+537. ✅ **OpenSCAD source (.scad)** you can download and change yourself.
 538. **More 3D formats:** OBJ and 3MF, besides STL.
-539. **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
-540. **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
-541. **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
+539. ✅ **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
+540. ✅ **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
+541. ✅ **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
 542. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
 543. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
 544. **Laser-cutter and CNC files:** SVG and DXF outlines.
 545. **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
-546. **Data files:** JSON, CSV, XML and YAML.
+546. ✅ **Data files:** JSON, CSV, XML and YAML.
 547. **Picture files:** PNG and SVG from its drawings and charts.
 548. **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
 549. **Audio files (.wav)** of any answer read aloud by the Pi's voice.
-550. **ZIP files** when it makes several files at once (like a whole Arduino project).
+550. ✅ **ZIP files** when it makes several files at once (like a whole Arduino project).
 551. **File preview** before you download: see the text, picture, table or 3D model first.
-552. **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
+552. ✅ **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
 
 **Circuit boards (PCBs) and electronics files** (added at your request)
 553. **Circuit schematics (KiCad .kicad_sch)** from a description ("an LED with a resistor on pin 13"), with a picture of the schematic.
-554. **PCB layouts (.kicad_pcb)** for simple boards: LED boards, sensor breakouts and Arduino or Pi shields.
-555. **Gerber and drill files,** zipped and ready to upload to a PCB maker.
-556. **Automatic checks first:** KiCad's own electrical rules check (ERC) and design rules check (DRC) run before you get any board file, and it fixes or reports every error.
-557. **Parts list (BOM)** as a spreadsheet, with every part's value and footprint.
-558. **Pick-and-place file** for boards that get assembled by a machine.
+554. ✅ **PCB layouts (.kicad_pcb)** for simple boards: LED boards, sensor breakouts and Arduino or Pi shields.
+555. ✅ **Gerber and drill files,** zipped and ready to upload to a PCB maker.
+556. ✅ **Automatic checks first:** KiCad's own electrical rules check (ERC) and design rules check (DRC) run before you get any board file, and it fixes or reports every error.
+557. ✅ **Parts list (BOM)** as a spreadsheet, with every part's value and footprint.
+558. ✅ **Pick-and-place file** for boards that get assembled by a machine.
 559. **3D view of the board** (and a STEP file of it for CAD).
 560. **Breadboard wiring diagram** to test the circuit before making a board.
 561. **Shield templates** with the right size and header positions for the Arduino Uno and Raspberry Pi.
 562. **Footprint check:** each part's footprint must match the real part you plan to buy.
-563. **Honest warning on every board:** a small AI can make design mistakes, so have someone who knows electronics check it before paying to make it.
+563. ✅ **Honest warning on every board:** a small AI can make design mistakes, so have someone who knows electronics check it before paying to make it.
 
 **From one PCB prompt to a board that's ready for production** (added at your request)
 564. **PCB prompt helper:** you describe the board in plain words, and it asks the missing questions (size, power, connectors, how many boards) with clickable options, then writes a complete PCB prompt you can save and reuse.
 565. **One prompt, the whole board:** from that prompt it makes the schematic, places the parts, routes the traces and makes every production file, step by step, showing each step.
 566. **Real parts only:** every part is picked from a parts list with real, buyable part numbers (with links), never made-up parts.
-567. **Automatic trace routing** with Freerouting, an open-source autorouter, so traces aren't drawn by guesswork.
-568. **Power traces sized by calculation:** Python works out how wide each trace must be for its current (the IPC-2221 formula).
-569. **Manufacturer rules built in:** minimum trace width, spacing, hole sizes and board outline for common PCB makers, checked by KiCad's design rules check.
-570. **Production package in one ZIP:** Gerbers, drill files, the parts list (BOM), the pick-and-place file, assembly drawings, a PDF of the schematic and a readme with the board's settings (layers, thickness, color, finish).
-571. **Gerber viewer:** look at every layer in the browser before ordering, the way the factory will see it.
-572. **Ready-for-production checklist:** ERC and DRC have no errors, every part has a real part number and footprint, the board fits its case, mounting holes are in place, and labels are readable. It only says "ready" when every item passes.
+567. ✅ **Automatic trace routing** with Freerouting, an open-source autorouter, so traces aren't drawn by guesswork.
+568. ✅ **Power traces sized by calculation:** Python works out how wide each trace must be for its current (the IPC-2221 formula).
+569. ✅ **Manufacturer rules built in:** minimum trace width, spacing, hole sizes and board outline for common PCB makers, checked by KiCad's design rules check.
+570. ✅ **Production package in one ZIP:** Gerbers, drill files, the parts list (BOM), the pick-and-place file, assembly drawings, a PDF of the schematic and a readme with the board's settings (layers, thickness, color, finish).
+571. ✅ **Gerber viewer:** look at every layer in the browser before ordering, the way the factory will see it.
+572. ✅ **Ready-for-production checklist:** ERC and DRC have no errors, every part has a real part number and footprint, the board fits its case, mounting holes are in place, and labels are readable. It only says "ready" when every item passes.
 573. **Cost estimate** from the board size, layers and part prices (marked as an estimate).
 574. **Revisions:** v1, v2, v3 of a board, with a list of what changed.
 575. **Fix it by asking:** "move the USB port to the left edge" or "make the board 5 mm smaller".
-576. **Safe boards only:** low-voltage boards (battery, USB or up to 24 V). It won't design boards for wall power (mains), because those can cause shocks or fires.
-577. **Honest limit:** a small AI on a Pi can design simple and medium boards (sensors, LEDs, motor drivers, Arduino and Pi add-ons). Very complex boards (fast signals, radio, many layers) are beyond it, and it says so.
-578. **A person checks before paying:** even when every check passes, it reminds you to have someone who knows electronics look at the board before ordering it.
+576. ✅ **Safe boards only:** low-voltage boards (battery, USB or up to 24 V). It won't design boards for wall power (mains), because those can cause shocks or fires.
+577. ✅ **Honest limit:** a small AI on a Pi can design simple and medium boards (sensors, LEDs, motor drivers, Arduino and Pi add-ons). Very complex boards (fast signals, radio, many layers) are beyond it, and it says so.
+578. ✅ **A person checks before paying:** even when every check passes, it reminds you to have someone who knows electronics look at the board before ordering it.
 
 **Every other common file type** (added at your request)
 579. **Videos (MP4):** slideshows and simple animations made with FFmpeg.
 580. **Audio (MP3 and OGG),** besides WAV.
-581. **E-books (EPUB).**
-582. **OpenDocument files (ODT, ODS, ODP)** for LibreOffice.
-583. **Rich text (RTF) and LaTeX (.tex).**
-584. **More picture formats:** JPG, WebP, animated GIF and ICO icons.
+581. ✅ **E-books (EPUB).**
+582. ✅ **OpenDocument files (ODT, ODS, ODP)** for LibreOffice.
+583. ✅ **Rich text (RTF) and LaTeX (.tex).**
+584. ✅ **More picture formats:** JPG, WebP, animated GIF and ICO icons.
 585. **CAD files (STEP)** for real engineering programs, made with CadQuery.
 586. **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
 587. **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
-588. **Databases (SQLite .db).**
+588. ✅ **Databases (SQLite .db).**
 589. **Diagram files:** Mermaid and Graphviz, plus their pictures.
-590. **"Turn this into any format":** LibreOffice, Pandoc, ImageMagick and FFmpeg on the Pi convert between hundreds of formats.
-591. **Honest about formats it can't make:** for something like a Photoshop file, it says so and offers the closest format it can make (like a layered SVG).
+590. ✅ **"Turn this into any format":** LibreOffice, Pandoc, ImageMagick and FFmpeg on the Pi convert between hundreds of formats.
+591. ✅ **Honest about formats it can't make:** for something like a Photoshop file, it says so and offers the closest format it can make (like a layered SVG).
 
 **Analysis, like Claude's code execution**
-592. **Data analysis** with real Python (pandas) on files you upload.
-593. **Charts made by running Python** (matplotlib), so every bar is exact.
-594. **"Show the code it ran" fold-out under the answer**.
-595. **Clean messy data** (fix dates, remove duplicates) and download the clean file.
-596. **Exact answers about spreadsheets** ("which month sold the most?").
-597. **Big statistics on files**: averages, trends and correlations.
-598. **Files it made during analysis appear as downloads**.
+592. ✅ **Data analysis** with real Python (pandas) on files you upload.
+593. ✅ **Charts made by running Python** (matplotlib), so every bar is exact.
+594. ✅ **"Show the code it ran" fold-out under the answer**.
+595. ✅ **Clean messy data** (fix dates, remove duplicates) and download the clean file.
+596. ✅ **Exact answers about spreadsheets** ("which month sold the most?").
+597. ✅ **Big statistics on files**: averages, trends and correlations.
+598. ✅ **Files it made during analysis appear as downloads**.
 
 **Artifacts, the Claude way**
-599. **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
+599. ✅ **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
 600. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
 601. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
 602. **Artifacts** that save their data between visits.
 603. **Publish an artifact as its own page on your home network**.
 604. **Remix**: start a new chat from someone's shared artifact.
 605. **"Try fixing" button when an artifact's preview shows an error**.
-606. **Copy the artifact's code or text in one tap**.
+606. ✅ **Copy the artifact's code or text in one tap**.
 607. **Example gallery**: ready-made artifacts to start from.
 608. **Multi-file code artifacts** (HTML, CSS and JS together).
 
 **Research, like Claude's Research mode**
-609. **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
-610. **Live research view**: see each search and each source as it works.
+609. ✅ **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
+610. ✅ **Live research view**: see each search and each source as it works.
 611. **Research reports as a document artifact** with a table of contents.
 612. **Hover a citation to see the exact quoted sentence**.
 613. **Search on/off switch per chat** (answer from memory only, or look things up).
 614. **"Sources" panel listing everything it read for a chat**.
 
 **Thinking, like Claude's extended thinking**
-615. **Thinking switch in the message box**.
+615. ✅ **Thinking switch in the message box**.
 616. **Thinking budget**: how long it may think (short, medium, long).
-617. **Live "Thinking…" timer** with a one-line title of what it's working on.
+617. ✅ **Live "Thinking…" timer** with a one-line title of what it's working on.
 618. **Thinking between tool steps** (interleaved thinking).
 619. **Thinking summary for long thinking**, so you don't have to read it all.
 
@@ -748,20 +748,20 @@ Everything in this part copies something the real Claude can do (in the Claude a
 628. **Chat settings drawer**: style, model, search and thinking for this chat.
 629. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
 630. **Prompt improver**: rewrites your request to be clearer before you send it.
-631. **Chat search** that also searches inside your past messages, with jumps to the exact spot.
+631. ✅ **Chat search** that also searches inside your past messages, with jumps to the exact spot.
 632. **Artifacts and files** from a chat listed in one place.
 
 **Styles and personalization, like Claude**
 633. **Make a style** from a writing sample you paste in.
 634. **Styles per project**.
 635. **Preferences page**: "What should Pi AI know about how you like answers?".
-636. **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
+636. ✅ **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
 
 **Memory, like Claude's memory**
-637. **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
+637. ✅ **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
 638. **Memory summary page** that it keeps up to date, which you can edit.
-639. **Import memory** from another AI (paste it in, checked before saving).
-640. **Memory used in an answer is shown under it**, with a link to the chat it came from.
+639. ✅ **Import memory** from another AI (paste it in, checked before saving).
+640. ✅ **Memory used in an answer is shown under it**, with a link to the chat it came from.
 
 **Connectors and MCP, like Claude's connectors**
 641. **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
@@ -796,18 +796,18 @@ Everything in this part copies something the real Claude can do (in the Claude a
 664. **Share to Pi AI** from other phone apps (text, links and photos).
 665. **Screenshot button on laptops**: capture your screen and ask about it.
 666. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
-667. **App shortcuts on the home screen**: New chat, Voice and Picture.
+667. ✅ **App shortcuts on the home screen**: New chat, Voice and Picture.
 668. **Same chats on every device**, live.
 
 **Honesty and safety, like Claude's rules**
-669. **Its own rules page**: what it will and won't do, and why, in plain English.
-670. **When it says no**, it explains why and offers a safe alternative.
-671. **Never pretends to be a person**.
+669. ✅ **Its own rules page**: what it will and won't do, and why, in plain English.
+670. ✅ **When it says no**, it explains why and offers a safe alternative.
+671. ✅ **Never pretends to be a person**.
 672. **Admits mistakes when you point them out**, and politely holds firm when it was right.
 673. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
 674. **Break reminder after a very long session**.
 675. **It can end a chat** that stays abusive.
-676. **Warning banner when a file or page tries to give it orders** (prompt injection).
+676. ✅ **Warning banner when a file or page tries to give it orders** (prompt injection).
 
 **Sharing and family, like Claude for teams**
 677. **Shared projects** with other family accounts.
@@ -815,11 +815,11 @@ Everything in this part copies something the real Claude can do (in the Claude a
 679. **Shared chats** that others can continue in their own copy.
 
 **The API, like the Claude API**
-680. **Messages API in the same style as the Claude API**.
+680. ✅ **Messages API in the same style as the Claude API**.
 681. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
 682. **Batch requests** that run overnight.
 683. **Structured outputs**: answers that always match a JSON shape you give.
-684. **Count-tokens endpoint**.
+684. ✅ **Count-tokens endpoint**.
 685. **Citations in API answers**.
 686. **Files API**: upload a file once and use it in many requests.
 687. **Tool use** (function calling) with your own tools.
