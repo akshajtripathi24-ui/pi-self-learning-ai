@@ -328,7 +328,7 @@ def think_summary(text, most=3):
                 picked = [j for j in picked if re.sub(r"\W+", " ", re.sub(r"^\d+\)\s*", "", units[j].lower())).strip() != key]
             seen.add(key)
             picked.append(i)
-    keep = picked[-most:] or [i for i, u in enumerate(units) if not META.search(u)][-2:]
-    if not keep:
+    keep = picked[-most:]
+    if not keep:                                           # (no real conclusion or calculation: no summary, rather than a useless one)
         return None
     return {"points": [units[i] for i in keep], "steps": len(units)}

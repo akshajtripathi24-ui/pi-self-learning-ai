@@ -1308,3 +1308,20 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 **Problem 3:** the summary showed the same step twice when the model repeated it. **Fix:** repeats are shown once.
 
 **Tested** with the real AI: the widget puzzle gave 2,000 (✅ checked exact) without thinking in 6 seconds and with thinking in 38 seconds. Python's answers for printers (500 pages), walls (8), bakers (2 hours) and "how long for 100 widgets" (5 minutes) were all right, and "how many legs does a spider have" wasn't mistaken for a puzzle.
+
+### 117. Clock questions: "is it there before noon?"
+**Problem (found while testing #116):** "A train leaves at 9:40 and the trip takes 2 hours 35 minutes. Is it there before noon?" was answered by the AI alone, and **wrongly**. It took 9:40 as the evening, arrived at "12:15 AM" and called that "before noon". The exact clock tool didn't recognise the question.
+
+**Also found:**
+- "what time is it 2 hours 35 minutes after 9:40" answered with the Pi's **current** time, because "what time is it" was checked first.
+- "3 hours **after** 10:30 am" wasn't recognised.
+- Answers said "3 hours **and 0 minutes**".
+
+**Fix:**
+- The clock tool now answers "before / by / after noon or midnight?" with a clear **yes or no** and how far off ("no: that's 15 minutes after noon"). A time without am/pm is taken as the morning, and it says so.
+- It reads the duration before or after the time.
+- "What time is it" only gives the current time when there's no clock sum in the question.
+- Zero parts are left out ("3 hours").
+- The thinking summary from #116 now shows nothing when the thinking has no real conclusion, rather than two lines that repeat the question.
+
+**Tested:** train 9:40 + 2 h 35 → 12:15 pm, **no**. Bus 9:10 → 11:45 am, **yes**. Movie 7:30 pm + 2 h 15 → 9:45 pm, before midnight. Flight 11:50 pm + 3 h → 2:50 am the next day. 45 minutes before 1:15 pm → 12:30 pm. All 998 test questions were run through the old and new tools: no other answer changed.

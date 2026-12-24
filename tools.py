@@ -439,7 +439,8 @@ def dates(q, now=None):
         return {"kind": "dates", "text": "Today is %s (from the Pi's clock)" % _date_text(today), "steps": []}
     if re.search(r"\bwhat (?:year|month) is it\b", low):
         return {"kind": "dates", "text": "It's %s %d (from the Pi's clock)" % (calendar.month_name[today.month], today.year), "steps": []}
-    if re.search(r"\bwhat time is it\b|\bwhat(?:'s| is) the time\b", low):
+    if re.search(r"\bwhat time is it\b|\bwhat(?:'s| is) the time\b", low) and \
+            not re.search(r"\d\s*(?:hours?|hrs?|minutes?|mins?)\b.*\b(?:after|before|from)\b|\b(?:after|before|from)\s+\d", low):
         return {"kind": "dates", "text": "It's %s on the Pi's clock" % now.strftime("%-I:%M %p"), "steps": []}
     when = r"(%s|%s|thanksgiving)" % (DATE_RE, HOLI_RE)
     # how many days between two dates
@@ -594,33 +595,53 @@ CLOCK = r"(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?"
 
 
 def clock(q):
+    """Clock sums: "leaves at 9:40 and takes 2 hours 35 minutes, is it there before noon?", "3 hours after 10:30 am"."""
     low = q.lower()
-    m = re.search(r"\b(?:at|from|starts?|leaves?|left|begins?|began)\s+%s\b" % CLOCK, low) or re.search(r"\b(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?", low)
+    m = re.search(r"\b(?:at|from|starts?|leaves?|left|begins?|began|after|before)\s+%s\b" % CLOCK, low) or re.search(r"\b(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?", low)
     if not m or (m.group(2) is None and not m.group(3)):
         return None
     h, mi, ap = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").replace(".", "")
     if h > 23 or mi > 59 or (ap and not 1 <= h <= 12):
         return None
-    rest = low[m.end():]
-    d = re.search(r"(?:(\d{1,3})\s*(?:hours?|hrs?|h)\b)?\s*(?:and\s*)?(?:(\d{1,4})\s*(?:minutes?|mins?|m)\b)?", rest)
+    other = low[:m.start()] + " " + low[m.end():]            # (the duration can come before or after the time)
     hrs_min = None
-    for dm in re.finditer(r"(\d{1,3})\s*(?:hours?|hrs?)\b(?:\s*(?:and\s*)?(\d{1,4})\s*(?:minutes?|mins?)\b)?|(\d{1,4})\s*(?:minutes?|mins?)\b", rest):
+    for dm in re.finditer(r"(\d{1,3})\s*(?:hours?|hrs?)\b(?:\s*(?:and\s*)?(\d{1,4})\s*(?:minutes?|mins?)\b)?|(\d{1,4})\s*(?:minutes?|mins?)\b", other):
         hrs_min = (int(dm.group(1) or 0), int(dm.group(2) or dm.group(3) or 0))
         break
-    later = re.search(r"\b(?:takes?|lasts?|later|after|for|long|drive|flight|trip|journey|ride|add|plus|in)\b", rest)
-    earlier = re.search(r"\b(?:before|earlier|ago|minus|subtract)\b", rest)
-    if hrs_min and (later or earlier) and re.search(r"\b(?:when|what time|arrive|end|finish|get there|be done|over)\b", low):
-        h24 = (h % 12 + (12 if ap == "pm" else 0)) if ap else h
-        start = datetime.datetime(2000, 1, 1, h24, mi)
-        delta = datetime.timedelta(hours=hrs_min[0], minutes=hrs_min[1])
-        end = start - delta if earlier and not later else start + delta
-        fmt = (lambda t: t.strftime("%-I:%M %p").lower()) if ap else (lambda t: t.strftime("%H:%M"))
-        day = "" if end.date() == start.date() else " the next day" if end > start else " the day before"
-        return {"kind": "clock", "text": "%s %s %d hour%s and %d minute%s is %s%s" % (fmt(start), "minus" if earlier and not later else "plus",
-                hrs_min[0], "" if hrs_min[0] == 1 else "s", hrs_min[1], "" if hrs_min[1] == 1 else "s", fmt(end), day),
-                "steps": ["%s + %d hour%s = %s" % (fmt(start), hrs_min[0], "" if hrs_min[0] == 1 else "s", fmt(start + datetime.timedelta(hours=hrs_min[0]))),
-                          "then + %d minutes = %s" % (hrs_min[1], fmt(start + delta))] if not (earlier and not later) else []}
-    return None
+    lead = m.group(0).split()[0]                            # ("3 hours after 10:30": "after" belongs to the time)
+    later = re.search(r"\b(?:takes?|lasts?|later|after|for|long|drive|flight|trip|journey|ride|add|plus|in)\b", other) or lead == "after"
+    earlier = (re.search(r"\b(?:before|earlier|ago|minus|subtract)\b", other) and not re.search(r"\bbefore\s+(?:noon|midday|midnight)\b", other)) or lead == "before"
+    deadline = re.search(r"\b(before|by|after)\s+(noon|midday|midnight)\b", low)
+    if not (hrs_min and (later or earlier) and (deadline or re.search(r"\b(?:when|what time|arrive|end|finish|get there|be done|over|time is)\b", low))):
+        return None
+    morning_guess = not ap and h < 12 and bool(deadline)   # "9:40 … before noon?" means 9:40 in the morning
+    h24 = (h % 12 + (12 if ap == "pm" else 0)) if ap else h
+    start = datetime.datetime(2000, 1, 1, h24, mi)
+    delta = datetime.timedelta(hours=hrs_min[0], minutes=hrs_min[1])
+    back = bool(earlier and not later)
+    end = start - delta if back else start + delta
+    ampm = bool(ap) or morning_guess
+    fmt = (lambda t: t.strftime("%-I:%M %p").lower()) if ampm else (lambda t: t.strftime("%H:%M"))
+    day = "" if end.date() == start.date() else " the next day" if end > start else " the day before"
+    dur = " and ".join(x for x in ("%d hour%s" % (hrs_min[0], "" if hrs_min[0] == 1 else "s") if hrs_min[0] else "",
+                                   "%d minute%s" % (hrs_min[1], "" if hrs_min[1] == 1 else "s") if hrs_min[1] else "") if x) or "0 minutes"
+    text = "%s %s %s is %s%s" % (fmt(start), "minus" if back else "plus", dur, fmt(end), day)
+    steps = [] if back else ["%s + %d hour%s = %s" % (fmt(start), hrs_min[0], "" if hrs_min[0] == 1 else "s", fmt(start + datetime.timedelta(hours=hrs_min[0]))),
+                             "then + %d minutes = %s" % (hrs_min[1], fmt(start + delta))] if hrs_min[0] and hrs_min[1] else []
+    if deadline:                                            # 🕛 "is it there before noon?" gets a yes or no
+        target = datetime.datetime(2000, 1, 1, 12, 0) if deadline.group(2) in ("noon", "midday") else datetime.datetime(2000, 1, 2, 0, 0)
+        diff = int((end - target).total_seconds() // 60)
+        word = {"noon": "noon", "midday": "noon", "midnight": "midnight"}[deadline.group(2)]
+        if deadline.group(1) in ("before", "by"):
+            ok = diff < 0 if deadline.group(1) == "before" else diff <= 0
+        else:
+            ok = diff > 0
+        gap = abs(diff)
+        gap_text = "%s%d minute%s" % ("%d hour%s " % (gap // 60, "" if gap // 60 == 1 else "s") if gap >= 60 else "", gap % 60, "" if gap % 60 == 1 else "s")
+        text += ", so **%s**: that's %s %s %s" % ("yes" if ok else "no", gap_text if gap else "exactly", "" if not gap else ("before" if diff < 0 else "after"), word)
+        if morning_guess:
+            text += " (taking %s as the morning)" % fmt(start)
+    return {"kind": "clock", "text": text, "steps": steps}
 
 
 # ------------------------------------------------------------------ 16. averages, sums, biggest and smallest
