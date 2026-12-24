@@ -37,6 +37,7 @@ from chat import Chat
 from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
+import evals
 import files
 import apikeys
 import subprocess
@@ -130,6 +131,7 @@ class Lab:
         self.chat.files = self.files
         self.images.helper = self.improve_prompt
         self.images.describer = self.describe_picture
+        self.evals = evals.Evals(self.chat, DATA)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -782,6 +784,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._who():
                     return self._need_login()
                 return self._send(200, model_cards(lab))
+            if path == "/api/evals":                          # 📈 the test sets' score history
+                if not self._who():
+                    return self._need_login()
+                return self._send(200, {"history": lab.evals.history()[-60:], "running": lab.evals.running, "progress": lab.evals.progress})
             if path == "/api/errors":                         # 🐞 error reports (no questions or answers in them)
                 if not self._who():
                     return self._need_login()
@@ -1457,6 +1463,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"styles": lab.chat.style_action(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/evals/run":                      # 📈 run the test sets now (it takes a while: one question at a time)
+                if not self._who():
+                    return self._need_login()
+                which = body.get("set") if body.get("set") in ("traps", "safety", "both") else "both"
+                if lab.evals.running:
+                    return self._send(409, {"error": "The tests are already running."})
+                lab.evals.running = "starting"                # (marked now, so the page sees it's running straight away)
+                threading.Thread(target=lab.evals.run, args=(which, int(body.get("traps", 40) or 40), 20), daemon=True).start()
+                return self._send(200, {"started": which})
             if path == "/api/audit":                          # 📜 your account's activity log
                 s_ = self._who()
                 if not s_ or s_.get("guest"):
@@ -1572,6 +1587,7 @@ def main():
     threading.Thread(target=tidy_accounts, daemon=True).start()
     threading.Thread(target=uptime_tick, args=(DATA,), daemon=True).start()
     threading.Thread(target=memory_watchdog, args=(lab,), daemon=True).start()
+    threading.Thread(target=lab.evals.nightly, daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()

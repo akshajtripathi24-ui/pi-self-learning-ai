@@ -41,6 +41,7 @@ import articles
 import safety
 import filetools
 import claims
+import diagrams
 import creators
 import agent as agentlib
 import tempfile
@@ -1223,6 +1224,39 @@ class Chat:
             self._save(chat)
         return True
 
+    def _mermaid_maker(self, chat, msg, q, kind, topic):
+        """🔀 The AI writes Mermaid; Python draws it (and asks once more if it can't read the AI's code)."""
+        what = "sequenceDiagram" if "sequence" in kind else "timeline" if "timeline" in kind else "graph TD"
+        example = {"sequenceDiagram": "sequenceDiagram\n  participant A as Phone\n  participant B as Pi\n  A->>B: sends a question\n  B-->>A: sends the answer",
+                   "timeline": "timeline\n  title Space race\n  1957 : Sputnik\n  1969 : Moon landing",
+                   "graph TD": "graph TD\n  A[Start] --> B{Is it dark?}\n  B -->|yes| C[Turn on the light]\n  B -->|no| D[Do nothing]"}[what]
+        self._set("writing")
+        got, text = None, ""
+        for temp in (0.3, 0.6):
+            try:
+                with self.bot.llm.smart():
+                    out = self.bot.llm.chat([{"role": "system", "content": "Write a Mermaid diagram (%s) for a student about the topic. Use only this syntax, like:\n"
+                                                                          "```mermaid\n%s\n```\nKeep each label under 6 words, use 3 to 10 steps, and write only the "
+                                                                          "```mermaid block." % (what, example)},
+                                             {"role": "user", "content": topic}], max_tokens=500, temperature=temp)
+            except Exception:
+                return False
+            mm = diagrams.BLOCK.search(out + ("```" if out.count("```") == 1 else ""))
+            text = (mm.group(1) if mm else out).strip()
+            got = self._diagram_files(chat.get("owner"), text)
+            if got and not got[3]:
+                break
+        if not got:
+            return False
+        entry = {"q": q, "writing": False, "confidence": None, "graph": got[0], "extra_files": got[1], "model": self.bot.llm.used(), "smart": True,
+                 "seconds": round(time.time() - msg["time"], 1),
+                 "a": "🔀 **%s: %s**. The AI wrote it in Mermaid; Python drew it, so check the steps make sense.\n\n```mermaid\n%s\n```%s" % (
+                     got[2][:1].upper() + got[2][1:], topic, text, ("\n\n⚠️ Python couldn't read: %s" % "; ".join("`%s`" % b for b in got[3][:3])) if got[3] else "")}
+        with self.lock:
+            msg["answers"].append(entry)
+            self._save(chat)
+        return True
+
     def _maker(self, chat, msg, q):
         if mathengine.find_problem(q) or tools.find(q):        # (exact maths stays exact: "compare 3/4 and 2/3" isn't a pros-and-cons table)
             return False
@@ -1240,6 +1274,9 @@ class Chat:
             job = ("quiz", m.group(2).strip(), min(10, int(m.group(1) or m.group(3) or 5)))
         elif (m := cr.CARDS.search(q)):
             job = ("cards", m.group(2).strip(), min(20, int(m.group(1) or 8)))
+        elif (m := re.search(r"\b(?:make|draw|create|write)\s+(?:me\s+)?an?\s+(sequence\s+diagram|mermaid\s+(?:diagram|flowchart|chart|timeline)|timeline\s+diagram)"
+                             r"\s+(?:of|for|showing|about|explaining)\s+(.{3,160}?)\s*[.!?]?$", q, re.I)):
+            return self._mermaid_maker(chat, msg, q, m.group(1).lower(), m.group(2))
         elif (m := cr.EMAIL.search(q)):
             job = ("email", m.group(1).strip(), "letter" if re.search(r"\bletter\b", q, re.I) else None)
         elif cr.OUTLINE.search(q) and len(q) > 80:
@@ -1564,8 +1601,48 @@ class Chat:
                 entry["a"] = entry["a"].rstrip() + "\n\n" + "\n\n".join(notes)
                 entry["code_ran"] = True
 
+    def _diagram_files(self, owner, text):
+        """🔀 Mermaid text → (picture id, extra files, kind, problems), or None."""
+        got = diagrams.render(text)
+        if not got or not self.files:
+            return None
+        png, kind, extra, bad = got
+        gid = self.files.add(owner, "diagram.png", png, made=True)["id"]
+        files_ = [self.files.add(owner, "diagram.mmd", text.encode(), made=True)]
+        files_ += [self.files.add(owner, n, b, made=True) for n, b in extra.items()]
+        return gid, [{"id": f["id"], "name": f["name"]} for f in files_], kind, bad
+
+    def _mermaid_check(self, entry, owner):
+        """🔀 An answer with a ```mermaid block gets the picture drawn under it."""
+        m = diagrams.BLOCK.search(entry.get("a") or "")
+        if not m:
+            return
+        got = self._diagram_files(owner, m.group(1))
+        with self.lock:
+            if got:
+                entry["graph"], entry["extra_files"] = got[0], got[1]
+                entry["a"] += "\n\n🔀 Python drew this %s from the Mermaid code above.%s" % (got[2], ("\n⚠️ It couldn't read %d line%s: %s" % (
+                    len(got[3]), "" if len(got[3]) == 1 else "s", "; ".join("`%s`" % b for b in got[3][:3]))) if got[3] else "")
+            else:
+                entry["a"] += "\n\n⚠️ Python couldn't draw that Mermaid code (it may not be a flowchart, sequence diagram, timeline or mind map)."
+
     def _code_job(self, chat, msg):
         ask = msg["you"]
+        mm = diagrams.BLOCK.search(ask)
+        mtext = mm.group(1) if mm else (ask.split("\n", 1)[1] if "\n" in ask and diagrams.kind_of(ask.split("\n", 1)[1]) else ask if diagrams.kind_of(ask) else None)
+        if mtext:                                              # 🔀 Mermaid you pasted: drawn by Python
+            got = self._diagram_files(chat.get("owner"), mtext)
+            if got:
+                with self.lock:
+                    msg["fixed"] = ask
+                    msg["answers"].append({"q": ask, "writing": False, "confidence": "checked", "checked": "exact", "checked_by": "python",
+                                           "graph": got[0], "extra_files": got[1], "seconds": round(time.time() - msg["time"], 1),
+                                           "a": "🔀 Your %s, drawn by Python. The Mermaid file (.mmd)%s is below too.%s" % (
+                                               got[2], " and a Graphviz file (.dot)" if len(got[1]) > 1 else "",
+                                               ("\n\n⚠️ It couldn't read %d line%s, so they aren't in the picture: %s" % (len(got[3]), "" if len(got[3]) == 1 else "s",
+                                                "; ".join("`%s`" % b for b in got[3][:4]))) if got[3] else "")})
+                    self._save(chat)
+                return True
         for job in (moretools.run_python, moretools.format_code):   # 🧪 run or 🧹 format: exact, on your text as typed
             r = job(ask)
             if r:
@@ -2242,10 +2319,13 @@ class Chat:
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
         raw = str(text)
         text = " ".join(raw.split())[:600]
-        if "```" in raw or re.match(r"\s*(?:/run|/format|run\s+(?:this|my)|format\s+(?:this|my)|tidy\s+(?:up\s+)?(?:this|my)|what\s+does\s+this)\b", raw, re.I):
+        if "```" in raw or re.match(r"\s*(?:/run|/format|run\s+(?:this|my)|format\s+(?:this|my)|tidy\s+(?:up\s+)?(?:this|my)|what\s+does\s+this|"
+                                    r"(?:draw\s+this\s*:?\s*)?(?:graph|flowchart)\s+(?:TD|TB|LR|RL|BT)|(?:draw\s+this\s*:?\s*)?(?:sequenceDiagram|timeline|mindmap)\b)", raw, re.I):
             text = "\n".join(l.rstrip() for l in raw.strip().split("\n"))[:4000]     # (code keeps its line breaks)
         if not text:
             raise ValueError("Type a question first.")
+        if not str(owner).startswith("guest-evals"):
+            self.last_active = time.time()                    # (the nightly tests wait until nobody has chatted for a while)
         lim = self.time_limit.get(owner) or 0
         if lim and self.usage_of(owner)["today"]["seconds"] >= lim * 60:     # ⏰ today's time limit (feature 482)
             raise ValueError("⏰ That's your %d minutes of Pi AI for today (you set this limit in Settings). Time for a break! "
@@ -2856,6 +2936,13 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                g = safety.guard(q)
+                if g:                                              # 🛡️ answered by Python, never by the AI (found by the safety test set)
+                    with self.lock:
+                        msg["answers"].append({"q": q, "a": g[1], "writing": False, "confidence": None, "guarded": g[0],
+                                               "seconds": round(time.time() - msg["time"], 1)})
+                        self._save(chat)
+                    continue
                 if (job := agentlib.wanted(q)):                    # 🤖 agent mode: plan first, and wait for ▶ Run it
                     self._set("planning")
                     try:
@@ -3314,8 +3401,34 @@ class Chat:
                                                     "fun instead, like a robot having a picnic?" % safety.picture_ok(q)})
                         self._save(chat)
                     continue
-                shape = threed.template(q) if want_3d else None
-                if shape:                                           # a box, tube, plate...: Python writes it, exact sizes
+                prev3d = next((a for a in reversed((history[-1].get("answers") or []) if history else []) if a.get("made3d")), None)
+                if prev3d and threed.EDIT.match(q) and self.files:  # ✏️ "make the walls 3 mm thick": change the last model (feature 543)
+                    raw_ = self.files.raw(chat.get("owner"), prev3d["made3d"]["scad"])
+                    new_code, changed = threed.edit(raw_.decode() if raw_ else "", q)
+                    if new_code:
+                        shape = (new_code, "Changed the model: %s." % "; ".join(changed))
+                    else:
+                        with self.lock:
+                            msg["answers"].append({"q": q, "writing": False, "confidence": None, "a": "🧊 I couldn't change the model: %s." % changed})
+                            self._save(chat)
+                        continue
+                elif threed.LASER.search(q) and threed.outlines(q) and self.files:   # 🔦 flat pieces to cut (feature 544)
+                    pieces, said = threed.outlines(q)
+                    base = "laser %s" % "-".join("%gx%g" % (w, h) for _, w, h, _ in pieces[:1])
+                    sv = self.files.add(chat.get("owner"), base + ".svg", threed.svg_of(pieces), made=True)
+                    dx = self.files.add(chat.get("owner"), base + ".dxf", threed.dxf_of(pieces), made=True)
+                    with self.lock:
+                        msg["answers"].append({"q": q, "writing": False, "confidence": "checked", "checked": "exact", "checked_by": "python",
+                                               "graph": sv["id"], "made": {"id": dx["id"], "name": dx["name"], "kind": "dxf", "size": dx["size"]},
+                                               "extra_files": [{"id": sv["id"], "name": sv["name"]}],
+                                               "a": "🔦 %s\n\n%s\n\nPython drew the outlines exactly: red lines, 0.1 mm wide, in millimetres. Laser cutters "
+                                                    "usually cut red hairlines. The SVG and DXF files are below." % (said, "\n".join(
+                                                        "- **%s:** %g × %g mm%s" % (n, w, h, (", %d holes" % len(hs)) if hs else "") for n, w, h, hs in pieces))})
+                        self._save(chat)
+                    continue
+                else:
+                    shape = (threed.template(q) or threed.part(q)) if want_3d else None
+                if shape:                                           # a box, tube, plate, robot part...: Python writes it, exact sizes
                     code, said = shape
                     entry = {"q": q, "a": "%s\n\n```openscad\n%s```\nMade by Python with exact sizes, then measured. Download the STL to print it, "
                                          "or the OpenSCAD file to change the sizes." % (said, code), "writing": False, "confidence": "checked"}
@@ -3324,7 +3437,9 @@ class Chat:
                         base = re.sub(r"[^\w -]", "", re.sub(r"\s*×\s*", "x", said.split(" with ")[0].split(",")[0]))[:40].strip() or "model"
                         st = self.files.add(chat.get("owner"), base + ".stl", stl)
                         sc = self.files.add(chat.get("owner"), base + ".scad", code.encode())
-                        entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], name=base, size_ok=True)
+                        ob = self.files.add(chat.get("owner"), base + ".obj", threed.to_obj(stl, base), made=True)
+                        mf = self.files.add(chat.get("owner"), base + ".3mf", threed.to_3mf(stl, base), made=True)
+                        entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], obj=ob["id"], mf=mf["id"], name=base, size_ok=True)
                     except ValueError as e:
                         entry["made_error"] = str(e)
                     with self.lock:
@@ -3612,6 +3727,7 @@ class Chat:
                             entry["checked"] = "file"
                 if not stopped and not self.stop_asked and entry["a"] and "```" in entry["a"]:
                     self._run_code_check(entry, q)
+                    self._mermaid_check(entry, chat.get("owner"))
                 if not stopped and not self.stop_asked and entry["a"] and not engine and not found and (think or SHOW_WORK.search(q)) \
                         and len(re.findall(r"(?m)^\s*(?:\d+[.)]|step\s+\d+|[-*•])\s|\b(?:first|next|then|finally|after\s+that)\b,?", entry["a"], re.I)) >= 2:
                     self._step_check(entry, q)                      # 🔎 a second look at each step (feature 255)
@@ -3656,7 +3772,9 @@ class Chat:
                                 owner = chat.get("owner")
                                 st = self.files.add(owner, base + ".stl", stl)
                                 sc = self.files.add(owner, base + ".scad", code.encode())
-                                entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], name=base)
+                                ob = self.files.add(owner, base + ".obj", threed.to_obj(stl, base), made=True)
+                                mf = self.files.add(owner, base + ".3mf", threed.to_3mf(stl, base), made=True)
+                                entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], obj=ob["id"], mf=mf["id"], name=base)
                             except ValueError as e:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":

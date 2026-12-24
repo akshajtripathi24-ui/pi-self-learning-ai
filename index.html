@@ -1446,7 +1446,9 @@ async function loadChat() {
           <div class="m3info"><b>🧊 ${esc(m.name)}.stl</b><span>${m.size.map(x => +x.toFixed(1)).join(' × ')} mm · ${m.triangles.toLocaleString()} triangles</span>
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
-          <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+          <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a>${m.mf ? `<a class="act" href="/api/file?id=${m.mf}">⬇️ 3MF</a>` : ''}${m.obj ? `<a class="act" href="/api/file?id=${m.obj}">⬇️ OBJ</a>` : ''}<a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span>
+          <span class="muted" style="font-size:12px">✏️ Change it by asking, like "make the walls 3 mm thick" or "add 4 screw holes".</span></div></div>`; }
+      if (a.extra_files) notes += a.extra_files.map(f => `<div class="fix">📎 <a href="/api/file?id=${f.id}">⬇️ ${esc(f.name)}</a></div>`).join('');
       if (a.agent && a.agent.state === 'planned') notes += `<div class="bar" style="margin-top:8px"><button class="small" data-runplan>▶ Run it</button></div>`;
       if (a.graph) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.graph}" alt="A graph drawn by Python" loading="lazy"></div>`;
       if (a.choices) notes += `<div class="bar choices" style="margin-top:8px;flex-wrap:wrap">${a.choices.map(c => `<button class="ghost small" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;

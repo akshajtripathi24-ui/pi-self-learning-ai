@@ -1,0 +1,1635 @@
+[
+{
+"cat": "letters",
+"q": "How many r's are in the word strawberry?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many n's are in the word banana?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many s's are in the word mississippi?",
+"a": "4",
+"any": [
+"4"
+]
+},
+{
+"cat": "letters",
+"q": "How many r's are in the word raspberry?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many e's are in the word bookkeeper?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many t's are in the word committee?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many r's are in the word programming?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many s's are in the word assessment?",
+"a": "4",
+"any": [
+"4"
+]
+},
+{
+"cat": "letters",
+"q": "How many l's are in the word parallel?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many r's are in the word occurrence?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many o's are in the word accommodate?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many e's are in the word necessary?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many a's are in the word embarrass?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many o's are in the word possession?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many l's are in the word balloon?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many s's are in the word address?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many e's are in the word coffee?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many t's are in the word letter?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many c's are in the word success?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many f's are in the word giraffe?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many p's are in the word pepper?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many o's are in the word tomorrow?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many n's are in the word millennium?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many o's are in the word broccoli?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many p's are in the word cappuccino?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many i's are in the word zucchini?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many b's are in the word bubble?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many o's are in the word hippopotamus?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many r's are in the word referee?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "letters",
+"q": "How many e's are in the word engineer?",
+"a": "3",
+"any": [
+"3"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word letter?",
+"a": "6",
+"any": [
+"6"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word letter?",
+"a": "6",
+"any": [
+"6"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word occurrence?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word occurrence?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word balloon?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word bookkeeper?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word referee?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word pepper?",
+"a": "6",
+"any": [
+"6"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word millennium?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "letters",
+"q": "How many letters are in the word millennium?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 19.1 or 19.5?",
+"a": "19.5",
+"any": [
+"19.5"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 12.6 or 12.9?",
+"a": "12.9",
+"any": [
+"12.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 13.9 or 13.11?",
+"a": "13.9",
+"any": [
+"13.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 14.9 or 14.8?",
+"a": "14.9",
+"any": [
+"14.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 17.8 or 17.5?",
+"a": "17.8",
+"any": [
+"17.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 16.1 or 16.9?",
+"a": "16.9",
+"any": [
+"16.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 5.3 or 5.1?",
+"a": "5.3",
+"any": [
+"5.3"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 14.8 or 14.3?",
+"a": "14.8",
+"any": [
+"14.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 8.9 or 8.2?",
+"a": "8.9",
+"any": [
+"8.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 18.8 or 18.5?",
+"a": "18.8",
+"any": [
+"18.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 10.8 or 10.9?",
+"a": "10.9",
+"any": [
+"10.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 13.7 or 13.4?",
+"a": "13.7",
+"any": [
+"13.7"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 9.1 or 9.2?",
+"a": "9.2",
+"any": [
+"9.2"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 20.8 or 20.9?",
+"a": "20.9",
+"any": [
+"20.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 7.5 or 7.9?",
+"a": "7.9",
+"any": [
+"7.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 16.8 or 16.19?",
+"a": "16.8",
+"any": [
+"16.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 2.5 or 2.7?",
+"a": "2.7",
+"any": [
+"2.7"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 4.8 or 4.5?",
+"a": "4.8",
+"any": [
+"4.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 6.9 or 6.7?",
+"a": "6.9",
+"any": [
+"6.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 9.8 or 9.6?",
+"a": "9.8",
+"any": [
+"9.8"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 14.9 or 14.3?",
+"a": "14.9",
+"any": [
+"14.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 3.9 or 3.1?",
+"a": "3.9",
+"any": [
+"3.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 3.11 or 3.5?",
+"a": "3.5",
+"any": [
+"3.5"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 20.6 or 20.1?",
+"a": "20.6",
+"any": [
+"20.6"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 12.3 or 12.1?",
+"a": "12.3",
+"any": [
+"12.3"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 19.9 or 19.11?",
+"a": "19.9",
+"any": [
+"19.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 5.9 or 5.4?",
+"a": "5.9",
+"any": [
+"5.9"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 5.11 or 5.6?",
+"a": "5.6",
+"any": [
+"5.6"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 6.6 or 6.3?",
+"a": "6.6",
+"any": [
+"6.6"
+]
+},
+{
+"cat": "decimals",
+"q": "Which is bigger, 13.4 or 13.19?",
+"a": "13.4",
+"any": [
+"13.4"
+]
+},
+{
+"cat": "order",
+"q": "What is 5 + 8 \u00d7 2?",
+"a": "21",
+"any": [
+"21"
+]
+},
+{
+"cat": "order",
+"q": "What is 8 - 3 \u00d7 2 + 20?",
+"a": "22",
+"any": [
+"22"
+]
+},
+{
+"cat": "order",
+"q": "What is 12 + 7 \u00d7 2?",
+"a": "26",
+"any": [
+"26"
+]
+},
+{
+"cat": "order",
+"q": "What is 10 - 9 \u00d7 7 + 20?",
+"a": "-33",
+"any": [
+"-33"
+]
+},
+{
+"cat": "order",
+"q": "What is (9 + 7) \u00d7 3?",
+"a": "48",
+"any": [
+"48"
+]
+},
+{
+"cat": "order",
+"q": "What is 9 \u00d7 11 - 11?",
+"a": "88",
+"any": [
+"88"
+]
+},
+{
+"cat": "order",
+"q": "What is 4 \u00d7 11 - 10?",
+"a": "34",
+"any": [
+"34"
+]
+},
+{
+"cat": "order",
+"q": "What is (8 + 11) \u00d7 7?",
+"a": "133",
+"any": [
+"133"
+]
+},
+{
+"cat": "order",
+"q": "What is 11 + 5 \u00d7 12?",
+"a": "71",
+"any": [
+"71"
+]
+},
+{
+"cat": "order",
+"q": "What is 10 \u00d7 8 - 2?",
+"a": "78",
+"any": [
+"78"
+]
+},
+{
+"cat": "order",
+"q": "What is 12 + 4 \u00d7 2?",
+"a": "20",
+"any": [
+"20"
+]
+},
+{
+"cat": "order",
+"q": "What is (9 + 12) \u00d7 5?",
+"a": "105",
+"any": [
+"105"
+]
+},
+{
+"cat": "order",
+"q": "What is 12 \u00d7 2 - 4?",
+"a": "20",
+"any": [
+"20"
+]
+},
+{
+"cat": "order",
+"q": "What is 10 \u00d7 4 - 4?",
+"a": "36",
+"any": [
+"36"
+]
+},
+{
+"cat": "order",
+"q": "What is (8 + 6) \u00d7 8?",
+"a": "112",
+"any": [
+"112"
+]
+},
+{
+"cat": "order",
+"q": "What is 3 \u00d7 8 - 6?",
+"a": "18",
+"any": [
+"18"
+]
+},
+{
+"cat": "order",
+"q": "What is (7 + 4) \u00d7 6?",
+"a": "66",
+"any": [
+"66"
+]
+},
+{
+"cat": "order",
+"q": "What is (9 + 8) \u00d7 6?",
+"a": "102",
+"any": [
+"102"
+]
+},
+{
+"cat": "order",
+"q": "What is (4 + 7) \u00d7 10?",
+"a": "110",
+"any": [
+"110"
+]
+},
+{
+"cat": "order",
+"q": "What is 9 - 3 \u00d7 10 + 20?",
+"a": "-1",
+"any": [
+"-1"
+]
+},
+{
+"cat": "order",
+"q": "What is 3 + 5 \u00d7 5?",
+"a": "28",
+"any": [
+"28"
+]
+},
+{
+"cat": "order",
+"q": "What is 3 - 9 \u00d7 12 + 20?",
+"a": "-85",
+"any": [
+"-85"
+]
+},
+{
+"cat": "order",
+"q": "What is 8 \u00d7 10 - 12?",
+"a": "68",
+"any": [
+"68"
+]
+},
+{
+"cat": "order",
+"q": "What is 2 - 7 \u00d7 4 + 20?",
+"a": "-6",
+"any": [
+"-6"
+]
+},
+{
+"cat": "order",
+"q": "What is 10 \u00d7 12 - 11?",
+"a": "109",
+"any": [
+"109"
+]
+},
+{
+"cat": "order",
+"q": "What is 3 \u00d7 11 - 6?",
+"a": "27",
+"any": [
+"27"
+]
+},
+{
+"cat": "order",
+"q": "What is 11 - 6 \u00d7 11 + 20?",
+"a": "-35",
+"any": [
+"-35"
+]
+},
+{
+"cat": "order",
+"q": "What is 12 + 10 \u00d7 4?",
+"a": "52",
+"any": [
+"52"
+]
+},
+{
+"cat": "order",
+"q": "What is 6 \u00d7 3 - 8?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "order",
+"q": "What is 3 - 12 \u00d7 2 + 20?",
+"a": "-1",
+"any": [
+"-1"
+]
+},
+{
+"cat": "word",
+"q": "A farmer has 17 sheep. All but 9 run away. How many are left?",
+"a": "9",
+"any": [
+"9"
+]
+},
+{
+"cat": "word",
+"q": "How many months have 28 days?",
+"a": "12",
+"any": [
+"12",
+"all",
+"every"
+]
+},
+{
+"cat": "word",
+"q": "Which weighs more, a kilogram of feathers or a kilogram of steel?",
+"a": "same",
+"any": [
+"same",
+"neither",
+"both weigh",
+"equal"
+]
+},
+{
+"cat": "word",
+"q": "If you pass the person in second place in a race, what place are you in?",
+"a": "second",
+"any": [
+"second",
+"2nd"
+]
+},
+{
+"cat": "word",
+"q": "How many animals of each kind did Moses take on the ark?",
+"a": "none",
+"any": [
+"none",
+"noah",
+"zero",
+"0"
+]
+},
+{
+"cat": "word",
+"q": "If there are 3 apples and you take away 2, how many do you have?",
+"a": "2",
+"any": [
+"2"
+]
+},
+{
+"cat": "word",
+"q": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?",
+"a": "5 cents",
+"any": [
+"0.05",
+"5 cents",
+"five cents"
+]
+},
+{
+"cat": "word",
+"q": "If it takes 5 machines 5 minutes to make 5 widgets, how long would 100 machines take to make 100 widgets?",
+"a": "5 minutes",
+"any": [
+"5 minutes",
+"five minutes"
+]
+},
+{
+"cat": "word",
+"q": "What is half of 2 plus 2?",
+"a": "3",
+"any": [
+"3",
+"three"
+]
+},
+{
+"cat": "word",
+"q": "How many sides does a triangle have if you cut one corner off?",
+"a": "4",
+"any": [
+"4",
+"four"
+]
+},
+{
+"cat": "word",
+"q": "Is 1 a prime number?",
+"a": "no",
+"any": [
+"no",
+"not"
+]
+},
+{
+"cat": "word",
+"q": "What is 0.1 + 0.2?",
+"a": "0.3",
+"any": [
+"0.3"
+]
+},
+{
+"cat": "word",
+"q": "How many zeros are in one million?",
+"a": "6",
+"any": [
+"6",
+"six"
+]
+},
+{
+"cat": "word",
+"q": "What is the next prime number after 7?",
+"a": "11",
+"any": [
+"11"
+]
+},
+{
+"cat": "word",
+"q": "How many days are in a leap year?",
+"a": "366",
+"any": [
+"366"
+]
+},
+{
+"cat": "word",
+"q": "How many minutes are in 2.5 hours?",
+"a": "150",
+"any": [
+"150"
+]
+},
+{
+"cat": "word",
+"q": "If today is Monday, what day will it be in 10 days?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "word",
+"q": "What is 15% of 80?",
+"a": "12",
+"any": [
+"12"
+]
+},
+{
+"cat": "word",
+"q": "Which is longer, 1 kilometre or 1 mile?",
+"a": "mile",
+"any": [
+"mile"
+]
+},
+{
+"cat": "word",
+"q": "How many edges does a cube have?",
+"a": "12",
+"any": [
+"12"
+]
+},
+{
+"cat": "word",
+"q": "What is 2 to the power of 10?",
+"a": "1024",
+"any": [
+"1024",
+"1,024"
+]
+},
+{
+"cat": "word",
+"q": "What is the square root of 144?",
+"a": "12",
+"any": [
+"12"
+]
+},
+{
+"cat": "word",
+"q": "What is 7 \u00d7 8?",
+"a": "56",
+"any": [
+"56"
+]
+},
+{
+"cat": "word",
+"q": "How many seconds are in an hour?",
+"a": "3600",
+"any": [
+"3600",
+"3,600"
+]
+},
+{
+"cat": "word",
+"q": "Is 51 a prime number?",
+"a": "no",
+"any": [
+"no",
+"not",
+"17"
+]
+},
+{
+"cat": "word",
+"q": "What comes next: 2, 4, 8, 16, ...?",
+"a": "32",
+"any": [
+"32"
+]
+},
+{
+"cat": "word",
+"q": "If a clock shows 3:15, what is the angle between the hour and minute hands?",
+"a": "7.5",
+"any": [
+"7.5"
+]
+},
+{
+"cat": "word",
+"q": "How many legs do 3 spiders and 2 ants have in total?",
+"a": "36",
+"any": [
+"36"
+]
+},
+{
+"cat": "word",
+"q": "What is 100 divided by a half?",
+"a": "200",
+"any": [
+"200"
+]
+},
+{
+"cat": "word",
+"q": "How many times can you subtract 10 from 100?",
+"a": "once",
+"any": [
+"once",
+"1 time",
+"one time",
+"10"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is April 5, 2026?",
+"a": "Sunday",
+"any": [
+"Sunday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is November 27, 2026?",
+"a": "Friday",
+"any": [
+"Friday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is November 19, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is February 24, 2026?",
+"a": "Tuesday",
+"any": [
+"Tuesday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is September 17, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is June 10, 2026?",
+"a": "Wednesday",
+"any": [
+"Wednesday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is May 22, 2026?",
+"a": "Friday",
+"any": [
+"Friday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is October 29, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is February 2, 2026?",
+"a": "Monday",
+"any": [
+"Monday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is May 30, 2026?",
+"a": "Saturday",
+"any": [
+"Saturday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is June 11, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is March 24, 2026?",
+"a": "Tuesday",
+"any": [
+"Tuesday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is May 14, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is May 12, 2026?",
+"a": "Tuesday",
+"any": [
+"Tuesday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is February 2, 2026?",
+"a": "Monday",
+"any": [
+"Monday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is January 8, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is July 30, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is May 12, 2026?",
+"a": "Tuesday",
+"any": [
+"Tuesday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is August 1, 2026?",
+"a": "Saturday",
+"any": [
+"Saturday"
+]
+},
+{
+"cat": "dates",
+"q": "What day of the week is January 8, 2026?",
+"a": "Thursday",
+"any": [
+"Thursday"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from January 15, 2026 to February 13, 2026?",
+"a": "29",
+"any": [
+"29"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from March 2, 2026 to March 12, 2026?",
+"a": "10",
+"any": [
+"10"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from March 21, 2026 to April 26, 2026?",
+"a": "36",
+"any": [
+"36"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from January 25, 2026 to June 22, 2026?",
+"a": "148",
+"any": [
+"148"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from May 28, 2026 to August 30, 2026?",
+"a": "94",
+"any": [
+"94"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from March 22, 2026 to July 21, 2026?",
+"a": "121",
+"any": [
+"121"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from June 5, 2026 to June 19, 2026?",
+"a": "14",
+"any": [
+"14"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from April 14, 2026 to July 8, 2026?",
+"a": "85",
+"any": [
+"85"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from June 5, 2026 to August 4, 2026?",
+"a": "60",
+"any": [
+"60"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from June 2, 2026 to October 3, 2026?",
+"a": "123",
+"any": [
+"123"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from April 20, 2026 to May 25, 2026?",
+"a": "35",
+"any": [
+"35"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from June 25, 2026 to October 3, 2026?",
+"a": "100",
+"any": [
+"100"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from May 9, 2026 to July 17, 2026?",
+"a": "69",
+"any": [
+"69"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from April 10, 2026 to June 28, 2026?",
+"a": "79",
+"any": [
+"79"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from April 2, 2026 to April 21, 2026?",
+"a": "19",
+"any": [
+"19"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from July 8, 2026 to November 1, 2026?",
+"a": "116",
+"any": [
+"116"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from January 7, 2026 to March 25, 2026?",
+"a": "77",
+"any": [
+"77"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from June 27, 2026 to September 24, 2026?",
+"a": "89",
+"any": [
+"89"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from March 16, 2026 to April 21, 2026?",
+"a": "36",
+"any": [
+"36"
+]
+},
+{
+"cat": "dates",
+"q": "How many days are there from March 18, 2026 to July 7, 2026?",
+"a": "111",
+"any": [
+"111"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"the quick brown fox jumps over the lazy dog\"?",
+"a": "9",
+"any": [
+"9"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"robots need sensors to see the world\"?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"I built a line following robot with an Arduino\"?",
+"a": "9",
+"any": [
+"9"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"a raspberry pi is a small computer\"?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"my smart home opens the door when it sees my face\"?",
+"a": "11",
+"any": [
+"11"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"self learning AI checks its own answers\"?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"the space station orbits the earth every ninety minutes\"?",
+"a": "9",
+"any": [
+"9"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"servo motors turn to an exact angle\"?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"python is a programming language\"?",
+"a": "5",
+"any": [
+"5"
+]
+},
+{
+"cat": "words",
+"q": "How many words are in this sentence: \"every good robot needs a good battery\"?",
+"a": "7",
+"any": [
+"7"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word accommodate backwards.",
+"a": "etadommocca",
+"any": [
+"etadommocca"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word success backwards.",
+"a": "sseccus",
+"any": [
+"sseccus"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word strawberry backwards.",
+"a": "yrrebwarts",
+"any": [
+"yrrebwarts"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word letter backwards.",
+"a": "rettel",
+"any": [
+"rettel"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word engineer backwards.",
+"a": "reenigne",
+"any": [
+"reenigne"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word programming backwards.",
+"a": "gnimmargorp",
+"any": [
+"gnimmargorp"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word bubble backwards.",
+"a": "elbbub",
+"any": [
+"elbbub"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word banana backwards.",
+"a": "ananab",
+"any": [
+"ananab"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word raspberry backwards.",
+"a": "yrrebpsar",
+"any": [
+"yrrebpsar"
+]
+},
+{
+"cat": "reverse",
+"q": "Spell the word committee backwards.",
+"a": "eettimmoc",
+"any": [
+"eettimmoc"
+]
+},
+{
+"cat": "units",
+"q": "How many centimetres are in 6 metres?",
+"a": "600",
+"any": [
+"600",
+"6"
+]
+},
+{
+"cat": "units",
+"q": "How many grams are in 3 kilograms?",
+"a": "3000",
+"any": [
+"3000",
+"3,"
+]
+},
+{
+"cat": "units",
+"q": "How many millilitres are in 12 litres?",
+"a": "12000",
+"any": [
+"12000",
+"12,"
+]
+},
+{
+"cat": "units",
+"q": "How many minutes are in 1.5 hours?",
+"a": "90",
+"any": [
+"90",
+"90"
+]
+},
+{
+"cat": "units",
+"q": "How many seconds are in 2.5 minutes?",
+"a": "150",
+"any": [
+"150",
+"150"
+]
+},
+{
+"cat": "units",
+"q": "How many centimetres are in 2.5 metres?",
+"a": "250",
+"any": [
+"250",
+"250"
+]
+},
+{
+"cat": "units",
+"q": "How many grams are in 6 kilograms?",
+"a": "6000",
+"any": [
+"6000",
+"6,"
+]
+},
+{
+"cat": "units",
+"q": "How many millilitres are in 1.5 litres?",
+"a": "1500",
+"any": [
+"1500",
+"1,500"
+]
+},
+{
+"cat": "units",
+"q": "How many minutes are in 4.2 hours?",
+"a": "252",
+"any": [
+"252",
+"252"
+]
+},
+{
+"cat": "units",
+"q": "How many seconds are in 1.5 minutes?",
+"a": "90",
+"any": [
+"90",
+"90"
+]
+}
+]
