@@ -100,6 +100,12 @@ PLANET_FACTS = [
     (r"\bhow\s+many\s+planets\b", "There are 8 planets in the Solar System (Pluto was reclassified as a dwarf planet in 2006)", None),
     (r"\bplanet\b.*\b(?:rings|ringed)\b.*\b(?:famous|best known|most)\b|\bmost\s+famous\s+rings\b", "Saturn is famous for its rings (Jupiter, Uranus and Neptune have faint rings too)", "Saturn"),
     (r"\bplanet\b.*\b(?:on\s+its\s+side|tilted\s+on\s+its\s+side)\b", "Uranus spins on its side, tilted about 98 degrees", "Uranus"),
+    # moons: only the planets whose count never changes. Jupiter, Saturn, Uranus and Neptune keep getting new moons
+    # discovered, so those are looked up fresh instead of kept in a table that would go out of date.
+    (r"\bhow\s+many\s+moons?\b.*\bmercury\b|\bmercury\b.*\bhow\s+many\s+moons?\b", "Mercury has no moons", "0"),
+    (r"\bhow\s+many\s+moons?\b.*\bvenus\b|\bvenus\b.*\bhow\s+many\s+moons?\b", "Venus has no moons", "0"),
+    (r"\bhow\s+many\s+moons?\b.*\bearth\b|\bearth\b.*\bhow\s+many\s+moons?\b", "Earth has 1 moon, the Moon", "1"),
+    (r"\bhow\s+many\s+moons?\b.*\bmars\b|\bmars\b.*\bhow\s+many\s+moons?\b", "Mars has 2 small moons, Phobos and Deimos", "2"),
 ]
 
 # ------------------------------------------------------------------ science constants
@@ -194,7 +200,7 @@ def find(q):
     if name in PLANETS:
         k = PLANETS.index(name) + 1
         return {"kind": "table", "text": "%s is planet number %d from the Sun" % (name, k), "steps": ["In order from the Sun: " + ", ".join(PLANETS)], "must": [str(k)]}
-    if re.search(r"\bplanet|\bsolar system|\bred spot", low):
+    if re.search(r"\bplanet|\bsolar system|\bred spot|\bmoons?\b", low):
         for pat, text, must in PLANET_FACTS:
             if re.search(pat, low):
                 return {"kind": "table", "text": text, "steps": [], "must": [must] if must else ["8"]}
@@ -219,6 +225,9 @@ def find(q):
 # Small AIs repeat popular myths ("we only use 10% of our brains") and fall for riddles. Each answer below is the
 # well-established fact. (pattern, answer, words the AI's answer must contain)
 MYTHS = [
+    (r"\bpolar\s+bears?'?s?\b.*\bskin\b", "A polar bear's skin is black (under its fur, which is see-through and looks white), which helps it soak up the Sun's heat", ["black"]),
+    (r"\btriangle\b.*\bcut\b.*\b(?:corner|tip|point)\b.*\bsides?\b|\bcut\b.*\b(?:corner|tip)\b.*\btriangle\b.*\bsides?\b|\bsides?\b.*\btriangle\b.*\bcut\b.*\b(?:corner|tip|point)\b",
+     "4 sides. Cutting one corner off a triangle with a straight cut replaces that corner with a new short side, so it becomes a 4-sided shape", ["4"]),
     (r"\bonly\s+use\s+10\s*%|\b10\s*(?:%|percent)\s+of\s+(?:our|your|the)\s+brains?", "No. That's a myth: brain scans show we use virtually all of our brain, just not every part at the same moment", ["no"]),
     (r"\bgoldfish\b.*\b(?:3|three)[- ]second\s+memory", "No. That's a myth: goldfish can remember things for months, and can even be trained", ["no"]),
     (r"\blightning\b.*\bnever\s+strikes?\s+the\s+same\s+place", "No. Lightning often strikes the same place again: the Empire State Building is hit about 20 to 25 times a year", ["no"]),

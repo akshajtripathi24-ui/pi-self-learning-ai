@@ -2020,6 +2020,7 @@ async function loadAbout() {
   $('abscore').textContent = b && b.score ? `${Math.round(1000 * b.score[0] / b.score[1]) / 10}%` : 'not run yet';
   $('abcats').innerHTML = b && b.by_topic ? `<p class="muted" style="margin:10px 0 4px"><b>The 998-question test</b> (${b.score[0]} of ${b.score[1]} right${b.when ? ', ' + esc(b.when) : ''}):</p>` +
     Object.entries(b.by_topic).map(([k, v]) => `<div class="skill"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${Math.round(100 * v[0] / v[1])}%"></div></div><b>${Math.round(100 * v[0] / v[1])}%</b></div>`).join('') : '';
+  if (b && b.model_only) $('abcats').innerHTML += `<p class="muted" style="margin:10px 0 0;font-size:13px">Honest note: most of these are answered exactly by Python (the math engine, tools and checked tables). On the <b>${b.model_only[1]}</b> questions the AI model answers by itself, it got <b>${b.model_only[0]}</b> right${b.model_only_before ? ` (the version before 2.0 got ${b.model_only_before[0]})` : ''}.</p>`;
   $('abnews').innerHTML = a.news.map(n => `<div class="li">• ${esc(n.replace(/^\d+\.\s*/, ''))}</div>`).join('') || '<p class="muted">-</p>';
 }
 

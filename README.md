@@ -28,6 +28,15 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 - **🔬 Collapse experiment:** run it with and without real facts, and compare the charts.
 - Built from scratch in plain Python and numpy (no PyTorch), so you can read every step. It saves its progress, rests if the Pi gets too hot, and starts by itself when the Pi boots.
 
+
+## 📈 Accuracy (998-question test)
+| | Before 2.0 | 2.0 |
+|---|---|---|
+| All 998 questions | 952 (95.4%) | **978 (98.0%)** |
+| The 137 the AI model answers by itself | 136 | 133 |
+
+Most questions are answered exactly by Python (a math engine, tools and checked tables), and that's where the gain came from. The model itself didn't get smarter. Details: [build log #97](docs/06-build-log.md).
+
 ## 👉 New here? [Start with the checklist](docs/00-start-here.md)
 
 ## Guides
@@ -109,7 +118,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `voice_worker.py` | Voice: Piper reads aloud and Whisper writes down what you say, both on the Pi |
 | `threed.py` | 3D models: OpenSCAD to STL, measured and checked, with ready-made shapes |
 | `selftrain.py` | Self-training: Wikipedia quizzes, the two checks, the memory of checked facts, flashcards, topic levels, memory versions and their tests, and checking your feedback |
-| `bench/` | The 998-question accuracy test (`make_tests.py` makes it, `run_bench.py` asks the real Chat each question and scores the answers) |
+| `bench/` | The 998-question accuracy test (`make_tests.py` makes it, `run_bench.py` asks the real Chat each question and scores the answers, `scores.json` is the latest result) |
 | `chat.py` | The Chat tab: fixing spelling and grammar, splitting questions, checking math, answering |
 | `accounts.py` | Accounts: email codes, passwords (scrypt), two-step verification, and encryption (AES-GCM) |
 | `collapse.py` | Part 3: the model-collapse experiment |

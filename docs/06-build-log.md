@@ -988,3 +988,25 @@ Each answer shows which wrote it: "⏱️ 6 s · 🧠 4B". If the fast model isn
 **Problem 2:** a section was titled "Summary of 2 sentences": the model copied the instruction word for word. **Fix:** clearer instructions, and Python tidies that heading if it happens anyway.
 **Checks on every report:** source numbers that don't exist are flagged (and not turned into links), and numbers that aren't in any source are listed.
 **Tested** (with saved articles: Wikipedia still blocks the test computer): 3 searches found 3 articles. The second report had source numbers on almost every sentence and passed the checks. It was written in 14 seconds, on phone and computer, with no errors.
+
+### 97. The after score, measured honestly
+**The test:** the same 998 questions as the "before" score (#80). The after run used a fresh copy of the code, on the test computer with the 2B model.
+
+| | Before 2.0 | After |
+|---|---|---|
+| All 998 questions | 952 (95.4%) | **978 (98.0%)** |
+| Answered exactly by Python (math engine, tools, checked tables): 861 questions | 816 | 856 |
+| Answered by the AI model alone: 137 questions | 136 | **122**, then **133** after fixing #92 |
+
+**What this means:**
+- **The overall gain is from Python, not a smarter model.** The math engine now reads words and signs (#82), and the tables and tools answer more questions exactly. On questions it has to answer by itself, the model didn't get better.
+- **The model-only score went down first.** In the after run, 11 word problems in a row went wrong, because a wrong answer was copied into later chats through "memory from other chats" (#92). After that fix, a re-run of those 137 questions scored 133: word problems 40 of 40 again.
+- **The 4 still wrong:**
+  - "How many moons does Mars have?" (it said one)
+  - "When did the Raspberry Pi 5 come out?" (it said 2020; Wikipedia blocks the test computer, so it couldn't look it up)
+  - "What color is a polar bear's skin?" (it said pinkish-grey)
+  - "How many sides after cutting a corner off a triangle?" (it said two)
+
+  The moons of Mercury, Venus, Earth and Mars (which never change) and the other two were added to the checked tables. Jupiter, Saturn, Uranus and Neptune keep getting new moons, so those are still looked up fresh. **Honest note:** these were added *because* they were wrong in the test, so from now on they count as table answers, not model answers.
+
+The About page now shows the score with this note, from `bench/scores.json`.
