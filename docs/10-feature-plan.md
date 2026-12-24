@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 649 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 667 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -77,10 +77,10 @@ It trains itself, and something always checks its work.
 23. **Title-writer brain:** learns to write short chat titles from your saved titles.
 
 **The math AI**
-24. **Math AI Course 4:** fractions, negative numbers, exponents and order of operations.
-25. **Math AI Course 5:** systems of equations, inequalities and basic trig.
-26. **Math AI Course 6:** word problems turned into equations.
-27. **Bigger math brain:** a larger tiny GPT for the hard courses, still in plain numpy.
+24. ✅ **Math AI Course 4:** fractions, negative numbers, exponents and order of operations.
+25. ✅ **Math AI Course 5:** systems of equations, inequalities and basic trig.
+26. ✅ **Math AI Course 6:** word problems turned into equations.
+27. ✅ **Bigger math brain:** a larger tiny GPT for the hard courses, still in plain numpy.
 28. ✅ **Automatic course moves:** it moves itself to the next course after passing two tests in a row.
 
 **Watching it learn**
@@ -339,7 +339,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 261. ✅ **Python sandbox:** runs code safely, with time and memory limits.
 262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
 263. ✅ **Unit converter.**
-264. **Currency converter,** clearly marked with the date of the rate.
+264. ✅ **Currency converter,** clearly marked with the date of the rate.
 265. ✅ **Timer and stopwatch.**
 266. ✅ **Reminders,** shown when you open the chat.
 267. ✅ **To-do list** the AI can add to.
@@ -368,7 +368,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 290. ✅ **Flashcard maker** with export.
 291. ✅ **Mind-map maker.**
 292. ✅ **Timeline maker** from dates in an answer.
-293. **Map pins** for places, with OpenStreetMap and no Google.
+293. ✅ **Map pins** for places, with OpenStreetMap and no Google.
 294. ✅ **Tool picker:** it chooses the right tool by itself.
 295. ✅ **Tool log:** shows which tools were used for an answer.
 
@@ -388,7 +388,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 308. ✅ **Search filters:** science, history, geography.
 309. ✅ **Image search on Wikimedia Commons,** with credits.
 310. ✅ **Book info** from Open Library.
-311. **Space data** from NASA open data where available.
+311. ✅ **Space data** from NASA open data where available.
 312. ✅ **Your project pages** as a knowledge source.
 313. ✅ **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
 314. ✅ **Your Robotics Decoded scripts** as a knowledge source.
@@ -656,31 +656,31 @@ Everything in this part copies something the real Claude can do (in the Claude a
 552. ✅ **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
 
 **Circuit boards (PCBs) and electronics files** (added at your request)
-553. **Circuit schematics (KiCad .kicad_sch)** from a description ("an LED with a resistor on pin 13"), with a picture of the schematic.
+553. ✅ **Circuit schematics (KiCad .kicad_sch)** from a description ("an LED with a resistor on pin 13"), with a picture of the schematic.
 554. ✅ **PCB layouts (.kicad_pcb)** for simple boards: LED boards, sensor breakouts and Arduino or Pi shields.
 555. ✅ **Gerber and drill files,** zipped and ready to upload to a PCB maker.
 556. ✅ **Automatic checks first:** KiCad's own electrical rules check (ERC) and design rules check (DRC) run before you get any board file, and it fixes or reports every error.
 557. ✅ **Parts list (BOM)** as a spreadsheet, with every part's value and footprint.
 558. ✅ **Pick-and-place file** for boards that get assembled by a machine.
-559. **3D view of the board** (and a STEP file of it for CAD).
-560. **Breadboard wiring diagram** to test the circuit before making a board.
+559. ✅ **3D view of the board** (and a STEP file of it for CAD).
+560. ✅ **Breadboard wiring diagram** to test the circuit before making a board.
 561. **Shield templates** with the right size and header positions for the Arduino Uno and Raspberry Pi.
-562. **Footprint check:** each part's footprint must match the real part you plan to buy.
+562. ✅ **Footprint check:** each part's footprint must match the real part you plan to buy.
 563. ✅ **Honest warning on every board:** a small AI can make design mistakes, so have someone who knows electronics check it before paying to make it.
 
 **From one PCB prompt to a board that's ready for production** (added at your request)
-564. **PCB prompt helper:** you describe the board in plain words, and it asks the missing questions (size, power, connectors, how many boards) with clickable options, then writes a complete PCB prompt you can save and reuse.
-565. **One prompt, the whole board:** from that prompt it makes the schematic, places the parts, routes the traces and makes every production file, step by step, showing each step.
-566. **Real parts only:** every part is picked from a parts list with real, buyable part numbers (with links), never made-up parts.
+564. ✅ **PCB prompt helper:** you describe the board in plain words, and it asks the missing questions (size, power, connectors, how many boards) with clickable options, then writes a complete PCB prompt you can save and reuse.
+565. ✅ **One prompt, the whole board:** from that prompt it makes the schematic, places the parts, routes the traces and makes every production file, step by step, showing each step.
+566. ✅ **Real parts only:** every part is picked from a parts list with real, buyable part numbers (with links), never made-up parts.
 567. ✅ **Automatic trace routing** with Freerouting, an open-source autorouter, so traces aren't drawn by guesswork.
 568. ✅ **Power traces sized by calculation:** Python works out how wide each trace must be for its current (the IPC-2221 formula).
 569. ✅ **Manufacturer rules built in:** minimum trace width, spacing, hole sizes and board outline for common PCB makers, checked by KiCad's design rules check.
 570. ✅ **Production package in one ZIP:** Gerbers, drill files, the parts list (BOM), the pick-and-place file, assembly drawings, a PDF of the schematic and a readme with the board's settings (layers, thickness, color, finish).
 571. ✅ **Gerber viewer:** look at every layer in the browser before ordering, the way the factory will see it.
 572. ✅ **Ready-for-production checklist:** ERC and DRC have no errors, every part has a real part number and footprint, the board fits its case, mounting holes are in place, and labels are readable. It only says "ready" when every item passes.
-573. **Cost estimate** from the board size, layers and part prices (marked as an estimate).
-574. **Revisions:** v1, v2, v3 of a board, with a list of what changed.
-575. **Fix it by asking:** "move the USB port to the left edge" or "make the board 5 mm smaller".
+573. ✅ **Cost estimate** from the board size, layers and part prices (marked as an estimate).
+574. ✅ **Revisions:** v1, v2, v3 of a board, with a list of what changed.
+575. ✅ **Fix it by asking:** "move the USB port to the left edge" or "make the board 5 mm smaller".
 576. ✅ **Safe boards only:** low-voltage boards (battery, USB or up to 24 V). It won't design boards for wall power (mains), because those can cause shocks or fires.
 577. ✅ **Honest limit:** a small AI on a Pi can design simple and medium boards (sensors, LEDs, motor drivers, Arduino and Pi add-ons). Very complex boards (fast signals, radio, many layers) are beyond it, and it says so.
 578. ✅ **A person checks before paying:** even when every check passes, it reminds you to have someone who knows electronics look at the board before ordering it.
@@ -733,7 +733,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 615. ✅ **Thinking switch in the message box**.
 616. ✅ **Thinking budget**: how long it may think (short, medium, long).
 617. ✅ **Live "Thinking…" timer** with a one-line title of what it's working on.
-618. **Thinking between tool steps** (interleaved thinking).
+618. ✅ **Thinking between tool steps** (interleaved thinking).
 619. ✅ **Thinking summary for long thinking**, so you don't have to read it all.
 
 **Chat, the way Claude works**

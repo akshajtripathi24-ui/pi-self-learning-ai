@@ -1938,3 +1938,65 @@ This round added test sets that run by themselves every night. The very first ru
 - **Undo:** memories went 3 → 4 → 3.
 - **Older versions:** tested on a scratch copy of the repo: back 2 versions, a made-up version refused, and back to the newest.
 - **In the browser (phone, tablet and computer):** photos, the disagreement note, ✨ Improve, the drawer's Wikipedia and topic choices, the Family card and the email box. No console errors and no sideways scrolling.
+
+### 130. Big batch: 18 features (circuit boards, three new Math AI courses, maps, money and space)
+
+This round was mostly the hard, checkable kind: circuit boards KiCad checks, and math courses where Python marks every answer.
+
+**New** (in [16-boards-courses-and-maps.md](16-boards-courses-and-maps.md)):
+- **Circuit boards:**
+  - 📐 a KiCad schematic (`.kicad_sch`) with a picture drawn by KiCad
+  - 🧪 a breadboard wiring guide
+  - 🧊 a 3D view and a STEP file for CAD
+  - 🛒 real part numbers, and a footprint check for every part
+  - 💵 a cost estimate
+  - 🔁 versions with what changed
+  - ✏️ changing a board by asking ("add another LED", "make them blue", "use 9 V", "make it smaller")
+  - 🧭 a question form when the request is vague
+  - the whole board from one sentence
+- **🛡️ Arduino Uno shields:** the shield's outline, header positions and mounting holes come from KiCad's own Uno R3 footprint.
+- **Math AI:**
+  - **Course 4:** fractions, negative numbers, powers, order of operations
+  - **Course 5:** two equations at once, inequalities, and the trig of 0°, 30°, 45°, 60° and 90°
+  - **Course 6:** word problems turned into equations
+  - **A bigger brain** for courses 5 and 6 (still plain numpy)
+- **Other:**
+  - 💱 a currency converter that always shows the date of the rate
+  - 🚀 NASA's picture of the day, and who's in space right now
+  - 🗺️ map pins drawn from OpenStreetMap (no Google)
+  - 💭 a one-line thought between agent steps
+
+**Problems found while testing (all fixed):**
+1. **The first breadboard guide was a tangle of crossing curves.** Nobody could wire from it. It's now a grid: one straight column per connection, one row per part, and a dot where each leg goes.
+2. **"Make it smaller" made the board bigger** (60 × 21 → 73 × 23 mm). With the tightest spacing (2 mm), KiCad needed a ground plane and a different layout. Now it uses 2.5 mm, checks the result, and says either "7% smaller" or "it couldn't get smaller: this is as tight as the traces fit".
+3. **No STEP file in the chat,** though it worked when tested on its own. `.step` wasn't on the list of file types Pi AI keeps, so saving it failed quietly.
+4. **The footprint check failed the Arduino Nano,** because "Arduino_Nano" kept its underscore on one side of the comparison and not the other.
+5. **The Uno shield had 9 "courtyards overlap" errors.** The Uno footprint's courtyard covers the whole Arduino, so every part on the shield "overlapped" it. My first fix (removing it) crashed KiCad's Python. Now it's moved to a comments layer: 0 errors.
+6. **The shield failed its own checklist** ("mounting holes: 0"), because its 4 holes come with the Uno footprint, not as separate parts.
+7. **The schematic was tiny on a big A3 page.** Now A4.
+8. **"Move the connector…" wasn't treated as a change request.** It now says which changes it can make.
+9. **A missing currency pair said "the Pi may be offline".** Now it says the bank doesn't publish that rate.
+
+**Honest notes:**
+- **Part numbers:** only ones I'm sure of are listed: Yageo resistors, Lite-On LEDs, the NE555P, L7805CV and so on. Everything else (pin headers, buzzers, some LED colours) says "choose one", with a search link. They are never made up.
+- **The cost estimate** is from typical prices, not a quote.
+- **The 3D view** shows parts as blocks of their real size and height. KiCad's 3D part models aren't installed, so the STEP file has the board shape and holes, without the parts.
+- **Raspberry Pi HATs aren't done yet:** KiCad's only Pi footprint is for a Zero plugged in upside down, which would put the pins in mirrored positions on a HAT. Feature 561 stays unticked until both the Uno and Pi templates work.
+- **The new Math AI courses start from zero.** Course 6's bigger brain takes about a minute per practice round on this computer (a few minutes on a Pi), so it will take days of practice to get good.
+- **Tested against saved answers:** the currency, NASA, people-in-space, map and map-tile services can't be reached from my test computer, so they were tested against saved example answers in the same shape. On the Pi they use the real services.
+- **The thoughts between agent steps** are short and fairly general so far.
+
+**Tested:**
+- **A real Uno shield:** 3 LEDs, 2 buttons and a buzzer. 0 rule errors, 0 unconnected pads, every checklist item passed, and every part number's footprint passed the check.
+- **The Math AI:** 24,000 generated questions for courses 4–6 checked against a separate calculation (0 wrong). 3 real practice rounds of each new course, and asking each one a question.
+- **In the browser:**
+  - "make me a pcb" showed the question form, which made 3 green LEDs (v1)
+  - "add another LED and make them blue" made v2: 10 changes listed, and the resistors went from 330 to 220 Ω for blue
+  - "make it smaller" made v3, 7% smaller
+  - the schematic and breadboard pictures loaded, on phone, tablet and computer, with no console errors and no sideways scrolling
+- **Through the chat:**
+  - 20 dollars = 18.43 euros, with the date
+  - NASA's picture with its credit
+  - 3 people in space
+  - the Eiffel Tower on a map, and "Atlantis" not found
+  - an agent report with a 💭 thought after each step
