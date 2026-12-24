@@ -3484,7 +3484,7 @@ async function loadUpd(check) {
 document.addEventListener('click', async e => {         // ✨ self-critique (feature 19)
   const b = e.target.closest('[data-improve]'); if (!b) return;
   const [time_, i] = b.dataset.improve.split('|'); b.disabled = true; b.textContent = '⏳ Checking itself…';
-  try { const r = await post('/api/chat/improve', {chat: chatId, time: +time_, i: +i});
+  try { const r = await post('/api/chat/critique', {chat: chatId, time: +time_, i: +i});
     if (r.kept) toast('✨ Improved. It fixed: ' + r.problems.join('; ')); else infoBox('✨ Checked itself', `<p>${r.problems.length ? 'It found: ' + r.problems.map(esc).join('; ') : 'It found no problems.'}</p><p class="muted">${esc(r.why)}.</p>`);
     chatHtml = ''; loadChat(); }
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; b.textContent = '✨ Improve'; }

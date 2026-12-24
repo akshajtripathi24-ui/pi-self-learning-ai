@@ -1693,9 +1693,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"result": lab.chat.kb(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
-            if path == "/api/chat/improve":                   # ✨ self-critique (feature 19)
+            if path == "/api/chat/critique":                  # ✨ self-critique (feature 19)
                 try:
-                    r = lab.chat.improve(me, str(body.get("chat", "")), body.get("time"), int(body.get("i", 0)))
+                    r = lab.chat.critique(me, str(body.get("chat", "")), body.get("time"), int(body.get("i", 0)))
                 except (TypeError, ValueError) as e:
                     return self._send(400, {"error": "Which answer? (%s)" % e})
                 except Exception as e:

@@ -3151,7 +3151,7 @@ class Chat:
     CRITIQUE = {"type": "object", "properties": {"problems": {"type": "array", "maxItems": 3, "items": {"type": "string"}},
                                                  "better": {"type": "string"}}, "required": ["problems", "better"]}
 
-    def improve(self, owner, chat_id, mtime, i):
+    def critique(self, owner, chat_id, mtime, i):
         """It reads its own answer, lists up to 3 problems and writes a better version. Python keeps the new version only
         if it passes a check: no new numbers that weren't in the question, the first answer or its sources, not much
         shorter, and no refusal. Returns {"kept", "problems", "why"}."""
@@ -4264,10 +4264,15 @@ class Chat:
                     try:
                         looked = lookup.lookup(q, earlier)
                         if looked and len(looked.get("sources") or []) <= 1 and any(re.search(p_, q, re.I) for p_ in opensrc.ASKS.values()):
-                            try:                                     # 🔢 the same fact in Wikidata, for the two-source check (56, 63, 297)
-                                looked["wikidata"] = opensrc.wikidata(re.sub(r"\s*\(.*\)$", "", looked["title"]), api_ or lookup.WIKI)
-                            except Exception:
-                                pass
+                            # 🔢 the same fact in Wikidata, for the two-source check (56, 63, 297). ⚡ Feature 493: it's fetched in
+                            # the background while the AI writes, so it doesn't add to the wait
+                            def wd_job(lk=looked, t=re.sub(r"\s*\(.*\)$", "", looked["title"]), a_=api_ or lookup.WIKI):
+                                try:
+                                    lk["wikidata"] = opensrc.wikidata(t, a_)
+                                except Exception:
+                                    pass
+                            looked["_wd_thread"] = threading.Thread(target=wd_job, daemon=True)
+                            looked["_wd_thread"].start()
                         if looked and lookup.STALE["used"]:          # (Wikipedia couldn't be reached: the Pi's older copy was used)
                             looked["stale"] = lookup.STALE["used"]
                         msg["look_seconds"] = round(time.time() - t_look, 1)   # (shown in "How do you know?": how long the lookup took)
@@ -4499,6 +4504,8 @@ class Chat:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
+                    if looked and looked.get("_wd_thread"):
+                        looked.pop("_wd_thread").join(8)            # (usually done long before the answer is)
                     if not stopped and looked and looked.get("wikidata") and entry.get("a"):     # ✅⚖️ Wikipedia and Wikidata together
                         ts = opensrc.two_source(q, entry["a"], looked["wikidata"], (looked.get("sources") or [{}])[0].get("updated"))
                         if ts:
