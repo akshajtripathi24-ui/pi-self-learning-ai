@@ -273,6 +273,9 @@ body.art-full .artpanel{width:100vw}
 .timercard .tbar{flex:1;min-width:80px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
 .timercard .tbar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s linear}
 .timercard.done{opacity:.75}.timercard.done [data-tstop]{display:none}
+.chathead{position:relative}
+#exportmenu{position:absolute;right:12px;top:52px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#exportmenu.hide{display:none}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatthink[data-mode="auto"]::after{content:"A";position:absolute;right:2px;bottom:2px;font:700 9px/1 system-ui;color:var(--accent)}
@@ -767,11 +770,13 @@ body.art-full .artpanel{width:100vw}
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatprint" title="Print or save as PDF" aria-label="Print or save as PDF">🖨️</button>
     <button class="iconbtn" id="chatexport" title="Export this chat" aria-label="Export this chat">⬇️</button>
+    <div id="exportmenu" class="hide" role="menu"><button class="ghost small" id="exportmd" role="menuitem">⬇️ Markdown (.md)</button><button class="ghost small" id="exportpdf" role="menuitem">⬇️ PDF</button></div>
     <button class="iconbtn" id="chatrename" title="Rename" aria-label="Rename this chat">✏️</button>
     <button class="iconbtn" id="chatdelete" title="Delete" aria-label="Delete this chat">🗑️</button></div>
   <div id="chatlog" class="chatlog" aria-live="polite"></div>
   <div class="composer">
     <p id="chatstage"></p>
+    <div id="longnote" class="hide fix" style="margin:4px 0 0">📏 This chat is getting long, so answers can get slower. <a href="#" id="longnew">Continue in a new chat</a> (it brings a short summary of this one).</div>
     <div class="chips hide" id="chatfiles"></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
       accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><textarea id="chatin" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
@@ -865,6 +870,11 @@ function md(text) {
   t = out.join('\n').replace(/\n(?=<div)|(<\/div>)\n/g, '$1');
   t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
   return t.replace(/\u0000(\d+)\u0000/g, (m, k) => blocks[+k]);
+}
+function plainText(md) {                          // Markdown -> plain text, for pasting into anything
+  return (md || '').replace(/```[a-z]*\n?/g, '').replace(/^#{1,6}\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1')
+    .replace(/(^|\s)\*(\S.*?)\*(?=\s|$|[.,!?])/g, '$1$2').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+    .replace(/^\s*[-*]\s+/gm, '• ').replace(/^>\s?/gm, '').trim();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy]');
@@ -1225,7 +1235,8 @@ async function loadChat() {
       const rate = a.a ? `<button class="act${a.rating === 'up' ? ' on' : ''}" data-rate="${m.time}|${i}|1" title="Good answer" aria-label="Good answer">👍</button><button class="act${a.rating === 'down' ? ' on' : ''}" data-rate="${m.time}|${i}|0" title="Bad answer" aria-label="Bad answer">👎</button><button class="act" data-wrong="${m.time}|${i}">✏️ That's wrong</button>` : '';
       const rated = a.fix ? `<div class="fix">✏️ You said the right answer is: ${esc(a.fix)}. The self-training checks it against Wikipedia before learning it.</div>` : '';
       copies.push(a.a);
-      const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 1}" data-label="📋 Copy" title="Copy this answer">📋 Copy</button>` : '';
+      copies.push(plainText(a.a));
+      const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
       const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}${took}</div>`;
@@ -1301,6 +1312,8 @@ async function loadChat() {
   const p = c.picks || {};
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
   $('chatexport').disabled = !c.chat;
+  const long = c.chat && c.chat.messages.length >= 30 && !c.busy;     // (feature 623: long chats get slower on a Pi)
+  $('longnote').classList.toggle('hide', !long);
 }
 let chatSending = false;
 let allowNext = [];                                 // connectors you said "Allow once" to, sent with the next message
@@ -1369,6 +1382,14 @@ async function say(text, btn) {
 // ⬇️ export: the whole chat as a text file you can keep
 $('chatexport').onclick = () => {
   if (!chat || !chat.chat) return;
+  const menu = $('exportmenu'); menu.classList.toggle('hide');
+};
+document.addEventListener('click', e => { if (!e.target.closest('#exportmenu, #chatexport')) $('exportmenu').classList.add('hide'); });
+$('exportmd').onclick = () => exportChat('md');
+$('exportpdf').onclick = () => exportChat('pdf');
+async function exportChat(kind) {
+  $('exportmenu').classList.add('hide');
+  if (!chat || !chat.chat) return;
   const c = chat.chat;
   let out = `# ${c.title}\n\nA chat with the Pi Self-Learning AI (${chat.model || 'AI'}), saved ${new Date().toLocaleString()}.\n`;
   for (const m of c.messages) {
@@ -1385,13 +1406,17 @@ $('chatexport').onclick = () => {
     }
     if (m.error) out += `\n(Problem: ${m.error})\n`;
   }
-  const blob = new Blob([out], {type: 'text/markdown'});
+  let blob = new Blob([out], {type: 'text/markdown'});
+  if (kind === 'pdf') {                                // the Pi turns the same Markdown into a PDF (ReportLab)
+    try { const r = await fetch('/api/chat/pdf', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: c.title, markdown: out})});
+      if (!r.ok) throw new Error((await r.json()).error); blob = await r.blob(); } catch (e) { toast('⚠️ ' + e.message); return; }
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = (c.title.replace(/[^a-z0-9 ]/gi, '').trim() || 'chat') + '.md';
+  link.download = (c.title.replace(/[^a-z0-9 ]/gi, '').trim() || 'chat') + (kind === 'pdf' ? '.pdf' : '.md');
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
-};
+}
 $('chatin').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); } });
 $('chatin').addEventListener('input', growBox);   // the message box grows as you type (up to 200 px)
 for (const id of ['chatsuggest', 'chatcompare']) {                    // remembered in this browser, on by default
@@ -1809,7 +1834,15 @@ async function upload(file) {
 }
 $('chatattach').onclick = () => $('chatfile').click();
 $('chatfile').onchange = e => { [...e.target.files].forEach(upload); e.target.value = ''; };
-$('chatin').addEventListener('paste', e => { const pics = [...(e.clipboardData || {}).files || []].filter(x => x.type.startsWith('image/')); if (pics.length) { e.preventDefault(); pics.forEach(upload); } });
+$('chatin').addEventListener('paste', e => {
+  const pics = [...(e.clipboardData || {}).files || []].filter(x => x.type.startsWith('image/')); if (pics.length) { e.preventDefault(); pics.forEach(upload); return; }
+  const text = (e.clipboardData || {}).getData ? e.clipboardData.getData('text/plain') : '';
+  if (text && text.length > 1500) {                  // a long paste becomes a "Pasted text" file, like Claude does (feature 625)
+    e.preventDefault();
+    upload(new File([text], 'Pasted text.txt', {type: 'text/plain'}));
+    toast(`📋 Pasted ${text.length.toLocaleString()} characters as a file. Now ask about it.`);
+  }
+});
 ['dragover', 'dragenter'].forEach(ev => $('page-chat').addEventListener(ev, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('chatbox').classList.add('drop'); } }));
 ['dragleave', 'drop'].forEach(ev => $('page-chat').addEventListener(ev, e => { $('chatbox').classList.remove('drop'); }));
 $('page-chat').addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); [...e.dataTransfer.files].forEach(upload); } });
@@ -2193,6 +2226,13 @@ function tickTimers() {
   });
 }
 setInterval(tickTimers, 1000);
+
+$('longnew').onclick = e => {
+  e.preventDefault(); if (!chat || !chat.chat) return;
+  const qs = chat.chat.messages.slice(-6).map(m => m.you.slice(0, 80));
+  const summary = `Continuing from my chat "${chat.chat.title}". We talked about: ${qs.join('; ')}. `;
+  $('chatnew').click(); setTimeout(() => { $('chatin').value = summary; growBox(); $('chatin').focus(); }, 300);
+};
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

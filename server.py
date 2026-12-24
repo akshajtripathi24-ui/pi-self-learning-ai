@@ -906,6 +906,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, lab.chat.connector_action(s_["aid"], act, body.get("arg")))
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/chat/pdf":                       # ⬇️ a chat as a PDF (the page sends its Markdown)
+                if not self._who():
+                    return self._need_login()
+                import makefiles
+                try:
+                    name, data = makefiles.make("pdf", str(body.get("markdown", ""))[:400000], str(body.get("title") or "Chat")[:80])
+                except Exception as e:
+                    return self._send(500, {"error": "The PDF couldn't be made (%s)." % str(e)[:100]})
+                return self._send(200, data, "application/pdf")
             if path == "/api/skills":
                 s_ = self._who()
                 if not s_:

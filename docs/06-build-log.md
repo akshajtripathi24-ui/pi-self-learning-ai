@@ -1112,3 +1112,16 @@ None of these use the AI model, so they answer straight away.
 **Problem:** the to-do list showed "• [ ] milk" instead of a box. **Fix:** ☐ instead.
 
 **Tested:** on a phone and a computer, with no errors. "What is Mercury?" → tapped "the planet" → an answer about the planet. A 4-second timer said "⏰ Time's up!" after 6 seconds, with the ring. Add, list and cross off all worked.
+
+### 105. Pasted text cards, plain-text copy, PDF export and a long-chat note
+**New:**
+- **Long pastes become a file:** pasting more than 1,500 characters makes a "📋 Pasted text.txt" card instead of flooding the message box, like Claude. Then you ask about it.
+- **📝 Plain** next to 📋 Copy: copies the answer without Markdown (no `**`, `#` or backticks), for pasting into anything.
+- **⬇️ Export** now offers **Markdown or PDF**. The Pi turns the chat into a PDF with ReportLab.
+- **"This chat is getting long"** shows after 30 messages, because long chats get slower on a Pi. "Continue in a new chat" starts one with a short summary of what you talked about.
+
+**Tested** on a phone and a computer, with no errors:
+- A 2,640-character paste became a file card, and the message box stayed empty.
+- The plain copy had no formatting marks.
+- The PDF export downloaded a real PDF.
+- The long-chat note showed on a chat with 30 messages.

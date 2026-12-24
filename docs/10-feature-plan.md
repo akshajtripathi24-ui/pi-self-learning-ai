@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 345 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 349 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -270,7 +270,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 196. ✅ **Search inside a chat.**
 197. ✅ **Search all chats by words in messages,** not just titles.
 198. **Share a chat as a read-only link** on your home network.
-199. **Export to PDF,** besides Markdown.
+199. ✅ **Export to PDF,** besides Markdown.
 200. ✅ **Print-friendly view.**
 201. **Message timestamps.**
 202. ✅ **Word and token counter.**
@@ -740,11 +740,11 @@ Everything in this part copies something the real Claude can do (in the Claude a
 620. **Edit any earlier message**, not just the last one, and branch from there.
 621. **Retry with the other model (Fast or Smart) from the answer menu**.
 622. **Long chats never run out of room**: old parts are summarized automatically (like Claude's auto-compaction).
-623. **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
+623. ✅ **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
 624. **Select text in an answer and ask about just** that part (quote reply).
-625. **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
+625. ✅ **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
 626. ✅ **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
-627. **Copy as Markdown or as plain text**.
+627. ✅ **Copy as Markdown or as plain text**.
 628. **Chat settings drawer**: style, model, search and thinking for this chat.
 629. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
 630. **Prompt improver**: rewrites your request to be clearer before you send it.
