@@ -184,3 +184,210 @@ def template(question):
         d, h = d or w, h or w
         return ("width = %g; depth = %g; height = %g;\ncube([width, depth, height]);\n" % (w, d, h), "A solid block %g × %g × %g mm." % (w, d, h))
     return None
+
+
+# ---------------------------------------------------------------- 🤖 ready-made robot parts (feature 542): real sizes, Python writes the code
+PART = re.compile(r"\b(servo\s+(?:mount|bracket|holder)|sg90\s+(?:mount|holder)|l[\s-]?bracket|angle\s+bracket|corner\s+bracket|wheel|gear|"
+                  r"(?:ultrasonic|hc-?sr04|distance)\s+sensor\s+(?:holder|mount|bracket)|sensor\s+(?:holder|mount))\b", re.I)
+
+
+def part(question):
+    """(OpenSCAD code, a sentence) for robot parts, with sizes from the question where given, else common ones."""
+    q = _cm(question or "")
+    m = PART.search(q)
+    if not m:
+        return None
+    k = m.group(1).lower()
+    hole = _mm(q, r"(?:screw\s+)?holes?") or 3.2
+    if "servo" in k or "sg90" in k:                          # an SG90 micro servo: body 22.8 × 12.6 mm, screw ears 32.3 mm apart
+        t = _mm(q, r"thick(?:ness)?") or 3
+        return ("$fn = 40;\n// SG90 micro servo mount: the servo drops into the slot, 2 screws through its ears\nplate_w = 44; plate_d = 20; thickness = %g;\n"
+                "slot_w = 23.2; slot_d = 12.9; ear_spacing = 27.8; ear_hole = 1.8; mount_hole = %g;\n"
+                "difference() {\n  cube([plate_w, plate_d, thickness]);\n  translate([(plate_w - slot_w) / 2, (plate_d - slot_d) / 2, -1]) cube([slot_w, slot_d, thickness + 2]);\n"
+                "  for (x = [-ear_spacing / 2, ear_spacing / 2]) translate([plate_w / 2 + x, plate_d / 2, -1]) cylinder(h = thickness + 2, d = ear_hole);\n"
+                "  for (x = [3.5, plate_w - 3.5]) for (y = [3.5, plate_d - 3.5]) translate([x, y, -1]) cylinder(h = thickness + 2, d = mount_hole);\n}\n" % (t, hole),
+                "A mount for an SG90 micro servo: a 23.2 × 12.9 mm slot (0.4 mm bigger than the servo), its two ear holes 27.8 mm apart, "
+                "and four %g mm holes to screw it down. Check your servo's size first: some clones differ." % hole)
+    if "bracket" in k:
+        w = _mm(q, r"wide|width") or 20
+        leg = _mm(q, r"long|length|legs?") or 30
+        t = _mm(q, r"thick(?:ness)?") or 3
+        return ("$fn = 40;\nwidth = %g; leg = %g; thickness = %g; hole_d = %g;\nmodule leg_plate() difference() {\n  cube([width, leg, thickness]);\n"
+                "  translate([width / 2, leg * 0.6, -1]) cylinder(h = thickness + 2, d = hole_d);\n}\nleg_plate();\n"
+                "translate([0, thickness, 0]) rotate([90, 0, 0]) leg_plate();\n"
+                "// a small fillet to make the corner stronger\ntranslate([0, thickness, thickness]) rotate([0, 90, 0]) linear_extrude(width) polygon([[0, 0], [-4, 0], [0, 4]]);\n" % (w, leg, t, hole),
+                "An L-bracket %g mm wide with two %g mm legs, %g mm thick, a %g mm hole in each leg and a strengthening fillet." % (w, leg, t, hole))
+    if "wheel" in k:
+        dia = _mm(q, r"diameter|across|wide|big") or 60
+        wd = _mm(q, r"thick|width|tread") or 10
+        shaft = _mm(q, r"shaft|axle|bore") or (5 if re.search(r"\b(?:tt|yellow|gear)\s*motor\b", q, re.I) else 3)
+        return ("$fn = 96;\ndiameter = %g; width = %g; shaft = %g; spokes = 5;\ndifference() {\n  union() {\n"
+                "    difference() { cylinder(h = width, d = diameter - 2.4); translate([0, 0, -1]) cylinder(h = width + 2, d = diameter - 10); }\n"
+                "    cylinder(h = width, d = shaft + 8);\n    for (i = [0 : spokes - 1]) rotate([0, 0, i * 360 / spokes]) translate([0, -2, 0]) cube([diameter / 2 - 3, 4, width]);\n"
+                "    // tread ridges for grip (they reach exactly the full diameter)\n    for (i = [0 : 35]) rotate([0, 0, i * 10]) translate([diameter / 2 - 2, -0.8, 0]) cube([2, 1.6, width]);\n  }\n"
+                "  translate([0, 0, -1]) cylinder(h = width + 2, d = shaft + 0.2);\n}\n" % (dia, wd, shaft),
+                "A wheel %g mm across and %g mm wide, with 5 spokes, grip ridges and a %g mm hole for the shaft (0.2 mm loose)." % (dia, wd, shaft))
+    if "gear" in k:
+        teeth = int(re.search(r"(\d{1,3})\s*(?:teeth|tooth)", q, re.I).group(1)) if re.search(r"(\d{1,3})\s*(?:teeth|tooth)", q, re.I) else 20
+        mod = _mm(q, r"module") or 1.5
+        wd = _mm(q, r"thick|width") or 6
+        shaft = _mm(q, r"shaft|axle|bore") or 5
+        teeth = max(8, min(120, teeth))
+        return ("$fn = 64;\nteeth = %d; module_size = %g; thickness = %g; shaft = %g;\npitch_d = teeth * module_size;\n"
+                "difference() {\n  union() {\n    cylinder(h = thickness, d = pitch_d - 2.5 * module_size);\n"
+                "    for (i = [0 : teeth - 1]) rotate([0, 0, i * 360 / teeth]) translate([pitch_d / 2 - 1.6 * module_size, 0, 0])\n"
+                "      linear_extrude(thickness) polygon([[0, -0.75 * module_size], [2.6 * module_size, -0.3 * module_size], [2.6 * module_size, 0.3 * module_size], [0, 0.75 * module_size]]);\n"
+                "  }\n  translate([0, 0, -1]) cylinder(h = thickness + 2, d = shaft + 0.2);\n}\n" % (teeth, mod, wd, shaft),
+                "A spur gear with %d teeth, module %g (%g mm across at the pitch circle) and a %g mm shaft hole. Two gears mesh when they have "
+                "the same module. The teeth are simple trapezoids, fine for slow robot gears, not a precise involute gearbox." % (teeth, mod, teeth * mod, shaft))
+    # an HC-SR04 ultrasonic sensor: two 16 mm "eyes", 26 mm apart (centre to centre), on a 45 × 20 mm board
+    t = _mm(q, r"thick(?:ness)?") or 2.5
+    return ("$fn = 64;\n// HC-SR04 holder: the two sensor cans push through the holes\nplate_w = 50; plate_h = 26; thickness = %g; eye_d = 16.4; eye_spacing = 26; foot = 15;\n"
+            "difference() {\n  cube([plate_w, thickness, plate_h]);\n  for (x = [-eye_spacing / 2, eye_spacing / 2]) translate([plate_w / 2 + x, -1, plate_h / 2]) rotate([-90, 0, 0]) cylinder(h = thickness + 2, d = eye_d);\n}\n"
+            "// the foot, with 2 screw holes\ndifference() {\n  translate([0, 0, 0]) cube([plate_w, foot, thickness]);\n"
+            "  for (x = [6, plate_w - 6]) translate([x, foot - 6, -1]) cylinder(h = thickness + 2, d = %g);\n}\n" % (t, hole),
+            "A holder for an HC-SR04 ultrasonic sensor: two 16.4 mm holes 26 mm apart for its sensors, and a foot with two %g mm screw holes." % hole)
+
+
+# ---------------------------------------------------------------- 🗂️ more 3D formats: OBJ and 3MF (feature 538)
+def _mesh(stl):
+    verts, index, faces = [], {}, []
+    for t in triangles(stl):
+        f = []
+        for p in t:
+            key = tuple(round(c, 4) for c in p)
+            if key not in index:
+                index[key] = len(verts)
+                verts.append(key)
+            f.append(index[key])
+        if len(set(f)) == 3:
+            faces.append(f)
+    return verts, faces
+
+
+def to_obj(stl, name="model"):
+    verts, faces = _mesh(stl)
+    return ("# %s, made by Pi AI (units: mm)\no %s\n" % (name, name) + "".join("v %g %g %g\n" % v for v in verts) +
+            "".join("f %d %d %d\n" % (a + 1, b + 1, c + 1) for a, b, c in faces)).encode()
+
+
+def to_3mf(stl, name="model"):
+    import io as _io
+    import zipfile
+    verts, faces = _mesh(stl)
+    model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+             '<metadata name="Title">%s</metadata><resources><object id="1" type="model"><mesh><vertices>%s</vertices><triangles>%s</triangles></mesh></object>'
+             '</resources><build><item objectid="1"/></build></model>' % (
+                 name, "".join('<vertex x="%g" y="%g" z="%g"/>' % v for v in verts), "".join('<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(f) for f in faces)))
+    buf = _io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr("3D/3dmodel.model", model)
+    return buf.getvalue()
+
+
+# ---------------------------------------------------------------- ✏️ change a model by asking (feature 543)
+EDIT = re.compile(r"^\s*(?:please\s+|can\s+you\s+)?(?:make|change|set|add|put|give\s+it|increase|decrease|double|halve)\b.{2,120}$", re.I)
+WORDS = [(r"walls?|wall\s+thickness", ["wall"]), (r"thick(?:er|ness)?|thin(?:ner)?", ["thickness", "wall"]), (r"tall(?:er)?|high(?:er)?|height", ["height"]),
+         (r"wide(?:r)?|width", ["width", "plate_w"]), (r"deep(?:er)?|depth", ["depth", "plate_d"]), (r"long(?:er)?|length|legs?", ["leg", "length"]),
+         (r"diameter|across|big(?:ger)?|small(?:er)?", ["diameter", "outer_d"]), (r"holes?", ["hole_d", "mount_hole", "inner_d"]),
+         (r"shaft|axle|bore", ["shaft"]), (r"teeth|tooth", ["teeth"])]
+
+
+def edit(code, request):
+    """Changes the model's size variables as asked. Returns (new code, what changed) or (None, why not)."""
+    r = _cm(request)
+    vars_ = dict(re.findall(r"\b([a-z_]+)\s*=\s*(-?\d+(?:\.\d+)?)\s*;", code))
+    changes = []
+    holes = re.search(r"\badd\s+(\d+|two|three|four)\s+(?:screw\s+)?holes?", r, re.I)
+    if holes:                                             # add screw holes through the bottom, near the corners
+        n = {"two": 2, "three": 3, "four": 4}.get(holes.group(1).lower()) or int(holes.group(1))
+        w, d = float(vars_.get("width", vars_.get("plate_w", 0)) or 0), float(vars_.get("depth", vars_.get("plate_d", 0)) or 0)
+        if not w or not d:
+            return None, "I can only add holes to boxes and plates (it needs a width and a depth)"
+        hm = re.search(r"(\d+(?:\.\d+)?)\s*mm\s+(?:screw\s+)?holes?", r, re.I)
+        hd = float(hm.group(1)) if hm else 3.2
+        pts = [(6, 6), (w - 6, d - 6), (w - 6, 6), (6, d - 6)][:min(n, 4)]
+        code = "difference() {\nunion() {\n%s}\n// %d added screw holes\n%s}\n" % (code, len(pts), "".join(
+            "translate([%g, %g, -1]) cylinder(h = 50, d = %g, $fn = 32);\n" % (x, y, hd) for x, y in pts))
+        changes.append("added %d holes of %g mm near the corners" % (len(pts), hd))
+    for clause in re.split(r"\s*(?:,|\band\b|;)\s*", r):    # ("make the walls 3 mm thick and 10 mm taller": two changes)
+        pat_names = next(((pat, names) for pat, names in WORDS if re.search(r"\b(?:%s)\b" % pat, clause, re.I)), None)
+        if not pat_names or re.search(r"\badd\s+\S+\s+(?:screw\s+)?holes?", clause, re.I):
+            continue
+        name = next((n for n in pat_names[1] if n in vars_), None)
+        if not name:
+            continue
+        old = float(vars_[name])
+        m = re.search(r"(\d+(?:\.\d+)?)\s*(?:mm\s+)?(?:more|bigger|taller|wider|longer|deeper|thicker|larger)", clause, re.I)
+        m2 = re.search(r"(\d+(?:\.\d+)?)\s*(?:mm\s+)?(?:less|smaller|shorter|narrower|thinner)", clause, re.I)
+        m3 = re.search(r"(?:to|=|be|is)\s*(\d+(?:\.\d+)?)\s*(?:mm|teeth)?", clause, re.I) or re.search(r"(\d+(?:\.\d+)?)\s*(?:mm|teeth)\b", clause, re.I)
+        if m:
+            new = old + float(m.group(1))
+        elif m2:
+            new = old - float(m2.group(1))
+        elif re.search(r"\b(?:twice|double)\b", clause, re.I):
+            new = old * 2
+        elif re.search(r"\bhalf|halve\b", clause, re.I):
+            new = old / 2
+        elif m3:
+            new = float(m3.group(1))
+        else:
+            continue
+        if new <= 0:
+            return None, "that would make the %s %g mm" % (name.replace("_", " "), new)
+        code = re.sub(r"\b%s\s*=\s*-?\d+(?:\.\d+)?\s*;" % name, "%s = %g;" % (name, new), code, count=1)
+        changes.append("%s: %g → %g%s" % (name.replace("_", " "), old, new, "" if name == "teeth" else " mm"))
+        vars_[name] = str(new)
+    return (code, changes) if changes else (None, "I couldn't tell which size to change. Try \"make the walls 3 mm thick\" or \"make it 10 mm taller\"")
+
+
+# ---------------------------------------------------------------- 🔦 laser-cutter and CNC outlines: SVG and DXF (feature 544)
+LASER = re.compile(r"\b(?:laser[\s-]*cut(?:ter|ting)?|laser|dxf|cnc|router\s+file|cut\s+(?:it\s+)?(?:out\s+)?of\s+(?:wood|acrylic|plywood|mdf))\b", re.I)
+
+
+def outlines(question):
+    """Flat pieces to cut: a plate with holes, or the 5 panels of an open box. Returns (pieces, sentence) where each piece is
+    (name, width, height, [(hole x, hole y, hole diameter)])."""
+    q = _cm(question or "")
+    xyz = re.search(r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*[x×*]\s*(\d+(?:\.\d+)?)(?:\s*(?:mm)?\s*[x×*]\s*(\d+(?:\.\d+)?))?", q)
+    mat = _mm(q, r"(?:material|wood|acrylic|plywood|mdf|sheet)") or 3
+    if re.search(r"\b(?:box|case|enclosure)\b", q, re.I) and xyz and xyz.group(3):
+        w, d, h = (float(xyz.group(i)) for i in (1, 2, 3))
+        pieces = [("bottom", w, d, []), ("front", w, h - mat, []), ("back", w, h - mat, []),
+                  ("left side", d - 2 * mat, h - mat, []), ("right side", d - 2 * mat, h - mat, [])]
+        return pieces, ("The 5 panels of an open box %g × %g × %g mm outside, for %g mm material: the sides sit on the bottom and between "
+                        "the front and back, so the outside size comes out right. Glue the edges." % (w, d, h, mat))
+    if xyz:
+        w, d = float(xyz.group(1)), float(xyz.group(2))
+        nh = re.search(r"(\d+|two|three|four)\s+(?:screw\s+)?holes?", q, re.I)
+        n = ({"two": 2, "three": 3, "four": 4}.get(nh.group(1).lower()) or int(nh.group(1))) if nh else 4
+        hd = _mm(q, r"(?:screw\s+)?holes?") or 3.2
+        inset = max(5, hd * 1.5)
+        holes = [(inset, inset, hd), (w - inset, inset, hd), (w - inset, d - inset, hd), (inset, d - inset, hd)][:min(n, 4)]
+        return [("plate", w, d, holes)], "A %g × %g mm plate with %d holes of %g mm, %g mm in from the edges." % (w, d, len(holes), hd, inset)
+    return None
+
+
+def svg_of(pieces, gap=5):
+    x, out, H = gap, [], max(p[2] for p in pieces) + 2 * gap
+    for name, w, h, holes in pieces:
+        out.append('<g><title>%s</title><rect x="%g" y="%g" width="%g" height="%g" fill="none" stroke="red" stroke-width="0.1"/>' % (name, x, gap, w, h))
+        out += ['<circle cx="%g" cy="%g" r="%g" fill="none" stroke="red" stroke-width="0.1"/>' % (x + hx, gap + hy, hd / 2) for hx, hy, hd in holes]
+        out.append("</g>")
+        x += w + gap
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g">%s</svg>' % (x, H, x, H, "".join(out))).encode()
+
+
+def dxf_of(pieces, gap=5):
+    ents, x = [], gap
+    line = lambda a, b, c, d: "0\nLINE\n8\nCUT\n10\n%g\n20\n%g\n30\n0\n11\n%g\n21\n%g\n31\n0\n" % (a, b, c, d)
+    for name, w, h, holes in pieces:
+        ents += [line(x, gap, x + w, gap), line(x + w, gap, x + w, gap + h), line(x + w, gap + h, x, gap + h), line(x, gap + h, x, gap)]
+        ents += ["0\nCIRCLE\n8\nCUT\n10\n%g\n20\n%g\n30\n0\n40\n%g\n" % (x + hx, gap + h - hy, hd / 2) for hx, hy, hd in holes]
+        x += w + gap
+    return ("0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n%s0\nENDSEC\n0\nEOF\n" % "".join(ents)).encode()
