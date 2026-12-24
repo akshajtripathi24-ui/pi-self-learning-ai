@@ -1374,3 +1374,28 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
 **Safety:** the graph tool only allows numbers, x, + − × ÷ ^ and a few maths functions (a test with `__import__('os')` was refused). The regex tester runs in its own process with a 2-second limit, so `(a+)+$` can't freeze the Pi.
 
 **Tested:** 34 example questions, all right (Sudoku solved and checked, n² + n + 41 fails at n = 40, 4,000 kg/m³, GPIO 18 = pin 12…). All 998 accuracy-test questions were run through the old and new tools: **none changed**.
+
+### 121. Big batch, part 2: 18 features about you, privacy and the app
+**New:**
+- **About you:** a nickname, pronouns and interests in Settings, all given to the AI. The welcome screen greets you by name ("Good morning, Captain Robot 👋"), with a 🔥 learning streak and your recently asked questions.
+- **Memory:** search your memory, and export it.
+- **Privacy:**
+  - **Download my data:** chats, memory, skills, commands, styles, schedules and projects, as one file.
+  - A **private-info guard** that asks before you send a phone number, home address, email or map coordinates.
+  - A **video-friendly mode** that blurs those (and API keys and connector addresses) for screen recordings.
+  - A **password strength meter**.
+- **The app:** a **Pi health card** (temperature, memory, load, disk, uptime, model speed), **search in Settings**, **high contrast**, and **fun loading messages** after 12 seconds.
+- **For programs:** a tiny **Python client** (`piai_client.py`) and a **command-line chat** (`pi-ai-chat.py`).
+
+**Problem 1 (a real bug from #112, found by the new client):** every API question that wasn't plain math crashed with a server error. In the tool-use code I'd named a variable `tools`, which hid Python's `tools` module of exact helpers. My tests for #112 only asked maths and tool questions, so I missed it. MCP's `ask_pi_ai` was broken by it too. **Fix:** renamed. The client's conversation, JSON answers and MCP all work again. Unexpected server errors now also write the last lines of the traceback to the log, so they're quicker to find.
+
+**Problem 2:** the health card said the AI model was "none", because its name is only known after the first check. **Fix:** it checks once.
+
+**Problem 3:** the AI took the nickname as its own name ("You can call **me** Captain Robot"). **Fix:** the instruction now says it's the student's name, not the AI's. It then used the nickname, your interests and your memory, but on "What do you call me?" it still answered "**You** call **me** Captain Robot". The small model still mixes up who is who.
+
+**Problem 4:** a recently asked code question showed its whole code block on the welcome screen. **Fix:** just its first line.
+
+**Tested:**
+- On a phone and a computer, with no errors: saving the profile, the health card, Settings search (3 cards for "password", and a "no match" note), the password meter (Very weak → Very strong), memory search and export, Download my data (a file with 10 sections), video mode blurring the email in Settings and an email in a chat, high contrast, the greeting, the recent questions, and the phone-number warning (the text stays in the box if you cancel).
+- The streak was checked for 5 cases, and the fun messages for 5, 14, 22 and 30 seconds.
+- The client and the terminal chat were checked with the real AI.

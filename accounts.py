@@ -440,7 +440,8 @@ class Accounts:
         p = self.profile(s)
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
-                "about": p["about"], "prefs": p.get("prefs", ""), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
+                "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""),
+                "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
         p = self.profile(s)
@@ -455,6 +456,13 @@ class Accounts:
             p["about"] = str(changes["about"] or "").strip()[:400]
         if "prefs" in changes:                               # how you like answers (followed in every chat)
             p["prefs"] = str(changes["prefs"] or "").strip()[:400]
+        if "nickname" in changes:                            # what the AI calls you
+            p["nickname"] = " ".join(str(changes["nickname"] or "").split())[:30]
+        if "pronouns" in changes:
+            p["pronouns"] = " ".join(str(changes["pronouns"] or "").split())[:20]
+        if "interests" in changes:                           # for better examples
+            items = changes["interests"] if isinstance(changes["interests"], list) else str(changes["interests"] or "").split(",")
+            p["interests"] = [" ".join(str(i).split())[:30] for i in items if str(i).strip()][:10]
         if "avatar" in changes:
             p["avatar"] = check_avatar(changes["avatar"])
         with self.lock:

@@ -108,3 +108,14 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 **Tested (again, after the bug hunt):** with a pretend model that refuses on purpose (it said no, then answered on the retry), a model that refuses every time (marked), a restart halfway through an answer (the half answer was kept), pressing Stop while it was still fixing the spelling, two questions in one message (the second one saw the first), sending an empty message, and 30 kinds of math with decimals, percentages, square roots and negative numbers.
 
 **Tested before:** the safety check with 16 typical "fixes" (good fixes, answers pretending to be fixes, and fixes that changed the question): all 16 handled correctly. The whole chat was tested with a pretend model server: fixing, splitting into 2 questions, Python's math (47 × 38 = 1,786), refusing an answer that pretended to be a fix, and pausing the practice.
+
+## About you, privacy and the app (build log #121)
+- **Settings → What I use the AI for:** a **nickname** it calls you, your **pronouns**, and your **interests** (used for examples).
+- **The welcome screen** greets you by name, shows a **🔥 learning streak** (2 or more days in a row) and your **recently asked** questions (tap one to ask again).
+- **🛡️ Private-info guard:** before sending a phone number, home address, email or map coordinates, it asks if you're sure.
+- **🎥 Video-friendly mode** (Settings → Appearance): blurs emails, phone numbers, coordinates, API keys and connector addresses, for screen recordings.
+- **High contrast** (Appearance), as well as the text size.
+- **🔎 Search** at the top of Settings, and in your memory. **⬇️ Export** your memory, or **download all your data** (chats, memory, skills, commands, styles, schedules and projects) as one file.
+- **🩺 Pi health:** temperature, memory, how busy it is, disk space, time switched on, and the AI model's speed.
+- **🔑 Password strength meter** wherever you pick a new password.
+- **Fun messages** when an answer takes more than 12 seconds.

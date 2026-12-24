@@ -15,6 +15,8 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import glob
 import json
+import traceback
+import shutil
 import secrets
 import re
 import multiprocessing
@@ -222,8 +224,8 @@ class Lab:
 
         text_of = apitools.blocks_to_text                     # (text, and tool calls and tool results, as text)
         schema = apitools.schema_of(body)                     # 🧱 structured outputs: JSON matching your schema
-        tools = apitools.tools_of(body)                       # 🔧 tool use: your own tools
-        kind, only = apitools.choice_of(body, tools) if tools else ("none", None)
+        your_tools = apitools.tools_of(body)                  # 🔧 tool use: your own tools (not "tools": that's Python's exact helpers)
+        kind, only = apitools.choice_of(body, your_tools) if your_tools else ("none", None)
         convo = []
         system = body.get("system")
         if isinstance(system, list):
@@ -237,8 +239,8 @@ class Lab:
         if not q:
             raise ValueError("The last message is empty.")
         checked, text = None, None
-        if schema is not None or (tools and kind != "none"):
-            return self._api_structured(body, convo, schema, tools, kind, only)
+        if schema is not None or (your_tools and kind != "none"):
+            return self._api_structured(body, convo, schema, your_tools, kind, only)
         found = mathengine.find_problem(q)
         if found:
             checked, text = "math engine", describe(*found)
@@ -475,6 +477,47 @@ class Lab:
                     "runs": [dict(r, result=compare(r["with"], r["without"])) for r in st["runs"]]}
 
 
+def pi_health(lab):
+    """What the Pi health card shows. Each part is read from Linux itself; anything it can't read is left out."""
+    out = {}
+    try:
+        with open("/sys/class/thermal/thermal_zone0/temp") as f:
+            out["temp_c"] = round(int(f.read().strip()) / 1000, 1)
+    except (OSError, ValueError):
+        pass
+    try:
+        mem = {}
+        with open("/proc/meminfo") as f:
+            for line in f:
+                k, v = line.split(":")
+                mem[k] = int(v.split()[0])
+        out["mem_used_mb"], out["mem_total_mb"] = round((mem["MemTotal"] - mem["MemAvailable"]) / 1024), round(mem["MemTotal"] / 1024)
+    except (OSError, KeyError, ValueError):
+        pass
+    try:
+        out["load"] = [round(x, 2) for x in os.getloadavg()]
+        out["cores"] = os.cpu_count()
+    except OSError:
+        pass
+    try:
+        du = shutil.disk_usage(DATA)
+        out["disk_free_gb"], out["disk_total_gb"] = round(du.free / 1e9, 1), round(du.total / 1e9, 1)
+    except OSError:
+        pass
+    try:
+        with open("/proc/uptime") as f:
+            out["uptime_h"] = round(float(f.read().split()[0]) / 3600, 1)
+    except (OSError, ValueError):
+        pass
+    if not lab.bot.llm.model_name:
+        try:
+            lab.bot.llm.check()                                  # (its name is only known after the first check)
+        except Exception:
+            pass
+    out["model"], out["speed"] = lab.bot.llm.model_name, lab.bot.llm.speed
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     lab = None
 
@@ -513,6 +556,24 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         lab = self.lab
         try:
+            if path == "/api/health":                        # 🩺 the Pi's health: temperature, memory, disk, load, model speed
+                if not self._who():
+                    return self._need_login()
+                return self._send(200, pi_health(lab))
+            if path == "/api/me/export":                     # ⬇️ download my data (signed-in accounts only)
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._send(401, {"error": "Sign in with an account to download its data."})
+                data = dict(lab.chat.export(s_["aid"]), account=lab.accounts.me(s_))
+                body_ = json.dumps(data, indent=1, ensure_ascii=False).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="pi-ai-my-data.json"')
+                self.send_header("Content-Length", str(len(body_)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body_)
+                return
             if path == "/mcp":                                # (no server-sent events stream: answers come back with each POST)
                 self.send_response(405); self.send_header("Allow", "POST"); self.send_header("Content-Length", "0"); self.end_headers()
                 return
@@ -621,7 +682,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chat.status(s["aid"], cid or None))
             return self._send(404, {"error": "not found"})
         except Exception as e:
-            print("error on", path, e, flush=True)
+            print("error on", path, e, "\n" + "".join(traceback.format_exc().splitlines(True)[-6:]), flush=True)
             return self._send(500, {"error": str(e)})
 
     def _account_post(self, path, body):
@@ -1073,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chatbot_status())
             return self._send(404, {"error": "not found"})
         except Exception as e:
-            print("error on", path, e, flush=True)
+            print("error on", path, e, "\n" + "".join(traceback.format_exc().splitlines(True)[-6:]), flush=True)
             return self._send(500, {"error": str(e)})
 
 

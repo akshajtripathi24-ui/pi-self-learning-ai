@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 394 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 412 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -304,7 +304,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 230. **Chat templates:** start a chat set up for a task.
 231. ✅ **Welcome screen** with example questions.
 232. **Daily fact** on the welcome screen, checked from Wikipedia.
-233. **Recently asked** questions list.
+233. ✅ **Recently asked** questions list.
 234. ✅ **Undo delete** for 10 seconds.
 235. ✅ **Chat statistics:** questions asked, words, topics.
 
@@ -415,16 +415,16 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 333. **Remembers your level** in math and coding.
 334. **Remembers your favorite style** and answer length.
 335. ✅ **Custom instructions** ("always explain with examples").
-336. **Name and nickname** it calls you.
-337. **Pronoun setting.**
-338. **Interests list** for better examples.
-339. **Memory search.**
+336. ✅ **Name and nickname** it calls you.
+337. ✅ **Pronoun setting.**
+338. ✅ **Interests list** for better examples.
+339. ✅ **Memory search.**
 340. ✅ **Memory sources:** shows which chat each memory came from.
 341. **Memory expiry** for old, unused memories.
 342. **Per-project memory** (memories inside a project stay there).
-343. **Memory export.**
-344. **Startup greeting** that uses your name.
-345. **Learning streak:** days in a row you learned something.
+343. ✅ **Memory export.**
+344. ✅ **Startup greeting** that uses your name.
+345. ✅ **Learning streak:** days in a row you learned something.
 346. **Progress tracker** for topics you study.
 347. **Goals** ("learn Python loops") with check-ins.
 348. ✅ **Theme memory** (dark or light).
@@ -490,20 +490,20 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 402. ✅ **Installable app (PWA),** like your Akshaj Tech app.
 403. **Loading skeletons** instead of blank screens.
 404. ✅ **Friendly error messages** that say what to do.
-405. **Accessibility:** big text option, screen-reader labels and high contrast.
+405. ✅ **Accessibility:** big text option, screen-reader labels and high contrast.
 406. **Keyboard navigation** everywhere.
 407. ✅ **Font size setting.**
 408. ✅ **Animations off** setting.
 409. ✅ **Color themes.**
 410. ✅ **Status light:** shows if the Pi is busy, training or ready.
-411. **Pi health card:** temperature, memory and speed.
+411. ✅ **Pi health card:** temperature, memory and speed.
 412. **Onboarding tour** for new users.
 413. **Help page** inside the app.
 414. ✅ **"What's new" page** with each version.
 415. ✅ **Tooltips** on every button.
 416. ✅ **Empty states** with helpful tips.
 417. ✅ **Toast messages** for saved, copied and deleted.
-418. **Settings search.**
+418. ✅ **Settings search.**
 419. **Better account page.**
 420. **Profile cards.**
 421. ✅ **Chat list grouped by date** (Today, Yesterday, Last week).
@@ -515,7 +515,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 427. **Right-to-left language support.**
 428. ✅ **Offline page** when the Pi is unreachable.
 429. **Sound effects,** off by default.
-430. **Fun loading messages** while the Pi thinks.
+430. ✅ **Fun loading messages** while the Pi thinks.
 
 ## M. 🏷️ "Real AI model" platform (431–460)
 431. ✅ **A real name and version** (for example "Akshaj AI 2.0"; you choose the name).
@@ -525,8 +525,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 435. ✅ **Local API** that other programs can call, in the same style as big AI APIs.
 436. ✅ **API keys** for your own programs.
 437. ✅ **API usage stats.**
-438. **Python client** to use it from code.
-439. **Command-line chat** on the Pi.
+438. ✅ **Python client** to use it from code.
+439. ✅ **Command-line chat** on the Pi.
 440. **Streaming API.**
 441. **Tool-use API.**
 442. **Image API.**
@@ -546,7 +546,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 456. **Update button:** pulls the newest version from GitHub.
 457. ✅ **Your other projects can use it** (smart home, LitterBot).
 458. **Demo mode** for showing it in a video.
-459. **Video-friendly mode:** hides private info like emails and coordinates.
+459. ✅ **Video-friendly mode:** hides private info like emails and coordinates.
 460. ✅ **About page** with your story and the build log.
 
 ## N. 🛡️ Safety and privacy (461–485)
@@ -557,15 +557,15 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 465. ✅ **Harmful request refusals** that are clear and kind.
 466. ✅ **Image safety checker** (see C).
 467. ✅ **No real-people images.**
-468. **Private info guard:** warns before you type addresses or phone numbers.
+468. ✅ **Private info guard:** warns before you type addresses or phone numbers.
 469. ✅ **Guest mode** stays (nothing saved).
 470. **Auto-lock** after time away.
 471. **Login alerts** for new devices.
 472. **Session list:** see and sign out other devices.
 473. ✅ **Two-step verification** stays and improves.
-474. **Password strength meter.**
+474. ✅ **Password strength meter.**
 475. ✅ **Delete my account and data** button.
-476. **Download my data** button.
+476. ✅ **Download my data** button.
 477. ✅ **Home-network only** by default, not open to the internet.
 478. **Safe code sandbox** with no network or file access.
 479. ✅ **Prompt-injection guard:** text inside files or pages can't give it orders.

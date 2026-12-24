@@ -280,6 +280,15 @@ body.art-full .artpanel{width:100vw}
 #slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 #slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slashitem.on,.slashitem:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.hello{font-size:17px;font-weight:600;margin:0 0 2px}.streak{margin:0 0 6px;color:#ea580c;font-weight:600}
+.welcome .recent .chip{margin:3px}
+.pwmeter{font-size:13px;margin:-4px 0 8px;display:flex;align-items:center;gap:8px}.pwbar{display:inline-block;width:110px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
+.pwbar i{display:block;height:100%}.pwbar .lv0{background:#dc2626}.pwbar .lv1{background:#ea580c}.pwbar .lv2{background:#ca8a04}.pwbar .lv3{background:#16a34a}.pwbar .lv4{background:#0891b2}
+.searchhide{display:none!important}
+.healthtab{border-collapse:collapse;font-size:14px;width:100%}.healthtab td{padding:4px 6px;border-bottom:1px solid var(--line)}.healthtab td:first-child{white-space:nowrap;color:var(--muted)}
+body.videomode .priv,body.videomode .privbox{filter:blur(6px);user-select:none}
+body.contrast{--muted:var(--text)}body.contrast .card,body.contrast .bubble,body.contrast input,body.contrast textarea,body.contrast select{border-color:var(--text)!important;border-width:2px}
+body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
 .thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -453,6 +462,7 @@ body.art-full .artpanel{width:100vw}
 
 <!-- ============================================================ part 5: settings -->
 <main id="page-settings" class="hide">
+  <div class="card full" id="setsearchbox" style="padding:10px 14px"><input type="search" id="setsearch" class="field" placeholder="🔎 Search settings (like: password, memory, voice)" aria-label="Search settings" style="margin:0"><p class="muted hide" id="setsearchnone" style="margin:8px 0 0">No settings match.</p></div>
   <section class="card full hide" id="setguest">
     <h2>👻 You're a guest</h2>
     <p>Guests can chat with the AI, but nothing is saved: no settings, no profile, and your chats are deleted when you close the website.</p>
@@ -493,12 +503,17 @@ body.art-full .artpanel{width:100vw}
     <div class="muted" id="setaboutn" style="font-size:12px;text-align:right">0 / 400</div>
     <label for="setprefs">How should Pi AI answer you? (followed in every chat)</label>
     <textarea id="setprefs" class="field" rows="3" maxlength="400" placeholder="like: Keep answers short. Use examples from robotics. Use metric units."></textarea>
+    <div class="row">
+      <div><label for="setnick">What should Pi AI call you?</label><input type="text" id="setnick" class="field" maxlength="30" placeholder="a nickname (optional)"></div>
+      <div><label for="setpron">Your pronouns (optional)</label><input type="text" id="setpron" class="field" maxlength="20" placeholder="like: he/him"></div>
+    </div>
+    <label for="setint">Your interests, for better examples (separated by commas)</label><input type="text" id="setint" class="field" maxlength="300" placeholder="robots, swimming, space, video editing">
     <div class="bar"><button id="setsaveabout">Save</button></div>
     <div class="err" id="setaboutmsg"></div>
   </section>
   <section class="card setcard">
     <h2>✉️ Email</h2>
-    <div class="muted">Your email: <b id="setemail" style="color:var(--text)"></b></div>
+    <div class="muted">Your email: <b id="setemail" class="priv" style="color:var(--text)"></b></div>
     <label for="setnewemail">Change it to</label>
     <div class="bar" style="margin-top:6px"><input type="email" id="setnewemail" placeholder="new email" style="flex:1;min-width:180px"><button class="small" id="setemailgo">Send a code</button></div>
     <div id="setemailcode" class="hide"><label for="setemailc">The code we sent to your new email</label>
@@ -522,12 +537,15 @@ body.art-full .artpanel{width:100vw}
     </div>
     <div class="row"><div><label for="thinkbudget">🤔 Thinking budget</label><select id="thinkbudget"><option value="short">Short (about a minute on a Pi)</option><option value="medium" selected>Medium (2 to 3 minutes)</option><option value="long">Long (5 minutes or more)</option></select></div></div>
     <div class="check"><input type="checkbox" id="apmotion"><label for="apmotion" style="margin:0">Turn off animations</label></div>
+    <div class="check"><input type="checkbox" id="apcontrast"><label for="apcontrast" style="margin:0">High contrast (stronger colours and borders, underlined links)</label></div>
+    <div class="check"><input type="checkbox" id="apvideo"><label for="apvideo" style="margin:0">🎥 Video-friendly mode: blur emails, phone numbers, map coordinates and keys, for screen recordings</label></div>
     <p class="muted" style="font-size:12px;margin-top:10px">💡 Install Pi AI as an app: on a phone, use your browser's "Add to Home Screen". On a laptop, use the install button in the address bar.</p>
   </section>
   <section class="card setcard full">
     <h2>🧠 Memory <span class="pill" id="memstate" style="margin-left:auto">…</span></h2>
     <p class="muted" style="margin-top:-4px">Things you asked Pi AI to remember (say "remember that…" in any chat). It uses them in other chats when they help. They're locked with your account's key. Incognito chats are never remembered.</p>
     <div class="check"><input type="checkbox" id="memon"><label for="memon" style="margin:0">Use my memory in answers</label></div>
+    <div class="bar" style="margin-top:10px"><input type="search" id="memsearch" class="field" placeholder="🔎 Search your memory" aria-label="Search your memory" style="flex:1;margin:0"><button class="ghost small" id="memexport">⬇️ Export</button></div>
     <div id="memlist" style="margin-top:10px"></div>
     <div class="bar"><input type="text" id="memadd" class="field" maxlength="300" placeholder="Add something, like: I'm building a line-following robot" style="flex:1;margin:0">
       <button id="memaddbtn" class="small">＋ Add</button><button class="ghost small" id="memclear">🧹 Forget everything</button></div>
@@ -535,7 +553,7 @@ body.art-full .artpanel{width:100vw}
   <section class="card setcard full">
     <h2>🔌 Connectors</h2>
     <p class="muted" style="margin-top:-4px">Let Pi AI read your other projects when a question needs them, like "when does the space station fly over?". It only reads, and never changes anything. "Ask first" asks you the first time (Allow once, Always allow or Deny). The addresses are where each project runs on your Pi or home network. (The smart home isn't a connector yet: it needs its own login.)</p>
-    <div id="connlist"></div>
+    <div id="connlist" class="privbox"></div>
   </section>
   <section class="card setcard full">
     <h2>🧩 Skills</h2>
@@ -571,15 +589,26 @@ body.art-full .artpanel{width:100vw}
     <h2>🔑 API keys</h2>
     <p class="muted" style="margin-top:-4px">Let your own programs ask Pi AI questions (like the smart home or a Python script), with an API shaped like the Claude API. Each key can make 20 requests a minute. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/13-api.md" target="_blank" rel="noopener">How to use it</a></p>
     <p class="muted" style="margin-top:-4px">🔌 The same keys let other AI apps (like Claude Code) use Pi AI as an MCP tool, at <code>/mcp</code>. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/23-mcp.md" target="_blank" rel="noopener">How to connect</a></p>
-    <div id="keylist"></div>
+    <div id="keylist" class="privbox"></div>
     <div class="bar"><input type="text" id="keyname" class="field" maxlength="40" placeholder="What it's for, like: smart home" style="flex:1;margin:0"><button id="keymake" class="small">＋ Make a key</button></div>
-    <div class="secret hide" id="keynew"></div>
+    <div class="secret hide privbox" id="keynew"></div>
   </section>
   <section class="card setcard full">
     <h2>🛡️ Two-step verification</h2>
     <p class="muted" style="margin-top:0">An extra lock: after your password, you also type a code. Even someone who knows your password can't get in without it.</p>
     <div id="set2fa"></div>
     <div class="err" id="set2famsg"></div>
+  </section>
+  <section class="card setcard">
+    <h2>🩺 Pi health</h2>
+    <p class="muted" style="margin-top:-4px">How your Raspberry Pi is doing right now. Over 80 °C, it slows itself down to cool off.</p>
+    <div id="healthbox" class="muted">…</div>
+    <div class="bar"><button class="ghost small" id="healthgo">↻ Check again</button></div>
+  </section>
+  <section class="card setcard">
+    <h2>⬇️ Download my data</h2>
+    <p class="muted" style="margin-top:-4px">One file with all your chats, memory, skills, commands, styles, schedules and projects, unlocked so you can read them. Keep it somewhere safe: anyone with the file can read it.</p>
+    <div class="bar"><a class="btn small" id="exportdata" href="/api/me/export" download>⬇️ Download (JSON)</a></div>
   </section>
   <section class="card setcard full">
     <h2>🚪 Sign out, or delete your account</h2>
@@ -928,6 +957,14 @@ document.addEventListener('click', async e => {
 // ---------------------------------------------------------------- the welcome screen of a new chat
 const EXAMPLES = [['wat is the bigest planet and how far is it', 'Spelling mistakes are fine'], ['Solve 3x + 5 = 20', 'Exact math, with the steps'],
                   ['How many r\'s are in strawberry?', 'Python counts the letters'], ['What is Artemis II?', 'Looks up the newest facts']];
+const welcomeHtml = c => {
+  const h = new Date().getHours(), who = me && me.signed_in && !me.guest ? (me.nickname || (me.name || '').split(' ')[0]) : '';
+  const hello = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + esc(who) : '');
+  const streak = c && c.streak >= 2 ? `<p class="streak">🔥 ${c.streak}-day learning streak</p>` : '';
+  const recent = c && c.recent && c.recent.length ? `<div class="recent"><p class="muted" style="margin:14px 0 6px">🕘 Recently asked</p>${c.recent.slice(0, 5).map(r => `<button class="chip" data-example="${esc(r.q)}">${esc(r.q.length > 60 ? r.q.slice(0, 58) + '…' : r.q)}</button>`).join('')}</div>` : '';
+  const w = WELCOME.replace('<h2>What do you want to know?</h2>', `<p class="hello">${hello} 👋</p>${streak}<h2>What do you want to know?</h2>`);
+  return w.slice(0, -'</div>'.length) + recent + '</div>';      // (the recent questions go inside the welcome box)
+};
 const WELCOME = `<div class="welcome"><div class="logo">🧠</div><h2>What do you want to know?</h2>
   <p>Ask anything. Pi AI fixes your spelling, checks math exactly and looks up facts, all on a Raspberry Pi.</p>
   <div class="modes">${[['normal', '💬 Normal'], ['study', '📚 Study'], ['homework', '📝 Homework'], ['code', '👨‍💻 Code tutor'], ['robotics', '🤖 Robotics'], ['brainstorm', '💡 Brainstorm'], ['story', '📖 Story']]
@@ -1308,12 +1345,13 @@ async function loadChat() {
                                                                            : `<span class="chip" style="opacity:.6">↪ ${esc(sg)}</span>`).join('')}</div>`;
     }
     return h;
-  }).join('') || WELCOME;
+  }).join('') || welcomeHtml(c);
   const selecting = (() => { const sel = getSelection(); return sel && !sel.isCollapsed && sel.anchorNode && $('chatlog').contains(sel.anchorNode); })();
   if (html !== chatHtml && !selecting) {              // (not while you're selecting text in it: that would undo your selection)
     const log = $('chatlog'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80 || !chatHtml;
     const open = [...log.querySelectorAll('details.steps')].map(d => d.open);      // keep "Show the steps" open while it updates
     log.innerHTML = chatHtml = html;
+    blurPrivate(log);
     log.querySelectorAll('details.steps').forEach((d, k) => { if (open[k]) d.open = true; });
     if (!msgs.length) { log.style.scrollBehavior = 'auto'; log.scrollTop = 0; log.style.scrollBehavior = ''; }   // a new chat starts at the top
     else if (nearBottom) log.scrollTop = log.scrollHeight;
@@ -1359,8 +1397,11 @@ async function loadChat() {
   }
   const speed = c.speed ? ` · ${c.speed} tokens a second` : '';
   const here = !c.someone_else && (!c.busy_chat || c.busy_chat === chatId);
-  $('chatstage').textContent = !c.busy || c.stage === 'suggesting' || c.stage === 'summarizing' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
-    (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'reading' ? '📷 Reading your picture… ' : c.stage === 'planning' ? '🤖 Making a plan… ' : (c.stage || '').startsWith('step ') ? '🤖 Working: ' + c.stage + '… ' : c.stage === 'researching' ? '🔬 Researching… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
+  const FUN = ['🐢 The Pi is small but determined…', '🍪 Still crunching. A good time for a snack?', '🧮 Counting on its fingers (all 4 cores)…',
+    '🔌 Electrons doing their best…', '📚 Flipping through its notes…', '🌡️ Working hard (it may get a bit warm)…'];
+  const fun = c.busy && (c.stage_seconds || 0) >= 12 && ['answering', 'thinking', 'writing', 'looking'].includes(c.stage) ? '  ' + FUN[Math.floor((c.stage_seconds || 0) / 8) % FUN.length] : '';
+  $('chatstage').textContent = (!c.busy || c.stage === 'suggesting' || c.stage === 'summarizing' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
+    (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'reading' ? '📷 Reading your picture… ' : c.stage === 'planning' ? '🤖 Making a plan… ' : (c.stage || '').startsWith('step ') ? '🤖 Working: ' + c.stage + '… ' : c.stage === 'researching' ? '🔬 Researching… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed) + fun;
   const suggesting = c.busy && ['suggesting', 'titling', 'summarizing'].includes(c.stage);   // you can already send your next question
   $('chatsend').disabled = c.busy && !suggesting;
   $('chatsend').classList.toggle('hide', c.busy && here && !suggesting);
@@ -1388,6 +1429,8 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   if (!text && pending.some(f => f.id)) text = pending.some(f => f.kind === 'image') ? 'What is in this picture?' : 'Summarize this file.';
   if (pending.some(f => !f.id && !f.error)) { $('chatstage').textContent = '⏳ Wait for your file to finish uploading.'; return; }
   if (!text || chatSending) return;
+  const priv = privateBits(text);
+  if (priv.length && !confirm(`This looks like it has ${priv.join(' and ')} in it. Pi AI keeps chats on your Pi, but it's still a good habit not to share these. Send anyway?`)) return;
   if (chat && chat.busy && !['suggesting', 'titling'].includes(chat.stage)) {     // still answering: queue it (feature 222)
     queued = text; $('chatin').value = ''; growBox(); countWords(); return;
   }
@@ -1646,7 +1689,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); loadHealth(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -1680,7 +1723,8 @@ $('setsaveprofile').onclick = async () => { const r = await act('setprofilemsg',
 $('setabout').oninput = () => $('setaboutn').textContent = $('setabout').value.length + ' / 400';
 $('setsaveabout').onclick = async () => {
   const uses = [...$('setuses').querySelectorAll('input:checked')].map(i => i.value);
-  const r = await act('setaboutmsg', () => post('/api/me/update', {uses, about: $('setabout').value, prefs: $('setprefs').value}), '✅ Saved. The AI will use this from your next question.');
+  const r = await act('setaboutmsg', () => post('/api/me/update', {uses, about: $('setabout').value, prefs: $('setprefs').value, nickname: $('setnick').value,
+    pronouns: $('setpron').value, interests: $('setint').value.split(',').map(x => x.trim()).filter(Boolean)}), '✅ Saved. The AI will use this from your next question.');
   if (r) me = Object.assign(me, r);
 };
 let emailToken = null;
@@ -1969,7 +2013,20 @@ async function loadMemory() {
       <span class="muted" style="font-size:12px;white-space:nowrap">${when(i.time)}</span><button class="ghost small" data-memdel="${i.id}" aria-label="Forget this">🗑️</button></div>`).join('')
     : '<p class="muted">Nothing yet. Try saying "remember that I\'m building a robot car" in a chat.</p>';
   $('memlist').querySelectorAll('[data-memdel]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'delete', arg: b.dataset.memdel}); loadMemory(); });
+  memItems = m.items; filterMemory();
 }
+let memItems = [];
+function filterMemory() {
+  const q = $('memsearch').value.trim().toLowerCase(); let shown = 0;
+  $('memlist').querySelectorAll('.qa').forEach(r => { const ok = !q || r.textContent.toLowerCase().includes(q); r.classList.toggle('hide', !ok); shown += ok; });
+  let none = $('memnone'); if (!none) { none = document.createElement('p'); none.id = 'memnone'; none.className = 'muted'; none.textContent = 'Nothing in your memory matches.'; $('memlist').after(none); }
+  none.classList.toggle('hide', !(q && !shown && memItems.length));
+}
+$('memsearch').oninput = filterMemory;
+$('memexport').onclick = () => {
+  const blob = new Blob([JSON.stringify({exported: new Date().toISOString(), memory: memItems.map(i => ({text: i.text, saved: new Date(i.time * 1000).toISOString()}))}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pi-ai-memory.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 $('memon').onchange = async () => { await post('/api/chat/memory', {action: 'toggle', arg: $('memon').checked}); loadMemory(); };
 $('memaddbtn').onclick = async () => { const t = $('memadd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'add', arg: t}); $('memadd').value = ''; loadMemory(); };
 $('memclear').onclick = async () => { if (!confirm('Forget everything in your memory?')) return; await post('/api/chat/memory', {action: 'clear'}); loadMemory(); };
@@ -2118,6 +2175,8 @@ function applyLook() {
   root.style.setProperty('--accent', a ? a[0] : ''); if (!a) root.style.removeProperty('--accent');
   if (a) root.style.setProperty('--grad', `linear-gradient(135deg,${a[0]},${a[1]})`); else root.style.removeProperty('--grad');
   root.dataset.motion = store.get('apmotion') === '1' ? 'off' : '';
+  document.body.classList.toggle('contrast', store.get('apcontrast') === '1');
+  document.body.classList.toggle('videomode', store.get('apvideo') === '1');
 }
 [['aptheme', 'theme'], ['apsize', 'apsize'], ['apcolor', 'apcolor']].forEach(([id, key]) => {
   $(id).value = store.get(key) || $(id).value;
@@ -2126,6 +2185,7 @@ function applyLook() {
 $('aptheme').value = store.get('theme') || '';
 $('apmotion').checked = store.get('apmotion') === '1';
 $('apmotion').onchange = () => { store.set('apmotion', $('apmotion').checked ? '1' : '0'); applyLook(); };
+['apcontrast', 'apvideo'].forEach(k => { $(k).checked = store.get(k) === '1'; $(k).onchange = () => { store.set(k, $(k).checked ? '1' : '0'); applyLook(); chatHtml = ''; if (tab === 'chat') loadChat(); }; });
 applyLook();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 const startQ = new URLSearchParams(location.search);       // app shortcuts: /?new=1 and /?tab=img
@@ -2455,6 +2515,60 @@ function checkBreak() {
   if (now - (+sessionStorage.getItem('chatstart')) > 60 * 60000 && !sessionStorage.getItem('breakshown')) { sessionStorage.setItem('breakshown', '1'); $('breaknote').classList.remove('hide'); }
 }
 $('breakok').onclick = e => { e.preventDefault(); $('breaknote').classList.add('hide'); sessionStorage.setItem('chatstart', Date.now()); sessionStorage.removeItem('breakshown'); };
+
+// ---------------------------------------------------------------- 🔑 password strength meter (feature 474)
+function pwScore(pw) {
+  if (!pw) return null;
+  let sc = 0;
+  if (pw.length >= 8) sc++; if (pw.length >= 12) sc++; if (pw.length >= 16) sc++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) sc++; if (/\d/.test(pw)) sc++; if (/[^\w\s]/.test(pw)) sc++;
+  if (/^(?:password|qwerty|letmein|123456|abc123|iloveyou|admin|welcome)/i.test(pw) || /(.)\1\1/.test(pw) || /(?:0123|1234|2345|3456|abcd)/i.test(pw)) sc -= 2;
+  const lv = Math.max(0, Math.min(4, Math.floor(sc * 4 / 6)));
+  return {lv, text: ['😬 Very weak', '😕 Weak', '🙂 OK', '💪 Strong', '🛡️ Very strong'][lv] + (pw.length < 8 ? ' (needs 8 or more characters)' : lv < 3 ? ': try a longer password, or a few random words' : '')};
+}
+document.addEventListener('input', e => {
+  const i = e.target; if (!i.matches || !i.matches('input[autocomplete="new-password"]') || /2$/.test(i.id)) return;
+  let m = i.nextElementSibling && i.nextElementSibling.classList.contains('pwmeter') ? i.nextElementSibling : null;
+  if (!m) { m = document.createElement('div'); m.className = 'pwmeter'; m.setAttribute('aria-live', 'polite'); i.after(m); }
+  const r = pwScore(i.value);
+  m.innerHTML = r ? `<span class="pwbar"><i style="width:${(r.lv + 1) * 20}%" class="lv${r.lv}"></i></span> ${r.text}` : '';
+});
+// ---------------------------------------------------------------- 🛡️ private info guard (feature 468)
+function privateBits(t) {
+  const found = [];
+  if (/\b\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/.test(t)) found.push('a phone number');
+  if (/\b\d{1,5}\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Court|Ct|Boulevard|Blvd|Way|Place|Pl|Circle|Cir)\b\.?/.test(t)) found.push('a home address');
+  if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(t)) found.push('an email address');
+  if (/-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/.test(t)) found.push('map coordinates (a location)');
+  return found;
+}
+// ---------------------------------------------------------------- 🎥 video-friendly mode: blur private bits (feature 459)
+const PRIV_RE = /[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b|-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}|\bpiai-[\w-]{6,}/g;
+function blurPrivate(root) {
+  if (!document.body.classList.contains('videomode') || !root) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  let n; while ((n = walk.nextNode())) { PRIV_RE.lastIndex = 0; if (PRIV_RE.test(n.nodeValue) && !n.parentElement.closest('.priv, textarea, input')) hits.push(n); }
+  hits.forEach(t => { const span = document.createElement('span'); span.innerHTML = esc(t.nodeValue).replace(PRIV_RE, m => `<span class="priv">${m}</span>`); t.replaceWith(...span.childNodes); });
+}
+// ---------------------------------------------------------------- 🔎 settings search (feature 418)
+$('setsearch').oninput = () => {
+  const q = $('setsearch').value.trim().toLowerCase(); let shown = 0;
+  document.querySelectorAll('#page-settings > section.card').forEach(sec => { if (sec.id === 'setguest') return; const ok = !q || sec.textContent.toLowerCase().includes(q); sec.classList.toggle('searchhide', !ok); shown += ok; });
+  $('setsearchnone').classList.toggle('hide', !(q && !shown));
+};
+// ---------------------------------------------------------------- 🩺 Pi health (feature 411)
+async function loadHealth() {
+  let h; try { h = await api('/api/health'); } catch (e) { $('healthbox').textContent = "Couldn't read the Pi's health."; return; }
+  const rows = [];
+  if (h.temp_c != null) rows.push(['🌡️ Temperature', `${h.temp_c} °C ${h.temp_c >= 80 ? '🔥 too hot: it slows down' : h.temp_c >= 70 ? '⚠️ warm' : '✅'}`]);
+  if (h.mem_total_mb) rows.push(['🧠 Memory', `${h.mem_used_mb.toLocaleString()} of ${h.mem_total_mb.toLocaleString()} MB in use (${Math.round(100 * h.mem_used_mb / h.mem_total_mb)}%)`]);
+  if (h.load) rows.push(['⚙️ Busy', `${h.load[0]} (1 = one core fully busy, out of ${h.cores || 4})`]);
+  if (h.disk_total_gb) rows.push(['💾 Space left', `${h.disk_free_gb} of ${h.disk_total_gb} GB`]);
+  if (h.uptime_h != null) rows.push(['⏱️ On for', h.uptime_h >= 24 ? `${Math.floor(h.uptime_h / 24)} days ${Math.round(h.uptime_h % 24)} h` : `${h.uptime_h} h`]);
+  rows.push(['🤖 AI model', `${h.model || 'not running'}${h.speed ? ` · ${h.speed} words a second (last answer)` : ''}`]);
+  $('healthbox').innerHTML = `<table class="healthtab">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</table>`;
+}
+$('healthgo').onclick = loadHealth;
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

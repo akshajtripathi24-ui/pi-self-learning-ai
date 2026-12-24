@@ -87,6 +87,18 @@ const answer = await r.json();
 console.log(answer.content[0].text);
 ```
 
+## The ready-made Python client and command-line chat
+`piai_client.py` (no extra libraries needed):
+```python
+from piai_client import PiAI
+pi = PiAI("http://192.168.1.50:8100", "piai-YOUR-KEY")
+print(pi.ask("Why do robots need sensors?"))
+chat = pi.chat()                                  # remembers the conversation
+print(chat.say("What is a servo?")); print(chat.say("How do I control one with an Arduino?"))
+print(pi.ask_json("Name 3 planets", {"type": "object", "properties": {"planets": {"type": "array", "items": {"type": "string"}}}}))
+```
+**Chat in a terminal:** `python3 pi-ai-chat.py`. It asks for the address and key the first time and saves them in `~/.config/pi-ai-chat.json`, which only you can read. `/new` starts a new conversation and `/quit` leaves.
+
 ## Other addresses
 | Address | What it does |
 |---|---|

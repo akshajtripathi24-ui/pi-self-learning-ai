@@ -801,6 +801,13 @@ class Chat:
             bits.append("In their own words: %s" % profile["about"][:400])
         self.notes[owner] = ("\nAbout the student, from their settings (use it to help them, but don't repeat it back): "
                              + " ".join(bits)) if bits else ""
+        if profile.get("nickname"):
+            self.notes[owner] += ("\nThe student's nickname is \"%s\": call the student that. (It's the student's name, not yours.)"
+                                  % profile["nickname"][:30])
+        if profile.get("pronouns"):
+            self.notes[owner] += "\nThe student's pronouns: %s." % profile["pronouns"][:20]
+        if profile.get("interests"):
+            self.notes[owner] += "\nThe student is interested in %s: use these for examples when it helps." % ", ".join(profile["interests"][:10])
         if profile.get("prefs"):                             # their own rules for answers: followed in every chat
             self.notes[owner] += "\nHow the student wants you to answer (always follow this): %s" % profile["prefs"][:400]
 
@@ -1303,6 +1310,42 @@ class Chat:
         return {"today": mine.get(days[-1], {"seconds": 0, "answers": 0}),
                 "week": [{"day": d, **mine.get(d, {"seconds": 0, "answers": 0})} for d in days]}
 
+    def _recent(self, owner, n=6):
+        """Your last few questions, newest first (not from incognito chats), for the welcome screen."""
+        seen, out = set(), []
+        msgs = sorted(((m.get("time", 0), m["you"], c["id"]) for c in self.chats.values() if c.get("owner") == owner and not c.get("incognito")
+                       for m in c["messages"][-20:] if m.get("you") and not m["you"].startswith("⏰")), reverse=True)
+        for t, you, cid in msgs:
+            key = you.lower().strip()
+            first = you.split("\n")[0].strip()                  # (a code question: just its first line)
+            if key not in seen and first and len(first) <= 160:
+                seen.add(key)
+                out.append({"q": first, "chat": cid})
+            if len(out) >= n:
+                break
+        return out
+
+    def _streak(self, owner):
+        """🔥 Days in a row you've asked Pi AI something (today counts once you've asked)."""
+        days = set((getattr(self, "usage", {}) or {}).get(owner, {}))
+        n, d = 0, time.time()
+        if time.strftime("%Y-%m-%d", time.localtime(d)) not in days:
+            d -= 86400                                         # (no question yet today: the streak still counts up to yesterday)
+        while time.strftime("%Y-%m-%d", time.localtime(d)) in days:
+            n += 1
+            d -= 86400
+        return n
+
+    def export(self, owner):
+        """⬇️ Download my data: your chats, memory, skills, commands, styles and schedules, unlocked, as one JSON file."""
+        with self.lock:
+            chats = [json.loads(json.dumps({k: v for k, v in c.items() if k != "owner"})) for c in self.chats.values() if c.get("owner") == owner]
+            st = json.loads(json.dumps(self.skills.get(owner, {})))
+            return {"exported": time.strftime("%Y-%m-%d %H:%M"), "chats": sorted(chats, key=lambda c: c.get("created", 0)),
+                    "memory": json.loads(json.dumps(self.memory.get(owner, {}))), "skills": st.get("items", []),
+                    "commands": st.get("commands", []), "styles": st.get("styles", []), "schedules": st.get("schedules", []),
+                    "projects": json.loads(json.dumps(self.projects.get(owner, {}))), "files": [{"name": f["name"], "size": f.get("size")} for f in (self.files.list(owner) if self.files else [])]}
+
     def _list(self, owner):
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
@@ -1327,7 +1370,7 @@ class Chat:
                     "stage": self.stage if mine else None,
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
                     "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
-                    "usage": self.usage_of(owner), "scheduled_ready": unseen,
+                    "usage": self.usage_of(owner), "scheduled_ready": unseen, "recent": self._recent(owner), "streak": self._streak(owner),
                     "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):

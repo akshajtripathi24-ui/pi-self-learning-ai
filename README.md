@@ -118,6 +118,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
 | `agent.py` | Agent mode: plans a job in steps, checks the plan, and the tools each step can use |
+| `piai_client.py`, `pi-ai-chat.py` | A tiny Python client for the API, and a chat in the terminal |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |
 | `codehelp.py` | Explain code line by line, and fixes as a diff (with Python's own syntax check) |
 | `studytools.py` | Study plans (exact dates), reading levels (measured), and comparing two documents |
