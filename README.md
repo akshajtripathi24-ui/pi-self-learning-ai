@@ -55,6 +55,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 10 | [The 2.0 plan](docs/10-feature-plan.md) | All 700 planned features, and which stage each one is in |
 | 11 | [Self-training](docs/11-self-training.md) | How it quizzes itself on Wikipedia, what the checks are, and what it can and can't learn |
 | 12 | [Pictures and files](docs/12-images-and-files.md) | Making pictures on the Pi (with safety checks), and asking about your PDFs, documents, spreadsheets and pictures |
+| 13 | [Tests, 3D parts, diagrams and the API](docs/13-tests-tools-and-api.md) | Nightly trick-question and safety tests, robot parts and laser files, Mermaid diagrams, apps that ask Pi AI and save data, the workbench, and the API's files, citations and batches |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
@@ -125,6 +126,10 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `claims.py` | Each sentence of an answer checked against the sources, and rounded numbers |
 | `filetools.py` | The quote finder and the table extractor (exact, no AI) |
 | `picedit.py` | Exact picture changes: bigger, text, thumbnails, cut-outs, icons, colour names |
+| `diagrams.py` | Mermaid flowcharts, sequence diagrams, timelines and mind maps, drawn by Python (plus Graphviz files) |
+| `evals.py` | The 200 trick questions and 20 safety tests, run every night, with the score history |
+| `apifiles.py` | The API's Files, document citations and message batches |
+| `workbench.py` | The prompt workbench and evaluations |
 | `safety.py` | Kid-safe mode |
 | `creators.py` | Makers the AI writes and Python checks: quizzes, flashcards, mind maps, flowcharts, lesson plans, scripts, estimates, comparisons |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |
@@ -141,7 +146,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `gerber.py` | Draws a circuit board's factory files (Gerber and drill) as pictures |
 | `pcb.py` | Circuit boards: works out the circuit, places KiCad parts, routes the traces, runs KiCad's check, exports factory files |
 | `voice_worker.py` | Voice: Piper reads aloud and Whisper writes down what you say, both on the Pi |
-| `threed.py` | 3D models: OpenSCAD to STL, measured and checked, with ready-made shapes |
+| `threed.py` | 3D models: OpenSCAD to STL, 3MF and OBJ, measured and checked, with ready-made shapes and robot parts, edits by asking, and laser-cutter SVG/DXF outlines |
 | `selftrain.py` | Self-training: Wikipedia quizzes, the two checks, the memory of checked facts, flashcards, topic levels, memory versions and their tests, and checking your feedback |
 | `bench/` | The 998-question accuracy test (`make_tests.py` makes it, `run_bench.py` asks the real Chat each question and scores the answers, `scores.json` is the latest result) |
 | `chat.py` | The Chat tab: fixing spelling and grammar, splitting questions, checking math, answering |

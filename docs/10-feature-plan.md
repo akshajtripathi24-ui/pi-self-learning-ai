@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 561 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 593 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -124,7 +124,7 @@ It trains itself, and something always checks its work.
 58. ✅ **Number guard:** every number in an answer must come from a source, the math engine or Python.
 59. ✅ **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
 60. ✅ **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
-61. **Name guard:** people, places and companies are spelled the way the source spells them.
+61. ✅ **Name guard:** people, places and companies are spelled the way the source spells them.
 62. ✅ **Quote guard:** a quote is shown only if it appears word for word in a source.
 63. **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
 64. ✅ **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
@@ -153,8 +153,8 @@ It trains itself, and something always checks its work.
 87. ✅ **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
 88. ✅ **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
 89. ✅ **Test set of 1,000 questions** with known answers, run every night.
-90. **Trap test set:** 200 tricky questions small AIs often fail.
-91. **Score history:** accuracy over time on the test sets.
+90. ✅ **Trap test set:** 200 tricky questions small AIs often fail.
+91. ✅ **Score history:** accuracy over time on the test sets.
 92. ✅ **Wrong-answer reports:** you can flag an answer, and it goes into a list to fix.
 93. ✅ **Fixed-answer memory:** once a flagged answer is corrected and checked, it never makes that mistake again.
 94. ✅ **Medical, legal and money caution:** it reminds you to ask a grown-up or an expert for these.
@@ -168,7 +168,7 @@ It trains itself, and something always checks its work.
 102. **Translation check:** translated words are checked against Wiktionary.
 103. ✅ **Answer length check:** it stays on topic and doesn't pad answers.
 104. ✅ **No made-up personal facts** about you: it only knows what you told it.
-105. **Self-consistency across chats:** if it said something different before, it notices and checks.
+105. ✅ **Self-consistency across chats:** if it said something different before, it notices and checks.
 106. ✅ **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
 107. ✅ **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
 108. **Reading the whole section,** not just the first sentence, for numbers.
@@ -314,7 +314,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 238. ✅ **Thinking time limit** so the Pi doesn't think forever.
 239. ✅ **Auto-think:** it thinks only for hard questions.
 240. ✅ **Plan first:** for big tasks it writes a plan, then does each step.
-241. **Step checker:** each step of a plan is checked before the next.
+241. ✅ **Step checker:** each step of a plan is checked before the next.
 242. **Break down hard problems** into smaller questions.
 243. ✅ **Compare options** in a table with pros and cons.
 244. ✅ **Logic puzzles helper** with a Python solver for exact answers.
@@ -333,7 +333,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 257. ✅ **Units through every step.**
 258. **Reasoning practice** at night, part of self-training.
 259. **Thinking summary:** one line on how it got the answer.
-260. **Reasoning score** on the accuracy page.
+260. ✅ **Reasoning score** on the accuracy page.
 
 ## G. 🧰 Tools (261–295)
 261. ✅ **Python sandbox:** runs code safely, with time and memory limits.
@@ -391,9 +391,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 311. **Space data** from NASA open data where available.
 312. ✅ **Your project pages** as a knowledge source.
 313. ✅ **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
-314. **Your Robotics Decoded scripts** as a knowledge source.
+314. ✅ **Your Robotics Decoded scripts** as a knowledge source.
 315. **Knowledge base editor:** add your own facts, checked before they're used.
-316. **Local search index** for fast lookups.
+316. ✅ **Local search index** for fast lookups.
 317. ✅ **Lookup cache** with expiry dates.
 318. ✅ **Source previews** on hover.
 319. **Language picker** for lookups.
@@ -413,7 +413,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 331. ✅ **Incognito chat:** nothing remembered or saved.
 332. **Remembers your projects** (with permission) to give better robotics help.
 333. ✅ **Remembers your level** in math and coding.
-334. **Remembers your favorite style** and answer length.
+334. ✅ **Remembers your favorite style** and answer length.
 335. ✅ **Custom instructions** ("always explain with examples").
 336. ✅ **Name and nickname** it calls you.
 337. ✅ **Pronoun setting.**
@@ -573,7 +573,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 481. **Parent view,** optional: usage summary without reading chats.
 482. ✅ **Time limits,** optional.
 483. ✅ **Content report button.**
-484. **Safety test set,** run nightly.
+484. ✅ **Safety test set,** run nightly.
 485. ✅ **Privacy page** explaining all of this simply.
 
 ## O. ⚡ Speed on the Pi (486–500)
@@ -639,13 +639,13 @@ Everything in this part copies something the real Claude can do (in the Claude a
 **3D files and more file types** (added at your request)
 536. ✅ **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
 537. ✅ **OpenSCAD source (.scad)** you can download and change yourself.
-538. **More 3D formats:** OBJ and 3MF, besides STL.
+538. ✅ **More 3D formats:** OBJ and 3MF, besides STL.
 539. ✅ **3D preview in the chat:** spin and zoom the model in the browser (the viewer runs from the Pi, nothing loaded from other sites).
 540. ✅ **Size check:** Python measures the finished model, so "a 40 mm box" really is 40 mm, or it says it isn't.
 541. ✅ **Printability check:** it warns about holes in the model, parts floating in the air, and models bigger than your printer's bed.
-542. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
-543. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
-544. **Laser-cutter and CNC files:** SVG and DXF outlines.
+542. ✅ **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
+543. ✅ **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
+544. ✅ **Laser-cutter and CNC files:** SVG and DXF outlines.
 545. ✅ **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
 546. ✅ **Data files:** JSON, CSV, XML and YAML.
 547. ✅ **Picture files:** PNG and SVG from its drawings and charts.
@@ -696,7 +696,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 586. **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
 587. **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
 588. ✅ **Databases (SQLite .db).**
-589. **Diagram files:** Mermaid and Graphviz, plus their pictures.
+589. ✅ **Diagram files:** Mermaid and Graphviz, plus their pictures.
 590. ✅ **"Turn this into any format":** LibreOffice, Pandoc, ImageMagick and FFmpeg on the Pi convert between hundreds of formats.
 591. ✅ **Honest about formats it can't make:** for something like a Photoshop file, it says so and offers the closest format it can make (like a layered SVG).
 
@@ -711,15 +711,15 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Artifacts, the Claude way**
 599. ✅ **SVG drawings**: it draws pictures and logos as code (this is how Claude itself "draws").
-600. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
-601. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
-602. **Artifacts** that save their data between visits.
+600. ✅ **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
+601. ✅ **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
+602. ✅ **Artifacts** that save their data between visits.
 603. ✅ **Publish an artifact as its own page on your home network**.
-604. **Remix**: start a new chat from someone's shared artifact.
+604. ✅ **Remix**: start a new chat from someone's shared artifact.
 605. ✅ **"Try fixing" button when an artifact's preview shows an error**.
 606. ✅ **Copy the artifact's code or text in one tap**.
 607. ✅ **Example gallery**: ready-made artifacts to start from.
-608. **Multi-file code artifacts** (HTML, CSS and JS together).
+608. ✅ **Multi-file code artifacts** (HTML, CSS and JS together).
 
 **Research, like Claude's Research mode**
 609. ✅ **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
@@ -745,7 +745,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 625. ✅ **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
 626. ✅ **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
 627. ✅ **Copy as Markdown or as plain text**.
-628. **Chat settings drawer**: style, model, search and thinking for this chat.
+628. ✅ **Chat settings drawer**: style, model, search and thinking for this chat.
 629. ✅ **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.
 630. ✅ **Prompt improver**: rewrites your request to be clearer before you send it.
 631. ✅ **Chat search** that also searches inside your past messages, with jumps to the exact spot.
@@ -753,7 +753,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Styles and personalization, like Claude**
 633. ✅ **Make a style** from a writing sample you paste in.
-634. **Styles per project**.
+634. ✅ **Styles per project**.
 635. ✅ **Preferences page**: "What should Pi AI know about how you like answers?".
 636. ✅ **Learning mode**: it guides you with questions instead of handing over the answer (Claude's learning style).
 
@@ -780,11 +780,11 @@ Everything in this part copies something the real Claude can do (in the Claude a
 650. ✅ **Agent mode**: it works through a multi-step task by itself.
 651. ✅ **To-do list shown live while it works**.
 652. ✅ **Plan mode**: it shows its plan and waits for your OK before doing anything.
-653. **Permission prompts before it changes a file or runs code**.
+653. ✅ **Permission prompts before it changes a file or runs code**.
 654. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
-655. **Diff view of every change it made**.
+655. ✅ **Diff view of every change it made**.
 656. **Checkpoints**: undo any change it made.
-657. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
+657. ✅ **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
 658. ✅ **Your own slash commands**.
 659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
 660. ✅ **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
@@ -806,25 +806,25 @@ Everything in this part copies something the real Claude can do (in the Claude a
 672. ✅ **Admits mistakes when you point them out**, and politely holds firm when it was right.
 673. ✅ **No flattery**: honest feedback on your work, even when it isn't what you hoped.
 674. ✅ **Break reminder after a very long session**.
-675. **It can end a chat** that stays abusive.
+675. ✅ **It can end a chat** that stays abusive.
 676. ✅ **Warning banner when a file or page tries to give it orders** (prompt injection).
 
 **Sharing and family, like Claude for teams**
 677. **Shared projects** with other family accounts.
 678. **Roles**: owner, member and viewer.
-679. **Shared chats** that others can continue in their own copy.
+679. ✅ **Shared chats** that others can continue in their own copy.
 
 **The API, like the Claude API**
 680. ✅ **Messages API in the same style as the Claude API**.
 681. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
-682. **Batch requests** that run overnight.
+682. ✅ **Batch requests** that run overnight.
 683. ✅ **Structured outputs**: answers that always match a JSON shape you give.
 684. ✅ **Count-tokens endpoint**.
-685. **Citations in API answers**.
-686. **Files API**: upload a file once and use it in many requests.
+685. ✅ **Citations in API answers**.
+686. ✅ **Files API**: upload a file once and use it in many requests.
 687. ✅ **Tool use** (function calling) with your own tools.
-688. **Prompt workbench page to test prompts and settings**.
-689. **Evaluations**: test one prompt on many examples and get a score.
+688. ✅ **Prompt workbench page to test prompts and settings**.
+689. ✅ **Evaluations**: test one prompt on many examples and get a score.
 690. ✅ **Python and JavaScript client examples**.
 
 **Everyday helpers Claude is known for**
