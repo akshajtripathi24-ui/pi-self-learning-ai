@@ -1125,3 +1125,16 @@ None of these use the AI model, so they answer straight away.
 - The plain copy had no formatting marks.
 - The PDF export downloaded a real PDF.
 - The long-chat note showed on a chat with 30 messages.
+
+### 106. Agent mode: plan, OK, then do it step by step
+**New:** 🤖 "/agent make a study guide about volcanoes as a Word document" makes a plan of 2 to 5 steps (research, write, math, file) and waits for **▶ Run it**. Then it works through the steps with a live checklist (⏳ → ✅), each step using what the earlier ones found, and ends with the written result, its sources and the file. Guide: [22-agent.md](22-agent.md).
+
+**Problem 1:** the AI planned "MATH: calculate 3 quiz questions". That's not a calculation, so the step failed and the quiz never got written. **Fix:** a Math step without a real calculation becomes a Write step.
+
+**Problem 2:** a plan had an empty step ("WRITE: 0"), and the slides file was named after its first slide ("1 What is a Honey Bee.pptx"). **Fix:** empty steps are dropped, and the file gets a title made from the job ("Honey Bees").
+
+**Problem 3:** a plan's file step that just said "Word" was dropped, because the file maker expects "Word document". **Fix:** the agent understands short names (Word, slides, PDF, spreadsheet, e-book).
+
+**Tested:**
+- "Study guide about honey bees as a Word document": 3 articles read, 639 words written, a real .docx, in 55 seconds.
+- "4 slides about honey bees", on a phone and a computer, with no errors: ▶ Run it, then a real .pptx in 42 to 59 seconds, with every source number checked.

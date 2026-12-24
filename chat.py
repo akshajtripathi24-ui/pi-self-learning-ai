@@ -33,6 +33,7 @@ import research
 import skills as skillslib
 import connectors as connlib
 import assist
+import agent as agentlib
 import tempfile
 import threed
 import mathengine
@@ -887,6 +888,94 @@ class Chat:
                 self._save_skills(owner)
             return {"skills": skillslib.all_for(st)}
 
+    # ------------------------------------------------------------ 🤖 agent mode: run a plan step by step
+    def _run_plan(self, chat, msg, q):
+        plan = None
+        with self.lock:
+            for m in reversed(chat["messages"]):
+                for a in m["answers"]:
+                    if (a.get("agent") or {}).get("state") == "planned":
+                        plan = a
+                        break
+                if plan:
+                    break
+            if not plan:
+                msg["answers"].append({"q": q, "a": "There's no plan to run. Start one with /agent and the job, like: /agent make slides about Mars",
+                                       "writing": False, "skill_made": True})
+                self._save(chat)
+                return
+            plan["agent"]["state"] = "started"
+            job = plan["agent"]["job"]
+            steps = [dict(st, status="todo") for st in plan["agent"]["steps"]]
+            entry = {"q": "▶ " + job, "a": "", "writing": True, "agent_run": True, "skill_made": True, "sources": []}
+            msg["answers"].append(entry)
+        t0 = time.time()
+        sources, written, results = [], "", []
+
+        def show(extra=""):
+            with self.lock:
+                entry["a"] = "🤖 **Working on:** %s\n\n%s%s" % (job, agentlib.show(steps), extra)
+        for k, st in enumerate(steps):
+            if self.stop_asked:
+                st["status"], st["note"] = "fail", "stopped"
+                break
+            st["status"] = "run"
+            show()
+            self._set("step %d of %d" % (k + 1, len(steps)))
+            try:
+                if st["tool"] == "RESEARCH":
+                    found = research.gather(st["what"], lambda t: None)
+                    for f in found:
+                        if all(f["title"] != x["title"] for x in sources):
+                            sources.append(dict(f, n=len(sources) + 1))
+                    st["note"] = "%d article%s" % (len(found), "" if len(found) == 1 else "s")
+                elif st["tool"] == "MATH":
+                    r = tools.find(st["what"]) or (lambda p: {"text": describe(*p)} if p else None)(mathengine.find_problem(st["what"]))
+                    if not r:
+                        raise ValueError("Python couldn't work that out")
+                    results.append(r["text"])
+                    st["note"] = r["text"][:60]
+                elif st["tool"] == "WRITE":
+                    facts = "\n".join("[%d] %s: %s" % (x["n"], x["title"], x["text"]) for x in sources)
+                    system = ("You're doing one step of a bigger job for a student. The job: %s. This step: write %s. Use Markdown: a # title, "
+                              "## headings, short paragraphs and lists.%s%s%s" % (
+                                  job, st["what"],
+                                  ("\nUse ONLY these facts, and put the source number like [2] after facts from them:\n" + facts) if facts else "",
+                                  ("\nExact results Python worked out (use them as they are): " + "; ".join(results)) if results else "",
+                                  ("\nWhat was written in an earlier step (build on it, don't repeat it):\n" + written[:1500]) if written else ""))
+                    with self.bot.llm.smart():
+                        out = self.bot.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": st["what"]}],
+                                                max_tokens=900, temperature=0.4)
+                    written = (written + "\n\n" + out.strip()).strip() if written else out.strip()
+                    st["note"] = "%d words" % len(out.split())
+                elif st["tool"] == "FILE":
+                    kind = agentlib.file_kind(st["what"] + " " + job)
+                    if not kind or not written:
+                        raise ValueError("nothing to put in a file" if not written else "it didn't know which kind of file")
+                    body = written if written.lstrip().startswith("# ") else "# %s\n\n%s" % (agentlib.title_of(job), written)
+                    name, data = makefiles.make(kind, body, agentlib.title_of(job))
+                    makefiles.verify(kind, data)
+                    info = self.files.add(chat.get("owner"), name, data, made=True)
+                    with self.lock:
+                        entry["made"] = {"id": info["id"], "name": info["name"], "kind": kind, "size": info["size"]}
+                    st["note"] = name
+                st["status"] = "done"
+            except Exception as e:
+                st["status"], st["note"] = "fail", str(e)[:80]
+        ok = all(st["status"] == "done" for st in steps)
+        result = ("\n\n---\n\n" + written) if written else ""
+        if results and not written:
+            result = "\n\n" + "\n".join("- " + r for r in results)
+        show(("\n\n%s Done in %d seconds.%s" % ("✅" if ok else "⚠️", time.time() - t0, "" if ok else " Some steps had problems (⚠️).")) + result)
+        with self.lock:
+            entry["writing"] = False
+            entry["sources"] = [{"title": x["title"], "url": x["url"]} for x in sources]
+            entry["research"] = bool(sources)
+            entry["seconds"] = round(time.time() - t0, 1)
+            plan["agent"]["state"] = "done"
+            chat["updated"] = time.time()
+            self._save(chat)
+
     # ------------------------------------------------------------ connectors (your other projects)
     def connector_action(self, owner, action, arg=None):
         """The Connectors card: list, or set one's address and permission (ask / always / off)."""
@@ -1416,6 +1505,27 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                if (job := agentlib.wanted(q)):                    # 🤖 agent mode: plan first, and wait for ▶ Run it
+                    self._set("planning")
+                    try:
+                        with self.bot.llm.smart():
+                            plan_text = self.bot.llm.chat([{"role": "system", "content": agentlib.PLAN_PROMPT}, {"role": "user", "content": job}],
+                                                          max_tokens=220, temperature=0.2)
+                    except Exception:
+                        plan_text = ""
+                    steps = agentlib.parse(plan_text, job)
+                    made_by = "the AI" if steps else "Python (the AI's plan didn't make sense)"
+                    steps = steps or agentlib.simple_plan(job)
+                    with self.lock:
+                        msg["answers"].append({"q": q, "writing": False, "confidence": None, "skill_made": True,
+                                               "agent": {"job": job, "steps": steps, "state": "planned"},
+                                               "a": "🤖 **My plan** for: %s\n\n%s\n\n*Planned by %s. Nothing happens until you press ▶ Run it.*"
+                                                    % (job, agentlib.show(steps), made_by)})
+                        self._save(chat)
+                    continue
+                if agentlib.RUN.match(q):                          # ▶ Run it: work through the plan, step by step
+                    self._run_plan(chat, msg, q)
+                    continue
                 quick = None                                       # ⏲️ timers, ✅ the to-do list, and "which one do you mean?"
                 if (tm := assist.timer(q)):
                     quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],

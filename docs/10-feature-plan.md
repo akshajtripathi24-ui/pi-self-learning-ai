@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 349 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 354 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -313,7 +313,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 237. ✅ **Show thinking:** a fold-out box with its reasoning, like Claude's.
 238. ✅ **Thinking time limit** so the Pi doesn't think forever.
 239. ✅ **Auto-think:** it thinks only for hard questions.
-240. **Plan first:** for big tasks it writes a plan, then does each step.
+240. ✅ **Plan first:** for big tasks it writes a plan, then does each step.
 241. **Step checker:** each step of a plan is checked before the next.
 242. **Break down hard problems** into smaller questions.
 243. **Compare options** in a table with pros and cons.
@@ -777,9 +777,9 @@ Everything in this part copies something the real Claude can do (in the Claude a
 649. ✅ **Skills page to switch them on and off**.
 
 **Agents, like Claude Code**
-650. **Agent mode**: it works through a multi-step task by itself.
-651. **To-do list shown live while it works**.
-652. **Plan mode**: it shows its plan and waits for your OK before doing anything.
+650. ✅ **Agent mode**: it works through a multi-step task by itself.
+651. ✅ **To-do list shown live while it works**.
+652. ✅ **Plan mode**: it shows its plan and waits for your OK before doing anything.
 653. **Permission prompts before it changes a file or runs code**.
 654. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
 655. **Diff view of every change it made**.
@@ -787,7 +787,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 657. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
 658. **Your own slash commands**.
 659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
-660. **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
+660. ✅ **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
 661. **Background tasks** with a notification when they're done.
 662. **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
 
