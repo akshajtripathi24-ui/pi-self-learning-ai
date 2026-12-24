@@ -121,7 +121,10 @@ class Lab:
         self.math = selfmath.MathAI(DATA)                    # course 1: adding and subtracting
         self.math2 = advmath.AdvancedMathAI(DATA)            # course 2: multiplying, algebra and calculus
         self.math3 = advmath.HarderMathAI(DATA)              # course 3: decimals, quadratics, integrals
-        self.all_courses = [self.math, self.math2, self.math3]
+        self.math4 = advmath.MathCourse(DATA, 4)             # course 4: fractions, negatives, powers, order of operations
+        self.math5 = advmath.MathCourse(DATA, 5)             # course 5: two equations, inequalities, trig (a bigger brain)
+        self.math6 = advmath.MathCourse(DATA, 6)             # course 6: word problems into equations (a bigger brain)
+        self.all_courses = [self.math, self.math2, self.math3, self.math4, self.math5, self.math6]
         for c in self.all_courses:
             c.paused = cfg["math_paused"]
         self.bot = Chatbot(DATA, cfg)
@@ -180,7 +183,7 @@ class Lab:
                      rows=["ones", "tens", "hundreds", "thousands"])
             return r
         why = []
-        for course in (self.math2, self.math3):
+        for course in (self.math2, self.math3, self.math4, self.math5, self.math6):
             try:
                 r = course.ask(text)
             except ValueError as e:
@@ -189,7 +192,7 @@ class Lab:
             return r
         exact = [w for w in why if not w.startswith("Course ")]        # "only up to 9.9" beats "it practices..."
         raise ValueError(exact[0] if exact else "The math AI practices questions like 47+38, 7*8, 3x+5=20, d/dx 4x^3, "
-                         "2.5+1.7, x^2-5x+6=0 or integral of 6x^2")
+                         "2.5+1.7, x^2-5x+6=0, integral of 6x^2, 1/4+2/4, 2^5, x+y=5, x-y=1, sin 30 or \"a number plus 7 is 15\"")
 
     def math_ai_try(self, kind, what):
         """For the Chat tab: let your trained math AI answer, if it's the kind of question it practices."""
@@ -409,9 +412,9 @@ class Lab:
     def training(self):
         """Which course the math AI is learning right now. "auto" means the first course it hasn't mastered yet."""
         mode = self.cfg.get("math_course", "auto")
-        if mode in ("1", "2", "3"):
+        if mode in ("1", "2", "3", "4", "5", "6"):
             return self.all_courses[int(mode) - 1]
-        return next((c for c in self.all_courses if not c.state["mastered"]), self.math3)
+        return next((c for c in self.all_courses if not c.state["mastered"]), self.all_courses[-1])
 
     def math_loop(self):
         hot = False
@@ -1389,7 +1392,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True})
             if path == "/api/math/mode":
                 mode = str(body.get("mode", "auto"))
-                lab.cfg["math_course"] = mode if mode in ("auto", "1", "2", "3") else "auto"
+                lab.cfg["math_course"] = mode if mode in ("auto", "1", "2", "3", "4", "5", "6") else "auto"
                 lab.save_settings()
                 return self._send(200, {"ok": True})
             if path == "/api/math/ask":
@@ -1917,8 +1920,8 @@ def main():
     def stop(*_):
         def finish():
             lab.math.save()
-            lab.math2.save()
-            lab.math3.save()
+            for c_ in lab.all_courses[1:]:
+                c_.save()
             lab.chat.save_all()
             lab.stop_collapse("the program restarted (for example after an update)")
             print("saved. bye!", flush=True)

@@ -58,6 +58,9 @@ PARTS = {
     "electrolytic": ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm", {"1": "+", "2": "-"}, "Electrolytic capacitor, 5 mm, 16 V or more (pad 1 = +)"),
     "terminal": ("TerminalBlock", "TerminalBlock_bornier-2_P5.08mm", {"1": "1", "2": "2"}, "2-way screw terminal, 5.08 mm"),
     "buzzer": ("Buzzer_Beeper", "Buzzer_12x9.5RM7.6", {"1": "+", "2": "-"}, "Active buzzer, 12 mm (pad 1 = +)"),
+    # 🛡️ an Arduino Uno shield (feature 561): KiCad's own Uno R3 footprint, so every header pin and mounting hole is exactly
+    # where the Uno has it. Its pads were checked against the Uno's layout: 1-8 power, 9-14 A0-A5, 15-28 D0-D13, then GND, AREF, SDA, SCL
+    "uno": ("Module", "Arduino_UNO_R3_WithMountingHoles", {'1': 'NC', '2': 'IOREF', '3': 'RESET', '4': '3V3', '5': '5V', '6': 'GND', '7': 'GND2', '8': 'VIN', '9': 'A0', '10': 'A1', '11': 'A2', '12': 'A3', '13': 'A4', '14': 'A5', '15': 'D0', '16': 'D1', '17': 'D2', '18': 'D3', '19': 'D4', '20': 'D5', '21': 'D6', '22': 'D7', '23': 'D8', '24': 'D9', '25': 'D10', '26': 'D11', '27': 'D12', '28': 'D13', '29': 'GND3', '30': 'AREF', '31': 'SDA', '32': 'SCL'}, "Arduino Uno R3 shield headers (the shield plugs onto an Uno)"),
     "pot": ("Potentiometer_THT", "Potentiometer_Bourns_3386P_Vertical", {"1": "1", "2": "W", "3": "3"}, "Trimmer potentiometer, Bourns 3386P"),
 }
 # words people use for each part (for "describe any board")
@@ -260,6 +263,40 @@ def nano_board(leds=2, buttons=1, color="red", buzzer=False):
             "code": "void setup() {\n%s\n}\n\nvoid loop() {\n%s\n}\n" % ("\n".join(code_setup), "\n".join(code_loop))}
 
 
+# the Uno shield's outline (from the Uno R3 footprint's drawing, moved so the board starts at 0, 0), and the places nothing
+# should go: the two notches outside the outline, and above the Uno's USB and power sockets (a part's legs would touch them)
+UNO_OFFSET = (27.94, 2.54)
+UNO_OUTLINE = [(0, 0), (66.04, 0), (66.04, 2.54), (68.58, 5.08), (68.58, 37.85), (66.04, 40.39), (66.04, 51.82), (64.52, 53.34), (0, 53.34)]
+UNO_KEEPOUT = [(66.04, 0, 68.58, 5.08), (66.04, 37.85, 68.58, 53.34), (0, 2.6, 12.5, 12.6), (0, 31.8, 12.5, 44.3)]
+
+
+@_spec("uno")
+def uno_shield(leds=2, buttons=1, color="red", buzzer=False):
+    """An Arduino Uno shield: LEDs on D2, D3…, buttons on the next pins (to GND, use INPUT_PULLUP), and a buzzer."""
+    d = nano_board(leds, buttons, color, buzzer)
+    pin_uno = {n: k for k, n in PARTS["uno"][2].items()}
+    pin_nano = PARTS["nano"][2]
+    parts = [{"ref": "U1", "kind": "uno", "value": "Arduino Uno"}] + [p for p in d["parts"] if p["kind"] not in ("nano", "hole")]
+    nets = {}
+    for name, pins in d["nets"].items():
+        out = []
+        for ref, pin in pins:
+            if ref == "A1":
+                sig = pin_nano[pin]
+                sig = {"GND2": "GND"}.get(sig, sig)
+                if ("U1", pin_uno[sig]) not in out:
+                    out.append(("U1", pin_uno[sig]))
+            else:
+                out.append((ref, pin))
+        nets[name] = out
+    return {"name": "Arduino Uno shield" + (" with %d LED%s" % (leds, "s" if leds != 1 else "") if leds else "") +
+                    (" and %d button%s" % (buttons, "s" if buttons != 1 else "") if buttons else ""),
+            "parts": parts, "nets": nets, "currents": {"GND": 0.2}, "shield": "uno",
+            "notes": ["A shield: it plugs straight onto an Arduino Uno (68.6 × 53.3 mm, the Uno's own header and hole positions, from KiCad's "
+                      "Uno R3 footprint). Solder long-leg stacking headers into the header holes."] + d["notes"][1:],
+            "code": d["code"]}
+
+
 @_spec("motor")
 def motor_board(volts=12.0, amps=1.0):
     """A DC motor driver: a TIP120 switched by a microcontroller pin, with a flyback diode."""
@@ -363,6 +400,11 @@ def from_request(text):
     num = lambda w: int(w) if w.isdigit() else words.get(w, 1)
     v = re.search(r"(\d+(?:\.\d+)?)\s*v(?:olts?)?\b", t)
     color = next((c for c in LED_VF if re.search(r"\b%s\b" % c, t)), "red")
+    if re.search(r"\buno\b|\bshield\b", t) and not re.search(r"\bnano\b", t):   # 🛡️ an Arduino Uno shield
+        nl = re.search(r"\b(\d+|one|two|three|four|five|six|a|an)\s+(?:\w+\s+)?leds?\b", t)
+        nb = re.search(r"\b(\d+|one|two|three|four|a|an)\s+(?:push\s+)?buttons?\b", t)
+        return uno_shield(num(nl.group(1)) if nl else (2 if re.search(r"\bleds?\b", t) else 0),
+                          num(nb.group(1)) if nb else (1 if re.search(r"\bbuttons?\b", t) else 0), color, bool(re.search(r"\bbuzzer\b", t)))
     if re.search(r"\b(?:arduino|nano)\b", t):
         nl = re.search(r"\b(\d+|one|two|three|four|five|six|a|an)\s+(?:\w+\s+)?leds?\b", t)
         nb = re.search(r"\b(\d+|one|two|three|four|a|an)\s+(?:push\s+)?buttons?\b", t)
@@ -404,6 +446,11 @@ def _footprint(part):
     if fp is None:
         raise ValueError("The footprint %s:%s isn't in the library." % (lib, name))
     fp.SetFPID(P.LIB_ID(lib, name))                     # (where the footprint came from, like KiCad does)
+    if part["kind"] == "uno":                           # (a shield sits ON the Uno: the Uno's own courtyard covers the whole board,
+        for g in fp.GraphicalItems():                   # so every part would "overlap" it. Only the header pads and holes matter.
+            if g.GetLayer() in (P.F_CrtYd, P.B_CrtYd):   # Moved to a comments layer: removing them crashed KiCad's Python)
+                g.SetLayer(P.Cmts_User)
+        fp.Reference().SetVisible(False)               # (its "U1" label would be printed off the edge of the board)
     fp.SetReference(part["ref"])
     fp.SetValue(str(part.get("value", "")))
     return fp
@@ -433,6 +480,24 @@ def place(board_desc, gap=3.0):
     import pcbnew as P
     fps = {p["ref"]: _footprint(p) for p in board_desc["parts"]}
     kinds = {p["ref"]: p["kind"] for p in board_desc["parts"]}
+    if board_desc.get("shield") == "uno":                # 🛡️ a fixed board: the Uno's outline and headers, the parts in between
+        W, H = UNO_OUTLINE[4][0], UNO_OUTLINE[-1][1]
+        for r, k in kinds.items():
+            if k == "uno":
+                fps[r].SetPosition(P.VECTOR2I(P.FromMM(UNO_OFFSET[0]), P.FromMM(UNO_OFFSET[1])))
+        x, y, row_h = 14.0, 8.0, 0.0
+        for r in [r for r in fps if kinds[r] != "uno"]:
+            w, h = _box(fps[r])
+            if x + w > 63:
+                x, y, row_h = 14.0, y + row_h + gap, 0.0
+            if y + h > 46:
+                raise ValueError("Those parts don't all fit on an Uno shield. Try fewer LEDs or buttons.")
+            fps[r].SetPosition(P.VECTOR2I(0, 0))
+            mid = _mid(fps[r])
+            fps[r].SetPosition(P.VECTOR2I(P.FromMM(x + w / 2 - mid[0]), P.FromMM(y + h / 2 - mid[1])))
+            x += w + gap
+            row_h = max(row_h, h)
+        return fps, (W, H)
     conns = [r for r in fps if kinds[r] in ("header", "jst2")]
     others = [r for r in fps if kinds[r] not in ("header", "jst2", "hole")]
     holes = [r for r in fps if kinds[r] == "hole"]
@@ -735,7 +800,8 @@ def make(board_desc, folder):
         for rule in ("DRCE_LIB_FOOTPRINT_ISSUES", "DRCE_LIB_FOOTPRINT_MISMATCH"):     # (checks the library setup on this computer, not the board)
             if hasattr(P, rule):
                 ds.m_DRCSeverities[getattr(P, rule)] = P.RPT_SEVERITY_IGNORE
-        for x0, y0, x1, y1 in ((0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0)):       # the board outline
+        outline = UNO_OUTLINE if board_desc.get("shield") == "uno" else [(0, 0), (W, 0), (W, H), (0, H)]
+        for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):       # the board outline
             s = P.PCB_SHAPE(board)
             s.SetShape(P.SHAPE_T_SEGMENT)
             s.SetStart(P.VECTOR2I(P.FromMM(x0), P.FromMM(y0)))
@@ -768,6 +834,9 @@ def make(board_desc, folder):
                              [L for L, lay in ((0, P.F_Cu), (1, P.B_Cu)) if pad.IsOnLayer(lay)],
                              (P.ToMM(bb.GetLeft()), P.ToMM(bb.GetTop()), P.ToMM(bb.GetRight()), P.ToMM(bb.GetBottom())),
                              (P.ToMM(pad.GetPosition().x), P.ToMM(pad.GetPosition().y)), pad.GetAttribute() == P.PAD_ATTRIB_NPTH))
+        if board_desc.get("shield") == "uno":           # (no copper in the notches, or over the Uno's sockets)
+            for (x0, y0, x1, y1) in UNO_KEEPOUT:
+                pads.append(("#keepout", [0, 1], (x0, y0, x1, y1), ((x0 + x1) / 2, (y0 + y1) / 2), True))
         nets = list(board_desc["nets"])
         orders = [sorted(nets, key=lambda n: (len(board_desc["nets"][n]), n)), sorted(nets, key=lambda n: (-len(board_desc["nets"][n]), n))]
         rnd = __import__("random").Random(7)
@@ -950,7 +1019,7 @@ def connections_pdf(desc, path):
 def checklist(rep, desc):
     """The ready-for-production checklist. The board is only "ready" when every item passes."""
     w, h = rep["size_mm"]
-    holes = sum(1 for p in desc["parts"] if p["kind"] == "hole")
+    holes = sum(1 for p in desc["parts"] if p["kind"] == "hole") + (4 if desc.get("shield") == "uno" else 0)   # (a shield's 4 come with the Uno footprint)
     items = [
         ("KiCad's design rules check: 0 errors", rep["drc_errors"] == 0),
         ("Every pin is connected", rep["unconnected"] == 0 and not rep["unrouted"]),
@@ -963,7 +1032,7 @@ def checklist(rep, desc):
     return [{"item": a, "ok": bool(b)} for a, b in items]
 
 
-WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?)\b", re.I)
+WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?|(?:arduino\s+)?uno\s+shields?|arduino\s+shields?|shield\s+for\s+(?:an?\s+|my\s+)?(?:arduino|uno))\b", re.I)
 CAN = ("I can design these boards, ready for a PCB factory:\n"
        "- **LED boards:** 1 to 8 LEDs, any colour, 3.3 to 24 V, with or without a button each (\"a PCB with 4 blue LEDs and buttons on 9 V\")\n"
        "- **A blinking LED** with a 555 timer (\"a PCB with a blinking red LED\")\n"

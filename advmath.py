@@ -171,11 +171,132 @@ LEVELS3 = [
     {"name": "Mixed: everything so far", "make": None},
 ]
 
+# ---------------------------------------------------------------- course 4: fractions, negatives, powers, order of operations (feature 24)
+def _frac(n, d):
+    f = Fraction(n, d)
+    return str(f.numerator) if f.denominator == 1 else "%d/%d" % (f.numerator, f.denominator)
+
+
+def _frac_add(r):
+    d = r.randint(2, 9)
+    a, b = r.randint(1, d - 1), r.randint(1, d - 1)
+    op = r.choice("+-")
+    if op == "-" and b > a:
+        a, b = b, a
+    res = Fraction(a, d) + Fraction(b, d) if op == "+" else Fraction(a, d) - Fraction(b, d)
+    return "%d/%d%s%d/%d=" % (a, d, op, b, d), _frac(res.numerator, res.denominator), "simplifies" if Fraction(a + b if op == "+" else a - b, d).denominator != d else "same bottom"
+
+
+def _frac_mul(r):
+    a, b, c, d = r.randint(1, 5), r.randint(2, 6), r.randint(1, 5), r.randint(2, 6)
+    res = Fraction(a, b) * Fraction(c, d)
+    return "%d/%d*%d/%d=" % (a, b, c, d), _frac(res.numerator, res.denominator), "multiplying fractions"
+
+
+def _negatives(r):
+    a, b = r.randint(-20, 20), r.randint(-20, 20)
+    op = r.choice("+-*")
+    res = a + b if op == "+" else a - b if op == "-" else a * b
+    if op == "*":
+        a, b = r.randint(-9, 9), r.randint(-9, 9)
+        res = a * b
+    return "%d%s%s=" % (a, op, ("(%d)" % b) if b < 0 else b), str(res), "both negative" if a < 0 and b < 0 else "one negative" if a < 0 or b < 0 else "no negatives"
+
+
+def _powers(r):
+    a = r.randint(2, 9)
+    n = r.randint(0, 4 if a <= 5 else 3)
+    return "%d^%d=" % (a, n), str(a ** n), "power %d" % n
+
+
+def _order(r):
+    a, b, c = r.randint(1, 9), r.randint(1, 9), r.randint(1, 9)
+    form = r.choice(["%d+%d*%d", "%d*%d+%d", "(%d+%d)*%d", "%d*(%d+%d)", "%d-%d*%d", "(%d-%d)*%d"])
+    q = form % (a, b, c)
+    return q + "=", str(eval(q)), "brackets" if "(" in q else "times first"
+
+
+LEVELS4 = [
+    {"name": "Fractions: adding and subtracting", "make": _frac_add},
+    {"name": "Fractions: multiplying", "make": _frac_mul},
+    {"name": "Negative numbers", "make": _negatives},
+    {"name": "Powers (exponents)", "make": _powers},
+    {"name": "Order of operations", "make": _order},
+    {"name": "Mixed: everything so far", "make": None},
+]
+
+
+# ---------------------------------------------------------------- course 5: two equations, inequalities, trig (feature 25)
+def _system(r):
+    x, y = r.randint(-5, 9), r.randint(-5, 9)
+    a, b = r.randint(1, 3), r.choice([1, -1])
+    q = "x+y=%d,%dx%sy=%d x,y=" % (x + y, a, "+" if b > 0 else "-", a * x + b * y)
+    return q.replace("1x", "x"), "%d,%d" % (x, y), "x - y" if b < 0 else "x + y"
+
+
+def _inequality(r):
+    a, b = r.randint(1, 5), r.randint(-9, 9)
+    x = r.randint(-5, 9)
+    sign = r.choice("<>")
+    q = "%sx%s%d%s%d x" % ("" if a == 1 else a, "+" if b >= 0 else "-", abs(b), sign, a * x + b)
+    return q + "=", "x%s%d" % (sign, x), "less than" if sign == "<" else "more than"
+
+
+TRIG = {("s", 0): "0", ("s", 30): "1/2", ("s", 45): "r2/2", ("s", 60): "r3/2", ("s", 90): "1",
+        ("c", 0): "1", ("c", 30): "r3/2", ("c", 45): "r2/2", ("c", 60): "1/2", ("c", 90): "0",
+        ("t", 0): "0", ("t", 30): "1/r3", ("t", 45): "1", ("t", 60): "r3"}
+
+
+def _trig(r):
+    (f, deg), val = r.choice(sorted(TRIG.items()))
+    return "%s%d=" % ({"s": "sin", "c": "cos", "t": "tan"}[f], deg), val, {"s": "sine", "c": "cosine", "t": "tangent"}[f]
+
+
+LEVELS5 = [
+    {"name": "Two equations at once (x and y)", "make": _system},
+    {"name": "Inequalities", "make": _inequality},
+    {"name": "Trig: sin, cos and tan of 0°, 30°, 45°, 60° and 90° (r = square root)", "make": _trig},
+    {"name": "Mixed: everything so far", "make": None},
+]
+
+
+# ---------------------------------------------------------------- course 6: word problems into equations (feature 26)
+WORDNUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
+
+def _word(r):
+    n, m = r.randint(2, 9), r.randint(10, 60)
+    k = r.randint(2, 5)
+    form = r.randrange(6)
+    if form == 0:
+        return "a number plus %d is %d" % (n, m), "x+%d=%d" % (n, m), "plus"
+    if form == 1:
+        return "%d less than a number is %d" % (n, m), "x-%d=%d" % (n, m), "less than"
+    if form == 2:
+        return "%s times a number is %d" % (WORDNUM[k], m), "%dx=%d" % (k, m), "times"
+    if form == 3:
+        return "twice a number plus %d is %d" % (n, m), "2x+%d=%d" % (n, m), "twice, plus"
+    if form == 4:
+        return "a number minus %d is %d" % (n, m), "x-%d=%d" % (n, m), "minus"
+    return "%s times a number minus %d is %d" % (WORDNUM[k], n, m), "%dx-%d=%d" % (k, n, m), "times, minus"
+
+
+LEVELS6 = [
+    {"name": "Word problems into equations", "make": _word},
+]
+
 COURSES = {
     2: {"n": 2, "name": "Course 2: Algebra & Calculus", "files": "math2", "vocab": " 0123456789+-*=.x^d/",
         "q_len": 16, "a_len": 12, "end": ".", "levels": LEVELS},
     3: {"n": 3, "name": "Course 3: Decimals & Harder Math", "files": "math3", "vocab": " 0123456789+-*=.x^d/S,#",
         "q_len": 22, "a_len": 18, "end": "#", "levels": LEVELS3},
+    4: {"n": 4, "name": "Course 4: Fractions, Negatives & Powers", "files": "math4", "vocab": " 0123456789+-*/=^()#",
+        "q_len": 12, "a_len": 7, "end": "#", "levels": LEVELS4},
+    # (courses 5 and 6 get a bigger brain, feature 27: still plain numpy, just more of it)
+    5: {"n": 5, "name": "Course 5: Two Equations, Inequalities & Trig", "files": "math5", "vocab": " 0123456789+-*/=^,xy<>sincota r#",
+        "q_len": 22, "a_len": 8, "end": "#", "levels": LEVELS5, "dim": 96, "layers": 3},
+    6: {"n": 6, "name": "Course 6: Word Problems into Equations", "files": "math6", "vocab": " 0123456789+-=xabcdefghijklmnopqrstuvwyz#",
+        "q_len": 40, "a_len": 10, "end": "#", "levels": LEVELS6, "dim": 96, "layers": 3},
 }
 
 
@@ -262,7 +383,8 @@ class MathCourse:
 
     def reset(self):
         with self.brain, self.lock:
-            self.model = TinyGPT(len(self.vocab), self.q_len + self.a_len - 1, dim=64, heads=4, layers=2,
+            spec = COURSES[self.n]
+            self.model = TinyGPT(len(self.vocab), self.q_len + self.a_len - 1, dim=spec.get("dim", 64), heads=4, layers=spec.get("layers", 2),
                                  seed=self.rng.randrange(10 ** 6))
             self.state = {"round": 0, "questions": 0, "level": 0, "skills": {}, "notebook": [], "history": [],
                           "tests": [], "level_ups": [], "started": time.time(), "seconds": 0.0, "mastered": False}
@@ -399,7 +521,7 @@ class MathCourse:
     def to_question(self, text):
         """Your question -> the course's question form, its answer, and whether it's written backward.
         Raises ValueError if it's not something this course practices."""
-        return (to_question2 if self.n == 2 else to_question3)(text)
+        return {2: to_question2, 3: to_question3, 4: to_question4, 5: to_question5, 6: to_question6}[self.n](text)
 
     def ask(self, text):
         q, truth, backward = self.to_question(text)
@@ -512,3 +634,63 @@ def to_question3(text):
             raise ValueError("this course only practices 3 terms, numbers up to 9 and powers up to 4")
         return "d/dx %s=" % compact(p), compact(p.derivative()), False
     raise ValueError("Course 3 practices questions like 2.5+1.7, x^2-5x+6=0, integral of 6x^2 or d/dx x^3-4x^2+7x")
+
+
+def to_question4(text):
+    """'1/4 + 2/4', '-3 * 4', '2^5' or '2 + 3*4' -> course 4's question form (worked out exactly by Python)."""
+    t = _tidy(text)
+    if not re.fullmatch(r"[\d+\-*/^()]+", t) or not re.search(r"[+\-*/^]", t[1:]):
+        raise ValueError("Course 4 practices questions like 1/4+2/4, -3*4, 2^5 or 2+3*4")
+    expr = re.sub(r"(\d+)/(\d+)", r"Fraction(\1,\2)", t.replace("^", "**"))
+    try:
+        v = Fraction(eval(expr, {"Fraction": Fraction, "__builtins__": {}}))
+    except Exception:
+        raise ValueError("Course 4 couldn't read that")
+    if len(t) + 1 > 12:
+        raise ValueError("that's longer than course 4 practices")
+    return t + "=", _frac(v.numerator, v.denominator), False
+
+
+def to_question5(text):
+    """'sin 30', 'x+y=5, x-y=1' or '2x+3<11' -> course 5's question form."""
+    t = _tidy(text).replace("°", "")
+    m = re.fullmatch(r"(sin|cos|tan)\(?(\d{1,2})\)?", t)
+    if m:
+        key = (m.group(1)[0], int(m.group(2)))
+        if key not in TRIG:
+            raise ValueError("course 5 practices sin, cos and tan of 0, 30, 45, 60 and 90 degrees")
+        return "%s%d=" % (m.group(1), key[1]), TRIG[key], False
+    m = re.fullmatch(r"(?:solve)?(x\+y=-?\d+),(\d?x[+-]y=-?\d+)", t)
+    if m:
+        s1, s2 = int(m.group(1).split("=")[1]), m.group(2)
+        a = int(re.match(r"(\d?)x", s2).group(1) or 1)
+        b = 1 if "+y" in s2 else -1
+        c = int(s2.split("=")[1])
+        x = Fraction(c - b * s1, a - b) if a != b else None
+        if x is None or x.denominator != 1:
+            raise ValueError("course 5 only practices systems with whole-number answers")
+        return "%s,%s x,y=" % (m.group(1), s2), "%d,%d" % (x, s1 - x), False
+    m = re.fullmatch(r"(?:solve)?(\d?)x([+-]\d+)?([<>])(-?\d+)", t)
+    if m:
+        a, b, sign, c = int(m.group(1) or 1), int(m.group(2) or 0), m.group(3), int(m.group(4))
+        x = Fraction(c - b, a)
+        if x.denominator != 1:
+            raise ValueError("course 5 only practices inequalities with whole-number answers")
+        return "%sx%s%d%s%d x=" % ("" if a == 1 else a, "+" if b >= 0 else "-", abs(b), sign, c), "x%s%d" % (sign, x), False
+    raise ValueError("Course 5 practices questions like x+y=5, x-y=1 or 2x+3<11 or sin 30")
+
+
+def to_question6(text):
+    """'a number plus 7 is 15' -> course 6 writes the equation x+7=15."""
+    t = " ".join(str(text).lower().replace("?", "").replace(".", "").split())
+    for word, k in ((w, i) for i, w in enumerate(WORDNUM)):
+        t = re.sub(r"\b%s\b(?= times)" % word, str(k), t)
+    pats = [(r"a number plus (\d) is (\d+)", "x+{0}={1}"), (r"(\d) less than a number is (\d+)", "x-{0}={1}"),
+            (r"(\d) times a number is (\d+)", "{0}x={1}"), (r"twice a number plus (\d) is (\d+)", "2x+{0}={1}"),
+            (r"a number minus (\d) is (\d+)", "x-{0}={1}"), (r"(\d) times a number minus (\d) is (\d+)", "{0}x-{1}={2}")]
+    for pat, eq in pats:
+        m = re.fullmatch(pat, t)
+        if m:
+            q = re.sub(r"\b(\d)(?= times)", lambda mm: WORDNUM[int(mm.group(1))], t)
+            return q, eq.format(*m.groups()), False
+    raise ValueError("Course 6 practices word problems like \"a number plus 7 is 15\" or \"three times a number minus 4 is 20\"")
