@@ -1057,3 +1057,15 @@ Guide: [18-exact-tools.md](18-exact-tools.md).
 - "5 machines, 5 minutes, 5 widgets…": it answered **wrongly** (100 minutes; the right answer is 5). Its thinking ran out of budget first.
 
 **Honest note:** thinking helps, but a 2B model still gets hard puzzles wrong. On a Pi, thinking takes 2 to 3 minutes.
+
+### 101. Thinking: Auto, and a thinking budget
+**New:**
+- The 🤔 button has three settings: **Off**, **Auto** and **Always**. In Auto, it thinks first only for puzzles and multi-step questions (riddles, "if it takes…", "what comes next", "prove that"…), because thinking takes minutes on a Pi.
+- A **thinking budget** in Settings: short, medium or long (about 300, 600 or 1,500 words of thinking).
+
+Guide: [19-thinking.md](19-thinking.md).
+
+**Tested:**
+- The button cycles Off → Auto → Always on a phone and a computer, with no errors.
+- In Auto, "What is the capital of Peru?" was answered straight away, without thinking.
+- In Auto with the long budget, the "5 machines, 5 minutes, 5 widgets" puzzle was spotted as a puzzle. It thought for 84 seconds and answered **5 minutes** (right). With the medium budget in #100, it had said 100 minutes (wrong).

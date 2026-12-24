@@ -271,6 +271,8 @@ body.art-full .artpanel{width:100vw}
 .cite{font-size:.78em;vertical-align:super;text-decoration:none;margin-left:1px}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
+#chatthink[data-mode="auto"]::after{content:"A";position:absolute;right:2px;bottom:2px;font:700 9px/1 system-ui;color:var(--accent)}
+#chatthink{position:relative}
 #chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
 #chatmic.rec{background:color-mix(in srgb,var(--bad) 22%,transparent);box-shadow:inset 0 0 0 1px var(--bad);animation:pulse 1.2s infinite}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
@@ -497,6 +499,7 @@ body.art-full .artpanel{width:100vw}
       <div><label for="apsize">Text size</label><select id="apsize"><option value="14">Small</option><option value="15" selected>Medium</option><option value="17">Large</option><option value="19">Extra large</option></select></div>
       <div><label for="apcolor">Accent color</label><select id="apcolor"><option value="">Cyan (default)</option><option value="violet">Violet</option><option value="green">Green</option><option value="orange">Orange</option><option value="pink">Pink</option></select></div>
     </div>
+    <div class="row"><div><label for="thinkbudget">🤔 Thinking budget</label><select id="thinkbudget"><option value="short">Short (about a minute on a Pi)</option><option value="medium" selected>Medium (2 to 3 minutes)</option><option value="long">Long (5 minutes or more)</option></select></div></div>
     <div class="check"><input type="checkbox" id="apmotion"><label for="apmotion" style="margin:0">Turn off animations</label></div>
     <p class="muted" style="font-size:12px;margin-top:10px">💡 Install Pi AI as an app: on a phone, use your browser's "Add to Home Screen". On a laptop, use the install button in the address bar.</p>
   </section>
@@ -1161,6 +1164,7 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.auto_think && !a.writing) notes += `<div class="fix">🤔 It thought first by itself: this looked like a puzzle (Thinking: Auto)</div>`;
       if (a.read_text) notes += `<div class="fix">📷 Read from your picture: "${esc(a.read_text.replace(/\n/g, ' ').slice(0, 160))}", then worked out exactly by Python</div>`;
       if (a.analysis) {
         if (a.analysis.chart) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.analysis.chart}" alt="Chart made by Python from your file" loading="lazy"></div>`;
@@ -1287,7 +1291,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkOn,
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkMode === 'on' ? true : thinkMode === 'auto' ? 'auto' : false, think_budget: store.get('thinkbudget') || 'medium',
           incognito: !chatId && incognitoNext, project: chatId ? null : projectNext}); incognitoNext = false; projectNext = null; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
@@ -2026,9 +2030,22 @@ async function loadAbout() {
 }
 
 // ---------------------------------------------------------------- 🤔 thinking mode
-let thinkOn = store.get('think') === '1';
-function showThink() { $('chatthink').setAttribute('aria-pressed', thinkOn); $('chatthink').classList.toggle('on', thinkOn); $('chatin').placeholder = thinkOn ? 'Ask a hard question…' : 'Ask anything…'; }
-$('chatthink').onclick = () => { thinkOn = !thinkOn; store.set('think', thinkOn ? '1' : '0'); showThink(); toast(thinkOn ? '🤔 Thinking mode: slower, but it works hard questions through first' : 'Thinking mode off'); };
+// three settings: off, auto (only puzzles and multi-step questions) and always ('1' was "on" before auto existed)
+let thinkMode = ({'1': 'on', 'on': 'on', 'auto': 'auto'})[store.get('think')] || 'off';
+let thinkOn = thinkMode === 'on';
+function showThink() {
+  thinkOn = thinkMode === 'on';
+  $('chatthink').setAttribute('aria-pressed', thinkMode !== 'off'); $('chatthink').classList.toggle('on', thinkMode !== 'off');
+  $('chatthink').dataset.mode = thinkMode;
+  $('chatthink').title = {off: 'Thinking: off (press for Auto)', auto: 'Thinking: Auto, only for puzzles and multi-step questions (press for Always)', on: 'Thinking: Always (press to turn off)'}[thinkMode];
+  $('chatin').placeholder = thinkOn ? 'Ask a hard question…' : 'Ask anything…';
+}
+$('chatthink').onclick = () => {
+  thinkMode = {off: 'auto', auto: 'on', on: 'off'}[thinkMode]; store.set('think', thinkMode); showThink();
+  toast({auto: '🤔 Thinking: Auto. It thinks first only for puzzles and multi-step questions', on: '🤔 Thinking: Always. Slower, but it works every question through first', off: 'Thinking: off'}[thinkMode]);
+};
+$('thinkbudget').value = store.get('thinkbudget') || 'medium';
+$('thinkbudget').onchange = () => { store.set('thinkbudget', $('thinkbudget').value); toast('🤔 Thinking budget: ' + $('thinkbudget').value); };
 showThink();
 
 // ---------------------------------------------------------------- API keys (Settings)

@@ -61,6 +61,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 16 | [Every file type](docs/16-file-formats.md) | Making 20 kinds of file, and converting files you attach ("convert this to PDF") |
 | 17 | [Research mode](docs/17-research.md) | "Research …": several searches, several articles, a report with numbered, checked sources |
 | 18 | [Exact tools](docs/18-exact-tools.md) | Dice, passwords, colours, resistors, Ohm's law, LED resistors, batteries, geometry, probability and chemistry, worked out by Python |
+| 19 | [Thinking mode](docs/19-thinking.md) | 🤔 Off, Auto (only for puzzles) or Always, with a short, medium or long thinking budget |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.

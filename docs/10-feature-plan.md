@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 327 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 332 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -312,7 +312,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 236. ✅ **Thinking mode:** it thinks step by step before answering (the Qwen model can do this).
 237. ✅ **Show thinking:** a fold-out box with its reasoning, like Claude's.
 238. ✅ **Thinking time limit** so the Pi doesn't think forever.
-239. **Auto-think:** it thinks only for hard questions.
+239. ✅ **Auto-think:** it thinks only for hard questions.
 240. **Plan first:** for big tasks it writes a plan, then does each step.
 241. **Step checker:** each step of a plan is checked before the next.
 242. **Break down hard problems** into smaller questions.
@@ -492,9 +492,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 404. ✅ **Friendly error messages** that say what to do.
 405. **Accessibility:** big text option, screen-reader labels and high contrast.
 406. **Keyboard navigation** everywhere.
-407. **Font size setting.**
-408. **Animations off** setting.
-409. **Color themes.**
+407. ✅ **Font size setting.**
+408. ✅ **Animations off** setting.
+409. ✅ **Color themes.**
 410. ✅ **Status light:** shows if the Pi is busy, training or ready.
 411. **Pi health card:** temperature, memory and speed.
 412. **Onboarding tour** for new users.
@@ -731,7 +731,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Thinking, like Claude's extended thinking**
 615. ✅ **Thinking switch in the message box**.
-616. **Thinking budget**: how long it may think (short, medium, long).
+616. ✅ **Thinking budget**: how long it may think (short, medium, long).
 617. ✅ **Live "Thinking…" timer** with a one-line title of what it's working on.
 618. **Thinking between tool steps** (interleaved thinking).
 619. **Thinking summary for long thinking**, so you don't have to read it all.

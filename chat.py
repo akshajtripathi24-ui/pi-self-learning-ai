@@ -332,6 +332,11 @@ CODE_NOTE = ("\nThey want code. Write the complete, working code in ONE code blo
 
 
 THINK_CHARS = 2400                          # the thinking budget: about 600 words (a few minutes on a Pi)
+THINK_BUDGETS = {"short": 1200, "medium": 2400, "long": 6000}   # (you pick it in Settings; long can take 5+ minutes on a Pi)
+# 🤔 Auto: it only thinks first for puzzles and multi-step reasoning (thinking takes minutes on a Pi)
+HARD_PUZZLE = re.compile(r"\b(?:riddle|puzzle|brain\s*teaser|trick\s+question|logic(?:al)?|how\s+long\s+would\s+it\s+take|if\s+it\s+takes|"
+                         r"what\s+comes\s+next|next\s+in\s+the\s+(?:sequence|pattern)|which\s+is\s+heavier|prove\s+that|step\s+by\s+step|"
+                         r"how\s+many\s+\w+\s+(?:would|will|do)\s+(?:it|they|you)\s+(?:take|need)|more\s+than\s+the|less\s+than\s+the)\b", re.I)
 
 
 def guess_kind(question):
@@ -1021,7 +1026,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium"):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -1053,7 +1058,8 @@ class Chat:
             if force_lookup:
                 msg["force_lookup"] = True
             if think:
-                msg["think"] = True
+                msg["think"] = "auto" if think == "auto" else True        # 🤔 always, or only for puzzles (auto)
+                msg["think_budget"] = think_budget if think_budget in THINK_BUDGETS else "medium"
             if attach and self.files:                          # attached files: only your own, and they must exist
                 mine = {f["id"]: f for f in self.files.list(owner)}
                 msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
@@ -1644,7 +1650,10 @@ class Chat:
                 self.max_tokens = LENGTHS[msg.get("length", "medium")][0]
                 if (CODEY.search(q) or want_file or want_3d) and not found:        # code, a page, a game or a file: room for the whole thing
                     self.max_tokens = max(self.max_tokens, 1100)
-                think = bool(msg.get("think"))
+                think = msg.get("think") is True or (msg.get("think") == "auto" and not found and bool(HARD_PUZZLE.search(q)))
+                self.think_chars = THINK_BUDGETS.get(msg.get("think_budget"), THINK_CHARS)
+                if think and msg.get("think") == "auto":
+                    entry["auto_think"] = True                    # (shown: "🤔 Thought first: this looked like a puzzle")
                 # two models: writing, explaining, code, files, thinking and long answers go to the smart one
                 entry["smart"] = bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
@@ -1654,7 +1663,7 @@ class Chat:
                     # thinking used up its budget before answering: now answer, using the notes it made
                     with self.lock:
                         entry["thought_cut"], entry["writing"] = True, True
-                    notes_ = entry.get("thinking", "")[-THINK_CHARS:]
+                    notes_ = entry.get("thinking", "")[-getattr(self, "think_chars", THINK_CHARS):]
                     answer_convo = convo[:-1] + [{"role": "system", "content": "Your own notes from thinking about this (they may be unfinished; "
                                                   "use them to give a clear, short final answer):\n" + notes_}, convo[-1]]
                     stopped = self._write(entry, answer_convo, 0.3, ends_message=wants_next)
@@ -1840,10 +1849,11 @@ class Chat:
             with self.lock:
                 entry["thinking"] = entry.get("thinking", "") + piece
                 entry["thought_seconds"] = round(time.time() - t_think[0])
-        too_long = lambda: think and not raw[0] and len(entry.get("thinking", "")) > THINK_CHARS   # the thinking budget
+        budget = getattr(self, "think_chars", THINK_CHARS)
+        too_long = lambda: think and not raw[0] and len(entry.get("thinking", "")) > budget   # the thinking budget
         try:
             with self.bot.llm.smart(entry.get("smart", False)):
-                stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked or too_long(), max_tokens=self.max_tokens + (THINK_CHARS // 3 if think else 0),
+                stopped = self.bot.llm.chat_stream(convo, add, stop=lambda: self.stop_asked or too_long(), max_tokens=self.max_tokens + (budget // 3 if think else 0),
                                                    temperature=temperature, think=think, on_think=thought if think else None)
                 if field == "a":
                     entry["model"] = self.bot.llm.used()   # (which model wrote it: shown under the answer)
