@@ -808,6 +808,11 @@ class Chat:
         self.time_limit = {}               # account -> ⏰ minutes a day (0 = no limit)
         self.ask_code = {}                 # account -> ✋ ask before running code
         self.chat_style = {}               # account -> ⚙️ favourite length / tone / emoji
+        self.dirty, self.saved_at, self.disk = {}, {}, {"written": 0, "batched": 0}   # 💾 chats waiting to be written (SD card care)
+        self.save_lock = threading.Lock()
+        threading.Thread(target=self._flusher, daemon=True).start()
+        import atexit
+        atexit.register(self.flush)
         self.calib = Calibration(os.path.join(self.folder, "calibration.json")) if getattr(self, "folder", None) else None
         self.busy_owner = None
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
@@ -927,6 +932,13 @@ class Chat:
             self._unload(owner)
 
     def _unload(self, owner):
+        with self.save_lock:
+            for cid in [cid for cid in self.dirty if self.chats.get(cid, {}).get("owner") == owner]:   # (saved before the key is forgotten)
+                c = self.dirty.pop(cid)
+                try:
+                    self._save_now(c)
+                except OSError:
+                    pass
         for cid in [cid for cid, c in self.chats.items() if c.get("owner") == owner]:
             del self.chats[cid]
         self.keys.pop(owner, None)
@@ -991,6 +1003,39 @@ class Chat:
                     self._save(c)
 
     def _save(self, chat):
+        """💾 SD card care (feature 496): a chat that changes often (one answer saves it several times) is written at most
+        once every 2 seconds; the newest version always gets written. Power cuts lose at most the last 2 seconds."""
+        if chat.get("owner", "").startswith("guest-") or chat.get("incognito"):
+            return
+        now = time.time()
+        with self.save_lock:                              # (its own lock: _save is usually called while self.lock is held)
+            last = self.saved_at.get(chat["id"], 0)
+            if now - last >= 2 and chat["id"] not in self.dirty:
+                self.saved_at[chat["id"]] = now
+                self.disk["written"] += 1
+                return self._save_now(chat)
+            self.dirty[chat["id"]] = chat
+            self.disk["batched"] += 1
+
+    def _flusher(self):
+        while True:
+            time.sleep(2)
+            self.flush()
+
+    def flush(self):
+        """Writes every chat waiting to be saved (also when the server stops)."""
+        with self.lock, self.save_lock:                   # (always self.lock first, then save_lock: never the other way round)
+            todo, self.dirty = list(self.dirty.values()), {}
+            for c in todo:
+                if c["id"] in self.chats and c.get("owner") in self.keys:     # (not deleted or signed out meanwhile)
+                    self.saved_at[c["id"]] = time.time()
+                    self.disk["written"] += 1
+                    try:
+                        self._save_now(c)
+                    except OSError:
+                        pass
+
+    def _save_now(self, chat):
         """Locked with its owner's key, so nobody can read it without signing in (not even with the SD card)."""
         key = self.keys.get(chat.get("owner"))
         if not key or chat["owner"].startswith("guest-") or chat.get("incognito"):   # guests' and incognito chats are never saved
@@ -2516,6 +2561,8 @@ class Chat:
             if not self._mine(owner, chat_id) or (self.busy and self.busy_chat == chat_id):
                 return False
             del self.chats[chat_id]
+            with self.save_lock:
+                self.dirty.pop(chat_id, None)
         try:
             os.remove(os.path.join(self.folder, owner, os.path.basename(chat_id) + ".json"))
         except OSError:
@@ -3831,6 +3878,8 @@ class Chat:
                              "confidence": "checked", "checked_by": "python", "seconds": round(time.time() - msg["time"], 1)}
                     if tool.get("png") and self.files:              # 📈 a graph Python drew
                         entry["graph"] = self.files.add(chat.get("owner"), "graph.png", tool["png"], made=True)["id"]
+                    if tool.get("say"):
+                        entry["say_word"] = tool["say"]            # 🐢 the "say it slowly" button (feature 390)
                     if tool.get("file") and self.files:             # 📅 a calendar file, 🔊 a sound…: a real file Python made
                         info = self.files.add(chat.get("owner"), tool["file"][0], tool["file"][1], made=True)
                         entry["made"] = {"id": info["id"], "name": info["name"], "kind": tool["file"][0].rsplit(".", 1)[-1], "size": info["size"]}
@@ -3886,7 +3935,8 @@ class Chat:
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
-                system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + math_note + guess_note
+                # (the parts that stay the same come first, so llama.cpp can reuse what it already read: feature 681)
+                system = (ANSWER_SYSTEM + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + date_note + math_note + guess_note
                           + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._msg_style(chat, msg)
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE + (APP_NOTE if APPY.search(q) else "") if CODEY.search(q) and not found and not want_file and not want_3d else "")

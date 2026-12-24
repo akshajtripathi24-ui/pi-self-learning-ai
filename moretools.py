@@ -8,6 +8,7 @@ import datetime
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -807,9 +808,184 @@ def tone(q):
     data = struct.pack("<%dh" % n, *samples)
     hdr = b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16) + b"data" + struct.pack("<I", len(data))
     what = ("a metronome at %d beats a minute" % bpm) if bpm else "a %g Hz %s%s" % (round(freq, 2), kind, (" (the note %s)" % note) if note else "")
-    return {"kind": "tone", "steps": [], "file": ("%s.wav" % re.sub(r"[^\w]+", "-", what).strip("-")[:40], hdr + data),
+    name, wav = re.sub(r"[^\w]+", "-", what).strip("-")[:40], hdr + data
+    fmt = (re.search(r"\b(mp3|ogg)\b", q, re.I) or [None, None])[1]
+    if fmt:                                                    # 🎵 MP3 or OGG (feature 580): the WAV converted by FFmpeg
+        got = to_audio(wav, fmt.lower())
+        if got:
+            return {"kind": "tone", "steps": [], "file": ("%s.%s" % (name, fmt.lower()), got),
+                    "text": "🔊 Python made %s, %g second%s long, and FFmpeg turned it into %s. Play it below." % (what, secs, "" if secs == 1 else "s", fmt.upper())}
+    return {"kind": "tone", "steps": [], "file": ("%s.wav" % name, wav),
             "text": "🔊 Python made %s, %g second%s long, as a sound file (22,050 samples a second). Play it below." % (what, secs, "" if secs == 1 else "s")}
 
 
-HELPERS = [ics_file, tone, chess_check, chart, run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
-DIRECT = {"ics", "tone", "chess", "chart", "runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}
+PRONOUNCE = re.compile(r"^\s*(?:how\s+(?:do\s+(?:you|i|we)|to|should\s+i)\s+(?:pronounce|say)|pronounce|pronunciation\s+of)\s+[\"'“]?([A-Za-zÀ-ÿ'-]{2,30})[\"'”]?\s*\??\s*$", re.I)
+
+
+def syllables(word):
+    """A simple, rule-based split into syllables (vowel groups, with a consonant going to the next syllable).
+    English spelling has many exceptions, so it's marked as approximate."""
+    w = word.lower()
+    groups = []                                               # (start, end) of each vowel sound
+    for m in re.finditer(r"[aeiouy]+", w):
+        t, a = m.group(0), m.start()
+        if t in ("ui", "io", "ia", "eo", "ua", "uo", "iu") and not (t == "ui" and a > 0 and w[a - 1] == "q"):
+            groups += [(a, a + 1), (a + 1, a + 2)]            # usually two sounds: "Ar·du·i·no", "ra·di·o" (not "quiet"'s "qui")
+        else:
+            groups.append((a, m.end()))
+    if w.endswith("e") and len(groups) > 1 and groups[-1] == (len(w) - 1, len(w)) and not re.search(r"[^aeiouy]le$", w):
+        groups = groups[:-1]                                  # a silent e at the end ("make")
+    if len(groups) <= 1:
+        return [word]
+    out, start = [], 0
+    for (_, e1), (s2, _) in zip(groups, groups[1:]):
+        between = s2 - e1
+        cut = e1 + (between // 2 if between >= 2 else 0)
+        out.append(word[start:cut])
+        start = cut
+    out.append(word[start:])
+    out = [x for x in out if x]
+    if len(out) >= 2 and re.search(r"[^aeiouy]le$", w) and len(out[-1]) == 2:   # "ta·ble", "pur·ple": the consonant goes with "le"
+        out[-2], out[-1] = out[-2][:-1], out[-2][-1] + out[-1]
+    return [x for x in out if x]
+
+
+def pronounce(q):
+    """🗣️ Feature 390: how to say a word: its syllables (approximate), its letters, and a 🔊 button that says it slowly."""
+    m = PRONOUNCE.match(q)
+    if not m:
+        return None
+    word = m.group(1)
+    syl = syllables(word)
+    return {"kind": "pronounce", "steps": [], "say": word,
+            "text": "🗣️ **%s**\n\n- Syllables: **%s** (%d, split by Python's spelling rules, so it's approximate: English has lots of exceptions)\n"
+                    "- Letters: %s\n\nPress **🐢 Say it slowly** to hear it, then 🔊 at normal speed." % (
+                        word, "·".join(syl), len(syl), "-".join(word.upper()))}
+
+
+
+
+def to_audio(wav, fmt):
+    """WAV → MP3 or OGG with FFmpeg (installed on Raspberry Pi OS with: sudo apt install ffmpeg). None if it can't."""
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg") or fmt not in ("mp3", "ogg"):
+        return None
+    codec = ["-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3"] if fmt == "mp3" else ["-c:a", "libvorbis", "-q:a", "4", "-f", "ogg"]
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "wav", "-i", "pipe:0"] + codec + ["pipe:1"],
+                           input=wav, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 and len(r.stdout) > 200 else None
+
+
+# ---------------------------------------------------------------- 🎬 short videos (MP4) made with FFmpeg (feature 579)
+VIDEO = re.compile(r"\b(?:make|create|render)\s+(?:me\s+)?an?\s+(?:(\d{1,2})[\s-]*seconds?\s+)?(countdown|timer|bouncing[\s-]+ball|slideshow|slide\s*show|title)\s+"
+                   r"(?:video|animation|mp4|clip)\b(.*)$", re.I | re.S)
+
+
+def _frames_to_mp4(frames_dir, fps, seconds_each=None, total=None):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return None
+    args = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    args += (["-framerate", "1/%g" % seconds_each] if seconds_each else ["-framerate", str(fps)]) + ["-i", os.path.join(frames_dir, "f%04d.png")]
+    enc = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart"] + (["-t", "%g" % total] if total else [])
+    out = os.path.join(frames_dir, "out.mp4")
+    for codec in (enc, ["-c:v", "mpeg4", "-q:v", "4", "-pix_fmt", "yuv420p", "-r", "30"] + (["-t", "%g" % total] if total else [])):   # (some FFmpeg builds have no libx264)
+        try:
+            r = subprocess.run(args + codec + [out], capture_output=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if r.returncode == 0 and os.path.exists(out):
+            with open(out, "rb") as f:
+                return f.read()
+    return None
+
+
+def _card(draw_fn, size=(1280, 720), bg="#0f172a"):
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", size, bg)
+    draw_fn(ImageDraw.Draw(im), im)
+    return im
+
+
+def _font(px):
+    from PIL import ImageFont
+    for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"):
+        if os.path.exists(f):
+            return ImageFont.truetype(f, px)
+    return ImageFont.load_default()
+
+
+def video(q):
+    m = VIDEO.search(q)
+    if not m:
+        return None
+    import tempfile
+    secs, kind, rest = int(m.group(1) or 0), re.sub(r"[\s-]+", " ", m.group(2).lower()), (m.group(3) or "").strip(" :.")
+    W, H = 1280, 720
+    with tempfile.TemporaryDirectory() as d:
+        n = 0
+        def save(im):
+            nonlocal n
+            n += 1
+            im.save(os.path.join(d, "f%04d.png" % n))
+        if kind in ("countdown", "timer"):
+            secs = max(3, min(secs or 10, 60))
+            fps = 10
+            for i in range(secs * fps, -1, -1):
+                left = i / fps
+                def drw(g, im, left=left):
+                    t = str(int(math.ceil(left)))
+                    frac = left / secs
+                    g.arc([W / 2 - 230, H / 2 - 230, W / 2 + 230, H / 2 + 230], -90, -90 + 360 * frac, fill="#22d3ee", width=26)
+                    f = _font(220)
+                    bw = g.textlength(t, font=f)
+                    g.text((W / 2 - bw / 2, H / 2 - 135), t, font=f, fill="#f8fafc")
+                save(_card(drw))
+            data, what = _frames_to_mp4(d, fps), "a %d-second countdown" % secs
+        elif kind == "bouncing ball":
+            secs = max(2, min(secs or 6, 20))
+            fps = 30
+            for i in range(secs * fps):
+                t = i / fps
+                y = H - 120 - abs(math.sin(t * math.pi * 1.2)) * 420              # (a bounce: |sin|, like a ball under gravity, roughly)
+                x = 120 + (t / secs) * (W - 240)
+                squash = 1 + 0.25 * max(0, 1 - abs(math.sin(t * math.pi * 1.2)) * 6)
+                def drw(g, im, x=x, y=y, sq=squash):
+                    g.rectangle([0, H - 60, W, H], fill="#1e293b")
+                    g.ellipse([x - 60 * sq, y - 60 / sq, x + 60 * sq, y + 60 / sq], fill="#f97316")
+                save(_card(drw))
+            data, what = _frames_to_mp4(d, fps), "a %d-second bouncing ball animation" % secs
+        else:                                                   # slideshow / title: each part between | or ; is a slide
+            slides = [x.strip() for x in re.split(r"\s*[|;\n]\s*", re.sub(r"^(?:of|about|with|saying|that\s+says)\s+", "", rest, flags=re.I)) if x.strip()][:12]
+            if not slides:
+                return None
+            each = max(2, min(secs or 3, 10)) if kind != "title" else max(2, min(secs or 4, 10))
+            colors = ["#1d4ed8", "#7c3aed", "#0f766e", "#b45309", "#be123c", "#334155"]
+            for k, text in enumerate(slides):
+                def drw(g, im, text=text, k=k):
+                    import textwrap
+                    f = _font(76 if len(text) < 40 else 56)
+                    lines = textwrap.wrap(text, 26 if len(text) < 40 else 34)[:5]
+                    y = H / 2 - len(lines) * (f.size + 14) / 2
+                    for line in lines:
+                        bw = g.textlength(line, font=f)
+                        g.text((W / 2 - bw / 2, y), line, font=f, fill="#ffffff")
+                        y += f.size + 14
+                    g.text((40, H - 60), "%d / %d" % (k + 1, len(slides)), font=_font(28), fill="#e2e8f0")
+                save(_card(drw, bg=colors[k % len(colors)]))
+            import shutil as _sh                                # (the last slide again, so FFmpeg shows it for its whole time)
+            _sh.copy(os.path.join(d, "f%04d.png" % n), os.path.join(d, "f%04d.png" % (n + 1)))
+            data, what = _frames_to_mp4(d, 1, seconds_each=each, total=each * len(slides)), "a slideshow of %d slide%s, %d seconds each" % (len(slides), "" if len(slides) == 1 else "s", each)
+    if not data:
+        return {"kind": "video", "steps": [], "text": "🎬 I couldn't make the video: FFmpeg isn't installed on the Pi (sudo apt install ffmpeg)."}
+    return {"kind": "video", "steps": [], "file": ("%s.mp4" % re.sub(r"[^\w]+", "-", what).strip("-")[:40], data),
+            "text": "🎬 Python drew %s, and FFmpeg made it into an MP4 video (1280 × 720). Play it below." % what}
+
+
+HELPERS = [video, pronounce, ics_file, tone, chess_check, chart, run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
+DIRECT = {"video", "pronounce", "ics", "tone", "chess", "chart", "runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}

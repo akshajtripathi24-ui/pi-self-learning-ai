@@ -371,7 +371,8 @@ def tidy_roles(messages):
     return ([{"role": "system", "content": "\n\n".join(sys_parts)}] if sys_parts else []) + rest
 
 
-NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
+NO_THINK = {"chat_template_kwargs": {"enable_thinking": False},
+            "cache_prompt": True}    # ⚡ prompt caching (feature 681): llama.cpp reuses the part of the prompt it already read (the long system prompt)
 
 
 class LLM:
@@ -383,6 +384,7 @@ class LLM:
     def __init__(self, cfg):
         self.cfg = cfg
         self.speed = None          # how fast it writes, in tokens per second (a token is a piece of a word)
+        self.cache = None          # ⚡ the last request: prompt tokens reused from the cache, and read fresh
         self.speeds = collections.deque(maxlen=60)   # ⏱️ the last answers' speeds, for the speed chart
         self.model_name = None
         self.fast_name = None      # the fast model, if there's one on port 8098
@@ -526,6 +528,9 @@ class LLM:
                         **({"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}} if schema else {})})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
+        tm = r.get("timings") or {}
+        if tm.get("prompt_n") is not None:                    # ⚡ how much of the prompt came from the cache (shown on the About page)
+            self.cache = {"reused": tm.get("cache_n", 0), "read": tm.get("prompt_n", 0), "ms": round(tm.get("prompt_ms", 0))}
             self._note_speed()
         return r["choices"][0]["message"]["content"]
 
@@ -604,6 +609,9 @@ class LLM:
                        {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick()})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
+        tm = r.get("timings") or {}
+        if tm.get("prompt_n") is not None:                    # ⚡ how much of the prompt came from the cache (shown on the About page)
+            self.cache = {"reused": tm.get("cache_n", 0), "read": tm.get("prompt_n", 0), "ms": round(tm.get("prompt_ms", 0))}
             self._note_speed()
         return r["choices"][0]["message"]["content"]
 

@@ -283,6 +283,7 @@ body.art-full .artpanel{width:100vw}
 #wbout .qa,#wbevalout .qa{white-space:pre-wrap;overflow-wrap:anywhere}.evrow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin:6px 0}
 #evalchart svg{width:100%;height:auto;max-width:720px;display:block}.evlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0}.evlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .tprob{margin:0;padding-left:22px;font-size:14px}.tprob li{margin:6px 0}.tcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+#captions{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(680px,calc(100vw - 24px));background:rgba(2,6,23,.88);color:#f8fafc;padding:8px 14px;border-radius:10px;font-size:16px;line-height:1.4;z-index:60;text-align:center;pointer-events:none}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -573,6 +574,16 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <label for="setpw2">New password again</label><input type="password" id="setpw2" class="field" autocomplete="new-password">
     <div class="bar"><button id="setpwgo">Change password</button></div>
     <div class="err" id="setpwmsg"></div>
+  </section>
+  <section class="card full">
+    <h2>🔊 Voice</h2>
+    <p class="muted" style="margin-top:-4px">How 🔊 Read aloud sounds on this device. (Voices come from this device, or from the Pi if its own voice is set up.)</p>
+    <div class="row">
+      <div><label for="vovoice">Voice</label><select id="vovoice"><option value="">Automatic</option></select></div>
+      <div><label for="vorate">Speed <b id="voratev">1.0×</b></label><input type="range" id="vorate" min="0.6" max="1.6" step="0.1" value="1"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="vocap"><label for="vocap" style="margin:0">💬 Show captions while it reads</label></div>
+    <div class="bar"><button class="ghost small" id="votest">▶ Try it</button><span class="muted" id="vostat" style="font-size:13px"></span></div>
   </section>
   <section class="card full">
     <h2>🎨 Appearance</h2>
@@ -1134,8 +1145,9 @@ function md(text) {
     copies.push(code.replace(/\n$/, ''));
     const runnable = /^(html|svg|xml)$/i.test(lang) || (!lang && /^\s*(<!doctype html|<html|<svg)/i.test(code));
     const py = /^(python|py)$/i.test(lang);
+    const ino = (/^(arduino|ino|cpp|c\+\+|c)$/i.test(lang) || !lang) && /\b(pinMode|digitalWrite|analogRead|analogWrite|\.attach)\s*\(/.test(code);
     if (/^(css)$/i.test(lang)) extra.push('c' + (copies.length - 1)); else if (/^(js|javascript)$/i.test(lang)) extra.push('j' + (copies.length - 1));
-    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}${py ? `<button class="act" data-run="${copies.length - 1}" title="Run it in the Pi's safe sandbox">▶ Run</button>` : ''}<button class="act" data-save="${copies.length - 1}" data-lang="${esc(lang || 'txt')}" title="Save as a file">⬇️</button><button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
+    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}${py ? `<button class="act" data-run="${copies.length - 1}" title="Run it in the Pi's safe sandbox">▶ Run</button>` : ''}${ino ? `<button class="act" data-pins="${copies.length - 1}" title="See which Arduino Uno pins this sketch uses">🔌 Pins</button>` : ''}<button class="act" data-save="${copies.length - 1}" data-lang="${esc(lang || 'txt')}" title="Save as a file">⬇️</button><button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
     return `\u0000${blocks.length - 1}\u0000`;
   });
   if (extra.length) blocks.forEach((b, i) => { if (b.includes('data-art=')) blocks[i] = b.replace('data-art=', `data-extra="${extra.join(',')}" data-art=`).replace('▶ Open<', '▶ Open (HTML + ' + extra.map(x => x[0] === 'c' ? 'CSS' : 'JS').filter((v, k, a) => a.indexOf(v) === k).join(' + ') + ')<'); });
@@ -1520,7 +1532,7 @@ async function loadChat() {
       if (readParts.length) notes += `<div class="fix">📎 Read ${readParts.map(f => `${esc(f.name)} (${esc(f.read.join(', '))})`).join('; ')}</div>`;
       if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
       if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
-      if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>${a.made.kind === 'wav' ? `<audio controls preload="none" src="/api/file?id=${a.made.id}" style="width:100%;max-width:360px;margin-top:6px"></audio>` : ''}`;
+      if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>${['wav', 'mp3', 'ogg'].includes(a.made.kind) ? `<audio controls preload="none" src="/api/file?id=${a.made.id}" style="width:100%;max-width:360px;margin-top:6px"></audio>` : a.made.kind === 'mp4' ? `<video controls preload="metadata" src="/api/file?id=${a.made.id}" style="width:100%;max-width:480px;margin-top:6px;border-radius:8px"></video>` : ''}`;
       if (a.made3d) { const m = a.made3d;
         notes += `<div class="model3d"><canvas class="stlview" data-stl="${m.stl}" width="400" height="300" aria-label="3D view of the model: drag to turn it"></canvas>
           <div class="m3info"><b>🧊 ${esc(m.name)}.stl</b><span>${m.size.map(x => +x.toFixed(1)).join(' × ')} mm · ${m.triangles.toLocaleString()} triangles</span>
@@ -1555,6 +1567,7 @@ async function loadChat() {
       if (a.breakdown && a.breakdown.length) notes += `<details class="steps"><summary>🧩 Broken into ${a.breakdown.length} small steps (Python did the arithmetic)</summary><ol style="margin:6px 0;padding-left:20px">${a.breakdown.map(st => `<li>${esc(st.q)}: <code>${esc(st.calc)}</code> = <b>${st.result == null ? '⚠️ not plain arithmetic' : esc(String(st.result))}</b></li>`).join('')}</ol><span class="muted" style="font-size:12px">The AI picked the steps, so check they fit the problem.</span></details>`;
       if (a.vote) notes += a.vote.top === a.vote.mine ? `<div class="fix">🗳️ Vote of 3: I solved it 3 more times, and ${a.vote.agree} of ${a.vote.of} answers say <b>${esc(a.vote.mine)}</b>. (Agreeing isn't proof, but it's a good sign.)</div>`
         : `<div class="fix" style="color:var(--warn)">🗳️ Vote of 3: when I solved it 3 more times, most answers said <b>${esc(a.vote.top)}</b>, not ${esc(a.vote.mine)} (${a.vote.votes.map(v => esc(v || '?')).join(', ')}). Check this one carefully.</div>`;
+      if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
       if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
       if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
       if (a.stale) notes += `<div class="fix" style="color:var(--warn)">🗄️ The Pi couldn't reach the internet, so this used its saved copy from ${esc(a.stale)}. It may be out of date.</div>`;
@@ -1590,7 +1603,7 @@ async function loadChat() {
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
-      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-picans="${m.time}|${i}" title="Make a picture of this answer">🎨</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
+      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${isDoc(a.a) ? `<button class="act" data-doc="${mi}:${i}" title="Open it as a document, with a table of contents and versions">📑 Document</button>` : ''}${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-picans="${m.time}|${i}" title="Make a picture of this answer">🎨</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       if (a.goal) notes += `<div class="fix">🎯 This helps with your goal: <b>${esc(a.goal.text)}</b> <button class="act" data-goalcheck="${esc(a.goal.id)}">✅ Check in</button></div>`;
       if (a.vision) notes += `<div class="fix">${{guess: '🌿 This is a guess from a photo: never eat or touch a plant, mushroom or animal because an AI said it was safe.', compare: '🆚 Comparing two pictures: small AIs miss small differences.', count: '🔢 A count from a photo is an estimate: things can hide behind each other.', circuit: '🔌 Read from a photo: check resistor colours and pin numbers yourself.'}[a.vision] || ''}</div>`;
@@ -1751,13 +1764,19 @@ async function say(text, btn) {
   if (voiceInfo.tts && !wasMe) {                         // the Pi's own natural voice (Piper), when it's set up
     document.querySelectorAll('[data-say]').forEach(b => b.textContent = '🔊 Read aloud');
     speaking = btn; btn.textContent = '⏳ Getting the voice ready…';
+    const t0 = performance.now();
     try {
       const r = await fetch('/api/voice/tts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: speakable(text)})});
       if (!r.ok) throw new Error((await r.json()).error);
+      const made = (performance.now() - t0) / 1000;
       const a = new Audio(URL.createObjectURL(await r.blob()));
       if (speaking !== btn) return;                      // (you pressed something else meanwhile)
       piAudio = a; btn.textContent = '⏹️ Stop reading';
-      a.onended = () => { if (piAudio === a) { btn.textContent = '🔊 Read aloud'; speaking = piAudio = null; } };
+      a.playbackRate = voRate(); a.preservesPitch = true;
+      a.onloadedmetadata = () => { if (isFinite(a.duration)) voStat(`🔊 The Pi made ${a.duration.toFixed(1)} s of speech in ${made.toFixed(1)} s (${(a.duration / made).toFixed(1)}× faster than real time)`); };
+      const parts = capParts(speakable(text));
+      a.ontimeupdate = () => { if (a.duration) capAt(parts, a.currentTime / a.duration); };
+      a.onended = () => { capHide(); if (piAudio === a) { btn.textContent = '🔊 Read aloud'; speaking = piAudio = null; } };
       a.play(); return;
     } catch (e) { btn.textContent = '🔊 Read aloud'; speaking = null; toast('⚠️ ' + e.message); return; }
   }
@@ -1769,9 +1788,14 @@ async function say(text, btn) {
   if (wasMe) return;                                  // pressing it again stops it
   const words = speakable(text);
   const u = new SpeechSynthesisUtterance(words);
-  const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang.startsWith('en'));
+  const pick = store.get('vovoice'), voice = speechSynthesis.getVoices().find(v => pick ? v.name === pick : v.localService && v.lang.startsWith('en'));
   if (voice) u.voice = voice;
-  u.onend = () => { if (speech === u) { if (speaking) speaking.textContent = '🔊 Read aloud'; speaking = speech = null; } };   // (not an old one)
+  u.rate = voRate();
+  const parts = capParts(words), started = performance.now();
+  u.onboundary = ev => { if (ev.charIndex != null) capAt(parts, ev.charIndex / Math.max(1, words.length)); };
+  u.onstart = () => capAt(parts, 0);
+  u.onend = () => { capHide(); const sec = (performance.now() - started) / 1000; if (sec > 1) voStat(`🔊 Last reading: ${Math.round(words.split(/\s+/).length / sec * 60)} words a minute`);
+    if (speech === u) { if (speaking) speaking.textContent = '🔊 Read aloud'; speaking = speech = null; } };   // (not an old one)
   speaking = btn; speech = u; btn.textContent = '⏹️ Stop reading';
   speechSynthesis.speak(u);
 }
@@ -1982,7 +2006,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); fillVoices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -2442,15 +2466,85 @@ let artList = [], artNow = -1, artShowCode = false;
 const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
 const CATCH = `<script>window.addEventListener('error',e=>{try{parent.postMessage({piArtError:String(e.message||'error')+(e.lineno?' (line '+e.lineno+')':'')},'*')}catch(x){}})<\/script>`;
 const BRIDGE = `<script>(function(){var n=0,w={};addEventListener('message',function(e){var d=e.data||{};if(d.piRes&&w[d.piRes]){var p=w[d.piRes];delete w[d.piRes];d.ok?p[0](d.value):p[1](new Error(d.error||'failed'))}});function r(op,a){return new Promise(function(res,rej){var id='r'+(++n);w[id]=[res,rej];parent.postMessage({piReq:id,op:op,args:a},'*')})}window.piAsk=function(q,o){return r('ask',{q:String(q),json:!!(o&&o.json)}).then(function(t){if(o&&o.json){var m=String(t).match(/[\\[{][\\s\\S]*[\\]}]/);return JSON.parse(m?m[0]:t)}return t})};window.piStore={get:function(k){return r('get',{key:k})},set:function(k,v){return r('set',{key:k,value:v})},remove:function(k){return r('set',{key:k,value:null})}}})()<\/script>`;
+// ---------------------------------------------------------------- 📑 document artifacts: essays and reports with versions (356) and a table of contents (611)
+const isDoc = t => !!t && t.split(/\s+/).length >= 180 && /^#{1,3} \S/m.test(t) && !/^```html/m.test(t);
+function docTitle(t) { const m = t.match(/^#\s+(.+)$/m) || t.match(/^##\s+(.+)$/m); return m ? m[1].replace(/[*_`]/g, '').trim().slice(0, 70) : 'Document'; }
+function docHtml(text) {                          // the document page: its own table of contents, then the text (md() makes the HTML)
+  const heads = [...text.matchAll(/^(#{1,3})\s+(.+)$/gm)].map((m, k) => ({lvl: m[1].length, t: m[2].replace(/[*_`]/g, ''), id: 'h' + k}));
+  let k = 0; const body = md(text.replace(/^(#{1,3})\s+(.+)$/gm, (m, h, t) => `${h} ${t} {#h${k++}}`)).replace(/(<div class="h[1-3]")>([\s\S]*?)\s*\{#(h\d+)\}<\/div>/g, (m, a, t, id) => `${a} id="${id}">${t}</div>`);
+  const toc = heads.length >= 3 ? `<nav class="toc"><b>Contents</b><ol>${heads.filter(h => h.lvl > 1 || heads.filter(x => x.lvl === 1).length > 1).map(h => `<li class="l${h.lvl}"><a href="#${h.id}">${esc(h.t)}</a></li>`).join('')}</ol></nav>` : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>body{font:16px/1.65 Georgia,'Times New Roman',serif;max-width:720px;margin:28px auto;padding:0 20px;color:#1e293b;background:#fff}
+.h1,.h2,.h3,.h4{font-family:system-ui,sans-serif;line-height:1.25;font-weight:700;margin:18px 0 8px}.h1{font-size:28px}.h2{font-size:21px;margin-top:28px;border-bottom:1px solid #e2e8f0;padding-bottom:4px}.h3{font-size:17px}
+.toc{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 16px;margin:14px 0 22px;font:14px/1.5 system-ui,sans-serif}.toc ol{margin:6px 0 0;padding-left:20px}.toc .l3{margin-left:16px;list-style:circle}.toc a{color:#2563eb;text-decoration:none}
+pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto;font-size:13px}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:4px 8px}a{color:#2563eb}
+.codebar button,.codebar .act{display:none}@media print{.toc a{color:#000}}</style></head><body>${toc}${body}</body></html>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-doc]'); if (!b) return;
+  const [mi, i] = b.dataset.doc.split(':').map(Number), a = chat.chat.messages[mi].answers[i], title = docTitle(a.a);
+  const same = artList.filter(x => x.lang === 'doc' && x.title.replace(/ \(v\d+\)$/, '') === title);
+  let k = artList.findIndex(x => x.lang === 'doc' && x.src === a.a);
+  if (k < 0) { artList.push({code: docHtml(a.a), src: a.a, lang: 'doc', title: same.length ? `${title} (v${same.length + 1})` : title}); k = artList.length - 1; }
+  showArt(k);
+});
+// ---------------------------------------------------------------- 🔌 Arduino sketch artifacts: a pin diagram of the Uno (363)
+const UNO_PWM = [3, 5, 6, 9, 10, 11];
+function pinsOf(code) {                           // which pins the sketch uses, and how (read by the page itself, not the AI)
+  const names = {}, uses = {}, warn = [];
+  const c = code.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of c.matchAll(/#define\s+(\w+)\s+(A?\d+)\b/g)) names[m[1]] = m[2];
+  for (const m of c.matchAll(/\b(?:const\s+)?(?:int|byte|uint8_t|short|long|unsigned\s+int)\s+(\w+)\s*=\s*(A?\d+)\s*;/g)) names[m[1]] = m[2];
+  const pin = x => { x = x.trim(); return /^A?\d+$/.test(x) ? x : names[x] || null; };
+  const add = (x, how, label) => { const p = pin(x); if (!p) return; const u = uses[p] = uses[p] || {how: new Set(), names: new Set()}; u.how.add(how); if (!/^A?\d+$/.test(x.trim())) u.names.add(x.trim()); if (label) u.names.add(label); };
+  for (const m of c.matchAll(/pinMode\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)/g)) add(m[1], m[2] === 'OUTPUT' ? 'output' : m[2] === 'INPUT_PULLUP' ? 'input (pull-up)' : 'input');
+  for (const m of c.matchAll(/digitalWrite\s*\(\s*(\w+)/g)) add(m[1], 'digital out');
+  for (const m of c.matchAll(/digitalRead\s*\(\s*(\w+)/g)) add(m[1], 'digital in');
+  for (const m of c.matchAll(/analogWrite\s*\(\s*(\w+)/g)) { add(m[1], 'PWM'); const p = pin(m[1]); if (p && !/^A/.test(p) && !UNO_PWM.includes(+p)) warn.push(`analogWrite on pin ${p}: on an Uno, only pins 3, 5, 6, 9, 10 and 11 can do PWM (~).`); }
+  for (const m of c.matchAll(/analogRead\s*\(\s*(\w+)/g)) add(m[1], 'analog in');
+  for (const m of c.matchAll(/(\w+)\.attach\s*\(\s*(\w+)/g)) add(m[2], 'servo', m[1]);
+  for (const m of c.matchAll(/\btone\s*\(\s*(\w+)/g)) add(m[1], 'tone (buzzer)');
+  for (const m of c.matchAll(/pulseIn\s*\(\s*(\w+)/g)) add(m[1], 'pulse in');
+  if (/Serial\.begin/.test(c) && (uses['0'] || uses['1'])) warn.push('Pins 0 and 1 are the USB serial pins: using them while Serial is on causes trouble. Move to another pin.');
+  for (const [p, u] of Object.entries(uses)) {
+    if (u.how.has('digital out') && !u.how.has('output') && !u.how.has('PWM') && !u.how.has('servo')) warn.push(`Pin ${p} is written to, but pinMode(${[...u.names][0] || p}, OUTPUT) is missing.`);
+    if (u.names.size > 1 && !u.how.has('servo')) warn.push(`Pin ${p} is used under ${u.names.size} names (${[...u.names].join(', ')}): check two parts aren't on the same pin.`);
+  }
+  return {uses, warn};
+}
+function unoSvg(uses) {
+  const W = 520, H = 300, top = [...Array(14).keys()].reverse(), bot = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
+  const col = u => !u ? '#94a3b8' : u.how.has('servo') ? '#f59e0b' : [...u.how].some(h => /in/.test(h)) ? '#22c55e' : '#3b82f6';
+  const pinG = (x, y, label, u, up) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="2" fill="${col(u)}" stroke="#0f172a"/><text x="${x}" y="${up ? y - 13 : y + 22}" font-size="10" text-anchor="middle" fill="#e2e8f0">${label}</text>` +
+    (u ? `<text x="${x}" y="${up ? y - 26 : y + 35}" font-size="9" text-anchor="${up ? 'start' : 'end'}" fill="#fde68a" transform="rotate(${up ? -55 : -55} ${x} ${up ? y - 26 : y + 35})">${esc([...u.names][0] || [...u.how][0])}</text>` : '');
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="max-width:100%;height:auto;background:#0f172a"><rect x="40" y="80" width="440" height="150" rx="10" fill="#0e7490" stroke="#164e63" stroke-width="3"/>
+    <rect x="20" y="105" width="46" height="40" rx="4" fill="#cbd5e1"/><text x="43" y="160" font-size="9" fill="#e2e8f0" text-anchor="middle">USB</text><rect x="24" y="180" width="34" height="34" rx="4" fill="#1e293b"/><text x="41" y="226" font-size="9" fill="#e2e8f0" text-anchor="middle">power</text>
+    <text x="270" y="165" font-size="20" fill="#e0f2fe" text-anchor="middle" font-family="system-ui" font-weight="700">ARDUINO UNO</text>`;
+  top.forEach((n, k) => { g += pinG(170 + k * 22, 92, (UNO_PWM.includes(n) ? '~' : '') + n, uses[String(n)], true); });
+  bot.forEach((n, k) => { g += pinG(330 + k * 22, 218, n, uses[n], false); });
+  ['5V', 'GND', 'GND', 'VIN'].forEach((n, k) => { g += `<rect x="${198 + k * 22 - 7}" y="211" width="14" height="14" rx="2" fill="${n === '5V' ? '#ef4444' : n === 'VIN' ? '#f97316' : '#111827'}" stroke="#0f172a"/><text x="${198 + k * 22}" y="240" font-size="10" text-anchor="middle" fill="#e2e8f0">${n}</text>`; });
+  return g + `<g font-size="11" fill="#e2e8f0" font-family="system-ui"><rect x="40" y="262" width="12" height="12" fill="#3b82f6"/><text x="58" y="272">output</text><rect x="118" y="262" width="12" height="12" fill="#22c55e"/><text x="136" y="272">input</text><rect x="186" y="262" width="12" height="12" fill="#f59e0b"/><text x="204" y="272">servo</text><text x="262" y="272">~ = can do PWM</text></g></svg>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pins]'); if (!b) return;
+  const code = copies[+b.dataset.pins], {uses, warn} = pinsOf(code);
+  const rows = Object.entries(uses).sort((x, y) => (x[0][0] === 'A') - (y[0][0] === 'A') || parseInt(x[0].replace('A', '')) - parseInt(y[0].replace('A', ''))).map(([p, u]) => `<tr><td><b>${p}</b></td><td>${esc([...u.names].join(', ') || '-')}</td><td>${esc([...u.how].join(', '))}</td></tr>`).join('');
+  const page = `<!doctype html><html><head><meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;background:#0b1020;color:#e2e8f0;margin:14px}table{border-collapse:collapse;width:100%;margin-top:10px}td,th{border:1px solid #334155;padding:5px 8px;text-align:left}.w{background:#422006;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-top:8px}</style></head><body>
+    <h3 style="margin:0 0 8px">🔌 Pins this sketch uses (Arduino Uno)</h3>${unoSvg(uses)}
+    ${rows ? `<table><tr><th>Pin</th><th>Name in the code</th><th>Used as</th></tr>${rows}</table>` : '<p>No pins found.</p>'}
+    ${warn.map(w => `<div class="w">⚠️ ${esc(w)}</div>`).join('') || '<p style="color:#86efac">✅ No pin problems found (the page checked it: it reads pinMode, digitalWrite, analogRead, analogWrite, servo.attach and tone).</p>'}
+    <p style="color:#94a3b8;font-size:12px">The page read the code itself, so pins set in unusual ways (arrays, maths) may be missed.</p></body></html>`;
+  artList.push({code: page, lang: 'html', title: '🔌 Pins: ' + ((code.match(/Servo|LED|led|sensor|motor|button/) || ['sketch'])[0])}); showArt(artList.length - 1);
+});
 function artApp(a) { const m = a.code.match(/<meta\s+name=["']pi-app["']\s+content=["']([\w-]{1,40})["']/i); return m ? m[1] : (a.title || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app'; }
 function artDoc(a) {                                   // the page, locked: no internet, no access to Pi AI (sandbox has no same-origin)
+  if (a.lang === 'doc') return a.code.replace(/<head>/, '<head>' + LOCK);
   const body = a.lang === 'svg' || /^\s*<svg/i.test(a.code) ? `<!doctype html><html><head>${LOCK}<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}svg{max-width:100%;height:auto}</style></head><body>${a.code}</body></html>`
     : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK + CATCH + BRIDGE) : `<!doctype html><html><head>${LOCK}${CATCH}${BRIDGE}</head><body>${a.code}</body></html>`;
   return body;
 }
 function showArt(k) {
   artNow = k; const a = artList[k]; $('arterr').classList.add('hide');
-  $('arttitle').textContent = a.title; $('artframe').srcdoc = artDoc(a); $('artcode').textContent = a.code;
+  $('arttitle').textContent = a.title; $('artframe').srcdoc = artDoc(a); $('artcode').textContent = a.src || a.code;
   $('artver').innerHTML = artList.map((x, i) => `<option value="${i}">v${i + 1}</option>`).join(''); $('artver').value = k;
   $('artver').classList.toggle('hide', artList.length < 2);
   document.body.classList.add('art-open');
@@ -2470,8 +2564,10 @@ document.addEventListener('click', e => {
 });
 $('artver').onchange = () => showArt(+$('artver').value);
 $('arttab').onclick = () => { artShowCode = !artShowCode; $('artcode').classList.toggle('hide', !artShowCode); $('artframe').classList.toggle('hide', artShowCode); };
-$('artcopy').onclick = async () => { try { await navigator.clipboard.writeText(artList[artNow].code); toast('📋 Copied'); } catch (e) { toast('⚠️ Not copied'); } };
-$('artdown').onclick = () => { const a = artList[artNow], blob = new Blob([a.lang === 'svg' ? a.code : artDoc(a)], {type: a.lang === 'svg' ? 'image/svg+xml' : 'text/html'});
+$('artcopy').onclick = async () => { try { await navigator.clipboard.writeText(artList[artNow].src || artList[artNow].code); toast('📋 Copied'); } catch (e) { toast('⚠️ Not copied'); } };
+$('artdown').onclick = () => { const a = artList[artNow];
+  if (a.lang === 'doc') { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([a.src], {type: 'text/markdown'})); l.download = (a.title.replace(/[^\w -]/g, '').trim() || 'document') + '.md'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); return; }
+  const blob = new Blob([a.lang === 'svg' ? a.code : artDoc(a)], {type: a.lang === 'svg' ? 'image/svg+xml' : 'text/html'});
   const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = (a.title.replace(/[^\w -]/g, '').trim() || 'artifact') + (a.lang === 'svg' ? '.svg' : '.html'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); };
 $('artfull').onclick = () => document.body.classList.toggle('art-full');
 $('artclose').onclick = () => document.body.classList.remove('art-open', 'art-full');
@@ -2588,7 +2684,7 @@ $('chatlog').addEventListener('scroll', () => { const l = $('chatlog'); jump.cla
 async function loadAbout() {
   let a; try { a = await api('/api/about'); } catch (e) { return; }
   $('abver').textContent = a.version; $('abmodel').textContent = a.model || 'not connected';
-  $('abspeed').textContent = a.speed ? a.speed + ' words/s' : '-'; $('abfacts').textContent = a.facts.toLocaleString();
+  $('abspeed').textContent = (a.speed ? a.speed + ' words/s' : '-') + (a.cache && a.cache.reused + a.cache.read ? ` · ⚡ last answer: ${Math.round(100 * a.cache.reused / (a.cache.reused + a.cache.read))}% of the prompt reused` : ''); $('abfacts').textContent = a.facts.toLocaleString();
   const b = a.bench;
   $('abscore').textContent = b && b.score ? `${Math.round(1000 * b.score[0] / b.score[1]) / 10}%` : 'not run yet';
   $('abcats').innerHTML = b && b.by_topic ? `<p class="muted" style="margin:10px 0 4px"><b>The 998-question test</b> (${b.score[0]} of ${b.score[1]} right${b.when ? ', ' + esc(b.when) : ''}):</p>` +
@@ -2634,6 +2730,40 @@ $('keymake').onclick = async () => {
 // ---------------------------------------------------------------- 🎤 voice typing (Whisper on the Pi)
 let voiceInfo = {tts: false, stt: false};
 api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); }).catch(() => {});
+// ---------------------------------------------------------------- 🔊 voice choices, speed (384, 392), captions (393) and a speed stat (394)
+const voRate = () => +(store.get('vorate') || 1);
+function voStat(t) { store.set('vostat', t); if ($('vostat')) $('vostat').textContent = t; }
+function capParts(text) {                        // sentences, with where each starts (0 to 1 of the whole text)
+  const sents = text.match(/[^.!?]+[.!?]*\s*/g) || [text]; let at = 0; const total = Math.max(1, text.length);
+  return sents.map(s => { const p = {s: s.trim(), from: at / total}; at += s.length; return p; });
+}
+function capAt(parts, frac) {
+  if (store.get('vocap') !== '1' || !parts.length) return;
+  let box = $('captions'); if (!box) { box = document.createElement('div'); box.id = 'captions'; box.setAttribute('aria-live', 'off'); document.body.appendChild(box); }
+  const cur = [...parts].reverse().find(p => p.from <= frac + 0.001) || parts[0];
+  box.textContent = cur.s; box.classList.remove('hide');
+}
+function capHide() { const b = $('captions'); if (b) b.classList.add('hide'); }
+function fillVoices() {
+  const sel = $('vovoice'); if (!sel) return; const keep = store.get('vovoice') || '';
+  const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [];
+  sel.innerHTML = (voiceInfo && voiceInfo.tts ? '<option value="">The Pi\'s own voice (Piper)</option>' : '<option value="">Automatic</option>') +
+    vs.filter(v => /^en/i.test(v.lang)).concat(vs.filter(v => !/^en/i.test(v.lang))).slice(0, 60).map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})${v.localService ? '' : ' · online'}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+  $('vorate').value = voRate(); $('voratev').textContent = voRate().toFixed(1) + '×'; $('vocap').checked = store.get('vocap') === '1';
+  $('vostat').textContent = store.get('vostat') || '';
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices;
+$('vovoice').onchange = () => { store.set('vovoice', $('vovoice').value); toast('🔊 Voice saved on this device'); };
+$('vorate').oninput = () => { store.set('vorate', $('vorate').value); $('voratev').textContent = (+$('vorate').value).toFixed(1) + '×'; };
+$('vocap').onchange = () => store.set('vocap', $('vocap').checked ? '1' : '0');
+$('votest').onclick = () => { const b = $('votest'); b.dataset.say = 'test'; say('Hi! This is how I sound. You can change my voice and speed here.', b); setTimeout(() => { b.textContent = '▶ Try it'; }, 300); };
+document.addEventListener('click', e => {             // 🐢 say one word slowly (feature 390): the device's own voice
+  const b = e.target.closest('[data-slow]'); if (!b || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(b.dataset.slow); u.rate = b.dataset.rate ? voRate() : 0.5;
+  const pick = store.get('vovoice'), v = speechSynthesis.getVoices().find(x => pick ? x.name === pick : x.localService && x.lang.startsWith('en')); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+});
 function speakable(text) {
   return text.replace(/```[\s\S]*?```/g, ' (code) ').replace(/[#*_`|>]/g, ' ').replace(/d\/dx/g, 'the derivative of').replace(/\^2\b/g, ' squared')
     .replace(/\^3\b/g, ' cubed').replace(/\^(\d+)/g, ' to the power of $1').replace(/[×*]/g, ' times ').replace(/÷/g, ' divided by ').replace(/√/g, 'the square root of ');
@@ -2970,6 +3100,7 @@ async function loadHealth() {
   if (h.uptime_h != null) rows.push(['⏱️ On for', h.uptime_h >= 24 ? `${Math.floor(h.uptime_h / 24)} days ${Math.round(h.uptime_h % 24)} h` : `${h.uptime_h} h`]);
   rows.push(['🤖 AI model', `${h.model || 'not running'}${h.speed ? ` · ${h.speed} words a second (last answer)` : ''}`]);
   if (h.context) rows.push(['📏 Reads at once', `${h.context.toLocaleString()} tokens (about ${Math.round(h.context * 0.75).toLocaleString()} words: the question, the chat so far and any file parts all have to fit)`]);
+  if (h.disk_writes && h.disk_writes.written + h.disk_writes.batched) rows.push(['💾 SD card care', `${h.disk_writes.written.toLocaleString()} chat saves written, ${h.disk_writes.batched.toLocaleString()} folded into a later write (${Math.round(100 * h.disk_writes.batched / (h.disk_writes.written + h.disk_writes.batched))}% fewer writes)`]);
   if (h.watchdog && h.watchdog.free_mb != null) rows.push(['🐕 Memory watchdog', h.watchdog.low ? `⚠️ only ${h.watchdog.free_mb} MB free: practice is paused` : `✅ ${h.watchdog.free_mb.toLocaleString()} MB free${h.watchdog.events.length ? ` (it last paused practice ${when(h.watchdog.events.slice(-1)[0].time)})` : ''}`]);
   $('healthbox').innerHTML = `<table class="healthtab">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</table>`;
   const sp = (h.speeds || []).filter(x => x.speed);

@@ -723,6 +723,7 @@ def pi_health(lab):
             out["context"] = (pr.get("default_generation_settings") or {}).get("n_ctx") or pr.get("n_ctx")
     except Exception:
         pass
+    out["disk_writes"] = dict(lab.chat.disk)                 # 💾 SD card care: chat saves written, and saves folded into a later write
     return out
 
 
@@ -866,7 +867,7 @@ class Handler(BaseHTTPRequestHandler):
                 ok, why = lab.images.ready()
                 if not lab.bot.llm.model_name:
                     lab.bot.llm.check()                        # (the name is only known after the first question otherwise)
-                return self._send(200, {"model": lab.bot.llm.model_name, "speed": lab.bot.llm.speed, "bench": bench, "news": news,
+                return self._send(200, {"model": lab.bot.llm.model_name, "speed": lab.bot.llm.speed, "cache": lab.bot.llm.cache, "bench": bench, "news": news,
                                         "images": ok, "vision": lab.chat.can_see(), "facts": len(lab.train.state["facts"]),
                                         "version": "2.0 (in progress)"})
             if path == "/api/train":
