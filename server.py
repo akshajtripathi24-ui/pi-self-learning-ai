@@ -1002,6 +1002,14 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as e:
                     return self._send(500, {"error": "The PDF couldn't be made (%s)." % str(e)[:100]})
                 return self._send(200, data, "application/pdf")
+            if path == "/api/styles":                         # ✍️ your own writing styles
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                try:
+                    return self._send(200, {"styles": lab.chat.style_action(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
+                except (ValueError, RuntimeError) as e:
+                    return self._send(400, {"error": str(e)})
             if path == "/api/schedules":                      # ⏰ your scheduled tasks and reminders
                 s_ = self._who()
                 if not s_:
@@ -1027,9 +1035,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chat.stats(me))
             if path == "/api/chat/star":
                 return self._send(200, {"ok": lab.chat.star(me, str(body.get("chat", "")), bool(body.get("on")))})
+            if path == "/api/chat/branch":                    # 🌿 switch to another version of an edited message
+                try:
+                    ok = lab.chat.branch(me, str(body.get("chat", "")), int(body.get("index")), int(body.get("to")))
+                except (TypeError, ValueError):
+                    ok = False
+                return self._send(200 if ok else 409, {"ok": ok} if ok else {"error": "That version can't be shown right now."})
             if path == "/api/chat/edit":
                 try:
-                    cid = lab.chat.edit(me, str(body.get("chat", "")), body.get("text", ""))
+                    idx = body.get("index")
+                    cid = lab.chat.edit(me, str(body.get("chat", "")), body.get("text", ""), int(idx) if isinstance(idx, int) else None)
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:

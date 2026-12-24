@@ -191,3 +191,27 @@ def compare(name_a, text_a, name_b, text_b, limit=40):
     if not (changed or added or removed):
         out.append("\nThey're the same, word for word (apart from spacing).")
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------- ✍️ a writing style from a sample (feature 633)
+STYLE_PROMPT = ("Describe the WRITING STYLE of the sample as 3 to 5 short instructions for a writer who wants to write like this: tone, "
+                "how it talks to the reader, word choice, sentence rhythm and formatting habits. Don't mention the sample's topic, "
+                "names or facts. Write only the instructions, one per line, starting with a verb.")
+
+
+def style_stats(sample):
+    """What Python can measure about a writing sample."""
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", sample)
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+", sample.strip()) if re.search(r"[A-Za-z]", x)]
+    per = round(len(words) / max(1, len(sentences)))
+    notes = ["Sentences: about %d words each." % per, "Reading level: about grade %s." % grade(sample)]
+    if re.search("[\U0001F300-\U0001FAFF\u2600-\u27BF]", sample):
+        notes.append("Uses emoji now and then.")
+    ex = sample.count("!") / max(1, len(sentences))
+    if ex > 0.25:
+        notes.append("Uses exclamation marks often.")
+    if sum(1 for x in sentences if x.endswith("?")) / max(1, len(sentences)) > 0.2:
+        notes.append("Asks the reader questions.")
+    if re.search(r"\b(?:I|I'm|my|me)\b", sample) and len(re.findall(r"\b(?:I|I'm|my|me)\b", sample)) / max(1, len(words)) > 0.02:
+        notes.append("Writes in the first person (I, my).")
+    return notes

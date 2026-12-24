@@ -352,6 +352,9 @@ def guess_kind(question):
         return "opinion"
     return None
 
+SUMMARY_PROMPT = ("Update the summary of a chat between a student and an AI, in under 120 words. Keep what matters later: "
+                  "the topics, facts the student said about themselves or their project, decisions, and what they're working on. "
+                  "Only use what's written below. Write only the summary.\n\nThe summary so far:\n{old}\n\nNewer messages:\n{new}")
 TITLE_PROMPT = """Write a short title (2 to 5 words) for a chat that starts with this question. Reply with only the title.
 
 Question: How fast does the International Space Station go?
@@ -960,6 +963,51 @@ class Chat:
                     st["schedules"] = [x for x in st.get("schedules", []) if x["id"] != sc["id"]]
                 self._save_skills(owner)
 
+    # ------------------------------------------------------------ ✍️ your own writing styles (feature 633)
+    def _style_note(self, owner, style):
+        if str(style).startswith("my:"):
+            st = next((x for x in self.skills.get(owner, {}).get("styles", []) if x["id"] == style[3:]), None)
+            return ("\nStyle: write like this (the student's own style \"%s\"):\n%s" % (st["name"], st["instructions"])) if st else ""
+        return STYLES.get(style, "")
+
+    def style_action(self, owner, action, arg=None):
+        arg = arg if isinstance(arg, dict) else {}
+        if action == "make":
+            name = " ".join(str(arg.get("name", "")).split())[:30]
+            sample = str(arg.get("sample", "")).strip()[:4000]
+            if not name:
+                raise ValueError("Give the style a name, like: My blog voice")
+            if len(re.findall(r"[A-Za-z]+", sample)) < 40:
+                raise ValueError("Paste a longer sample (at least 40 words), so there's enough to learn the style from.")
+            if self.busy:
+                raise RuntimeError("Wait until it finishes answering.")
+            ok, why = self.bot.llm.check()
+            if not ok:
+                raise RuntimeError("The AI model isn't running: %s" % why)
+            self.bot.hold_until = time.time() + 60
+            with self.bot.llm.smart():
+                out = self.bot.llm.chat([{"role": "system", "content": studytools.STYLE_PROMPT}, {"role": "user", "content": "The sample:\n" + sample}],
+                                        max_tokens=220, temperature=0.3)
+            lines = [re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", l).strip() for l in out.splitlines()]
+            lines = [l for l in lines if 8 <= len(l) <= 200][:5]
+            if not lines:
+                raise RuntimeError("It couldn't describe the style this time. Try again.")
+            item = {"id": secrets.token_hex(4), "name": name, "instructions": "\n".join("- " + l for l in lines + studytools.style_stats(sample))}
+            with self.lock:
+                st = self.skills.setdefault(owner, {"items": [], "off": []})
+                items = st.setdefault("styles", [])
+                if len(items) >= 10:
+                    raise ValueError("You have 10 styles, the most you can have. Delete one first.")
+                items.append(item)
+                self._save_skills(owner)
+        elif action == "delete":
+            with self.lock:
+                st = self.skills.setdefault(owner, {"items": [], "off": []})
+                st["styles"] = [x for x in st.get("styles", []) if x["id"] != arg.get("id")]
+                self._save_skills(owner)
+        with self.lock:
+            return self.skills.get(owner, {}).get("styles", [])
+
     def schedule_action(self, owner, action, sid=None):
         with self.lock:
             st = self.skills.setdefault(owner, {"items": [], "off": []})
@@ -1217,6 +1265,8 @@ class Chat:
             unseen = [{"id": x["id"], "title": x["title"]} for x in self.chats.values() if x.get("owner") == owner and x.get("sched_unseen")]
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
                                           "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
+                                          "offset": max(0, len(c["messages"]) - 60),
+                                          "branches": {k: {"n": len(b["tails"]), "cur": b["cur"]} for k, b in c.get("branches", {}).items()},
                                           "messages": c["messages"][-60:]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
@@ -1300,8 +1350,40 @@ class Chat:
             self._save(c)
             return True
 
-    def edit(self, owner, chat_id, text):
-        """Edit your last message and get a new answer (like Claude's ✏️ on your message)."""
+    @staticmethod
+    def _cut(c, k):
+        """Takes messages k.. (and the branches inside them) out of the chat, as one saved version."""
+        if (c.get("summary") or {}).get("upto", 0) > max(0, k - 3):     # (the summary covered messages that are leaving)
+            c["summary"] = None
+        deeper = {key: b for key, b in c.get("branches", {}).items() if int(key) > k}
+        for key in deeper:
+            del c["branches"][key]
+        tail = {"messages": c["messages"][k:], "branches": deeper}
+        c["messages"] = c["messages"][:k]
+        return tail
+
+    @staticmethod
+    def _put(c, tail):
+        c["messages"] += tail["messages"]
+        c.setdefault("branches", {}).update(tail.get("branches") or {})
+
+    def branch(self, owner, chat_id, k, to):
+        """‹ › on an edited message: switch to another version of it (and the chat that followed it)."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            b = (c or {}).get("branches", {}).get(str(k))
+            if self.busy or not b or not 0 <= to < len(b["tails"]) or to == b["cur"]:
+                return False
+            b["tails"][b["cur"]] = self._cut(c, k)
+            self._put(c, b["tails"][to])
+            b["tails"][to], b["cur"] = None, to
+            c["updated"] = time.time()
+            self._save(c)
+            return True
+
+    def edit(self, owner, chat_id, text, index=None):
+        """Edit one of your messages and get a new answer (like Claude's ✏️ on your message). Editing an earlier one
+        starts a new branch from there; the old version (and what came after it) is kept, to switch back with ‹ ›."""
         text = " ".join(str(text).split())[:600]
         if not text:
             raise ValueError("Type your message first.")
@@ -1309,9 +1391,18 @@ class Chat:
             c = self._mine(owner, chat_id)
             if self.busy or not c or not c["messages"]:
                 return None
-            msg = c["messages"][-1]
-            msg["edited"] = msg.get("edited", 0) + 1
-            msg["you"], msg["fixed"], msg["answers"], msg["error"], msg["stopped"], msg["suggestions"] = text, None, [], None, False, []
+            k = len(c["messages"]) - 1 if index is None else int(index)
+            if not 0 <= k < len(c["messages"]):
+                raise ValueError("That message isn't in this chat.")
+            old = c["messages"][k]                            # 🌿 the old version is kept, as a branch to switch back to
+            tail = self._cut(c, k)
+            b = c.setdefault("branches", {}).setdefault(str(k), {"tails": [None], "cur": 0})
+            b["tails"][b["cur"]] = tail
+            b["tails"].append(None)
+            b["cur"] = len(b["tails"]) - 1
+            msg = {"you": text, "fixed": None, "answers": [], "error": None, "time": time.time(), "edited": old.get("edited", 0) + 1,
+                   "stopped": False, "suggestions": [], "style": old.get("style", "normal"), "length": old.get("length", "medium")}
+            c["messages"].append(msg)
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
         self.bot.hold_until = time.time() + 120
         threading.Thread(target=self._work, args=(c, msg, False, False, True), daemon=True).start()
@@ -1339,7 +1430,7 @@ class Chat:
             text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:600]
         text, force_lookup = slash(text)
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
-        if self.busy and self.stage in ("suggesting", "titling"):   # you asked something new: skip these
+        if self.busy and self.stage in ("suggesting", "titling", "summarizing"):   # you asked something new: skip these
             self.cut_in = self.stop_asked = True
             for _ in range(100):
                 if not self.busy:
@@ -1357,8 +1448,9 @@ class Chat:
                 c["incognito"] = True
             if project and not c["messages"] and project in self.projects.get(owner, {}):
                 c["project"] = project
+            mine_style = str(style).startswith("my:") and any(x["id"] == style[3:] for x in self.skills.get(owner, {}).get("styles", []))
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
-                   "style": style if style in STYLES else "normal", "length": length if length in LENGTHS else "medium"}
+                   "style": style if style in STYLES or mine_style else "normal", "length": length if length in LENGTHS else "medium"}
             if force_lookup:
                 msg["force_lookup"] = True
             if think:
@@ -2106,7 +2198,7 @@ class Chat:
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
-                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + STYLES[msg.get("style", "normal")]
+                          + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._style_note(chat.get("owner"), msg.get("style", "normal"))
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found and not want_file and not want_3d else "")
                           + (makefiles.note(want_file) if want_file else "") + (threed.NOTE if want_3d else "")
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
@@ -2145,6 +2237,9 @@ class Chat:
                 if memories:
                     system += "\nFrom the student's other chats (use only if it helps):\n" + "\n".join(
                         '- In the chat "%s", they asked: %s You answered: %s' % (t, mq, ma[:200]) for _, _, _, t, mq, ma in memories)
+                summ = chat.get("summary")
+                if summ and summ.get("text") and not chat.get("incognito"):   # 🗜️ what happened earlier in a long chat
+                    system += "\nEarlier in this chat (a summary of the older messages, for context):\n" + summ["text"]
                 convo = [{"role": "system", "content": system}]
                 for m in history:
                     if m["answers"] and all(a.get("skill_made") for a in m["answers"]):
@@ -2297,6 +2392,21 @@ class Chat:
                                 msg["suggestions"] = clean_suggestions("".join(text), last["q"])
                     except Exception:
                         pass                                       # no suggestions this time; the answer is still fine
+            # 7. 🗜️ a long chat: summarize the older messages the AI no longer sees (they never run out of room)
+            older = len(chat["messages"]) - 4                  # (the last 3 answered + this one are sent as they are)
+            summ = chat.get("summary") or {"text": "", "upto": 0}
+            if not self.stop_asked and not chat.get("incognito") and older - summ.get("upto", 0) >= 4:
+                self._set("summarizing")
+                try:
+                    part = "\n".join("Student: %s\nAI: %s" % ((m.get("fixed") or m["you"])[:200], " ".join(a["a"] for a in m["answers"])[:300])
+                                     for m in chat["messages"][summ.get("upto", 0):older] if m["answers"])
+                    text = llm.ask(SUMMARY_PROMPT.format(old=summ.get("text") or "(nothing yet)", new=part[:3500]), max_tokens=200,
+                                   temperature=0.2, stop=lambda: self.stop_asked)
+                    if text and text.strip() and not self.stop_asked:
+                        with self.lock:
+                            chat["summary"] = {"text": text.strip()[:1200], "upto": older}
+                except Exception:
+                    pass                                          # (no summary this time: the chat still works)
         except Exception as e:
             why = str(e)
             if "timed out" in why:

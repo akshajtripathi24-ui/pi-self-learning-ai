@@ -280,6 +280,7 @@ body.art-full .artpanel{width:100vw}
 #slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 #slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slashitem.on,.slashitem:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .usagebars{display:flex;gap:6px;align-items:flex-end;height:90px}.usagebars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .usagebars i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--accent)}.usagebars small{font-size:11px;color:var(--muted);margin-top:3px}
@@ -544,6 +545,13 @@ body.art-full .artpanel{width:100vw}
       <label for="skwhen">When to use it (words in your question, separated by commas)</label><input type="text" id="skwhen" class="field" maxlength="200" placeholder="worksheet, practice sheet">
       <label for="skinstr">What it should do</label><textarea id="skinstr" class="field" rows="3" maxlength="1500" placeholder="10 questions from easy to hard, a line for my name, and the answer key at the end"></textarea>
       <div class="bar"><button id="skaddbtn" class="small">Save the skill</button></div></details>
+    <h3 style="margin:18px 0 4px">✍️ Your writing styles</h3>
+    <p class="muted" style="margin-top:0">Paste some writing (yours, or a style you like). The AI describes the style, Python measures it, and you can pick it in the chat's ✍️ Style menu.</p>
+    <div id="stylelist"></div>
+    <details class="codefold" id="styleadd"><summary>＋ Make a style from a sample</summary>
+      <label for="stylename">Name</label><input type="text" id="stylename" class="field" maxlength="30" placeholder="My blog voice">
+      <label for="stylesample">The sample (at least 40 words)</label><textarea id="stylesample" class="field" rows="5" maxlength="4000" placeholder="Paste a few paragraphs here…"></textarea>
+      <div class="bar"><button id="stylemake" class="small">Make the style</button></div></details>
     <h3 style="margin:18px 0 4px">⏰ Scheduled tasks and reminders</h3>
     <p class="muted" style="margin-top:0">Make them by chatting: <i>every morning at 7, quiz me on 5 spelling words</i>, or <i>remind me at 5pm to do my homework</i>. Each run shows up as a new chat marked ⏰. They run while you're signed in on this Pi (your chats are locked with your sign-in).</p>
     <div id="schedlist"></div>
@@ -805,7 +813,7 @@ body.art-full .artpanel{width:100vw}
   <div id="chatlog" class="chatlog" aria-live="polite"></div>
   <div class="composer">
     <p id="chatstage"></p>
-    <div id="longnote" class="hide fix" style="margin:4px 0 0">📏 This chat is getting long, so answers can get slower. <a href="#" id="longnew">Continue in a new chat</a> (it brings a short summary of this one).</div>
+    <div id="longnote" class="hide fix" style="margin:4px 0 0">📏 This chat is getting long. Older messages are summarized for the AI, so it still remembers them, but answers can get slower. <a href="#" id="longnew">Continue in a new chat</a> (it brings a short summary of this one).</div>
     <div class="chips hide" id="chatfiles"></div>
     <div id="slashmenu" class="hide" role="listbox" aria-label="Commands"></div>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
@@ -1191,8 +1199,9 @@ async function loadChat() {
   copies.length = 0;                                   // (copy buttons are numbered again on every redraw)
   const html = msgs.map((m, mi) => {
     const att = (m.files || []).length ? `<div class="fix">${m.files.map(f => `📎 <a href="/api/file?id=${f.id}">${esc(f.name)}</a>`).join(' ')}</div>` : '';
-    const editable = mi === msgs.length - 1 && !c.busy;
-    const stamp = `<div class="stamp">${new Date(m.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}${m.edited ? ' · edited' : ''}${editable ? ` · <a data-edit="1">✏️ Edit</a>` : ''}</div>`;
+    const editable = !c.busy, k = (c.chat.offset || 0) + mi, br = (c.chat.branches || {})[k];
+    const nav = br ? ` · <span class="branchnav"><a data-branch="${k}|${br.cur - 1}" class="${br.cur ? '' : 'off'}" aria-label="Earlier version">‹</a> ${br.cur + 1} / ${br.n} <a data-branch="${k}|${br.cur + 1}" class="${br.cur < br.n - 1 ? '' : 'off'}" aria-label="Later version">›</a></span>` : '';
+    const stamp = `<div class="stamp">${new Date(m.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}${m.edited ? ' · edited' : ''}${nav}${editable ? ` · <a data-edit="${k}">✏️ Edit</a>` : ''}</div>`;
     let h = `<div class="bubble you">${esc(m.you)}${att}${stamp}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}</div>` : ''}</div>`;
     const many = m.answers.length > 1 || m.skipped;
     h += m.answers.map((a, i) => {
@@ -1287,7 +1296,7 @@ async function loadChat() {
       const lastA = m.answers[m.answers.length - 1];
       const ready = m.suggestions && m.suggestions.length;
       const list = ready ? m.suggestions : (lastA && lastA.next ? lastA.next.split('|').map(x => x.trim()).filter(x => x.length > 3) : []);
-      const canAsk = ready && (!c.busy || ['suggesting', 'titling'].includes(c.stage));
+      const canAsk = ready && (!c.busy || ['suggesting', 'titling', 'summarizing'].includes(c.stage));
       if (!c.busy && lastA && lastA.cut) h += `<div class="suggest"><button class="chip" data-ask="Continue exactly where you stopped.">▶ Continue</button></div>`;
       if (!c.busy && lastA && lastA.a && !lastA.picture && !lastA.writing)
         h += `<div class="suggest quick">${[['💬 Explain more', 'Explain that in more detail.'], ['🧪 Give an example', 'Give me an example of that.'], ['✂️ Shorter', 'Say that again, shorter.'], ['🧒 Explain like I\'m 10', 'Explain that like I\'m 10 years old.']]
@@ -1309,9 +1318,16 @@ async function loadChat() {
     log.querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const [mi, i] = b.dataset.say.split(':').map(Number); say(msgs[mi].answers[i].a, b); });
     log.querySelectorAll('[data-regen]').forEach(b => b.onclick = regenerate);
     log.querySelectorAll('[data-edit]').forEach(b => b.onclick = async () => {
-      const last = msgs[msgs.length - 1], t = prompt('Edit your message (you get a new answer):', last.you);
-      if (!t || !t.trim() || t.trim() === last.you) return;
-      try { await post('/api/chat/edit', {chat: chatId, text: t.trim()}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+      const k = +b.dataset.edit, m = msgs[k - (c.chat.offset || 0)], later = k < (c.chat.offset || 0) + msgs.length - 1;
+      const t = prompt(later ? 'Edit your message. The chat continues from here in a new branch (the old one is kept: switch with ‹ ›):' : 'Edit your message (you get a new answer):', m.you);
+      if (!t || !t.trim() || t.trim() === m.you) return;
+      try { await post('/api/chat/edit', {chat: chatId, text: t.trim(), index: k}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+      chatAsk++; chatLoading = false; chatHtml = ''; loadChat();
+    });
+    log.querySelectorAll('[data-branch]').forEach(b => b.onclick = async () => {
+      if (b.classList.contains('off')) return;
+      const [k, to] = b.dataset.branch.split('|').map(Number);
+      try { await post('/api/chat/branch', {chat: chatId, index: k, to}); } catch (e) { toast('⚠️ ' + e.message); }
       chatAsk++; chatLoading = false; chatHtml = ''; loadChat();
     });
     if (log.querySelector('.imgjob')) loadImgJobs();
@@ -1340,15 +1356,16 @@ async function loadChat() {
   }
   const speed = c.speed ? ` · ${c.speed} tokens a second` : '';
   const here = !c.someone_else && (!c.busy_chat || c.busy_chat === chatId);
-  $('chatstage').textContent = !c.busy || c.stage === 'suggesting' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
+  $('chatstage').textContent = !c.busy || c.stage === 'suggesting' || c.stage === 'summarizing' ? '' : c.someone_else ? '⏳ The AI is answering someone else on this Pi. One moment…' : !here ? '⏳ It\'s answering in another chat. Wait a moment…' :
     (c.stage === 'thinking' ? '💭 Thinking it through (on a Pi this can take a few minutes)… ' : c.stage === 'fixing' ? '✏️ Fixing the spelling and grammar… ' : c.stage === 'looking' ? '🔎 Looking it up… ' : c.stage === 'reading' ? '📷 Reading your picture… ' : c.stage === 'planning' ? '🤖 Making a plan… ' : (c.stage || '').startsWith('step ') ? '🤖 Working: ' + c.stage + '… ' : c.stage === 'researching' ? '🔬 Researching… ' : c.stage === 'answering' ? '🤔 Thinking… ' : c.stage === 'checking' ? '🔍 That didn\'t match the facts, so it\'s writing it again, carefully… ' : c.stage === 'writing' ? '✍️ Writing… ' : c.stage === 'explaining' ? '🤔 It said no, so it\'s working out why… ' : c.stage === 'balancing' ? '⚖️ It guessed one reason, so it\'s looking at the different possibilities… ' : c.stage === 'second' ? '🆚 Writing a second answer for you to compare… ' : c.stage === 'suggesting' ? '' : c.stage === 'titling' ? '🏷️ Naming this chat (you can already ask your next one)… ' : '⏳ Getting ready… ') + (c.stage_seconds || 0) + ' s' + speed;
-  const suggesting = c.busy && ['suggesting', 'titling'].includes(c.stage);   // you can already send your next question
+  const suggesting = c.busy && ['suggesting', 'titling', 'summarizing'].includes(c.stage);   // you can already send your next question
   $('chatsend').disabled = c.busy && !suggesting;
   $('chatsend').classList.toggle('hide', c.busy && here && !suggesting);
   $('chatstop').classList.toggle('hide', !(c.busy && here) || suggesting);
   const p = c.picks || {};
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
   $('chatexport').disabled = !c.chat; $('chatinfobtn').disabled = !c.chat; showUsage(c.usage);
+  if (!stylesLoaded && me && me.signed_in) { stylesLoaded = true; loadStyles(); }
   (c.scheduled_ready || []).forEach(x => {                // ⏰ a scheduled task just ran: tell you once (and on the computer, if you allowed it)
     if (x.id === chatId || sessionStorage.getItem('schedtold:' + x.id)) return;
     sessionStorage.setItem('schedtold:' + x.id, '1');
@@ -2216,7 +2233,7 @@ function cites(html, sources) {
 // ---------------------------------------------------------------- 🧩 skills (Settings)
 async function loadSkills() {
   let r; try { r = await post('/api/skills', {action: 'list'}); } catch (e) { return; }
-  showCommands(r.commands); loadSchedules();
+  showCommands(r.commands); loadSchedules(); loadStyles();
   $('skilllist').innerHTML = r.skills.map(k => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start">
       <input type="checkbox" data-skon="${esc(k.id)}" ${k.on ? 'checked' : ''} aria-label="Use the skill ${esc(k.name)}" style="margin-top:4px">
       <span class="p" style="flex:1"><b>${esc(k.name)}</b>${k.builtin ? ' <span class="muted" style="font-size:12px">· built in</span>' : ''}<br>
@@ -2225,6 +2242,25 @@ async function loadSkills() {
   $('skilllist').querySelectorAll('[data-skon]').forEach(c => c.onchange = async () => { await post('/api/skills', {action: 'toggle', arg: {id: c.dataset.skon, on: c.checked}}); loadSkills(); });
   $('skilllist').querySelectorAll('[data-skdel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this skill?')) return; await post('/api/skills', {action: 'delete', arg: {id: b.dataset.skdel}}); loadSkills(); });
 }
+async function loadStyles() {
+  let r; try { r = await post('/api/styles', {action: 'list'}); } catch (e) { return; }
+  stylesLoaded = true;
+  const sel = $('chatstyle'), keep = sel.value || store.get('chatstyle');
+  [...sel.options].filter(o => o.value.startsWith('my:')).forEach(o => o.remove());
+  r.styles.forEach(x => { const o = document.createElement('option'); o.value = 'my:' + x.id; o.textContent = '✍️ ' + x.name; sel.appendChild(o); });
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep; else sel.value = 'normal';
+  if ($('stylelist')) $('stylelist').innerHTML = r.styles.length ? r.styles.map(x => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start"><span class="p" style="flex:1;overflow-wrap:anywhere"><b>✍️ ${esc(x.name)}</b><br><span style="font-size:13px;white-space:pre-line">${esc(x.instructions)}</span></span><button class="ghost small" data-styledel="${esc(x.id)}" aria-label="Delete the style ${esc(x.name)}">🗑️</button></div>`).join('')
+    : '<p class="muted" style="font-size:13px">None yet.</p>';
+  document.querySelectorAll('[data-styledel]').forEach(b => b.onclick = async () => { await post('/api/styles', {action: 'delete', arg: {id: b.dataset.styledel}}); loadStyles(); });
+}
+let stylesLoaded = false;
+$('stylemake').onclick = async () => {
+  $('stylemake').disabled = true; $('stylemake').textContent = '✍️ Reading your sample…';
+  try { await post('/api/styles', {action: 'make', arg: {name: $('stylename').value, sample: $('stylesample').value}});
+    $('stylename').value = $('stylesample').value = ''; $('styleadd').open = false; toast('✍️ Style saved. Pick it in the chat\'s ✍️ Style menu.'); loadStyles(); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  finally { $('stylemake').disabled = false; $('stylemake').textContent = 'Make the style'; }
+};
 async function loadSchedules() {
   let r; try { r = await post('/api/schedules', {action: 'list'}); } catch (e) { return; }
   $('schedlist').innerHTML = r.schedules.length ? r.schedules.map(x => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1;overflow-wrap:anywhere">${x.remind ? '🔔' : '⏰'} <b>${esc(x.task)}</b><br><span class="muted" style="font-size:13px">${esc(x.when)}${x.last ? ' · last ran ' + esc(x.last) : ''}${x.missed ? ` · missed ${x.missed} (the Pi was off or you were signed out)` : ''}</span></span><button class="ghost small" data-scheddel="${esc(x.id)}" aria-label="Delete this scheduled task">🗑️</button></div>`).join('')
@@ -2377,18 +2413,27 @@ $('chatinfobtn').onclick = () => {
   const box = $('chatinfo');
   if (!box.classList.contains('hide')) { box.classList.add('hide'); return; }
   const c = chat && chat.chat; if (!c) return;
-  const src = new Map(), made = [], att = [], pics = [];
+  const src = new Map(), made = [], att = [], pics = [], arts = [];
   c.messages.forEach(m => { (m.files || []).forEach(f => att.push(f));
-    m.answers.forEach(a => { ((a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : [])).forEach(x => x && x.url && !src.has(x.url) && src.set(x.url, x));
+    m.answers.forEach((a, i) => {
+      const blocks = [...(a.a || '').matchAll(/```(\w*)\n([\s\S]*?)```/g)].filter(x => /^(html|svg|xml)$/i.test(x[1]) || (!x[1] && /^\s*(<!doctype html|<html|<svg)/i.test(x[2])));
+      blocks.forEach((x, k) => { const t = (x[2].match(/<title>([^<]{1,60})<\/title>/i) || [])[1]; arts.push({key: m.time + '|' + i, k, name: t || (a.q || m.you).slice(0, 50), kind: x[1] || 'html'}); }); ((a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : [])).forEach(x => x && x.url && !src.has(x.url) && src.set(x.url, x));
       if (a.made) made.push(a.made); if (a.image) pics.push(a.q); }); });
   const list = (title, items) => items.length ? `<h4>${title} (${items.length})</h4><ul>${items.join('')}</ul>` : '';
   box.innerHTML = `<div class="bar" style="justify-content:space-between;margin:0 0 4px"><b>📚 In this chat</b><button class="iconbtn" id="chatinfoclose" aria-label="Close">✕</button></div>` +
     (list('🔎 Sources it read', [...src.values()].map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a></li>`)) +
+     list('🧩 Artifacts', arts.map(x => `<li><a href="#" data-openart="${esc(x.key)}" data-k="${x.k}">${esc(x.name)}</a> <small class="muted">${esc(x.kind)}</small></li>`)) +
      list('📄 Files it made', made.map(f => `<li><a href="/api/file?id=${esc(f.id)}">${esc(f.name)}</a> <small class="muted">${(f.size / 1024).toFixed(0)} KB</small></li>`)) +
      list('📎 Files you attached', att.map(f => `<li><a href="/api/file?id=${esc(f.id)}">${esc(f.name)}</a></li>`)) +
      list('🎨 Pictures', pics.map(q => `<li>${esc(q)}</li>`)) || '<p class="muted">No sources or files in this chat yet. When it looks things up or makes files, they show up here.</p>');
   box.classList.remove('hide');
   $('chatinfoclose').onclick = () => box.classList.add('hide');
+  box.querySelectorAll('[data-openart]').forEach(l => l.onclick = e => {       // open it in the artifact panel
+    e.preventDefault(); box.classList.add('hide');
+    const rate = document.querySelector(`[data-rate^="${l.dataset.openart}|"]`), bub = rate && rate.closest('.bubble');
+    const btn = bub && bub.querySelectorAll('[data-art]')[+l.dataset.k];
+    if (btn) { bub.scrollIntoView({block: 'center'}); btn.click(); } else toast('Scroll up to that answer to open it.');
+  });
 };
 document.addEventListener('click', e => { if (!e.target.closest('#chatinfo, #chatinfobtn')) $('chatinfo').classList.add('hide'); });
 // ---------------------------------------------------------------- 📊 your Pi time (feature 629)
