@@ -2358,7 +2358,7 @@ class Chat:
     def _cache_get(self, owner, q, days=30):
         """⚡ Feature 106: the same question, answered and checked against sources in the last 30 days.
         (Never for sports scores and records: they're always looked up fresh, feature 100.)"""
-        if SPORTS.search(q or ""):
+        if SPORTS.search(q or "") or os.environ.get("PI_ANSWER_CACHE", "1") == "0":
             return None
         mem = self.memory.get(owner) or {}
         hit = (mem.get("cache") or {}).get(self._cache_key(q))
@@ -3115,6 +3115,92 @@ class Chat:
         return ("\nFacts the student added to their own knowledge base (use them if they answer the question): " +
                 " ".join("- %s%s" % (x["text"], " (not certain)" if x["status"] == "unclear" else "") for x in fit)), [x["text"] for x in fit]
 
+    # ------------------------------------------------------------ 🎙️ voice notes (feature 389)
+    def voice_note(self, owner, text, seconds=0):
+        """What you said, kept as a new chat, with a short summary the AI writes (key points and to-dos)."""
+        text = " ".join(str(text or "").split())
+        if len(text) < 3:
+            raise ValueError("I couldn't hear any words in that recording.")
+        if owner not in self.keys:
+            raise ValueError("Please sign in again.")
+        summary = ""
+        if len(text.split()) >= 25:
+            try:
+                self.bot.llm.check()
+                summary = self.bot.llm.chat([{"role": "system", "content": "Summarize this voice note in 2 to 5 short bullet points (- ...), in the "
+                                                                          "speaker's own point of view (don't say \"the student\"). Use only what they said: add nothing."},
+                                             {"role": "user", "content": text[:6000]}], max_tokens=300, temperature=0.2).strip()
+                # (a to-do the AI made up isn't kept: only if they said something they need to do. The first test made one up:
+                # "To do: prepare the ingredients" for a note that only described a dinner)
+                if not re.search(r"\b(?:need\s+to|have\s+to|has\s+to|got\s+to|remember\s+to|must|should|don'?t\s+forget|to-?do|homework|due)\b", text, re.I):
+                    summary = "\n".join(l for l in summary.splitlines() if not re.match(r"\W*to[\s-]*do\b", l.strip(), re.I))
+            except Exception:
+                summary = ""
+        with self.lock:
+            c = self._new(owner)
+            c["title"], c["titled"] = ("🎙️ " + " ".join(text.split()[:6]))[:60], True
+            now = time.time()
+            body = (("**Summary** (written by the AI from what you said)\n%s\n\n" % summary) if summary else "") + "**What you said**\n> %s" % text
+            c["messages"] = [{"you": "🎙️ Voice note%s" % (" (%d s)" % seconds if seconds else ""), "time": now,
+                              "answers": [{"q": "voice note", "a": body, "writing": False, "confidence": None, "voice_note": True}]}]
+            c["updated"] = now
+            self._save(c)
+        return {"chat": c["id"], "words": len(text.split()), "summary": bool(summary)}
+
+    # ------------------------------------------------------------ ✨ self-critique (feature 19)
+    CRITIQUE = {"type": "object", "properties": {"problems": {"type": "array", "maxItems": 3, "items": {"type": "string"}},
+                                                 "better": {"type": "string"}}, "required": ["problems", "better"]}
+
+    def improve(self, owner, chat_id, mtime, i):
+        """It reads its own answer, lists up to 3 problems and writes a better version. Python keeps the new version only
+        if it passes a check: no new numbers that weren't in the question, the first answer or its sources, not much
+        shorter, and no refusal. Returns {"kept", "problems", "why"}."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c or self.busy:
+                return None
+            msg = next((m for m in c["messages"] if abs(m["time"] - float(mtime)) < 0.001), None)
+            if not msg or not 0 <= int(i) < len(msg["answers"]):
+                return None
+            old = msg["answers"][int(i)]
+            if old.get("confidence") == "checked" or not old.get("a"):
+                return {"kept": False, "problems": [], "why": "This answer was already checked by Python."}
+            self.busy, self.busy_chat, self.busy_owner = True, c["id"], owner
+            self.stage, self.stage_since = "improving", time.time()
+        try:
+            q = msg.get("fixed") or msg["you"]
+            self.bot.llm.check()
+            with self.bot.llm.smart():
+                out = json.loads(self.bot.llm.chat([
+                    {"role": "system", "content": "You check your own answer for a student. List up to 3 real problems with it (a wrong or "
+                                                  "made-up fact, an unclear part, or not answering the question). Then write a better answer. "
+                                                  "Don't add new numbers, dates or names you aren't sure of. If it's already good, say no problems "
+                                                  "and repeat it."},
+                    {"role": "user", "content": "Question: %s\n\nYour answer:\n%s" % (q, old["a"][:3000])}],
+                    max_tokens=900, temperature=0.2, schema=self.CRITIQUE))
+            better, problems = (out.get("better") or "").strip(), [p for p in out.get("problems", []) if p.strip()][:3]
+            known = old["a"] + " " + q + " " + " ".join(x.get("snippet", "") + " " + x.get("title", "") for x in (old.get("sources") or []))
+            new_nums = lookup.unsupported_numbers(better, known, q)
+            why = None
+            if not problems:
+                why = "it found no problems, so the answer stays the same"
+            elif new_nums:
+                why = "the new version added numbers nobody checked (%s), so it wasn't kept" % ", ".join(new_nums[:4])
+            elif len(better) < 0.4 * len(old["a"]):
+                why = "the new version was much shorter, so parts may be missing"
+            elif re.search(r"\b(?:i\s+can(?:'|’)?t|i\s+cannot|as\s+an\s+ai)\b", better[:200], re.I):
+                why = "the new version refused to answer"
+            with self.lock:
+                if not why:
+                    msg["answers"].append(dict({k: v for k, v in old.items() if k in ("q", "sources", "model")}, a=better, writing=False,
+                                               confidence=old.get("confidence"), critiqued={"problems": problems}, smart=True))
+                    msg["pick"] = len(msg["answers"]) - 1
+                    self._save(c)
+            return {"kept": not why, "problems": problems, "why": why or "kept: Python found no new unchecked numbers in it"}
+        finally:
+            with self.lock:
+                self.busy, self.busy_chat, self.stage = False, None, None
+
     # ------------------------------------------------------------ ↩️ checkpoints: undo a change it made (feature 656)
     def _checkpoint(self, owner, label):
         """A copy of your memory, skills, styles and facts just before Pi AI changes them, so ↩️ Undo can put them back.
@@ -3455,6 +3541,27 @@ class Chat:
                                                                # break it ("Spell bookkeeper backwards" got an extra "the")
             else:
                 self._set("fixing")
+                t_fix = time.time()
+                raw_ = msg["you"]                              # ⚡ feature 492: start looking it up while the spelling is fixed
+                self.prefetch = None
+                if self.bot.cfg.get("lookup", True) and os.environ.get("PI_PREFETCH", "1") != "0" and not chat.get("no_lookup") and not SPORTS.search(raw_) and not msg.get("files"):
+                    # (misspelled words are left out: "wat hight Mount Kilimanjaro" searches differently from the fixed "height
+                    # Mount Kilimanjaro", but both read the same page, which is the slow part. And "wat"/"wen" would hide that it's a question)
+                    ok_ = lambda w: len(w) < 3 or w[:1].isupper() or self.known.get(w.lower()) or self.known.setdefault(
+                        w.lower(), self.bot.llm.count_tokens(" " + w.lower()) == 1)
+                    clean_ = " ".join(w for w in re.findall(r"[A-Za-z0-9']+", raw_) if ok_(w))
+                    if lookup.needs_lookup(clean_, "") or re.search(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b", raw_[1:]):
+                        wsite_ = chat.get("wiki") or "en"
+                        site_ = opensrc.site(wsite_, simple=wsite_ == "simple") if wsite_ != "en" else (None, None)
+                        flt_ = opensrc.FILTERS.get(chat.get("filter"))
+                        def warm(r=clean_, st=site_, f=flt_):
+                            lookup.use(st[0], st[1], f)         # (the same Wikipedia and filter as the real lookup, so it can reuse this)
+                            try:
+                                lookup.lookup(r, "")
+                            except Exception:
+                                pass
+                        self.prefetch = threading.Thread(target=warm, daemon=True)
+                        self.prefetch.start()
                 fixed = llm.ask(FIX_PROMPT.format(examples=self._fix_examples(msg["you"]), text=msg["you"]),
                                 max_tokens=len(msg["you"]) // 2 + 40, temperature=0)
                 fixed = fixed.strip().split("\n")[0].strip().strip('"').strip()
@@ -3463,6 +3570,7 @@ class Chat:
                     # the safety check failed (it added words, or answered): keep what you typed, but still swap each
                     # misspelled word for its spelling in the AI's version ("bigest" -> "biggest")
                     fixed = patch_words(msg["you"], fixed or "", self.known)
+            msg["fix_seconds"] = round(time.time() - t_fix, 1) if "t_fix" in locals() else 0
             # 2. split it into questions
             questions, extra = split_questions(fixed)
             with self.lock:
@@ -3942,6 +4050,12 @@ class Chat:
                         entry["analysis"] = {"code": r["code"]}
                         if r["chart"]:
                             entry["analysis"]["chart"] = self.files.add(chat.get("owner"), "chart.png", r["chart"])["id"]
+                        if r.get("chart_check"):                  # 📊 the chart's numbers checked against the table (feature 72)
+                            ck = r["chart_check"]
+                            entry["a"] += ("\n\n✅ Chart check: all %d values drawn match the table." % ck["points"] if ck["ok"] else
+                                           "\n\n⚠️ Chart check: the chart doesn't match the table (%d values drawn, %d in the table), so don't trust it." % (ck["points"], ck["want"]))
+                            if not ck["ok"]:
+                                entry["confidence"] = "unsure"
                         if r["file"]:
                             info = self.files.add(chat.get("owner"), r["file"][0], r["file"][1], made=True)
                             entry["made"] = {"id": info["id"], "name": info["name"], "kind": "csv", "size": info["size"]}
@@ -4156,6 +4270,7 @@ class Chat:
                                 pass
                         if looked and lookup.STALE["used"]:          # (Wikipedia couldn't be reached: the Pi's older copy was used)
                             looked["stale"] = lookup.STALE["used"]
+                        msg["look_seconds"] = round(time.time() - t_look, 1)   # (shown in "How do you know?": how long the lookup took)
                         if not chat.get("incognito"):
                             self.note_search(chat.get("owner"), q, looked and looked.get("title"), time.time() - t_look, bool(looked))
                     except Exception as e:

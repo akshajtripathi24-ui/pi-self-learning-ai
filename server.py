@@ -679,6 +679,38 @@ def art_share_page(snap, tok):
             % (H.escape(snap["title"]), H.escape(snap["title"]), H.escape(tok), H.escape(tok), H.escape(snap["title"])))
 
 
+def digest_text(lab):
+    """📧 Feature 30: "What I learned today" as a plain email."""
+    r = lab.train.report()
+    lines = ["Good morning! Here's what Pi AI's self-training did overnight (since midnight).", "",
+             "New checked facts: %d" % r["facts"], "Right on new questions: %s" % ("%d%%" % round(100 * r["score"][0] / r["score"][1]) if r["score"][1] else "-"),
+             "Old mistakes fixed: %d" % len(r["fixed"]), ""]
+    if r["new_unknown"]:
+        lines += ["New things it didn't know:"] + ["- %s %s (%s)" % (f["q"], f["a"], f.get("url") or f["title"]) for f in r["new_unknown"]] + [""]
+    if r["fixed"]:
+        lines += ["Mistakes it fixed:"] + ["- %s %s" % (f["q"], f["a"]) for f in r["fixed"]] + [""]
+    return "\n".join(lines + ["(Turn this email off in Pi AI: Self-training → Training settings.)"])
+
+
+def digest_loop(lab):
+    """Sends the report once each morning, between 7:00 and 8:00 (Pi time), if an address is set."""
+    while True:
+        time.sleep(60)
+        s = lab.train.state["settings"]
+        today = time.strftime("%Y-%m-%d")
+        if not s.get("digest") or s.get("digest_sent") == today or not 7 <= time.localtime().tm_hour < 8:
+            continue
+        s["digest_sent"] = today
+        text = digest_text(lab)
+        try:
+            if lab.accounts and lab.accounts.send.email_ready():
+                lab.accounts.send.notice(s["digest"], "☀️ What Pi AI learned last night", text)
+            else:
+                print("[TEST MODE] the morning report would be emailed to %s (email isn't set up):\n%s" % (accounts.mask_email(s["digest"]), text), flush=True)
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "The morning report email didn't send:", repr(e)[:200], flush=True)
+
+
 def pi_health(lab):
     """What the Pi health card shows. Each part is read from Linux itself; anything it can't read is left out."""
     out = {}
@@ -1233,6 +1265,9 @@ class Handler(BaseHTTPRequestHandler):
                 s["hours"] = body["hours"]
             if "strict" in body:
                 s["strict"] = bool(body["strict"])
+            if "digest" in body and self._pi_owner(self._who()):     # 📧 the morning report by email (feature 30): the Pi's owner only
+                d = str(body.get("digest") or "").strip()[:120]
+                s["digest"] = d if re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", d, re.I) else ""
             if "heat" in body:
                 try:
                     s["heat"] = max(65, min(85, int(body["heat"])))
@@ -1295,6 +1330,28 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(200, {"text": lab.voice_run("stt", f.name)})
                     except Exception as e:
                         return self._send(500, {"error": "The recording couldn't be read: %s" % str(e)[:150]})
+            if path == "/api/voice/note":                     # 🎙️ voice notes (feature 389): a recording -> what you said + a short summary
+                s = self._who()
+                if not s:
+                    return self._need_login()
+                if not lab.voice_ready()["stt"]:
+                    return self._send(503, {"error": "Voice notes need Whisper on the Pi. Run: bash setup-voice.sh"})
+                if n > 24 * 1024 * 1024:
+                    return self._send(413, {"error": "That voice note is too long (the limit is about 10 minutes)."})
+                if lab.chat.busy:
+                    return self._send(409, {"error": "Pi AI is answering a chat. Try again in a moment."})
+                secs = float(self.headers.get("X-Seconds") or 0)
+                with tempfile.NamedTemporaryFile(suffix=".audio") as f:
+                    f.write(self.rfile.read(n))
+                    f.flush()
+                    try:
+                        text = lab.voice_run("stt", f.name)
+                    except Exception as e:
+                        return self._send(500, {"error": "The recording couldn't be read: %s" % str(e)[:150]})
+                try:
+                    return self._send(200, lab.chat.voice_note(s["aid"], text, secs))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
             if path == "/api/files/upload":                   # a file: raw bytes, not JSON (up to 10 MB)
                 s = self._who()
                 if not s:
@@ -1636,6 +1693,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"result": lab.chat.kb(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/chat/improve":                   # ✨ self-critique (feature 19)
+                try:
+                    r = lab.chat.improve(me, str(body.get("chat", "")), body.get("time"), int(body.get("i", 0)))
+                except (TypeError, ValueError) as e:
+                    return self._send(400, {"error": "Which answer? (%s)" % e})
+                except Exception as e:
+                    return self._send(503, {"error": "The AI couldn't check it: %s" % str(e)[:150]})
+                return self._send(200 if r else 409, r or {"error": "Wait until it finishes answering."})
             if path == "/api/chat/undo":                      # ↩️ undo a change Pi AI made (feature 656)
                 r = lab.chat.undo(me, str(body.get("id", "")))
                 return self._send(200 if r else 404, r or {"error": "That change can't be undone any more (the Pi restarted, or it's too old)."})
@@ -1875,6 +1940,7 @@ def main():
     threading.Thread(target=uptime_tick, args=(DATA,), daemon=True).start()
     threading.Thread(target=memory_watchdog, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.evals.nightly, daemon=True).start()
+    threading.Thread(target=digest_loop, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()

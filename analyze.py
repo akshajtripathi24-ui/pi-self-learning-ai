@@ -88,7 +88,19 @@ def _run(code, df):
     with contextlib.redirect_stdout(out):
         exec(compile(code, "analysis", "exec"), env)
     chart = None
-    if plt.get_fignums():
+    env["_plotted"] = None
+    if plt.get_fignums():                               # 📊 the numbers actually drawn: bar heights, line points, pie slices
+        fig = plt.gcf()
+        vals = []
+        for ax in fig.axes:
+            from matplotlib.patches import Rectangle, Wedge
+            vals += [p.get_height() for p in ax.patches if isinstance(p, Rectangle)]
+            vals += [float(v) for ln in ax.lines for v in ln.get_ydata()]
+            wedges = [p for p in ax.patches if isinstance(p, Wedge)]
+            if wedges:
+                vals += [(w.theta2 - w.theta1) / 360 for w in wedges]
+                env["_pie"] = True
+        env["_plotted"] = vals
         buf = io.BytesIO()
         plt.gcf().savefig(buf, format="png", dpi=110, bbox_inches="tight")
         plt.close("all")
@@ -152,12 +164,21 @@ def answer(question, name, data):
                 "nums = df.select_dtypes('number')\n"
                 "if len(nums.columns):\n    print(nums.describe().round(2).to_string())\n")
     printed, chart, env = _run(code, df)
+    check = None
+    if kind == "chart" and chart is not None and env.get("_plotted") is not None:   # 📊 feature 72: the chart must match the table
+        want = list(df.groupby(x, sort=False)[y].sum()) if x else list(df[y].dropna())  # (worked out again, separately from the drawing)
+        if env.get("_pie"):
+            tot = sum(want) or 1
+            want = [v / tot for v in want]
+        got = env["_plotted"]
+        same = len(got) == len(want) and all(abs(float(a) - float(b)) <= 1e-6 * max(1, abs(float(b))) for a, b in zip(sorted(got), sorted(want)))
+        check = {"ok": same, "points": len(got), "want": len(want)}
     dups = int(df.duplicated().sum())
     if dups and kind != "clean":
         printed += "\n(Note: the file has %d duplicate row%s, which %s counted. Say \"clean up duplicates\" to remove them.)" % (
             dups, "s" if dups > 1 else "", "were" if dups > 1 else "was")
     out = {"answer": printed, "code": "import pandas as pd\ndf = pd.read_%s(%r)\n" % ("excel" if name.lower().endswith(".xlsx") else "csv", name) + code,
-           "chart": chart, "file": None, "kind": kind, "rows": len(df), "columns": list(df.columns)}
+           "chart": chart, "file": None, "kind": kind, "rows": len(df), "columns": list(df.columns), "chart_check": check}
     if kind == "clean":
         buf = io.StringIO()
         env["df"].to_csv(buf, index=False)

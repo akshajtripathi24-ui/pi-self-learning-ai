@@ -21,7 +21,8 @@ import urllib.request
 WIKI = "https://en.wikipedia.org/w/api.php"
 PAGE = "https://en.wikipedia.org/wiki/"
 import threading as _threading
-SITE = _threading.local()          # 🌍 this answer's Wikipedia (Simple English or another language), search filter, and "fresh only"
+SITE = _threading.local()
+_inflight, _inflight_lock = {}, _threading.Lock()          # 🌍 this answer's Wikipedia (Simple English or another language), search filter, and "fresh only"
 
 
 def use(api=None, page=None, filter_=None, fresh=False):
@@ -275,7 +276,25 @@ def _get(params, timeout):
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < 600 and not getattr(SITE, "fresh", False):
         return hit[1]
-    data = _fetch(url, timeout)                          # (only real answers get here: errors raise, so they're never kept)
+    with _inflight_lock:                                 # ⚡ the same page already being read (by the lookup that starts while
+        ev = _inflight.get(url)                          # your spelling is fixed, feature 492): wait for it, don't read it twice
+        mine = ev is None
+        if mine:
+            ev = _inflight[url] = _threading.Event()
+    if not mine:
+        ev.wait(timeout)
+        hit = _cache.get(url)
+        if hit:
+            return hit[1]
+    try:
+        data = _fetch(url, timeout)                      # (only real answers get here: errors raise, so they're never kept)
+    finally:
+        if mine:
+            with _inflight_lock:
+                _inflight.pop(url, None)
+    if mine:
+        _cache[url] = (time.time(), data)
+        ev.set()
     if len(_cache) > 50:
         _cache.clear()
     _cache[url] = (time.time(), data)

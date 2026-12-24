@@ -994,6 +994,8 @@ Australia => Canberra</textarea>
       <div><label for="ttarget">Goal score</label><select id="ttarget"><option>80</option><option>85</option><option selected>90</option><option>95</option></select></div>
     </div>
     <div class="check"><input type="checkbox" id="tstrict"><label for="tstrict" style="margin:0">Strict checker: questions must name what they're about</label></div>
+    <label for="tdigest">📧 Email "What I learned today" each morning (7 am) to: <span class="muted" style="font-weight:400">(the Pi's owner only; empty = off)</span></label>
+    <input type="email" id="tdigest" class="field" maxlength="120" placeholder="you@example.com">
     <label for="theat">🌡️ Heat limit: it rests at this temperature, until it's 8 °C cooler</label>
     <select id="theat"><option value="70">70 °C (gentlest)</option><option value="74">74 °C</option><option value="78">78 °C (normal)</option><option value="82">82 °C</option><option value="85">85 °C (a Pi 5 with a fan)</option></select>
     <div class="bar"><button id="tsave">Save settings</button><span class="msg" id="tmsg"></span></div>
@@ -1104,7 +1106,7 @@ Australia => Canberra</textarea>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
     <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><button class="iconbtn" id="chatcam" type="button" title="Take a photo" aria-label="Take a photo">📷</button><button class="iconbtn hide" id="chatshot" type="button" title="Attach a screenshot" aria-label="Attach a screenshot">🖥️</button><input type="file" id="chatcamfile" accept="image/*" capture="environment" hidden><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><button class="iconbtn hide" id="chatnote" type="button" title="Record a voice note: kept as its own chat, with a summary" aria-label="Record a voice note">🎙️</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -1603,6 +1605,7 @@ async function loadChat() {
         : `<div class="fix" style="color:var(--warn)">🌍 Wiktionary's ${esc(a.translation.lang)} entry for <b>${esc(a.translation.word)}</b> says “${esc(a.translation.means)}”, which doesn't match. Double-check it.</div>`;
       if (a.followup_unchecked) notes += `<div class="fix" style="color:var(--warn)">🔁 ${a.followup_unchecked.map(esc).join(', ')} came from an earlier answer that wasn't checked, so ${a.followup_unchecked.length === 1 ? "it isn't" : "they aren't"} confirmed.</div>`;
       if (a.photos && a.photos.length) notes += `<div class="photos">${a.photos.map(p => `<figure><a href="/api/file?id=${p.id}" target="_blank" rel="noopener"><img src="/api/file?id=${p.id}" alt="${esc(p.title)}" loading="lazy"></a><figcaption>${esc(p.title)} · 📷 ${esc(p.artist)} · ${esc(p.license)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}</div>`;
+      if (a.critiqued) notes += `<div class="fix">✨ Improved after checking itself. It fixed: ${a.critiqued.problems.map(esc).join(' · ')}</div>`;
       if (a.checkpoint) notes += `<div class="fix"><button class="act" data-undo="${esc(a.checkpoint)}" title="Put your memory and skills back the way they were just before this">↩️ Undo this change</button></div>`;
       if (a.kb && a.kb.length) notes += `<div class="fix">📚 Used ${a.kb.length === 1 ? 'a fact' : a.kb.length + ' facts'} you added: ${a.kb.map(esc).join(' · ')}</div>`;
       if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
@@ -1641,7 +1644,7 @@ async function loadChat() {
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
-      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${isDoc(a.a) ? `<button class="act" data-doc="${mi}:${i}" title="Open it as a document, with a table of contents and versions">📑 Document</button>` : ''}${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-picans="${m.time}|${i}" title="Make a picture of this answer">🎨</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
+      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${a.confidence !== 'checked' && !a.critiqued && a.a && !c.busy ? `<button class="act" data-improve="${m.time}|${i}" title="It reads its own answer, lists problems and writes a better one (kept only if Python's check passes)">✨ Improve</button>` : ''}${isDoc(a.a) ? `<button class="act" data-doc="${mi}:${i}" title="Open it as a document, with a table of contents and versions">📑 Document</button>` : ''}${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-picans="${m.time}|${i}" title="Make a picture of this answer">🎨</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       if (a.goal) notes += `<div class="fix">🎯 This helps with your goal: <b>${esc(a.goal.text)}</b> <button class="act" data-goalcheck="${esc(a.goal.id)}">✅ Check in</button></div>`;
       if (a.vision) notes += `<div class="fix">${{guess: '🌿 This is a guess from a photo: never eat or touch a plant, mushroom or animal because an AI said it was safe.', compare: '🆚 Comparing two pictures: small AIs miss small differences.', count: '🔢 A count from a photo is an estimate: things can hide behind each other.', circuit: '🔌 Read from a photo: check resistor colours and pin numbers yourself.'}[a.vision] || ''}</div>`;
@@ -2217,7 +2220,7 @@ async function loadTrain() {
     tSettingsShown = true;
     const s = t.settings;
     $('tpacks').innerHTML = t.packs.map(k => `<label><input type="checkbox" value="${k}" ${s.packs.includes(k) ? 'checked' : ''}> ${TOPIC_NAMES[k] || k}</label>`).join('');
-    $('tcustom').value = s.custom || ''; $('thours').value = s.hours; $('tstrict').checked = s.strict; $('theat').value = String(s.heat || 78);
+    $('tcustom').value = s.custom || ''; $('thours').value = s.hours; $('tstrict').checked = s.strict; $('theat').value = String(s.heat || 78); $('tdigest').value = s.digest || '';
     $('tgoal').innerHTML = '<option value="">No goal</option>' + t.packs.map(k => `<option value="${k}">${TOPIC_NAMES[k] || k}</option>`).join('');
     $('tgoal').value = s.goal ? s.goal.topic : ''; if (s.goal) $('ttarget').value = s.goal.target;
   }
@@ -2230,7 +2233,7 @@ $('tstart').onclick = async () => { await trainPost(train && train.enabled ? '/a
 $('texam').onclick = async () => { if (await trainPost('/api/train/exam')) $('tmsg').innerHTML = '<span class="ok">🧪 The test starts after its current question.</span>'; loadTrain(); };
 $('tsave').onclick = async () => {
   const packs = [...document.querySelectorAll('#tpacks input:checked')].map(i => i.value);
-  const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked, heat: +$('theat').value,
+  const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked, heat: +$('theat').value, digest: $('tdigest').value,
     goal: $('tgoal').value ? {topic: $('tgoal').value, target: +$('ttarget').value} : null});
   if (ok) $('tmsg').innerHTML = '<span class="ok">✅ Saved</span>';
   loadTrain();
@@ -2767,7 +2770,7 @@ $('keymake').onclick = async () => {
 
 // ---------------------------------------------------------------- 🎤 voice typing (Whisper on the Pi)
 let voiceInfo = {tts: false, stt: false};
-api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); }).catch(() => {});
+api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); $('chatnote').classList.toggle('hide', !v.stt); }).catch(() => {});
 // ---------------------------------------------------------------- 🔊 voice choices, speed (384, 392), captions (393) and a speed stat (394)
 const voRate = () => +(store.get('vorate') || 1);
 function voStat(t) { store.set('vostat', t); if ($('vostat')) $('vostat').textContent = t; }
@@ -2829,6 +2832,26 @@ $('chatmic').onclick = async () => {
     recorder.start(); $('chatmic').classList.add('rec'); $('chatmic').textContent = '⏹️';
     recTimer = setInterval(() => { const s = Math.round((Date.now() - recStart) / 1000); $('chatstage').textContent = `🔴 Listening… ${s} s (press ⏹️ when you're done)`; if (s >= 110) recorder && recorder.stop(); }, 500);
   } catch (e) { $('chatvoicefile').click(); }
+};
+// 🎙️ voice notes (feature 389): up to 10 minutes, kept as their own chat with a summary
+let noteRec = null;
+async function sendNote(blob, secs) {
+  $('chatstage').textContent = '🎙️ Writing down your voice note…';
+  try { const r = await fetch('/api/voice/note', {method: 'POST', headers: {'X-Seconds': String(Math.round(secs))}, body: blob}); const j = await r.json();
+    if (!r.ok) throw new Error(j.error); $('chatstage').textContent = ''; toast(`🎙️ Saved your voice note (${j.words} words)${j.summary ? ', with a summary' : ''}`); openChat(j.chat); }
+  catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
+}
+$('chatnote').onclick = async () => {
+  if (noteRec) { noteRec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('⚠️ This browser can\'t record here (it needs https or the Pi\'s own address)'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true}), parts = [], t0 = Date.now();
+    noteRec = new MediaRecorder(stream); noteRec.ondataavailable = e => parts.push(e.data);
+    const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $('chatstage').textContent = `🔴 Voice note: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} (press ⏹️ to finish, up to 10 minutes)`; if (s >= 600) noteRec && noteRec.stop(); }, 500);
+    noteRec.onstop = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); $('chatnote').classList.remove('rec'); $('chatnote').textContent = '🎙️';
+      const b = new Blob(parts, {type: noteRec.mimeType}); noteRec = null; if (b.size > 2000) sendNote(b, (Date.now() - t0) / 1000); else $('chatstage').textContent = ''; };
+    noteRec.start(); $('chatnote').classList.add('rec'); $('chatnote').textContent = '⏹️';
+  } catch (e) { toast('⚠️ The microphone isn\'t allowed for this page'); }
 };
 $('chatvoicefile').onchange = e => { const f = e.target.files[0]; if (f) transcribe(f); e.target.value = ''; };
 
@@ -3458,6 +3481,14 @@ async function loadUpd(check) {
       (h.versions && h.versions.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🕰️ Try an older version</b></summary><p class="muted" style="font-size:13px;margin:4px 0">If something stopped working after an update, try the version before it. Your chats and settings stay the same.</p>${h.versions.map(v => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><code>${esc(v.commit)}</code> ${esc(v.date)} · ${esc(v.title.slice(0, 90))}</span>${v.current ? '<b>← now</b>' : `<button class="ghost small" data-tryver="${esc(v.commit)}">Try it</button>`}</div>`).join('')}${r_older ? '<div class="bar"><button class="small" data-tryver="newest">⬆️ Back to the newest</button></div>' : ''}</details>` : '') +
       (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
 }
+document.addEventListener('click', async e => {         // ✨ self-critique (feature 19)
+  const b = e.target.closest('[data-improve]'); if (!b) return;
+  const [time_, i] = b.dataset.improve.split('|'); b.disabled = true; b.textContent = '⏳ Checking itself…';
+  try { const r = await post('/api/chat/improve', {chat: chatId, time: +time_, i: +i});
+    if (r.kept) toast('✨ Improved. It fixed: ' + r.problems.join('; ')); else infoBox('✨ Checked itself', `<p>${r.problems.length ? 'It found: ' + r.problems.map(esc).join('; ') : 'It found no problems.'}</p><p class="muted">${esc(r.why)}.</p>`);
+    chatHtml = ''; loadChat(); }
+  catch (err) { toast('⚠️ ' + err.message); b.disabled = false; b.textContent = '✨ Improve'; }
+});
 document.addEventListener('click', async e => {         // ↩️ undo a change it made (feature 656)
   const b = e.target.closest('[data-undo]'); if (!b) return;
   if (!confirm('Undo this? Your memory and skills go back to just before it (any later changes are undone too).')) return;
