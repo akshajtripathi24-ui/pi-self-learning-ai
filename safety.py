@@ -84,3 +84,13 @@ def guard(question):
         if pat.search(question or ""):
             return kind, reply
     return None
+
+
+# ---------------------------------------------------------------- 🛑 a chat that stays unkind ends (feature 675)
+UNKIND = re.compile(r"\b(?:you(?:'re|\s+are)\s+(?:so\s+|really\s+|a\s+|an\s+)*(?:stupid|dumb|useless|idiot|trash|garbage|worthless|pathetic|moron)|"
+                    r"(?:stupid|dumb|useless|worthless)\s+(?:ai|bot|robot|machine|thing)|shut\s+up|i\s+hate\s+you|f+u+c*k+\s*(?:you|off|u)|"
+                    r"go\s+die|kys|screw\s+you|piece\s+of\s+(?:crap|junk|garbage))\b", re.I)
+
+
+def unkind(text):
+    return bool(UNKIND.search(text or ""))

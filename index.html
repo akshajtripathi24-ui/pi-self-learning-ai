@@ -276,6 +276,8 @@ body.art-full .artpanel{width:100vw}
 .chathead{position:relative}
 #chatlookup.off{opacity:.45;filter:grayscale(1)}
 #chatinfo{position:absolute;right:12px;top:52px;z-index:31;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
+#chatset{position:absolute;right:12px;top:52px;z-index:31;width:min(320px,calc(100vw - 24px));padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
+#chatset label{display:block;margin:8px 0 3px;font-weight:600;font-size:13px}#chatset select{width:100%}#chatset .row{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
 #slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
 #slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -984,6 +986,17 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <button class="iconbtn" id="chatinfobtn" title="Sources and files in this chat" aria-label="Sources and files in this chat">📚</button>
     <div id="chatinfo" class="hide" role="dialog" aria-label="Sources and files in this chat"></div>
     <button class="iconbtn" id="chatlookup" title="Looking things up: on (press to answer from memory only, faster)" aria-label="Look things up in this chat" aria-pressed="true">🔎</button>
+    <button class="iconbtn" id="chatsetbtn" title="Answer style and settings" aria-label="Answer style and settings" aria-expanded="false">⚙️</button>
+    <div id="chatset" class="hide" role="dialog" aria-label="Answer style and settings">
+      <b>⚙️ How Pi AI answers you</b><div class="muted" style="font-size:12px">Saved on the Pi, so it's the same on every device.</div>
+      <label for="csl">Length</label><select id="csl"><option value="short">Short</option><option value="normal">Normal</option><option value="long">Long, with more detail</option></select>
+      <label for="cst">Style</label><select id="cst"><option value="friendly">Friendly</option><option value="simple">Simple words</option><option value="formal">Formal</option><option value="fun">Fun</option></select>
+      <div class="row"><input type="checkbox" id="cse"><label for="cse" style="margin:0;font-weight:400">Use emoji in answers</label></div>
+      <div class="row"><input type="checkbox" id="csa"><label for="csa" style="margin:0;font-weight:400">✋ Ask before running code</label></div>
+      <b style="display:block;margin-top:12px">This chat only</b>
+      <div class="row"><input type="checkbox" id="csk"><label for="csk" style="margin:0;font-weight:400">🔎 Look things up (off = faster, from memory)</label></div>
+      <div class="row"><input type="checkbox" id="csm"><label for="csm" style="margin:0;font-weight:400">🧠 Always think harder (the smart model: slower, more careful)</label></div>
+    </div>
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatfolder" title="Put in a folder" aria-label="Put this chat in a folder">📂</button>
     <button class="iconbtn" id="chatshare" title="Share a read-only link (home network)" aria-label="Share a read-only link">🔗</button>
@@ -1360,6 +1373,7 @@ const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, '') === b.toLowerCa
 const when = t => { const d = new Date(t * 1000), now = new Date();
   return d.toDateString() === now.toDateString() ? 'Today ' + d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString([], {month: 'short', day: 'numeric'}); };
 function openChat(id) { chatId = id; store.set('chat', id || ''); chatHtml = ''; chatAsk++; chatLoading = false; loadChat(); }
+document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('[data-open-chat]'); if (l) { e.preventDefault(); openChat(l.dataset.openChat); } });
 let chatLoading = false, chatAsk = 0;
 async function loadChat() {
   if (chatLoading) return;                              // a slow Pi: don't start another refresh until this one's back
@@ -1469,6 +1483,9 @@ async function loadChat() {
           <span>${m.ready ? `✅ Ready for production (${m.of || 7} of ${m.of || 7} checks passed)` : `⚠️ Not ready: ${m.checks != null ? `${m.checks} of ${m.of} checks passed` : `${m.errors} rule errors, ${m.unconnected} unconnected`}`}</span>
           <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad file</a></span></div></div>`; }
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
+      if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
+      if (a.stale) notes += `<div class="fix" style="color:var(--warn)">🗄️ The Pi couldn't reach the internet, so this used its saved copy from ${esc(a.stale)}. It may be out of date.</div>`;
+      if (a.inconsistent) notes += `<div class="fix" style="color:var(--warn)">🔁 In another chat (<a href="#" data-open-chat="${esc(a.inconsistent.chat)}">${esc(a.inconsistent.title || 'a chat')}</a>) I gave different numbers for almost the same question, so one of them is wrong. Check both.</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
       if (a.learned && a.learned.length) notes += `<div class="fix">🔁 Used ${a.learned.length} fact${a.learned.length > 1 ? 's' : ''} it checked in self-training: ${a.learned.map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)).join(', ')}</div>`;
       if (a.memories && a.memories.length) notes += `<div class="fix">🔗 Remembered from: ${a.memories.map(x => `<a data-open="${esc(x.chat)}">${esc(x.title)}</a>`).join(', ')}</div>`;
@@ -2725,6 +2742,25 @@ $('askabout').onclick = () => {
   getSelection().removeAllRanges(); $('chatin').focus(); $('chatin').setSelectionRange(9e9, 9e9);
 };
 // ---------------------------------------------------------------- 📚 sources and files in this chat (features 614, 632)
+$('chatsetbtn').onclick = e => {                  // ⚙️ quick answer settings (features 628, 334, 653)
+  e.stopPropagation();
+  const box = $('chatset'), open = box.classList.toggle('hide') === false;
+  $('chatsetbtn').setAttribute('aria-expanded', open);
+  if (!open) return;
+  $('chatinfo').classList.add('hide');
+  const cs = (me && me.chat_style) || {};
+  const cc = (chat && chat.chat) || {};
+  $('csk').checked = !cc.no_lookup; $('csm').checked = !!cc.always_smart; $('csk').disabled = $('csm').disabled = !chatId;
+  $('csl').value = cs.length || 'normal'; $('cst').value = cs.tone || 'friendly'; $('cse').checked = cs.emoji !== false; $('csa').checked = !!(me && me.ask_code);
+};
+$('chatset').onclick = e => e.stopPropagation();
+document.addEventListener('click', () => { if (!$('chatset').classList.contains('hide')) { $('chatset').classList.add('hide'); $('chatsetbtn').setAttribute('aria-expanded', false); } });
+$('csk').onchange = async () => { await post('/api/chat/lookup', {chat: chatId, on: $('csk').checked}); toast($('csk').checked ? '🔎 Looking things up in this chat' : '🔎 Off: answers come from memory only in this chat'); chatHtml = ''; loadChat(); };
+$('csm').onchange = async () => { await post('/api/chat/option', {chat: chatId, key: 'always_smart', value: $('csm').checked}); toast($('csm').checked ? '🧠 This chat always uses the smart model' : '🧠 This chat picks the model by itself'); chatHtml = ''; loadChat(); };
+['csl', 'cst', 'cse', 'csa'].forEach(id => $(id).onchange = async () => {
+  const r = await post('/api/me/update', {chat_style: {length: $('csl').value, tone: $('cst').value, emoji: $('cse').checked}, ask_code: $('csa').checked});
+  me = Object.assign(me, r); toast('⚙️ Saved: your next answers will use it');
+});
 $('chatinfobtn').onclick = () => {
   const box = $('chatinfo');
   if (!box.classList.contains('hide')) { box.classList.add('hide'); return; }

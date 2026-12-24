@@ -98,3 +98,24 @@ def cite_quotes(answer, sources, most=2):
             if best[0] >= 2 and best[1] not in out.setdefault(n, []):
                 out[n].append(best[1][:300])
     return {n: q[:most] for n, q in out.items()}
+
+
+def fix_names(answer, source):
+    """✍️ Feature 61: names spelled the way the source spells them. A small AI often writes "Neil Armstong" or
+    "Tchaikovksy"; if the source has a name that's one or two letters different (and the answer's spelling isn't in the
+    source at all), the source's spelling is used. Only capitalised words of 5+ letters, so ordinary words aren't touched."""
+    import difflib
+    names = set(re.findall(r"\b[A-Z][a-zà-ÿ]{4,}\b", source or ""))
+    if not names:
+        return answer, []
+    low = {n.lower() for n in names}
+    fixed, out = [], answer
+    for w in sorted(set(re.findall(r"\b[A-Z][a-zà-ÿ]{4,}\b", answer or ""))):
+        if w.lower() in low or w.lower() in (source or "").lower():
+            continue
+        near = difflib.get_close_matches(w, names, n=2, cutoff=0.84)
+        if len(near) == 1 and abs(len(near[0]) - len(w)) <= 2 and near[0][0] == w[0] and sorted(near[0].lower()) != sorted(w.lower()) or \
+                (len(near) == 1 and sorted(near[0].lower()) == sorted(w.lower())):
+            out = re.sub(r"\b%s\b" % re.escape(w), near[0], out)
+            fixed.append("%s → %s" % (w, near[0]))
+    return out, fixed

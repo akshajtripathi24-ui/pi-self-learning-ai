@@ -10,6 +10,7 @@ account, or the rest of your chat. To switch it off, add "lookup": false to conf
 """
 import datetime
 import json
+import os
 import math
 import re
 import time
@@ -265,7 +266,45 @@ def _get(params, timeout):
     return data
 
 
+CACHE_DB = os.environ.get("WIKI_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "pi-ai", "wikipedia.db"))
+FRESH_DAYS = 7
+STALE = {"used": False}
+
+
+def _disk(url, data=None):
+    """🗄️ Feature 316: a local copy of every page it looked up (SQLite). Fresh copies (under 7 days) are used straight
+    away, so repeat lookups are instant; an older copy is used only if Wikipedia can't be reached (and the answer says so)."""
+    import sqlite3
+    try:
+        os.makedirs(os.path.dirname(CACHE_DB), exist_ok=True)
+        with sqlite3.connect(CACHE_DB, timeout=3) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS pages (url TEXT PRIMARY KEY, time REAL, data TEXT)")
+            if data is not None:
+                db.execute("INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", (url, time.time(), json.dumps(data)))
+                db.execute("DELETE FROM pages WHERE time < ?", (time.time() - 90 * 86400,))
+                return None
+            row = db.execute("SELECT time, data FROM pages WHERE url = ?", (url,)).fetchone()
+            return (row[0], json.loads(row[1])) if row else None
+    except Exception:
+        return None
+
+
 def _fetch(url, timeout):
+    hit = _disk(url)
+    if hit and time.time() - hit[0] < FRESH_DAYS * 86400:
+        return hit[1]
+    try:
+        data = _fetch_live(url, timeout)
+    except OSError:
+        if hit:                                          # (offline, or Wikipedia is busy: the older copy, marked as old)
+            STALE["used"] = time.strftime("%d %b %Y", time.localtime(hit[0]))
+            return hit[1]
+        raise
+    _disk(url, data)
+    return data
+
+
+def _fetch_live(url, timeout):
     """Wikipedia's answer. "Too many requests" (429) and "Search is currently too busy" are retried after 1.5, 3 and
     6 seconds. If it's still busy, it raises OSError, so the chat says it couldn't look it up (instead of quietly
     answering from memory, as if Wikipedia had found nothing)."""

@@ -202,6 +202,12 @@ def finish(entry, looked):
             entry["bad_quotes"] = bad[:3]
     if entry.get("remembered"):                             # (only the memories the answer really used are listed)
         entry["remembered"] = [m for m in entry["remembered"] if len(content_words(m) & content_words(a)) >= 2]
+    if looked and looked.get("text") and a.strip():          # ✍️ names spelled the way the source spells them (feature 61)
+        a, fixed_names = claims.fix_names(a, looked["text"])
+        if fixed_names:
+            entry["a"], entry["names_fixed"] = a, fixed_names
+        if looked.get("stale"):
+            entry["stale"] = looked["stale"]
     if looked and looked.get("text") and a.strip():          # 🔍 each sentence against the sources, and rounded numbers
         try:
             entry["claims"] = claims.check(a, looked["text"], entry.get("q", ""))
@@ -741,6 +747,9 @@ class Chat:
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
         self.kid_safe = set()              # accounts with 🧒 kid-safe mode on
         self.time_limit = {}               # account -> ⏰ minutes a day (0 = no limit)
+        self.ask_code = {}                 # account -> ✋ ask before running code
+        self.chat_style = {}               # account -> ⚙️ favourite length / tone / emoji
+        self.busy_owner = None
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
         self.connectors = {}               # account -> {connector id: {"url", "perm": "ask" / "always" / "off"}}
@@ -885,6 +894,16 @@ class Chat:
         if profile.get("ai_name"):                           # 🏷️ the name they picked for the AI (feature 398)
             self.notes[owner] += "\nYour own name (the assistant's) is %s. If asked your name, say it." % profile["ai_name"][:24]
         self.time_limit[owner] = int(profile.get("time_limit") or 0)
+        self.ask_code[owner] = bool(profile.get("ask_code"))
+        self.chat_style[owner] = cs = profile.get("chat_style") or {}
+        style_bits = {"short": "Keep answers short: 2 to 4 sentences unless they ask for more.", "long": "Give fuller answers with more detail and an example.",
+                      "simple": "Use simple words, like explaining to a 10-year-old.", "formal": "Write in a clear, formal tone.",
+                      "fun": "Be upbeat and playful, with a little humor."}
+        extra = [style_bits[v] for v in (cs.get("length"), cs.get("tone")) if v in style_bits]
+        if cs and cs.get("emoji") is False:
+            extra.append("Don't use emoji.")
+        if extra:                                            # ⚙️ their favourite style, kept on the Pi for every device (feature 334)
+            self.notes[owner] += "\nTheir favourite answer style: " + " ".join(extra)
         if profile.get("kid_safe"):                          # 🧒 kid-safe answers (feature 464)
             self.notes[owner] += ("\nKid-safe mode is on: keep everything suitable for a young child: no swearing, nothing scary, violent, "
                                   "romantic or gross in detail. If a question isn't suitable, kindly suggest asking a parent or teacher.")
@@ -1567,6 +1586,10 @@ class Chat:
         blocks = sandbox.python_blocks(entry["a"])[:2]
         if not blocks:
             return
+        if self.ask_code.get(self.busy_owner):                   # ✋ "ask before running code" is on (feature 653)
+            with self.lock:
+                entry["a"] = entry["a"].rstrip() + "\n\n✋ I didn't run this code, because you asked me to ask first. Press ▶ Run to try it."
+            return
         self._set("checking")
         notes = []
         for code in blocks:
@@ -1989,6 +2012,27 @@ class Chat:
         return note, p
 
     @staticmethod
+    def _consistency(self, chat, q, answer):
+        """An earlier answer, in another chat, to almost the same question, with different numbers: one of them is wrong."""
+        nums = lambda t: {n.replace(",", "") for n in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", t or "") if len(n.replace(",", "")) >= 2}
+        mine = nums(answer)
+        qw = content_words(q)
+        if not mine or len(qw) < 2:
+            return None
+        with self.lock:
+            others = [c for c in self.chats.values() if c.get("owner") == chat.get("owner") and c["id"] != chat["id"]]
+            for c in sorted(others, key=lambda c: -c.get("updated", 0))[:60]:
+                for m in c["messages"][-30:]:
+                    ow = content_words(m.get("fixed") or m["you"])
+                    if not ow or len(qw & ow) / len(qw | ow) < 0.7:
+                        continue
+                    old = " ".join(a_.get("a", "") for a_ in m["answers"])
+                    theirs = nums(old)
+                    if theirs and not (theirs & mine):
+                        return {"chat": c["id"], "title": c["title"], "said": old[:200]}
+        return None
+
+    @staticmethod
     def _cache_key(q):
         q = re.sub(r"\bwhat's\b", "what is", q.lower())
         return " ".join(re.findall(r"[a-z0-9]+", q))
@@ -2298,6 +2342,7 @@ class Chat:
                    "stopped": False, "suggestions": [], "style": old.get("style", "normal"), "length": old.get("length", "medium")}
             c["messages"].append(msg)
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
+            self.busy_owner = c.get("owner")
         self.bot.hold_until = time.time() + 120
         threading.Thread(target=self._work, args=(c, msg, False, False, True), daemon=True).start()
         return c["id"]
@@ -2326,6 +2371,10 @@ class Chat:
             raise ValueError("Type a question first.")
         if not str(owner).startswith("guest-evals"):
             self.last_active = time.time()                    # (the nightly tests wait until nobody has chatted for a while)
+        with self.lock:
+            c0 = self._mine(owner, chat_id) if chat_id else None
+        if c0 and c0.get("ended"):
+            raise ValueError("🛑 This chat has ended, because the messages stayed unkind. You can start a new chat any time.")
         lim = self.time_limit.get(owner) or 0
         if lim and self.usage_of(owner)["today"]["seconds"] >= lim * 60:     # ⏰ today's time limit (feature 482)
             raise ValueError("⏰ That's your %d minutes of Pi AI for today (you set this limit in Settings). Time for a break! "
@@ -2380,6 +2429,7 @@ class Chat:
             if not c["titled"] and len(c["messages"]) == 1:
                 c["title"] = clean_title("", text)            # a first title right away; the AI writes a better one
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
+            self.busy_owner = c.get("owner")
             self._save(c)
         threading.Thread(target=self._work, args=(c, msg, False, compare, suggest), daemon=True).start()
         return c["id"]
@@ -2631,6 +2681,18 @@ class Chat:
             self._save_projects(owner)
         return added
 
+    def set_chat_option(self, owner, chat_id, key, value):
+        """⚙️ Per-chat settings from the settings drawer (feature 628)."""
+        if key not in ("always_smart",):
+            return False
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c:
+                return False
+            c[key] = bool(value)
+            self._save(c)
+            return True
+
     def set_lookup(self, owner, chat_id, on):
         """🔎 Look things up in this chat, or answer from memory only (faster)."""
         with self.lock:
@@ -2661,6 +2723,7 @@ class Chat:
                 msg["vi"] = len(msg["versions"]) - 1
             msg["force_model"] = model if model in ("smart", "fast") else None
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
+            self.busy_owner = c.get("owner")
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         threading.Thread(target=self._work, args=(c, msg, True, False, True), daemon=True).start()
         return c["id"]
@@ -2936,6 +2999,20 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                if safety.unkind(q) and len(q) < 160:             # 🛑 unkind messages: a calm reply, and the chat ends after 3 in a row
+                    chat["unkind"] = chat.get("unkind", 0) + 1
+                    n = chat["unkind"]
+                    with self.lock:
+                        if n >= 3:
+                            chat["ended"] = time.time()
+                        msg["answers"].append({"q": q, "writing": False, "confidence": None, "guarded": "unkind", "seconds": round(time.time() - msg["time"], 1),
+                                               "a": ("🛑 I'm going to end this chat now, because the messages have stayed unkind. You can start a new "
+                                                     "chat any time, and I'll be happy to help." if n >= 3 else
+                                                     "🙂 I'm here to help, and I'll do my best. If my answer was wrong or not what you wanted, tell me what "
+                                                     "you needed and I'll try again." + (" (If the messages stay unkind, I'll end this chat.)" if n == 2 else ""))})
+                        self._save(chat)
+                    continue
+                chat["unkind"] = 0
                 g = safety.guard(q)
                 if g:                                              # 🛡️ answered by Python, never by the AI (found by the safety test set)
                     with self.lock:
@@ -3435,6 +3512,10 @@ class Chat:
                     try:
                         stl, rep = threed.build(code, q, expect=[])
                         base = re.sub(r"[^\w -]", "", re.sub(r"\s*×\s*", "x", said.split(" with ")[0].split(",")[0]))[:40].strip() or "model"
+                        if said.startswith("Changed the model") and prev3d:   # (an edit keeps the model's name, with " v2", " v3"...)
+                            old = re.sub(r" v\d+$", "", prev3d["made3d"].get("name") or "model")
+                            m_v = re.search(r" v(\d+)$", prev3d["made3d"].get("name") or "")
+                            base = "%s v%d" % (old, int(m_v.group(1)) + 1 if m_v else 2)
                         st = self.files.add(chat.get("owner"), base + ".stl", stl)
                         sc = self.files.add(chat.get("owner"), base + ".scad", code.encode())
                         ob = self.files.add(chat.get("owner"), base + ".obj", threed.to_obj(stl, base), made=True)
@@ -3573,8 +3654,11 @@ class Chat:
                 if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
                     self._set("looking")
                     t_look = time.time()
+                    lookup.STALE["used"] = False
                     try:
                         looked = lookup.lookup(q, earlier)
+                        if looked and lookup.STALE["used"]:          # (Wikipedia couldn't be reached: the Pi's older copy was used)
+                            looked["stale"] = lookup.STALE["used"]
                         if not chat.get("incognito"):
                             self.note_search(chat.get("owner"), q, looked and looked.get("title"), time.time() - t_look, bool(looked))
                     except Exception as e:
@@ -3673,7 +3757,7 @@ class Chat:
                 if think and msg.get("think") == "auto":
                     entry["auto_think"] = True                    # (shown: "🤔 Thought first: this looked like a puzzle")
                 # two models: writing, explaining, code, files, thinking and long answers go to the smart one
-                entry["smart"] = msg.get("force_model") == "smart" or msg.get("force_model") != "fast" and bool(notes_used or think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
+                entry["smart"] = msg.get("force_model") == "smart" or chat.get("always_smart") and msg.get("force_model") != "fast" or msg.get("force_model") != "fast" and bool(notes_used or think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
                                       (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
                 temp = 0.85 if again else 0.25 if looked else 0.15 if notes_used else 0.4
@@ -3779,6 +3863,11 @@ class Chat:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
+                    if not stopped and entry.get("a") and not chat.get("incognito"):
+                        other = self._consistency(chat, q, entry["a"])    # 🔁 did it say something different in another chat? (feature 105)
+                        if other:
+                            with self.lock:
+                                entry["inconsistent"] = other
                     if looked and not stopped and not entry.get("b") and not chat.get("incognito") and entry.get("confidence") == "checked":
                         self._cache_put(chat.get("owner"), q, entry, looked)
                 if (compare and len(questions) == 1 and not found and not want_file and not want_3d and not CODEY.search(q) and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")

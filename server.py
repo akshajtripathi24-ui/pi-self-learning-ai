@@ -38,6 +38,7 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import evals
+import apifiles
 import files
 import apikeys
 import subprocess
@@ -131,7 +132,8 @@ class Lab:
         self.chat.files = self.files
         self.images.helper = self.improve_prompt
         self.images.describer = self.describe_picture
-        self.evals = evals.Evals(self.chat, DATA)          # 📈 the trap and safety test sets (run every night)
+        self.evals = evals.Evals(self.chat, DATA)
+        self.batches = apifiles.Batches(self)              # 📦 message batches for the API          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -241,17 +243,22 @@ class Lab:
         for m in msgs[-20:]:
             if isinstance(m, dict) and m.get("role") in ("user", "assistant"):
                 convo.append({"role": m["role"], "content": text_of(m.get("content"))[:4000]})
+        docs = apifiles.documents_from(msgs[-1], self.files, body.get("_owner"))   # 📎 documents in the question (feature 685)
+        if docs:
+            convo.insert(1 if convo and convo[0]["role"] == "system" else 0, {"role": "system", "content": apifiles.docs_prompt(docs)})
         q = convo[-1]["content"].strip()
+        if not q and docs:
+            q = convo[-1]["content"] = "Summarize the document."
         if not q:
             raise ValueError("The last message is empty.")
         checked, text = None, None
         if schema is not None or (your_tools and kind != "none"):
             return self._api_structured(body, convo, schema, your_tools, kind, only)
-        found = mathengine.find_problem(q)
+        found = None if docs else mathengine.find_problem(q)
         if found:
             checked, text = "math engine", describe(*found)
         else:
-            tool = tools.find(q)
+            tool = None if docs else tools.find(q)
             if tool:
                 checked, text = "python", tool["text"]
         if text is None:
@@ -272,7 +279,8 @@ class Lab:
             on_text(text.strip())
         words_in = sum(len(m["content"].split()) for m in convo)
         return {"id": "msg_" + secrets.token_hex(12), "type": "message", "role": "assistant", "model": "pi-ai-2",
-                "content": [{"type": "text", "text": text.strip()}], "stop_reason": "end_turn", "stop_sequence": None,
+                "content": apifiles.cite(text.strip(), docs) if any(d["cite"] for d in docs) else [{"type": "text", "text": text.strip()}],
+                "stop_reason": "end_turn", "stop_sequence": None,
                 "usage": {"input_tokens": round(words_in * 1.3), "output_tokens": round(len(text.split()) * 1.3)},
                 "pi_ai": {"checked_by": checked, "model": self.bot.llm.model_name}}
 
@@ -815,6 +823,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chatbot_status())
             if path == "/api/voice":
                 return self._send(200, lab.voice_ready())
+            if path.startswith(("/v1/files", "/v1/messages/batches")):   # 📎📦 files and batches (with an API key)
+                return self._api_get(path)
             if path == "/v1/models":
                 if not lab.bot.llm.model_name:
                     lab.bot.llm.check()
@@ -990,6 +1000,56 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(code, b"")
         return self._send(code, answer)
 
+    def _api_owner(self):
+        key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+        owner, err = self.lab.apikeys.check(key)
+        if err:
+            self._send(err[0], {"type": "error", "error": {"type": "authentication_error" if err[0] == 401 else "rate_limit_error", "message": err[1]}})
+            return None
+        return owner
+
+    def _api_get(self, path, delete=False):
+        lab = self.lab
+        owner = self._api_owner()
+        if not owner:
+            return
+        nf = lambda what: self._send(404, {"type": "error", "error": {"type": "not_found_error", "message": "No %s with that id." % what}})
+        if path == "/v1/files" and not delete:
+            return self._send(200, {"data": [apifiles.file_info(i) for i in lab.files.list(owner)][:100], "has_more": False})
+        m_ = re.match(r"/v1/files/(\w+)(/content)?$", path)
+        if m_:
+            info = next((i for i in lab.files.list(owner) if i["id"] == m_.group(1)), None)
+            if not info:
+                return nf("file")
+            if delete:
+                lab.files.delete(owner, info["id"])
+                return self._send(200, {"id": info["id"], "type": "file_deleted"})
+            if m_.group(2):
+                data = lab.files.raw(owner, info["id"])
+                if data is None:
+                    return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "Sign in to Pi AI in a browser first, so the file can be unlocked."}})
+                return self._send(200, data, ctype=info.get("mime") or "application/octet-stream")
+            return self._send(200, apifiles.file_info(info))
+        if path == "/v1/messages/batches" and not delete:
+            return self._send(200, {"data": lab.batches.list(owner), "has_more": False})
+        m_ = re.match(r"/v1/messages/batches/(\w+)(/results)?$", path)
+        if m_ and not delete:
+            b = lab.batches.get(owner, m_.group(1))
+            if not b:
+                return nf("batch")
+            if m_.group(2):
+                if not b["ended"]:
+                    return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "The batch hasn't finished yet."}})
+                return self._send(200, lab.batches.results(b).encode(), ctype="application/x-jsonl")
+            return self._send(200, lab.batches.view(b))
+        return self._send(404, {"type": "error", "error": {"type": "not_found_error", "message": "Unknown API address."}})
+
+    def do_DELETE(self):
+        path = urlparse(self.path).path
+        if path.startswith("/v1/files/"):
+            return self._api_get(path, delete=True)
+        return self._send(404, {"error": "Not found."})
+
     def _api(self, path):
         lab = self.lab
         key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
@@ -997,13 +1057,42 @@ class Handler(BaseHTTPRequestHandler):
         if err:
             return self._send(err[0], {"type": "error", "error": {"type": "authentication_error" if err[0] == 401 else "rate_limit_error", "message": err[1]}})
         n = int(self.headers.get("Content-Length") or 0)
+        if path == "/v1/files":                                # 📎 upload a file (feature 686)
+            if n > 14 * 1024 * 1024:
+                return self._send(413, {"type": "error", "error": {"type": "request_too_large", "message": "Files can be up to 10 MB."}})
+            raw = self.rfile.read(n) if n else b""
+            name = (parse_qs(urlparse(self.path).query).get("filename") or [""])[0]
+            if "json" in (self.headers.get("Content-Type") or ""):
+                try:
+                    j = json.loads(raw)
+                    name, raw = j.get("filename") or name, base64.b64decode(j.get("data") or "")
+                except (ValueError, AttributeError):
+                    return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": "Send {\"filename\", \"data\": base64}."}})
+            if owner not in lab.files.keys:
+                return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "Sign in to Pi AI in a browser first (once since the Pi started), so your files can be locked with your key."}})
+            try:
+                info = lab.files.add(owner, name or "file.txt", raw)
+            except ValueError as e:
+                return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": str(e)}})
+            return self._send(200, apifiles.file_info(info))
         if n > 300000:
             return self._send(413, {"type": "error", "error": {"type": "request_too_large", "message": "That request is too big."}})
         try:
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
         except ValueError:
             return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": "The body isn't valid JSON."}})
+        if isinstance(body, dict):
+            body["_owner"] = owner
         try:
+            if path == "/v1/messages/batches":                 # 📦 message batches (feature 682)
+                return self._send(200, lab.batches.create(owner, body))
+            m_ = re.match(r"/v1/messages/batches/([\w]+)/cancel$", path)
+            if m_:
+                b = lab.batches.get(owner, m_.group(1))
+                if not b:
+                    return self._send(404, {"type": "error", "error": {"type": "not_found_error", "message": "No batch with that id."}})
+                b["cancel"] = True
+                return self._send(200, lab.batches.view(b))
             if path == "/v1/messages" and isinstance(body, dict) and body.get("stream") is True:
                 return self._api_stream(body)
             if path == "/v1/messages":
@@ -1356,6 +1445,8 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     ok = False
                 return self._send(200 if ok else 400, {"ok": ok})
+            if path == "/api/chat/option":
+                return self._send(200, {"ok": lab.chat.set_chat_option(me, str(body.get("chat", "")), str(body.get("key", "")), body.get("value"))})
             if path == "/api/chat/lookup":
                 return self._send(200, {"ok": lab.chat.set_lookup(me, str(body.get("chat", "")), bool(body.get("on")))})
             if path == "/api/chat/regenerate":

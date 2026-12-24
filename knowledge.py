@@ -1,11 +1,11 @@
 """📓 Your own projects as a knowledge source (features 312, 313).
 
-It reads the Markdown and HTML in your project folders on the Pi: their READMEs, guides and build logs, and project
+It reads the Markdown, HTML, text, subtitle (.srt) and Word files in your project folders on the Pi: their READMEs, guides and build logs, and project
 pages. "How did I fix the servo stutter?" then finds the build-log entry and answers from it, saying which file it's from.
 
 Which folders: KNOWLEDGE_DIRS in the environment (folders separated by ":"), or by default this app's own folder and
 every project folder next to it (like ~/selflearning, ~/iss-tracker…), plus ~/my-projects if it's there.
-Only .md and .html files, up to 300 files and 2 MB each, and it never leaves those folders. Nothing is sent anywhere.
+Only .md, .html, .txt, .srt and .docx files (like Robotics Decoded scripts), up to 300 files and 2 MB each, and it never leaves those folders. Nothing is sent anywhere.
 """
 import html
 import os
@@ -49,7 +49,7 @@ def _files(root):
         if dirpath.count(os.sep) - root.count(os.sep) > 3:
             dirnames[:] = []
         for f in sorted(filenames):
-            if f.lower().endswith((".md", ".html")):
+            if f.lower().endswith((".md", ".html", ".txt", ".srt", ".docx")):
                 p = os.path.join(dirpath, f)
                 try:
                     if os.path.getsize(p) <= 2_000_000:
@@ -68,6 +68,16 @@ def _sections(path, root):
         return []
     project = os.path.basename(root)
     rel = os.path.relpath(path, root)
+    if path.lower().endswith(".docx"):                     # 🎬 your video scripts and Word notes (feature 314)
+        try:
+            import docx
+            d = docx.Document(path)
+            raw = "\n".join(("## " if p.style.name.lower().startswith("heading") else "") + p.text for p in d.paragraphs)
+        except Exception:
+            return []
+    elif path.lower().endswith(".srt"):                    # subtitles: the words only, in paragraphs of about 8 lines
+        lines = [l.strip() for l in raw.splitlines() if l.strip() and not re.match(r"^\d+$|^\d\d:\d\d:\d\d", l.strip())]
+        raw = "\n\n".join(" ".join(lines[i:i + 8]) for i in range(0, len(lines), 8))
     if path.lower().endswith(".html"):
         raw = re.sub(r"(?is)<(script|style|nav|footer)\b.*?</\1>", " ", raw)
         raw = re.sub(r"(?i)<h([1-4])[^>]*>", lambda m: "\n" + "#" * int(m.group(1)) + " ", raw)

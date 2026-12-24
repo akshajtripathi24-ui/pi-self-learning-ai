@@ -536,7 +536,7 @@ class Accounts:
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
                 "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""), "ai_name": p.get("ai_name", ""), "ai_logo": p.get("ai_logo", ""), "kid_safe": bool(p.get("kid_safe")),
-                "time_limit": p.get("time_limit", 0), "alerts": [dict(x) for x in self.unseen_alerts(s)],
+                "time_limit": p.get("time_limit", 0), "ask_code": bool(p.get("ask_code")), "chat_style": p.get("chat_style") or {}, "alerts": [dict(x) for x in self.unseen_alerts(s)],
                 "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
@@ -557,6 +557,13 @@ class Accounts:
         if "ai_logo" in changes:
             lg = str(changes["ai_logo"] or "").strip()
             p["ai_logo"] = lg if len(lg) <= 8 else ""            # (one emoji)
+        if "ask_code" in changes:                            # ✋ ask before running code (feature 653)
+            p["ask_code"] = bool(changes["ask_code"])
+        if "chat_style" in changes and isinstance(changes["chat_style"], dict):   # ⚙️ favourite length and style, kept on the Pi (feature 334)
+            cs = changes["chat_style"]
+            p["chat_style"] = {"length": cs.get("length") if cs.get("length") in ("short", "normal", "long") else "normal",
+                               "tone": cs.get("tone") if cs.get("tone") in ("friendly", "simple", "formal", "fun") else "friendly",
+                               "emoji": bool(cs.get("emoji", True))}
         if "time_limit" in changes:                          # ⏰ a daily time limit, in minutes of answering (feature 482)
             v = changes["time_limit"]
             p["time_limit"] = int(v) if str(v).isdigit() and int(v) in (0, 15, 30, 45, 60, 90, 120, 180) else 0
