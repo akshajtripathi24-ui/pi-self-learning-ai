@@ -1787,6 +1787,39 @@ class Chat:
                     self._run_plan(chat, msg, q)
                     continue
                 docs2 = [f for f in (msg.get("files") or []) if f.get("kind") != "image"]
+                if len(docs2) == 1 and studytools.SUMMARY_ASK.search(q) and self.files:   # 📄 bullets with page numbers, checked by Python
+                    got = self.files.get(chat.get("owner"), docs2[0]["id"])
+                    paged = studytools.paged_text(got[1]) if got else None
+                    if paged:
+                        text_, pages, cut = paged
+                        self._set("reading")
+                        try:
+                            with self.bot.llm.smart():
+                                raw = self.bot.llm.chat([{"role": "system", "content": (
+                                    "Summarize the document in 4 to 8 bullet points for a student. Each point is one short sentence "
+                                    "using the document's own words where you can, and 'page' is the page it comes from. Cover the "
+                                    "whole document, in order. Don't add anything that isn't in it.")},
+                                    {"role": "user", "content": text_}], max_tokens=700, temperature=0.2, schema=studytools.PAGES_SCHEMA)
+                            pts, fixed, dropped = studytools.check_pages(json.loads(raw)["points"], pages)
+                        except Exception as e:
+                            pts = None
+                            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Page summary didn't work:", repr(e)[:200], flush=True)
+                        if pts:
+                            text = "📄 **%s**, in %d points:\n\n%s" % (got[0]["name"], len(pts), "\n".join("- %s *(p. %d)*" % (x["point"].strip(), x["page"]) for x in pts))
+                            notes = ["Python checked that each point matches the page it names"]
+                            if fixed:
+                                notes.append("%d page number%s corrected" % (fixed, " was" if fixed == 1 else "s were"))
+                            if dropped:
+                                notes.append("%d point%s left out because %s match any page" % (dropped, "" if dropped == 1 else "s", "it didn't" if dropped == 1 else "they didn't"))
+                            if cut:
+                                notes.append("it's a long document, so each of its %d pages was shortened to fit, and details may be missing" % len(pages))
+                            text += "\n\n*%s.*" % "; ".join(notes)
+                            with self.lock:
+                                msg["answers"].append({"q": q, "a": text, "writing": False, "confidence": "checked" if not cut else None,
+                                                       "checked_by": "python", "model": self.bot.llm.used(), "smart": True,
+                                                       "seconds": round(time.time() - msg["time"], 1)})
+                                self._save(chat)
+                            continue
                 if len(docs2) == 2 and re.search(r"\b(?:compare|comparison|differences?|diff|what\s+changed|changes|what'?s\s+new)\b", q, re.I):
                     got = [self.files.get(chat.get("owner"), f["id"]) if self.files else None for f in docs2]
                     if all(got):                                   # 🆚 two documents: Python lists the exact differences

@@ -332,3 +332,51 @@ def think_summary(text, most=3):
     if not keep:                                           # (no real conclusion or calculation: no summary, rather than a useless one)
         return None
     return {"points": [units[i] for i in keep], "steps": len(units)}
+
+
+# ---------------------------------------------------------------- 📄 summarize a document into bullets with page numbers (feature 695)
+SUMMARY_ASK = re.compile(r"\b(?:summari[sz]e|summary|key\s+points|main\s+points|bullet\s+points|tl;?dr)\b", re.I)
+PAGES_SCHEMA = {"type": "object", "properties": {"points": {"type": "array", "minItems": 3, "maxItems": 8, "items": {
+    "type": "object", "properties": {"point": {"type": "string"}, "page": {"type": "integer", "minimum": 1}}, "required": ["point", "page"]}}},
+    "required": ["points"]}
+_STOP = set("this that with from they them their there have has were was are and the for not but you your into about which when what will would "
+            "could should than then also just like more most some such only other over very each many much been being".split())
+
+
+def _content(t):
+    return {w for w in re.findall(r"[a-z0-9]+", (t or "").lower()) if len(w) >= 4 and w not in _STOP}
+
+
+def paged_text(parts, budget=6000):
+    """The pages of a document, shortened evenly to fit a small model: (text for the AI, {page: full text}, shortened?)."""
+    pages = {}
+    for label, text in parts:
+        m = re.fullmatch(r"page\s+(\d+)", label or "", re.I)
+        if m:
+            pages[int(m.group(1))] = (pages.get(int(m.group(1)), "") + " " + text).strip()
+    if len(pages) < 2:
+        return None
+    each = max(200, budget // len(pages))
+    cut = any(len(t) > each for t in pages.values())
+    return "\n\n".join("[Page %d]\n%s" % (n, t[:each]) for n, t in sorted(pages.items())), pages, cut
+
+
+def check_pages(points, pages):
+    """Each point must match the page it names (shared key words). A wrong page number is corrected; a point that
+    matches no page is left out. Returns (kept points, how many corrected, how many left out)."""
+    kept, fixed, dropped = [], 0, 0
+    for p in points:
+        words = _content(p["point"])
+        if not words:
+            dropped += 1
+            continue
+        score = {n: len(words & _content(t)) / len(words) for n, t in pages.items()}
+        best = max(score, key=lambda n: (score[n], -n))
+        if score.get(p["page"], 0) >= 0.3:
+            kept.append(p)
+        elif score[best] >= 0.3:
+            kept.append({"point": p["point"], "page": best})
+            fixed += 1
+        else:
+            dropped += 1
+    return kept, fixed, dropped

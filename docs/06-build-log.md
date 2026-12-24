@@ -1325,3 +1325,15 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 - The thinking summary from #116 now shows nothing when the thinking has no real conclusion, rather than two lines that repeat the question.
 
 **Tested:** train 9:40 + 2 h 35 → 12:15 pm, **no**. Bus 9:10 → 11:45 am, **yes**. Movie 7:30 pm + 2 h 15 → 9:45 pm, before midnight. Flight 11:50 pm + 3 h → 2:50 am the next day. 45 minutes before 1:15 pm → 12:30 pm. All 998 test questions were run through the old and new tools: no other answer changed.
+
+### 118. 📄 Summarize a document into bullet points, with page numbers
+**New:** attach a PDF (or another file with pages) and ask "summarize this in bullet points". You get 4 to 8 points, each with its page number. **Python checks every point against the page it names**, using the key words they share:
+- a point that fits another page better gets the right page number
+- a point that fits no page is left out
+- the answer says how many of each
+
+For a long document, each page is shortened evenly to fit the Pi's AI, and the answer says so.
+
+**Tested:**
+- With a 5-page PDF about robot sensors, on a phone and a computer with no errors, one run gave 5 points and another 7. Every point was correct and on the right page, including details like the HC-SR04's 40 kHz.
+- In a Python test, a point given the wrong page (1 instead of 3) was corrected, and a made-up point ("robots run on solar power from the moon") was left out.
