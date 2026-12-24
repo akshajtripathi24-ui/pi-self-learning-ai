@@ -288,7 +288,7 @@ def _fetch(url, timeout):
 
 
 def _query(params, timeout):
-    return _get(dict(params, action="query", prop="extracts|pageprops", explaintext="1", exsectionformat="wiki",
+    return _get(dict(params, action="query", prop="extracts|pageprops|info", explaintext="1", exsectionformat="wiki",
                      redirects="1"), timeout).get("query", {})
 
 
@@ -359,6 +359,8 @@ def _search(words, question, timeout):
     if not ranked:
         return None
     found = _query({"titles": ranked[0]["title"]}, timeout).get("pages", [])
+    if found and _usable(found[0]):                           # 🔗 the other good search results: related topics (feature 321)
+        found[0]["related"] = [p["title"] for p in ranked[1:4] if not p.get("title", "").startswith("List of")]
     return found[0] if found and _usable(found[0]) else None
 
 
@@ -411,7 +413,9 @@ def lookup(question, earlier="", timeout=6):
         if text and desc:                                    # Wikipedia's one-line description: "Smartphone made by Apple"
             text = "%s: %s. %s" % (_as_asked(title, question), desc.rstrip("."), text)
         if text:
-            found.append({"title": _as_asked(title, question), "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text})
+            found.append({"title": _as_asked(title, question), "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text,
+                          "updated": (page.get("touched") or "")[:10] or None,      # 📅 when the page last changed (feature 64)
+                          "related": page.get("related") or []})
     if not found:
         return None
     if len(found) == 1:

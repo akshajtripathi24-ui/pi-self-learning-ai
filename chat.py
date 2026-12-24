@@ -39,6 +39,8 @@ import moretools
 import knowledge
 import articles
 import safety
+import filetools
+import claims
 import creators
 import agent as agentlib
 import tempfile
@@ -193,6 +195,14 @@ def finish(entry, looked):
         bad = [q for q in QUOTE.findall(a) if flat(q) not in flat(looked.get("text", ""))]
         if bad:
             entry["bad_quotes"] = bad[:3]
+    if entry.get("remembered"):                             # (only the memories the answer really used are listed)
+        entry["remembered"] = [m for m in entry["remembered"] if len(content_words(m) & content_words(a)) >= 2]
+    if looked and looked.get("text") and a.strip():          # 🔍 each sentence against the sources, and rounded numbers
+        try:
+            entry["claims"] = claims.check(a, looked["text"], entry.get("q", ""))
+            entry["numnotes"] = claims.number_notes(a, looked["text"])
+        except Exception:
+            pass
     if entry.get("checked") in ("exact", "facts", "replaced", "file"):
         conf = "checked"
     elif entry.get("guess") or entry.get("balanced"):
@@ -200,7 +210,7 @@ def finish(entry, looked):
     elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
         conf = "unsure"
     else:
-        conf = "notes" if entry.get("notes") else "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") and any(len(content_words(m) & content_words(entry.get("a") or "")) >= 2 for m in entry["remembered"]) else "memory"
+        conf = "notes" if entry.get("notes") else "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
     entry["confidence"] = conf
 
 
@@ -322,6 +332,7 @@ SLASH = {"/wiki": "Look it up and answer: ", "/math": "", "/quiz": None, "/image
          "/summarize": "Summarize this: ", "/translate": "Translate this: ",
 }
 # ✍️ rewrite tools for your own text (feature 206): they only rewrite it, they never answer it (handled before everything else)
+SHOW_WORK = re.compile(r"\b(?:show\s+(?:your|the|all)\s+(?:work|working|steps)|step\s+by\s+step|explain\s+(?:each|every)\s+step|work\s+it\s+out)\b", re.I)
 REWRITE = {"grammar": "Fix only the spelling, grammar and punctuation (including 'me and him went' → 'he and I went'). Keep the writer's own words, voice and meaning.",
            "formal": "Make it formal and polite, as if for a teacher or a company. Keep the meaning.",
            "shorter": "Make it about half as long. Keep the important points.",
@@ -993,6 +1004,68 @@ class Chat:
             return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
 
     # ------------------------------------------------------------ 🧰 makers: the AI fills a JSON shape, Python checks it and builds the reply
+    ART_EDIT = re.compile(r"^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:make|change|add|remove|delete|put|use|turn|move|swap|replace|give|set|"
+                          r"rename|center|centre|fix)\b.{2,160}$", re.I)
+    ART_WORDS = re.compile(r"\b(?:it|title|heading|button|buttons|colou?rs?|background|font|text|page|question|questions|card|cards|bigger|"
+                           r"smaller|darker|lighter|bold|red|blue|green|yellow|purple|orange|pink|black|white|dark\s+mode|score|timer|picture|"
+                           r"image|layout|border|shadow|rounded)\b", re.I)
+
+    def _artifact_edit(self, chat, msg, q, history):
+        """✏️ Feature 361: the last answer had an artifact (a ```html page), and this asks for a change to it. The AI rewrites the
+        page; Python checks it's still a whole page, and says how many lines changed. The old version stays in the panel."""
+        if not (self.ART_EDIT.match(q) and self.ART_WORDS.search(q)) or not history:
+            return False
+        last = history[-1]
+        prev = next((a for a in reversed(last.get("answers") or []) if "```html" in (a.get("a") or "")), None)
+        if not prev:
+            return False
+        old = re.findall(r"```html\s*\n(.*?)```", prev["a"], re.S)[-1]
+        if len(old) > 12000:
+            with self.lock:
+                msg["answers"].append({"q": q, "writing": False, "confidence": None,
+                                       "a": "✏️ That page is too big for the Pi's AI to rewrite in one go (%d characters). Ask for a smaller one." % len(old)})
+                self._save(chat)
+            return True
+        self._set("writing")
+        try:
+            with self.bot.llm.smart():
+                out = self.bot.llm.chat([{"role": "system", "content": "You edit web pages. Change the page exactly as asked, and keep everything "
+                                                                      "else the same (all its text, questions, answers and scripts). Write the whole new "
+                                                                      "page in one ```html block, and nothing after it."},
+                                         {"role": "user", "content": "The page:\n```html\n%s\n```\n\nThe change: %s" % (old, q)}],
+                                        max_tokens=min(3500, len(old) // 3 + 500), temperature=0.2)
+        except Exception as e:
+            out = ""
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Artifact edit didn't work:", repr(e)[:150], flush=True)
+        new = (re.findall(r"```html\s*\n(.*?)(?:```|$)", out, re.S) or [""])[-1].strip()
+        problems = []
+        if len(new) < len(old) * 0.6:
+            problems.append("it came back much shorter, so parts may be missing")
+        if re.search(r"</html>", old, re.I) and not re.search(r"</html>", new, re.I):
+            problems.append("it was cut off before the end")
+        if old.count("<script") != new.count("<script"):
+            problems.append("its scripts changed")
+        if not new or (problems and len(new) < len(old) * 0.3):
+            text = "✏️ I couldn't change that page this time (the AI's new version was broken). Try saying the change another way."
+        else:
+            d = sum(1 for l in difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0) if l[:1] in "+-" and not l.startswith(("+++", "---")))
+            text = ("✏️ **Changed:** %s. Python compared the versions: %d line%s changed. Press **▶ Open** to see it (the old version is still in the answer above).%s\n\n```html\n%s\n```" % (
+                q.strip().rstrip("."), d, "" if d == 1 else "s", ("\n\n⚠️ Check it: " + "; ".join(problems) + ".") if problems else "", new))
+        with self.lock:
+            msg["answers"].append({"q": q, "a": text, "writing": False, "confidence": None, "model": self.bot.llm.used(), "smart": True,
+                                   "seconds": round(time.time() - msg["time"], 1)})
+            self._save(chat)
+        return True
+
+    def share_artifact(self, owner, html_, title):
+        """🔗 Feature 375: a copy of one artifact at a link that only opens on your home network."""
+        if not html_ or len(html_) > 400000:
+            return None
+        tok = "a" + secrets.token_urlsafe(12)
+        with open(os.path.join(self._share_dir(), tok + ".json"), "w") as f:
+            json.dump({"html": html_, "title": str(title or "Artifact")[:80], "owner": owner, "shared": time.time()}, f)
+        return tok
+
     def _article_job(self, chat, msg, q, history):
         """📖 Features 304 and 320. Returns True if it answered."""
         m = articles.SUMMARY.match(q)
@@ -1079,7 +1152,7 @@ class Chat:
         owner = chat.get("owner")
         entry = {"q": q, "writing": False, "confidence": None, "model": None if exact else self.bot.llm.used()}
         if exact:
-            entry.update(checked="exact", checked_by="python")
+            entry.update(checked="exact", checked_by="python", confidence="checked")
         if self.files:
             try:
                 name, blob = makefiles.make("docx", creators.worksheet_markdown(sheet), sheet["title"][:60])
@@ -1116,6 +1189,8 @@ class Chat:
             job = ("quiz", m.group(2).strip(), min(10, int(m.group(1) or m.group(3) or 5)))
         elif (m := cr.CARDS.search(q)):
             job = ("cards", m.group(2).strip(), min(20, int(m.group(1) or 8)))
+        elif cr.LOGIC.search(q) and len(q) > 60:
+            job = ("logic", q, None)
         elif (m := cr.WORKSHEET.search(q)):
             job = ("worksheet", m.group(2).strip(), min(20, int(m.group(1) or m.group(3) or 10)))
         elif (m := cr.STORY.search(q)):
@@ -1171,6 +1246,11 @@ class Chat:
                                              "many piano tuners are in Chicago': start: people in Chicago, 2700000 people; divided by: people per home, 2.5; "
                                              "times: share of homes with a piano, 0.05; divided by: pianos one tuner looks after, 1000. For 'how many X fit "
                                              "in Y': start with Y's volume, then divide by one X's volume, in the same units." % topic, 450),
+            "logic": lambda: (cr.LOGIC_SCHEMA, "Turn this logic puzzle into data for a solver. 'people': the names. 'categories': each kind of thing "
+                                       "they have (like pet or color), with exactly one value per person. 'rules': one Python condition per clue, "
+                                       "using category(name), like: pet('Ann') != 'cat'   or   color('Ben') == 'red'   or   (pet('Cal') == 'dog') == "
+                                       "(color('Cal') == 'blue'). Only use the categories the puzzle names. Write exactly one rule per clue, "
+                                       "and nothing that isn't a clue.", 700),
             "worksheet": lambda: (cr.S(title=cr.STR, questions=cr.ARR(cr.S(question=cr.STR, answer=cr.STR), num or 10, num or 10)), "Write a %d-question worksheet about %s for a student, with short-answer questions "
                                            "(no multiple choice) and the correct answer to each, in a few words. The facts must be correct." % (num or 10, topic),
                                            150 + 90 * (num or 10)),
@@ -1185,6 +1265,18 @@ class Chat:
         sheet = cr.arithmetic_sheet(topic, num or 10) if kind == "worksheet" else None
         if sheet:                                              # ➕ arithmetic: Python writes the problems and the exact answers
             return self._worksheet_done(chat, msg, q, sheet, exact=True)
+        if kind == "logic":                                    # 🧩 simple puzzles: Python reads the clues itself (the small AI invented clues)
+            parsed = cr.parse_logic(q)
+            if parsed:
+                sols, bad, tried = cr.solve_logic(parsed)
+                entry = {"q": q, "writing": False, "confidence": None, "a": cr.logic_reply(parsed, sols, bad, tried).replace(
+                    "The AI turned it into", "Python read the clues as").replace("rules, and Python tried", "rules and tried"), "seconds": round(time.time() - msg["time"], 1)}
+                if len(sols) == 1:
+                    entry.update(checked="exact", checked_by="python", confidence="checked")
+                with self.lock:
+                    msg["answers"].append(entry)
+                    self._save(chat)
+                return True
         schema, system, mt = plans[kind]()                     # (only the plan for this job is built)
         user = extra if kind.startswith("chat") else q
         self._set("writing")
@@ -1224,6 +1316,15 @@ class Chat:
                     f = self.files.add(owner, name, blob, made=True)
                     entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
                 text = "📒 Notes from this chat (also as a Word file below):\n\n" + md
+            elif kind == "logic":
+                try:
+                    sols, bad, tried = cr.solve_logic(data)
+                except ValueError as e:
+                    text = "🧩 I couldn't set up a solver for this puzzle (%s). Try writing the clues as short sentences, one per line." % e
+                else:
+                    text = cr.logic_reply(data, sols, bad, tried)
+                    if len(sols) == 1 and not bad:
+                        entry.update(checked="exact", checked_by="python", confidence="checked")
             elif kind == "worksheet":
                 return self._worksheet_done(chat, msg, q, cr.check_worksheet(data), exact=False)
             elif kind == "story":
@@ -1268,6 +1369,24 @@ class Chat:
         return True
 
     # ------------------------------------------------------------ 🧑‍🏫 explain code line by line, or suggest fixes (feature 691)
+    def _step_check(self, entry, q):
+        """🔎 Feature 255: a second pass reads the steps, looking for a mistake. It can't prove the steps right, so it only
+        says what it found."""
+        self._set("checking")
+        try:
+            with self.bot.llm.smart(False):
+                out = self.bot.llm.chat([{"role": "system", "content": "You check a student's worked answer. Read each step carefully and check "
+                                                                      "its arithmetic and logic. If every step is right, reply exactly: OK. Otherwise reply: "
+                                                                      "Step N: what is wrong, in one sentence."},
+                                         {"role": "user", "content": "The question: %s\n\nThe worked answer:\n%s" % (q, entry["a"][:3000])}],
+                                        max_tokens=90, temperature=0)
+        except Exception:
+            return
+        out = re.sub(r"\s+", " ", re.sub(r"(?i)\bwhat\s+is\s+wrong\??:?", "", out)).strip()
+        out = re.sub(r"^(Step\s+\d+)\s*:?\s*:\s*", r"\1: ", out)
+        with self.lock:
+            entry["stepcheck"] = "ok" if re.match(r"^\W*ok\b", out, re.I) else out[:260]
+
     def _run_code_check(self, entry, q):
         """🧪 Feature 71: Python it wrote is run in the sandbox. It works: the real output goes under it. It fails: the AI gets one
         go at fixing it (the fix is run too). Code for hardware (machine, RPi.GPIO…) or that asks for typing isn't run."""
@@ -1656,6 +1775,30 @@ class Chat:
             note += " The project's instructions (follow them): %s" % p["instructions"]
         return note, p
 
+    @staticmethod
+    def _cache_key(q):
+        q = re.sub(r"\bwhat's\b", "what is", q.lower())
+        return " ".join(re.findall(r"[a-z0-9]+", q))
+
+    def _cache_get(self, owner, q, days=30):
+        """⚡ Feature 106: the same question, answered and checked against sources in the last 30 days."""
+        mem = self.memory.get(owner) or {}
+        hit = (mem.get("cache") or {}).get(self._cache_key(q))
+        return hit if hit and time.time() - hit["time"] < days * 86400 else None
+
+    def _cache_put(self, owner, q, entry, looked):
+        if not owner or owner.startswith("guest-") or not entry.get("a") or entry.get("unchecked") or len(entry["a"]) > 4000:
+            return
+        with self.lock:
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            c = mem.setdefault("cache", {})
+            c[self._cache_key(q)] = {"a": entry["a"], "time": time.time(), "sources": entry.get("sources") or [], "checked": entry.get("checked"),
+                                     "confidence": entry.get("confidence")}
+            if len(c) > 150:
+                for k in sorted(c, key=lambda k: c[k]["time"])[:len(c) - 150]:
+                    del c[k]
+            self._save_memory(owner)
+
     def level_note(self, owner):
         """📈 Your level in math and coding, so answers fit you. 🎯 And an open goal that matches gets a check-in."""
         mem = self.memory.get(owner) or {}
@@ -1685,7 +1828,7 @@ class Chat:
             mem["searches"] = mem["searches"][-200:]
             self._save_memory(owner)
 
-    def memory_note(self, owner, q):
+    def memory_note(self, owner, q, project=None):
         """What the AI is told from your memory: things about you (your name, what you're building) always, and the rest
         only if they share an important word with the question."""
         mem = self.memory.get(owner)
@@ -1694,7 +1837,8 @@ class Chat:
         if not mem or not mem.get("on") or not mem["items"]:
             return "", []
         qw = content_words(q)
-        use = [i for i in mem["items"] if re.search(r"\b(?:my name|call me|i am|i'm|i have|i use|my (?:robot|project|teacher|class|school))\b", i["text"], re.I)
+        items = [i for i in mem["items"] if not i.get("project") or i["project"] == project]   # (a project's memories stay in it)
+        use = [i for i in items if re.search(r"\b(?:my name|call me|i am|i'm|i have|i use|my (?:robot|project|teacher|class|school))\b", i["text"], re.I)
                or qw & content_words(i["text"])][-8:]
         if not use:
             return "", []
@@ -1803,7 +1947,7 @@ class Chat:
                                           "offset": max(0, len(c["messages"]) - 60),
                                           "summarized": (c.get("summary") or {}).get("upto", 0),
                                           "branches": {k: {"n": len(b["tails"]), "cur": b["cur"]} for k, b in c.get("branches", {}).items()},
-                                          "messages": c["messages"][-60:]})) if c else None
+                                          "messages": [dict(m, versions=len(m["versions"])) if m.get("versions") else m for m in c["messages"][-60:]]})) if c else None
             mine = self.busy and self.chats.get(self.busy_chat, {}).get("owner") == owner
             return {"chats": self._list(owner), "chat": chat,      # (a copy: the answer keeps changing while it's written)
                     "busy": self.busy, "busy_chat": self.busy_chat if mine else None, "someone_else": self.busy and not mine,
@@ -2231,12 +2375,34 @@ class Chat:
             if self.busy or not c or not c["messages"]:
                 return None
             msg = c["messages"][-1]
+            if msg["answers"] and any(a.get("a") for a in msg["answers"]):   # ◀ 1/2 ▶: the old answer is kept as a version (feature 182)
+                vs = msg.setdefault("versions", [])
+                if not vs:
+                    vs.append(msg["answers"])
+                else:
+                    vs[msg.get("vi", len(vs) - 1)] = msg["answers"]
+                vs[:] = vs[-9:]
             msg["answers"], msg["error"], msg["stopped"], msg["suggestions"] = [], None, False, []
+            if msg.get("versions"):
+                msg["versions"].append(msg["answers"])
+                msg["vi"] = len(msg["versions"]) - 1
             msg["force_model"] = model if model in ("smart", "fast") else None
             self.busy, self.busy_chat, self.stop_asked, self.cut_in = True, c["id"], False, False
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         threading.Thread(target=self._work, args=(c, msg, True, False, True), daemon=True).start()
         return c["id"]
+
+    def show_version(self, owner, chat_id, msg_time, k):
+        """◀ ▶ Switch the answer shown to an earlier (or later) version."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m or not m.get("versions") or not 0 <= k < len(m["versions"]) or self.busy_chat == chat_id and self.busy:
+                return False
+            m["versions"][m.get("vi", len(m["versions"]) - 1)] = m["answers"]
+            m["answers"], m["vi"] = m["versions"][k], k
+            self._save(c)
+            return True
 
     def pick(self, owner, chat_id, msg_time, index, which):
         """You chose the answer you like better (which = "a" or "b"). The one you chose becomes the answer."""
@@ -2519,6 +2685,36 @@ class Chat:
                     self._run_plan(chat, msg, q)
                     continue
                 docs2 = [f for f in (msg.get("files") or []) if f.get("kind") != "image"]
+                if docs2 and self.files and (filetools.QUOTE.search(q) or filetools.TABLES.search(q)):   # 🔍 quotes / 📋 tables: exact, no AI
+                    self._set("reading")
+                    owner_ = chat.get("owner")
+                    entry = {"q": q, "writing": False, "confidence": "checked", "checked": "file", "checked_by": "python"}
+                    qm = filetools.QUOTE.search(q)
+                    try:
+                        if qm:
+                            what = next(g for g in qm.groups() if g).strip(" ?.")
+                            found = []
+                            for f in docs2:
+                                got = self.files.get(owner_, f["id"])
+                                if got:
+                                    found += [(("%s, %s" % (f["name"], lb)) if len(docs2) > 1 else lb, s_, sc) for lb, s_, sc in filetools.find_quotes(got[1], what)]
+                            found.sort(key=lambda x: -x[2])
+                            entry["a"] = filetools.quote_reply(", ".join(f["name"] for f in docs2), what, found[:3])
+                        else:
+                            f = docs2[0]
+                            raw_ = self.files.raw(owner_, f["id"])
+                            tables = filetools.extract_tables(f["name"], raw_ or b"")
+                            entry["a"] = filetools.tables_reply(f["name"], tables)
+                            if tables:
+                                info = self.files.add(owner_, re.sub(r"\.\w+$", "", f["name"])[:40] + " tables.xlsx", filetools.tables_xlsx(tables), made=True)
+                                entry["made"] = {"id": info["id"], "name": info["name"], "kind": "xlsx", "size": info["size"]}
+                    except Exception as e:
+                        entry.update(a="📎 I couldn't do that with this file: %s." % str(e)[:200], checked=None, confidence="unsure")
+                    entry["seconds"] = round(time.time() - msg["time"], 1)
+                    with self.lock:
+                        msg["answers"].append(entry)
+                        self._save(chat)
+                    continue
                 if len(docs2) == 1 and studytools.SUMMARY_ASK.search(q) and self.files:   # 📄 bullets with page numbers, checked by Python
                     got = self.files.get(chat.get("owner"), docs2[0]["id"])
                     paged = studytools.paged_text(got[1]) if got else None
@@ -2596,6 +2792,8 @@ class Chat:
                 if self._maker(chat, msg, q):                     # 🧰 makers: the AI writes, Python checks (quizzes, mind maps, scripts…)
                     continue
                 if self._article_job(chat, msg, q, history):      # 📖 a whole article summarized, or "tell me more" (the next section)
+                    continue
+                if self._artifact_edit(chat, msg, q, history):    # ✏️ "make the title bigger": change the last artifact
                     continue
                 bt, at = studytools.brainstorm_topic(q), studytools.argument_text(q)
                 if bt or at:                                       # 💡 brainstorm + rank, or 🧐 weak spots: JSON from the AI, checked by Python
@@ -2722,8 +2920,13 @@ class Chat:
                     kind, what = remembered
                     owner = chat.get("owner")
                     if kind == "add":
-                        self.memory_action(owner, "add", what)
-                        reply = "🧠 Got it. I'll remember: \"%s\". You can see or delete it in Settings → Memory." % what
+                        mem_ = self.memory_action(owner, "add", what)
+                        if chat.get("project") and mem_["items"]:       # 📁 said inside a project: it stays in that project (feature 342)
+                            with self.lock:
+                                self.memory[owner]["items"][-1]["project"] = chat["project"]
+                                self._save_memory(owner)
+                        reply = ("🧠 Got it. I'll remember: \"%s\"%s. You can see or delete it in Settings → Memory." %
+                                 (what, " (only in this project)" if chat.get("project") else ""))
                     elif kind == "forget":
                         mem = self.memory_of(owner)
                         gone = [i for i in mem["items"] if what == "*" or content_words(what) & content_words(i["text"])]
@@ -3000,6 +3203,17 @@ class Chat:
                     examples = self._examples(q)
                 guess = None if found else guess_kind(q)          # would one confident answer just be a guess?
                 guess_note = {"why": WHY_NOTE, "opinion": OPINION_NOTE}.get(guess, "")
+                hit = None
+                if not found and not conn_note and not again and not chat.get("incognito") and not msg.get("files") and not msg.get("force_lookup") \
+                        and chat.get("mode", "normal") == "normal" and q is questions[-1] and len(questions) == 1:
+                    hit = self._cache_get(chat.get("owner"), q)
+                if hit:                                             # ⚡ asked before, checked then: the same answer, instantly
+                    with self.lock:
+                        msg["answers"].append({"q": q, "a": hit["a"], "writing": False, "confidence": hit.get("confidence") or "checked",
+                                               "sources": hit.get("sources") or [], "cached": {"time": hit["time"]}, "checked": hit.get("checked"),
+                                               "seconds": round(time.time() - msg["time"], 1)})
+                        self._save(chat)
+                    continue
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
@@ -3051,7 +3265,7 @@ class Chat:
                 if self.trainer and not found and not docs:                # facts it checked in self-training
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
-                mem_text, mem_used = ("", []) if chat.get("incognito") else self.memory_note(chat.get("owner"), q)
+                mem_text, mem_used = ("", []) if chat.get("incognito") else self.memory_note(chat.get("owner"), q, chat.get("project"))
                 if mem_used and not looked and not engine:      # about you, not the world: no "my training ended..." note
                     system = system.replace(date_note, DATE_ONLY % lookup.today())
                 system += mem_text
@@ -3084,7 +3298,8 @@ class Chat:
                          "tricks": tricks[:3] if docs else [],
                          "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
-                         "sources": [{"title": f["title"], "url": f["url"], "snippet": " ".join(f.get("text", "").split())[:220]} for f in looked["sources"]] if looked else [],
+                         "sources": [{"title": f["title"], "url": f["url"], "snippet": " ".join(f.get("text", "").split())[:220], "updated": f.get("updated")} for f in looked["sources"]] if looked else [],
+                         "related": [t for f in looked["sources"] for t in f.get("related", [])][:4] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
                          "goal": {"id": goal["id"], "text": goal["text"]} if goal else None,
                          "learned": learned, "remembered": mem_used}
@@ -3153,6 +3368,9 @@ class Chat:
                             entry["checked"] = "file"
                 if not stopped and not self.stop_asked and entry["a"] and "```" in entry["a"]:
                     self._run_code_check(entry, q)
+                if not stopped and not self.stop_asked and entry["a"] and not engine and not found and (think or SHOW_WORK.search(q)) \
+                        and len(re.findall(r"(?m)^\s*(?:\d+[.)]|step\s+\d+|[-*•])\s|\b(?:first|next|then|finally|after\s+that)\b,?", entry["a"], re.I)) >= 2:
+                    self._step_check(entry, q)                      # 🔎 a second look at each step (feature 255)
                 if not stopped and notes_used and entry["a"]:       # 📓 the build log's own words, so a mixed-up summary can't mislead
                     fq = knowledge.fix_quote(knowledge.search(q)[0]) if knowledge.search(q) else None
                     if fq:
@@ -3199,6 +3417,8 @@ class Chat:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
+                    if looked and not stopped and not entry.get("b") and not chat.get("incognito") and entry.get("confidence") == "checked":
+                        self._cache_put(chat.get("owner"), q, entry, looked)
                 if (compare and len(questions) == 1 and not found and not want_file and not want_3d and not CODEY.search(q) and not stopped and not self.stop_asked and entry["a"] and not entry.get("retried")
                         and not entry.get("balanced") and random.random() < COMPARE_CHANCE):
                     stopped = self._second(entry, convo)                  # sometimes: a second answer to choose from

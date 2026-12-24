@@ -194,3 +194,33 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 - **🃏 Model cards** and **🐞 error reports** (what broke and where, never your questions).
 - **System requirements.**
 - **⌨️ Keyboard shortcuts:** press `?`. Alt + ↑/↓ moves between chats, Alt + N starts a new one, and Esc closes panels.
+
+## Checking answers, reasoning and files (build log #124)
+**Checking answers:**
+- **🔍 Claim check:** after a lookup, each sentence of the answer is compared with the sources: its important words and every number. Press **Review** to see each sentence ✅ or ⚠️. It's word matching, so a sentence can still mix up the right words.
+- **❓ How do you know?** under every answer shows the label, who worked it out (Python, the math engine or the AI model), what it read (with a preview and the page's last-update date), the claim check, your notes and memories it used, and the time.
+- **📅 Freshness:** sources say when the Wikipedia page was last updated.
+- **≈ Rounded numbers** say so ("5,900 is rounded: the source says 5,895"). So does a number the source only gives as "about".
+- **🔗 Related topics** from the same search: tap one to ask about it.
+- **⚡ Asked before?** A question you asked in the last 30 days, which was checked against sources, is answered instantly from then. 🔄 Try again gets a fresh one.
+- **◀ 1/2 ▶ Versions:** 🔄 Try again keeps the old answer, so you can switch back.
+
+**Reasoning:**
+- **🧮 Show your work** asks for numbered steps. For "show your work" or 🤔 thinking answers, **a second look checks each step**. In testing it caught "5 × 5" where the question needed 5 × 12.
+- **🧩 Logic puzzles:** "Ann, Ben and Cal each have a different pet…" Python reads simple clues itself and tries every possible answer. It says "exactly one answer fits", "none fits" or "more than one fits", and lists the rules so you can check them. Harder puzzles go to the AI to turn into rules first.
+- **♟️ Chess:** "chess: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#" checks every move with a chess rules library. It also spots check, checkmate and stalemate, and draws the board.
+
+**Files:**
+- **🔍 Quote finder:** with a file attached, "find the sentence that says when the project is due" copies the file's own sentences, with the page.
+- **📋 Table extractor:** "extract the tables" copies every table in a PDF or Word file into a spreadsheet.
+- **📊 Charts from your numbers:** "make a pie chart of my week: school 35, sleep 56, swimming 4".
+- **📎 Your files** (Settings) lists everything you uploaded or it made, with sizes, so you can delete them.
+- **📷 Camera button** on phones and tablets.
+
+**Artifacts and projects:**
+- **✏️ Change an artifact by asking:** "make the title bigger and the background dark blue". Python checks the new page is still whole and says how many lines changed.
+- **🔗 Share an artifact** on your home network (in the panel). It opens walled off from Pi AI.
+- More templates, and **📁 per-project memory:** "remember that…" said inside a project stays in that project.
+
+**API:**
+- **🌊 Streaming:** `"stream": true` sends the answer piece by piece, in the same events as the Claude API, so the official client's `messages.stream()` works.

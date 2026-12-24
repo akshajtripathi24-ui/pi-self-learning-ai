@@ -3,6 +3,7 @@
 Each maker has: a pattern that spots the request, a JSON schema the AI must fill (llama.cpp's grammar keeps it to that
 shape), and a Python function that checks the answer and turns it into the reply (tables, pictures, files, artifacts).
 """
+import ast
 import csv
 import html
 import io
@@ -459,3 +460,139 @@ def story_reply(topic, wanted, data):
     note = ("" if not wanted or wanted == len(chs) else "\n\n*(You asked for %d chapters; it wrote %d.)*" % (wanted, len(chs)))
     return "📚 **%s**: %d chapters, %s words (about %d minutes to read)\n\n**Chapters:**\n%s\n\n%s%s" % (
         data["title"].strip(), len(chs), format(words, ","), max(1, round(words / 200)), toc, body, note)
+
+
+# ---------------------------------------------------------------- 🧩 logic puzzles: the AI writes the rules, Python tries every answer (feature 244)
+LOGIC = re.compile(r"\blogic\s+puzzle\b|\beach\s+(?:\w+\s+){0,3}(?:a\s+)?different\b|\b(?:each|every)\s+(?:one|person|friend|kid|child)\s+(?:has|have|owns?|likes?|plays?|wears?|chose|picked)\b", re.I)
+LOGIC_SCHEMA = S(people=ARR(STR, 2, 6), categories=ARR(S(name=STR, values=ARR(STR, 2, 6)), 1, 4), rules=ARR(STR, 1, 14))
+
+
+def _rule_ok(tree, cats, people):
+    """Only simple, safe rules: pet('Ann') == 'cat', not, and, or, !=, <, >, abs(), + and - (for positions)."""
+    ok = (ast.Expression, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.Not, ast.USub, ast.Compare, ast.Eq, ast.NotEq, ast.Lt, ast.Gt, ast.LtE, ast.GtE,
+          ast.Call, ast.Name, ast.Constant, ast.Load, ast.BinOp, ast.Add, ast.Sub)
+    for n in ast.walk(tree):
+        if not isinstance(n, ok):
+            return False
+        if isinstance(n, ast.Name) and n.id not in cats and n.id != "abs":
+            return False
+        if isinstance(n, ast.Call) and (not isinstance(n.func, ast.Name) or n.keywords or len(n.args) != 1):
+            return False
+    return True
+
+
+def solve_logic(data, limit=3_000_000):
+    """Every arrangement is tried. Returns (solutions (up to 2), rules Python couldn't read, how many were tried)."""
+    import itertools
+    people = [p.strip() for p in data["people"] if p.strip()]
+    cats = {}
+    for c in data["categories"]:
+        name = re.sub(r"\W", "_", c["name"].strip().lower()) or "thing"
+        vals = [v.strip() for v in c["values"] if v.strip()]
+        if len(vals) == len(people):
+            cats[name] = vals
+    if not cats or len(set(people)) != len(people):
+        raise ValueError("the puzzle's people and choices don't line up")
+    size = 1
+    for v in cats.values():
+        size *= math.factorial(len(v))
+    if size > limit:
+        raise ValueError("too many possibilities to try (%s)" % format(size, ","))
+    rules, bad = [], []
+    for r in data["rules"]:
+        expr = re.sub(r"\b(\w+)\s*\(\s*['\"]?([^'\")]+?)['\"]?\s*\)", lambda m: "%s(%r)" % (re.sub(r"\W", "_", m.group(1).lower()), m.group(2).strip()), r.strip())
+        for k in list(cats):                                     # ("Pet('Ann')" or "pet(Ann)" both work)
+            expr = re.sub(r"\b%s\b" % re.escape(k), k, expr, flags=re.I)
+        try:
+            tree = ast.parse(expr, mode="eval")
+        except SyntaxError:
+            bad.append(r)
+            continue
+        if not _rule_ok(tree, cats, people):
+            bad.append(r)
+            continue
+        rules.append((r, compile(tree, "<rule>", "eval")))
+    sols, tried = [], 0
+    names = list(cats)
+    for combo in itertools.product(*(itertools.permutations(cats[k]) for k in names)):
+        tried += 1
+        table = {k: dict(zip(people, perm)) for k, perm in zip(names, combo)}
+        env = {k: (lambda d: (lambda who: d.get(who, d.get(str(who).strip().title()))))(table[k]) for k in names}
+        env["abs"] = abs
+        try:
+            if all(eval(code, {"__builtins__": {}}, env) for _, code in rules):
+                sols.append(table)
+                if len(sols) > 1:
+                    break
+        except Exception:
+            continue
+    return sols, bad, tried
+
+
+def logic_reply(data, sols, bad, tried):
+    people = [p.strip() for p in data["people"] if p.strip()]
+    rules = "\n".join("- `%s`" % r for r in data["rules"])
+    head = "🧩 **Logic puzzle.** The AI turned it into %d rules, and Python tried all %s possible answers.\n\n**The rules it used** (check they match the puzzle):\n%s" % (
+        len(data["rules"]), format(tried, ","), rules)
+    if bad:
+        head += "\n\n⚠️ Python couldn't read %s, so %s: %s" % ("1 rule" if len(bad) == 1 else "%d rules" % len(bad), "it wasn't used" if len(bad) == 1 else "they weren't used",
+                                                            "; ".join("`%s`" % b for b in bad))
+    if not sols:
+        return head + "\n\n❌ **No answer fits all the rules.** One of the rules is probably written wrong (or the puzzle has no answer)."
+    if len(sols) > 1:
+        return head + "\n\n🤔 **More than one answer fits**, so a clue is missing or a rule wasn't understood. Here's one of them:\n\n" + _grid(people, sols[0])
+    return head + "\n\n✅ **Exactly one answer fits every rule:**\n\n" + _grid(people, sols[0])
+
+
+def _grid(people, table):
+    cats = list(table)
+    return "| | %s |\n|---|%s\n%s" % (" | ".join(c.replace("_", " ").title() for c in cats), "---|" * len(cats),
+                                     "\n".join("| **%s** | %s |" % (p, " | ".join(table[c][p] for c in cats)) for p in people))
+
+
+def parse_logic(q):
+    """Reads a simple logic puzzle with no AI. The names come before "each", each category comes from "a different <thing>:
+    a, b and c", and each clue is one sentence with names and things in it. Returns the solver's data, or None."""
+    text = " ".join(q.split())
+    m = re.search(r"((?:[A-Z][a-z]+,\s*)*[A-Z][a-z]+,?\s+and\s+[A-Z][a-z]+),?\s+(?:each|all)\b", text)
+    if not m:
+        return None
+    people = re.findall(r"[A-Z][a-z]+", m.group(1))
+    cats = []
+    for cm in re.finditer(r"different\s+((?:favou?rite\s+)?[a-z]+)\s*(?::|,|\(|\bfrom\b|\bout\s+of\b|\bamong\b)?\s*([^.;()?]+)", text, re.I):
+        vals = [re.sub(r"^(?:an?|the|and|or)\s+", "", v.strip(), flags=re.I) for v in re.split(r",\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+", cm.group(2))]
+        vals = [v.rstrip(".") for v in vals if v]
+        if len(vals) == len(people):
+            cats.append({"name": cm.group(1).split()[-1].lower(), "values": vals})
+    if not cats:
+        return None
+    where = {}
+    for c in cats:
+        for v in c["values"]:
+            where[v.lower()] = c["name"]
+    body = text[m.end():]
+    rules = []
+    for sent in re.split(r"(?<=[.!?])\s+", body):
+        if sent.strip().endswith("?") or re.search(r"\bdifferent\b", sent, re.I):
+            continue
+        neg = bool(re.search(r"\b(?:not|never|no|neither|nor)\b|n[’']t\b", sent, re.I))
+        who = [p for p in people if re.search(r"\b%s\b" % p, sent)]
+        vals = [v for v in where if re.search(r"\b%ss?\b" % re.escape(v), sent, re.I)]
+        vals.sort(key=lambda v: re.search(r"\b%s" % re.escape(v), sent, re.I).start())
+        if len(who) == 1 and len(vals) == 1:
+            rules.append("%s('%s') %s '%s'" % (where[vals[0]], who[0], "!=" if neg else "==", next(x for c in cats for x in c["values"] if x.lower() == vals[0])))
+        elif len(who) == 1 and len(vals) >= 2 and len({where[v] for v in vals}) == 1:     # "Amy doesn't own the dog or the cat"
+            real = [next(x for c in cats for x in c["values"] if x.lower() == v) for v in vals]
+            cat = where[vals[0]]
+            if neg:
+                rules += ["%s('%s') != '%s'" % (cat, who[0], v) for v in real]
+            else:
+                rules.append(" or ".join("%s('%s') == '%s'" % (cat, who[0], v) for v in real))
+        elif not who and len(vals) == 2 and where[vals[0]] != where[vals[1]]:
+            a_, b_ = [(where[v], next(x for c in cats for x in c["values"] if x.lower() == v)) for v in vals]
+            for p in people:
+                rules.append("(%s('%s') == '%s') %s (%s('%s') == '%s')" % (a_[0], p, a_[1], "!=" if neg else "==", b_[0], p, b_[1])
+                             if not neg else "not (%s('%s') == '%s' and %s('%s') == '%s')" % (a_[0], p, a_[1], b_[0], p, b_[1]))
+        elif sent.strip():
+            return None                                         # (a clue it can't read: the AI tries instead)
+    return {"people": people, "categories": cats, "rules": rules} if rules else None

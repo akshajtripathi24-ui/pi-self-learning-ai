@@ -310,6 +310,8 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .demobadge{display:none;margin-left:6px;font-size:10px;font-weight:800;background:#dc2626;color:#fff;padding:1px 6px;border-radius:6px;vertical-align:middle}
 body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderchips,body.demo #mebox b,body.demo #setemail,body.demo .chathead #chattitle{visibility:hidden}
+#howbox{position:fixed;z-index:85;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 20px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#howbox .t td,#howbox .t th{font-size:13px;vertical-align:top;padding:6px 8px}.vernav{margin-left:6px;white-space:nowrap}.vernav .act[disabled]{opacity:.35}
 .thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -424,6 +426,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
   <div class="arthead"><b id="arttitle">Artifact</b><span style="flex:1"></span>
     <select id="artver" aria-label="Version"></select>
     <button class="iconbtn" id="arttab" title="Show the code" aria-label="Show the code">‹/›</button>
+    <button class="iconbtn" id="artshare" title="Share on your home network" aria-label="Share this artifact">🔗</button>
     <button class="iconbtn" id="artcopy" title="Copy" aria-label="Copy">📋</button>
     <button class="iconbtn" id="artdown" title="Download" aria-label="Download">⬇️</button>
     <button class="iconbtn" id="artfull" title="Full screen" aria-label="Full screen">⛶</button>
@@ -593,6 +596,11 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div id="histstats" class="muted" style="font-size:13px"></div>
     <div id="histlist" style="max-height:220px;overflow:auto"></div>
     <div class="bar"><button class="ghost small" id="histclear">🧹 Clear search history</button></div>
+  </section>
+  <section class="card setcard full">
+    <h2>📎 Your files</h2>
+    <p class="muted" style="margin-top:-4px">Files you attached and files Pi AI made for you (🛠️). They're locked with your account.</p>
+    <div id="filelib" style="max-height:300px;overflow:auto"></div>
   </section>
   <section class="card setcard full">
     <h2>🎨 Your artifacts</h2>
@@ -949,7 +957,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div id="slashmenu" class="hide" role="listbox" aria-label="Commands"></div>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
     <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
-    <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
+    <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><button class="iconbtn" id="chatcam" type="button" title="Take a photo" aria-label="Take a photo">📷</button><input type="file" id="chatcamfile" accept="image/*" capture="environment" hidden><input type="file" id="chatfile" multiple hidden
       accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
@@ -1370,7 +1378,13 @@ async function loadChat() {
       if (a.tutor) notes += `<div class="fix">🧠 Your tiny math AI (course ${a.tutor.course}, trained on this Pi) says: <b>${esc(a.tutor.answer == null ? '?' : a.tutor.answer)}</b> ${a.tutor.ok ? '✅' : `❌ (it's still learning: ${a.tutor.mastered ? 'mastered the course, but not this one' : 'level ' + a.tutor.level + ' of ' + a.tutor.levels})`}</div>`;
       const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
       const links = srcs.map((s, k) => `<a class="srcprev" href="${esc(s.url)}" target="_blank" rel="noopener"${s.snippet ? ` data-prev="${esc(s.snippet)}…" title="${esc(s.snippet)}…"` : ''}>[${k + 1}] ${esc(s.title)}</a>`).join(' ');
-      if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}</div>`;
+      if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}${srcs.some(x => x.updated) ? ` <span class="muted">· ${srcs.filter(x => x.updated).map(x => `📅 ${esc(x.title)} last updated ${new Date(x.updated).toLocaleDateString([], {month: 'short', year: 'numeric'})}`).join(' · ')}</span>` : ''}</div>`;
+      if (a.claims && a.claims.length && !a.writing) { const ok = a.claims.filter(x => x.ok).length;
+        notes += `<div class="fix">🔍 Claim check: <b>${ok} of ${a.claims.length}</b> sentences match the sources${ok < a.claims.length ? ' (⚠️ check the others)' : ' ✅'} <button class="act" data-review="${mi}:${i}">Review</button></div>`; }
+      if (a.numnotes && a.numnotes.length) notes += `<div class="fix">≈ ${a.numnotes.map(n => n.kind === 'rounded' ? `<b>${esc(n.said)}</b> is rounded (the source says ${esc(n.source)})` : `the source only says <b>${esc(n.source)}</b>, not exactly ${esc(n.said)}`).join(' · ')}</div>`;
+      if (a.related && a.related.length && !a.writing) notes += `<div class="fix">🔗 Related: ${a.related.map(t => `<button class="chip" data-ask="${esc('What is ' + t + '?')}">${esc(t)}</button>`).join(' ')}</div>`;
+      if (a.cached) notes += `<div class="fix">⚡ Instant: you asked this ${when(a.cached.time)}, and it was checked against the sources then. Press 🔄 Try again for a fresh answer.</div>`;
+      if (a.stepcheck) notes += `<div class="fix">${a.stepcheck === 'ok' ? '🔎 A second look at the steps found no mistakes (it can still miss one).' : '🔎 A second look at the steps says: <b>' + esc(a.stepcheck) + '</b>'}</div>`;
       if (a.research && !a.writing) notes += (a.research_problems && a.research_problems.length)
         ? a.research_problems.map(p => `<div class="fix" style="color:var(--warn)">⚠️ ${esc(p)}</div>`).join('')
         : `<div class="fix">✅ Checked: every [number] is a real source, and every number in it is in the sources</div>`;
@@ -1445,7 +1459,8 @@ async function loadChat() {
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       if (a.goal) notes += `<div class="fix">🎯 This helps with your goal: <b>${esc(a.goal.text)}</b> <button class="act" data-goalcheck="${esc(a.goal.id)}">✅ Check in</button></div>`;
       if (a.kid_cleaned) notes += `<div class="fix">🧒 Kid-safe mode hid ${a.kid_cleaned} word${a.kid_cleaned === 1 ? '' : 's'}.</div>`;
-      if (a.a && !a.writing && a.a.length > 140 && !a.skill_made) notes += `<div class="elibar">🎚️ Explain again: <button class="act" data-eli="kid">🧒 Like I'm 10</button><button class="act" data-eli="teacher">🧑‍🏫 Like a teacher</button><button class="act" data-eli="expert">🎓 Like an expert</button></div>`;
+      if (a.a && !a.writing && a.a.length > 140 && !a.skill_made) notes += `<div class="elibar">🎚️ Explain again: <button class="act" data-eli="kid">🧒 Like I'm 10</button><button class="act" data-eli="teacher">🧑‍🏫 Like a teacher</button><button class="act" data-eli="expert">🎓 Like an expert</button><button class="act" data-eli="work">🧮 Show your work</button></div>`;
+      if (a.a && !a.writing) notes += `<div class="elibar"><button class="act" data-how="${mi}:${i}">❓ How do you know?</button>${m.versions > 1 && i === m.answers.length - 1 ? ` <span class="vernav"><button class="act" data-ver="${m.time}|${(m.vi || 0) - 1}" ${(m.vi || 0) <= 0 ? 'disabled' : ''} aria-label="Older answer">◀</button> ${(m.vi || 0) + 1} / ${m.versions} <button class="act" data-ver="${m.time}|${(m.vi || 0) + 1}" ${(m.vi || 0) >= m.versions - 1 ? 'disabled' : ''} aria-label="Newer answer">▶</button></span>` : ''}</div>`;
       return `<div class="bubble ai" dir="auto">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${a.research && a.sources ? cites(md(a.a), a.sources) : md(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
     }).join('');
     if (m.skipped && m.answers.length === 3) h += `<div class="bubble ai">I answered the first 3 questions. Ask the other ${m.skipped} in a new message!</div>`;
@@ -2160,7 +2175,7 @@ async function loadMemory() {
   $('histstats').textContent = hs.length ? `⏱️ ${hs.length} lookups · average ${avg.toFixed(1)} s · fastest ${okd.length ? Math.min(...okd.map(x => x.seconds)).toFixed(1) : '–'} s · ${hs.length - okd.length} found nothing` : '';
   $('histlist').innerHTML = hs.length ? hs.slice(0, 100).map(x => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1">${x.ok ? '🔎' : '∅'} ${esc(x.q)}${x.title ? ` <span class="muted">→ ${esc(x.title)}</span>` : ''}</span><span class="muted" style="white-space:nowrap">${x.seconds}s · ${when(x.time)}</span><button class="ghost small" data-histdel="${x.id}" aria-label="Delete">🗑️</button></div>`).join('') : '<p class="muted">No lookups yet.</p>';
   $('histlist').querySelectorAll('[data-histdel]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'history_delete', arg: b.dataset.histdel}); loadMemory(); });
-  loadArtifacts();
+  loadArtifacts(); loadFileLib();
 }
 let memItems = [];
 function filterMemory() {
@@ -2750,7 +2765,9 @@ function advTemp() { const v = store.get('aptemp'); return v === '' || v == null
 // ---------------------------------------------------------------- 🗂️ chat templates (feature 230)
 const TEMPLATES = [['📝', 'Essay helper', 'homework', 'Help me plan an essay about '], ['🤖', 'Fix my robot', 'robotics', 'My robot has a problem: '],
   ['📚', 'Study for a test', 'study', 'make a study plan for my test on Friday: '], ['🎬', 'YouTube video', 'normal', 'write a script for my video about '],
-  ['🃏', 'Flashcards', 'study', 'make 10 flashcards about '], ['🧠', 'Mind map', 'normal', 'make a mind map about ']];
+  ['🃏', 'Flashcards', 'study', 'make 10 flashcards about '], ['🧠', 'Mind map', 'normal', 'make a mind map about '],
+  ['📝', 'Quiz page', 'study', 'make a 5 question quiz about '], ['⏱️', 'Countdown page', 'normal', 'make a web page that counts down the days until '],
+  ['🧩', 'Logic puzzle', 'normal', 'Logic puzzle: Ann, Ben and Cal each have a different pet: a cat, a dog and a fish. '], ['📊', 'Bar chart', 'normal', 'make a bar chart of ']];
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-template]'); if (!t) return;
   const [, , mode, start] = TEMPLATES[+t.dataset.template];
@@ -2859,7 +2876,8 @@ document.addEventListener('click', async e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-eli]'); if (!b || (chat && chat.busy)) return;
   $('chatin').value = {kid: 'Explain your last answer again, simply, like I\'m 10 years old.', teacher: 'Explain your last answer again like a good teacher would: step by step, with an example.',
-    expert: 'Explain your last answer again for an expert: precise and detailed, with the correct terms.'}[b.dataset.eli];
+    expert: 'Explain your last answer again for an expert: precise and detailed, with the correct terms.',
+    work: 'Show your work for your last answer, step by step, numbering each step.'}[b.dataset.eli];
   sendChat(false);
 });
 // ---------------------------------------------------------------- 🎯 goal check-ins (feature 347)
@@ -2953,6 +2971,59 @@ $('restorefile').onchange = async () => {
   let data; try { data = JSON.parse(await f.text()); } catch (e) { $('restoremsg').textContent = '⚠️ That file isn\'t a Pi AI backup.'; return; }
   const r = await act('restoremsg', () => post('/api/chat/restore', {data}), '');
   if (r) { $('restoremsg').style.color = 'var(--good)'; $('restoremsg').textContent = `✅ Restored ${r.added.chats} chats, ${r.added.memories} memories, ${r.added.skills} skills and ${r.added.projects} projects. Nothing you already had was changed.`; chatListHtml = null; loadChat(); }
+};
+
+// ---------------------------------------------------------------- ❓ how do you know (80), 🔍 claim review (69), ◀ ▶ versions (182), related (321)
+const CHECKED_BY = {python: 'Python worked it out exactly', 'math engine': 'the math engine solved it exactly'};
+function answerAt(k) { const [mi, i] = k.split(':').map(Number); return (chat.chat.messages[mi] || {answers: []}).answers[i]; }
+function infoBox(title, html) {
+  let d = $('howbox'); if (!d) { d = document.createElement('div'); d.id = 'howbox'; d.setAttribute('role', 'dialog'); document.body.appendChild(d); }
+  d.innerHTML = `<div class="bar" style="justify-content:space-between;margin:0 0 8px"><b>${title}</b><button class="ghost small" id="howclose" aria-label="Close">✕</button></div><div style="max-height:60vh;overflow:auto">${html}</div>`;
+  d.classList.remove('hide'); $('howclose').onclick = () => d.classList.add('hide');
+}
+document.addEventListener('click', async e => {
+  const h = e.target.closest('[data-how]'), r = e.target.closest('[data-review]'), v = e.target.closest('[data-ver]'), ask = e.target.closest('[data-ask]');
+  if (h) {
+    const a = answerAt(h.dataset.how); if (!a) return; const rows = [];
+    const label = {checked: '✅ Checked', memory: '🟡 From the AI\'s own memory (not checked)', unsure: '⚠️ Part of it couldn\'t be checked', opinion: '💭 Opinions or reasons, not one fact', notes: '📓 From your own notes', article: '📖 From the article', project: '🔌 From your project', yours: '🧠 Used your memory', learned: '🔁 From checked facts', seen: '👁️ From a picture', hint: '📚 A hint (Study mode)'}[a.confidence] || '—';
+    rows.push(['Label', label]);
+    if (a.checked_by || a.tool) rows.push(['Worked out by', CHECKED_BY[a.checked_by] || esc(a.checked_by || a.tool)]);
+    if (a.model) rows.push(['Written by', esc(a.model) + (a.smart ? ' (the smart model)' : '')]);
+    const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
+    if (srcs.length) rows.push(['Read', srcs.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.updated ? ` (updated ${esc(x.updated)})` : ''}${x.snippet ? `<br><span class="muted" style="font-size:12px">“${esc(x.snippet)}…”</span>` : ''}`).join('<br>')]);
+    if (a.claims && a.claims.length) rows.push(['Claim check', `${a.claims.filter(x => x.ok).length} of ${a.claims.length} sentences match the sources`]);
+    if (a.unchecked && a.unchecked.length) rows.push(['Not in the sources', esc(a.unchecked.join(', '))]);
+    if (a.notes && a.notes.length) rows.push(['Your notes', a.notes.map(n => esc(n.project + ': ' + n.heading)).join('<br>')]);
+    if (a.remembered && a.remembered.length) rows.push(['Your memory', a.remembered.map(esc).join('<br>')]);
+    if (a.code_ran) rows.push(['Code', 'Its Python code was run in the sandbox']);
+    if (a.stepcheck) rows.push(['Steps', a.stepcheck === 'ok' ? 'A second look found no mistakes' : esc(a.stepcheck)]);
+    if (a.cached) rows.push(['Cached', 'Reused from ' + when(a.cached.time)]);
+    if (a.seconds) rows.push(['Time', a.seconds + ' s']);
+    infoBox('❓ How it knows', `<table class="t">${rows.map(([k, v]) => `<tr><th style="text-align:left;white-space:nowrap">${k}</th><td>${v}</td></tr>`).join('')}</table><p class="muted" style="font-size:12px">Small AIs can still be wrong, even when checked. Check anything important.</p>`);
+  }
+  if (r) { const a = answerAt(r.dataset.review); if (!a) return;
+    infoBox('🔍 Each sentence, against the sources', a.claims.map(c => `<div class="qa" style="font-size:13px">${c.ok ? '✅' : '⚠️'} ${esc(c.s)}<br><span class="muted">${esc(c.why)}</span></div>`).join('') + '<p class="muted" style="font-size:12px">This compares words and numbers. A sentence can use the right words and still mix them up.</p>'); }
+  if (v && !v.disabled) { const [t, k] = v.dataset.ver.split('|'); await post('/api/chat/version', {chat: chatId, time: +t, k: +k}); chatHtml = ''; loadChat(); }
+  if (ask && !(chat && chat.busy)) { $('chatin').value = ask.dataset.ask; sendChat(false); }
+});
+// ---------------------------------------------------------------- 📎 your files (174) and 📷 the camera (175)
+async function loadFileLib() {
+  let r; try { r = await api('/api/files'); } catch (e) { return; }
+  const fs = r.files || [];
+  const total = fs.reduce((t, f) => t + (f.size || 0), 0);
+  $('filelib').innerHTML = fs.length ? `<p class="muted" style="font-size:13px;margin:0 0 6px">${fs.length} file${fs.length === 1 ? '' : 's'}, ${(total / 1e6).toFixed(1)} MB</p>` + fs.map(f => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.kind === 'made' ? '🛠️' : '📄'} <a href="/api/file?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.name)}</a></span><span class="muted" style="white-space:nowrap">${(f.size / 1024).toFixed(0)} KB · ${when(f.time)}</span><button class="ghost small" data-filedel="${esc(f.id)}" aria-label="Delete ${esc(f.name)}">🗑️</button></div>`).join('')
+    : '<p class="muted">No files yet. Attach one in a chat with 📎.</p>';
+  $('filelib').querySelectorAll('[data-filedel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this file for good?')) return; await post('/api/files/delete', {id: b.dataset.filedel}); loadFileLib(); });
+}
+$('chatcam').onclick = () => $('chatcamfile').click();
+$('chatcamfile').onchange = e => { [...e.target.files].forEach(upload); e.target.value = ''; };
+if (!matchMedia('(pointer: coarse)').matches) $('chatcam').classList.add('hide');     // (a camera button only on phones and tablets)
+// ---------------------------------------------------------------- 🔗 share an artifact (375)
+$('artshare').onclick = async () => {
+  const a = artList[artNow]; if (!a) return;
+  if (!confirm('🔗 Share this artifact at a link that opens on your home Wi-Fi? (It\'s a copy: later changes aren\'t in it.)')) return;
+  try { const r = await post('/api/artifact/share', {html: a.lang === 'svg' ? a.code : artDoc(a), title: a.title}); const url = location.origin + r.path;
+    try { await navigator.clipboard.writeText(url); toast('🔗 Link copied: ' + url); } catch (e) { prompt('The link (copy it):', url); } } catch (e) { toast('⚠️ ' + e.message); }
 };
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }

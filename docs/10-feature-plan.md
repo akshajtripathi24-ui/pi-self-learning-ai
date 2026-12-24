@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 478 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 506 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -116,7 +116,7 @@ It trains itself, and something always checks its work.
 ## B. ✅ Accuracy and honesty (51–110)
 51. ✅ **Source-first answers:** facts come from a lookup first, then the AI writes the answer from them.
 52. ✅ **Numbered citations [1] [2]** that link to the exact Wikipedia section.
-53. **Claim checker:** each sentence of an answer is checked against the sources. Unsupported sentences get marked ⚠️.
+53. ✅ **Claim checker:** each sentence of an answer is checked against the sources. Unsupported sentences get marked ⚠️.
 54. ✅ **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
 55. ✅ **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
 56. **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
@@ -127,12 +127,12 @@ It trains itself, and something always checks its work.
 61. **Name guard:** people, places and companies are spelled the way the source spells them.
 62. ✅ **Quote guard:** a quote is shown only if it appears word for word in a source.
 63. **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
-64. **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
+64. ✅ **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
 65. ✅ **Today's date in every answer** that depends on time.
 66. ✅ **Knowledge-cutoff honesty:** it knows its model's training stopped at some date and looks up anything newer.
 67. ✅ **Retry with a stricter prompt** if the checker fails, up to 2 times.
 68. ✅ **Fallback answer:** if checks still fail, it gives the sourced facts plainly instead of a made-up answer.
-69. **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
+69. ✅ **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
 70. ✅ **Math double check:** the math engine and Python both solve it, and they must agree.
 71. ✅ **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
 72. **Chart check:** numbers in a chart must match the table it came from.
@@ -143,9 +143,9 @@ It trains itself, and something always checks its work.
 77. **Spelling and definitions** from Wiktionary.
 78. ✅ **Common-mistake list:** known small-AI errors it watches for (like "the Great Wall is visible from space").
 79. ✅ **Opinion vs fact label:** it says when something is an opinion.
-80. **"Explain how you know"** button: shows the sources and checks behind an answer.
-81. **Uncertain words:** it uses "about" and "around" when a source gives a range.
-82. **Rounding rules:** rounded numbers say they're rounded.
+80. ✅ **"Explain how you know"** button: shows the sources and checks behind an answer.
+81. ✅ **Uncertain words:** it uses "about" and "around" when a source gives a range.
+82. ✅ **Rounding rules:** rounded numbers say they're rounded.
 83. ✅ **No fake links:** every link is tested before it's shown.
 84. ✅ **No fake books or papers:** it only names sources it actually found.
 85. ✅ **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
@@ -169,7 +169,7 @@ It trains itself, and something always checks its work.
 103. ✅ **Answer length check:** it stays on topic and doesn't pad answers.
 104. ✅ **No made-up personal facts** about you: it only knows what you told it.
 105. **Self-consistency across chats:** if it said something different before, it notices and checks.
-106. **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
+106. ✅ **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
 107. ✅ **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
 108. **Reading the whole section,** not just the first sentence, for numbers.
 109. ✅ **Error bars on estimates,** like "about 8 to 9 billion people".
@@ -236,15 +236,15 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 164. ✅ **Code files:** upload .py, .ino or .js and ask about them.
 165. ✅ **Text files and Markdown.**
 166. ✅ **Multiple files at once.**
-167. **File summary:** a one-paragraph summary of any file.
-168. **Quote finder:** it finds the exact sentence in a file that answers you.
-169. **Table extractor:** pulls tables out of PDFs.
+167. ✅ **File summary:** a one-paragraph summary of any file.
+168. ✅ **Quote finder:** it finds the exact sentence in a file that answers you.
+169. ✅ **Table extractor:** pulls tables out of PDFs.
 170. ✅ **Drag and drop** files into the chat.
 171. ✅ **Paste images** straight from the clipboard.
 172. ✅ **File size and type check** before uploading.
 173. ✅ **Files stay on the Pi,** locked with your account's encryption.
-174. **File library:** see and delete your uploaded files.
-175. **Camera button** on phones to take a photo for the chat.
+174. ✅ **File library:** see and delete your uploaded files.
+175. ✅ **Camera button** on phones to take a photo for the chat.
 176. **Webcam snapshot** from the Pi camera, if one is connected.
 177. **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
 178. ✅ **Image answer check:** answers about images get a confidence label too.
@@ -253,14 +253,14 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 
 ## E. 💬 Chat features like Claude's (181–235)
 181. ✅ **Edit your message** and get a new answer.
-182. **Branches:** switch between the old and new answers (◀ 1/2 ▶).
+182. ✅ **Branches:** switch between the old and new answers (◀ 1/2 ▶).
 183. ✅ **Copy button** on every answer and code block.
 184. ✅ **Markdown rendering:** headings, lists, tables and bold text.
 185. ✅ **Math rendering:** real fractions, powers and square roots on screen (LaTeX).
 186. ✅ **Code highlighting** for Python, Arduino C++, JavaScript and more.
 187. ✅ **Run code button:** run Python answers in a safe sandbox and see the output.
 188. ✅ **Styles:** Normal, Concise, Explanatory and Formal, like Claude's styles.
-189. **Your own style:** write how you want it to talk.
+189. ✅ **Your own style:** write how you want it to talk.
 190. ✅ **Response length slider:** short, medium or long.
 191. ✅ **Explain like I'm 10 / like a teacher / like an expert** buttons.
 192. ✅ **Continue button** when an answer gets cut off.
@@ -317,8 +317,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 241. **Step checker:** each step of a plan is checked before the next.
 242. **Break down hard problems** into smaller questions.
 243. ✅ **Compare options** in a table with pros and cons.
-244. **Logic puzzles helper** with a Python solver for exact answers.
-245. **Chess and checkers move checker** with a real game engine for exactness.
+244. ✅ **Logic puzzles helper** with a Python solver for exact answers.
+245. ✅ **Chess and checkers move checker** with a real game engine for exactness.
 246. ✅ **Sudoku solver** that is exact, with explained steps.
 247. ✅ **Probability calculator** that is exact.
 248. ✅ **Physics formula solver:** speed, force and energy with units.
@@ -327,8 +327,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 251. ✅ **Statistics helper:** mean, median and standard deviation on your data.
 252. ✅ **Graph a function:** draws y = x² and others accurately.
 253. ✅ **Estimate mode:** Fermi estimates with clear assumptions.
-254. **"Show your work"** for every reasoning answer.
-255. **Reasoning check:** a second pass looks for mistakes in the steps.
+254. ✅ **"Show your work"** for every reasoning answer.
+255. ✅ **Reasoning check:** a second pass looks for mistakes in the steps.
 256. ✅ **Counterexample finder** for "is this always true?".
 257. ✅ **Units through every step.**
 258. **Reasoning practice** at night, part of self-training.
@@ -345,7 +345,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 267. ✅ **To-do list** the AI can add to.
 268. ✅ **Calendar math:** days until, and dates after.
 269. ✅ **World clock.**
-270. **Weather** from your weather station (your own ESP32 data).
+270. ✅ **Weather** from your weather station (your own ESP32 data).
 271. **Smart-home status:** ask "is the door locked?" (with permission).
 272. ✅ **ISS tracker tie-in:** "when does the space station fly over?" from your tracker.
 273. ✅ **Stock tracker tie-in:** prices from your stock tracker, with a "not advice" note.
@@ -398,7 +398,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 318. ✅ **Source previews** on hover.
 319. **Language picker** for lookups.
 320. ✅ **Follow-up lookups:** "tell me more" reads the next section.
-321. **Related topics** suggestions.
+321. ✅ **Related topics** suggestions.
 322. **Fact of the day** practice (ties into self-training).
 323. ✅ **Search history,** private and deletable.
 324. ✅ **Lookup speed stat.**
@@ -421,7 +421,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 339. ✅ **Memory search.**
 340. ✅ **Memory sources:** shows which chat each memory came from.
 341. ✅ **Memory expiry** for old, unused memories.
-342. **Per-project memory** (memories inside a project stay there).
+342. ✅ **Per-project memory** (memories inside a project stay there).
 343. ✅ **Memory export.**
 344. ✅ **Startup greeting** that uses your name.
 345. ✅ **Learning streak:** days in a row you learned something.
@@ -439,10 +439,10 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 355. ✅ **Live HTML preview:** web pages it writes run in the panel.
 356. **Document artifacts:** essays and reports with versions.
 357. ✅ **Code artifacts** with run, copy and download.
-358. **Chart artifacts.**
-359. **Diagram artifacts.**
+358. ✅ **Chart artifacts.**
+359. ✅ **Diagram artifacts.**
 360. ✅ **Artifact versions:** see and restore earlier versions.
-361. **Edit artifacts by asking** ("make the title bigger").
+361. ✅ **Edit artifacts by asking** ("make the title bigger").
 362. ✅ **Mini apps:** small calculators or games it builds that run in the panel.
 363. **Arduino sketch artifacts** with a pin diagram.
 364. ✅ **Slide maker:** simple presentations from an outline.
@@ -456,8 +456,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 372. ✅ **Thumbnail text ideas.**
 373. ✅ **Artifact gallery.**
 374. ✅ **Export artifacts** as files.
-375. **Share artifacts** on your home network.
-376. **Templates** for common artifacts.
+375. ✅ **Share artifacts** on your home network.
+376. ✅ **Templates** for common artifacts.
 377. ✅ **Artifact safety:** code in previews can't reach your files.
 378. ✅ **Side-by-side view:** chat on the left, artifact on the right.
 379. ✅ **Full-screen artifact view.**
@@ -527,8 +527,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 437. ✅ **API usage stats.**
 438. ✅ **Python client** to use it from code.
 439. ✅ **Command-line chat** on the Pi.
-440. **Streaming API.**
-441. **Tool-use API.**
+440. ✅ **Streaming API.**
+441. ✅ **Tool-use API.**
 442. **Image API.**
 443. ✅ **API docs page.**
 444. ✅ **Rate limits** so one program can't hog the Pi.

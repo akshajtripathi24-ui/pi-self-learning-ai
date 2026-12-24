@@ -10,3 +10,5 @@ openpyxl
 reportlab
 python-pptx
 segno            # QR codes (pure Python)
+chess            # the chess move checker (python-chess)
+pdfplumber       # tables out of PDFs

@@ -1520,3 +1520,58 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
   - An unused 40-day-old memory was forgotten, and a recently used one was kept.
 - **Display:**
   - Fractions, powers, roots and the quadratic formula drew properly, and "$5 and $10" stayed money.
+
+### 124. Big batch: 28 features (checking answers, reasoning, files and artifacts)
+**New** (in [07-chat.md](07-chat.md)):
+- **Checking answers:**
+  - a claim checker, with a review screen
+  - "How do you know?"
+  - freshness dates on sources
+  - notes on rounded and "about" numbers
+  - related topics
+  - instant answers to repeated questions
+  - ◀ ▶ versions when you try again
+- **Reasoning:**
+  - "show your work", with a second look at each step
+  - a logic-puzzle solver
+  - a chess move checker
+- **Files:**
+  - a quote finder and a table extractor
+  - charts from your own numbers
+  - a file library and a camera button
+- **Artifacts and the rest:**
+  - changing an artifact by asking, and sharing one
+  - artifact templates
+  - per-project memory
+  - a streaming API
+- **Also ticked** (they already existed): file summaries, your own writing styles, diagrams (mind maps and flowcharts), the tool-use API and the weather-station connector.
+
+**Problems found while testing (all fixed):**
+1. **The small AI made up logic-puzzle clues.** For a 3-clue puzzle it wrote 14 rules, with colours and positions that weren't in the puzzle, and once wrote the rules in English. Python now reads simple clues itself ("Ann doesn't have the cat", "the person who likes chess likes green", "doesn't own the dog or the cat"). The AI is only used for puzzles Python can't read.
+2. **Python then read "doesn't" as a yes.** In "doesn't", "n't" has no word break before it, so the "not" check missed it. Fixed, with curly apostrophes too.
+3. **Names before "each" weren't found** in "Ann, Ben and Cal each…" or "Amy, Bo, Cy and Di, each…". Fixed.
+4. **The step check didn't run** when the AI wrote steps as sentences ("First…, Next…"). It looks for those words now. Its first warning was messy ("Step 1: What is wrong?"), so that's tidied.
+5. **"🧠 Used 1 thing from your memory" showed on a Kilimanjaro answer** that didn't use it. Only the memories an answer really uses are listed now.
+6. **Sharing an artifact crashed the server**, because it used a variable that only exists for chat addresses.
+7. **▶ Run didn't check that you're signed in.** It does now (401 otherwise).
+8. **The artifact-edit message promised the old version "is in the panel's list"**, which is only true if you'd opened it. It now says it's in the answer above.
+9. **Logic-puzzle, worksheet and file answers had no label**, though Python had checked them. They now say ✅ Checked.
+
+**Honest notes:**
+- The step check found a real mistake: "5 more minutes" at 12 metres a minute is 60 metres, not 25, so the answer should be 144, not 109. The answer itself was still wrong; the check only warns you.
+- My test Wikipedia (this cloud computer is rate-limited) only faked one kind of search at first, so lookups failed in testing. Fixed in the test setup, not in Pi AI.
+
+**Tested:**
+- **Answers and the AI:**
+  - The Kilimanjaro answer matched 2 of 2 sentences, with the page's date and related topics, and came back in 1 s from the cache the second time.
+  - The 4-friends puzzle had exactly one answer (Amy has the bird).
+  - "Make the title bigger and the background dark blue" changed 2 lines.
+  - Try again kept both answers, and ◀ ▶ switched between them.
+- **Files and charts:**
+  - A PDF's quote ("due on March 14", page 2) and its table were found.
+  - A pie chart got the right percentages.
+- **Chess:**
+  - Scholar's Mate was checkmate.
+  - 2. Ke3 was refused, with the legal moves listed.
+- **API:** the official Claude client streamed an answer.
+- **Phone and computer:** no errors and no sideways scrolling, and the 📷 button shows only on the phone.

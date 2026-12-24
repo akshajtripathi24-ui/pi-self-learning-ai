@@ -217,7 +217,7 @@ class Lab:
             colors.append(["#22d3ee", "#6366f1", "#f472b6", "#facc15", "#34d399"][len(colors) + len(description) % 3])
         return {"kind": "emoji", "emoji": emoji, "c1": colors[0], "c2": colors[1]}
 
-    def api_answer(self, body):
+    def api_answer(self, body, on_text=None):
         """The local API, shaped like the Claude Messages API: {"messages": [...], "system": "...", "max_tokens": N}.
         Exact answers come from the math engine and Python's tools, like in the chat; everything else from the model."""
         msgs = body.get("messages")
@@ -256,7 +256,16 @@ class Lab:
                 raise RuntimeError("The AI model isn't running: %s" % why)
             self.bot.hold_until = time.time() + 60            # the practice waits, like for the chat
             mt = max(1, min(int(body.get("max_tokens") or 400), 1024))
-            text = self.bot.llm.chat(convo, max_tokens=mt, temperature=float(body.get("temperature", 0.4)))
+            if on_text:                                       # 🌊 streaming (feature 440): each piece as soon as it's written
+                parts = []
+                self.bot.llm.chat_stream(convo, lambda piece: (parts.append(piece), on_text(piece)), max_tokens=mt,
+                                         temperature=float(body.get("temperature", 0.4)))
+                text = "".join(parts)
+                on_text = None
+            else:
+                text = self.bot.llm.chat(convo, max_tokens=mt, temperature=float(body.get("temperature", 0.4)))
+        if on_text:                                           # (an exact answer: it's sent in one piece)
+            on_text(text.strip())
         words_in = sum(len(m["content"].split()) for m in convo)
         return {"id": "msg_" + secrets.token_hex(12), "type": "message", "role": "assistant", "model": "pi-ai-2",
                 "content": [{"type": "text", "text": text.strip()}], "stop_reason": "end_turn", "stop_sequence": None,
@@ -709,6 +718,15 @@ class Handler(BaseHTTPRequestHandler):
                 snap = lab.chat.shared(path[len("/share/"):])
                 if not snap:
                     return self._send(404, "<h1>This shared chat isn't shared any more.</h1>".encode(), "text/html; charset=utf-8")
+                if "html" in snap:                            # an artifact: its page, walled off from Pi AI (a sandbox with no cookies)
+                    body_ = snap["html"].encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-modals; default-src 'self' 'unsafe-inline' data: blob:")
+                    self.send_header("Content-Length", str(len(body_)))
+                    self.end_headers()
+                    self.wfile.write(body_)
+                    return
                 return self._send(200, share_page(snap).encode(), "text/html; charset=utf-8")
             if path in ("/api/status", "/status"):             # 🟢 up, busy or training (no private info), and uptime
                 st = public_status(lab)
@@ -928,6 +946,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": "The body isn't valid JSON."}})
         try:
+            if path == "/v1/messages" and isinstance(body, dict) and body.get("stream") is True:
+                return self._api_stream(body)
             if path == "/v1/messages":
                 return self._send(200, lab.api_answer(body if isinstance(body, dict) else {}))
             if path == "/v1/messages/count_tokens":
@@ -940,6 +960,35 @@ class Handler(BaseHTTPRequestHandler):
         except RuntimeError as e:
             return self._send(503, {"type": "error", "error": {"type": "overloaded_error", "message": str(e)}})
         return self._send(404, {"type": "error", "error": {"type": "not_found_error", "message": "Unknown API address. Use /v1/messages."}})
+
+    def _api_stream(self, body):
+        """🌊 "stream": true, like the Claude API: server-sent events (message_start, content_block_delta…, message_stop)."""
+        if apitools.schema_of(body) is not None or apitools.tools_of(body):
+            raise ValueError("Streaming works for plain text answers. Leave out \"stream\" when you use tools or output_format.")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        mid = "msg_" + secrets.token_hex(12)
+
+        def event(name, data):
+            self.wfile.write(("event: %s\ndata: %s\n\n" % (name, json.dumps(data))).encode())
+            self.wfile.flush()
+        event("message_start", {"type": "message_start", "message": {"id": mid, "type": "message", "role": "assistant", "model": "pi-ai-2",
+                                                                      "content": [], "stop_reason": None, "usage": {"input_tokens": 0, "output_tokens": 0}}})
+        event("content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})
+        try:
+            out = self.lab.api_answer(body, on_text=lambda t: event("content_block_delta", {"type": "content_block_delta", "index": 0,
+                                                                                           "delta": {"type": "text_delta", "text": t}}))
+        except (ValueError, RuntimeError) as e:
+            event("error", {"type": "error", "error": {"type": "overloaded_error" if isinstance(e, RuntimeError) else "invalid_request_error", "message": str(e)}})
+            return
+        event("content_block_stop", {"type": "content_block_stop", "index": 0})
+        event("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+                                "usage": {"output_tokens": out["usage"]["output_tokens"]}})
+        event("message_stop", {"type": "message_stop"})
 
     def _train_post(self, path, body):
         """The self-training's buttons and settings. Anyone signed in (or a guest) can change them."""
@@ -1122,6 +1171,20 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/artifact/share":                 # 🔗 share one artifact on your home network
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                tok = lab.chat.share_artifact(s_["aid"], str(body.get("html", "")), body.get("title"))
+                if not tok:
+                    return self._send(400, {"error": "That artifact can't be shared (too big?)."})
+                return self._send(200, {"path": "/share/" + tok})
+            if path == "/api/chat/version":                   # ◀ ▶ an earlier answer to the same message
+                try:
+                    ok = lab.chat.show_version(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("k", -1)))
+                except (TypeError, ValueError):
+                    ok = False
+                return self._send(200 if ok else 400, {"ok": ok})
             if path == "/api/chat/folder":                    # 📂 put a chat in a folder
                 return self._send(200 if lab.chat.set_folder(me, str(body.get("chat", "")), body.get("folder")) else 400, {"ok": True})
             if path == "/api/chat/share":                     # 🔗 a read-only link on your home network
@@ -1130,6 +1193,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "That chat can't be shared (incognito chats are never shared)."})
                 return self._send(200, {"token": tok, "path": "/share/" + tok if tok else ""})
             if path == "/api/run":                            # 🧪 ▶ Run a Python code block in the sandbox
+                if not self._who():
+                    return self._need_login()
                 import sandbox
                 code = str(body.get("code", ""))[:20000]
                 return self._send(200, sandbox.run(code))

@@ -600,5 +600,118 @@ def on_this_day(q, now=None):
     return {"kind": "onthisday", "steps": [], "text": "📅 **On this day, %s %d** (from Wikipedia's \"selected anniversaries\"):\n\n%s" % (day.strftime("%B"), day.day, lines)}
 
 
-HELPERS = [run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
-DIRECT = {"runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}
+# ---------------------------------------------------------------- ♟️ chess move checker (feature 245), with a real chess engine library
+SAN = r"(?:O-O-O|O-O|0-0-0|0-0|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=?[QRBN])?[+#]?)"
+CHESS = re.compile(r"\bchess\b|\b(?:is|are)\s+(?:the\s+move\s+)?" + SAN + r"\s+(?:a\s+)?legal\b|\blegal\s+moves?\b.*\b(?:after|in)\b|\bcheck\s*mate\b|\bfen\b", re.I)
+
+
+def chess_check(q):
+    if not CHESS.search(q):
+        return None
+    try:
+        import chess
+    except ImportError:
+        return None
+    fen = re.search(r"([rnbqkpRNBQKP1-8]+(?:/[rnbqkpRNBQKP1-8]+){7})\s+([wb])(?:\s+([KQkq-]+))?(?:\s+([a-h][36]|-))?(?:\s+(\d+)\s+(\d+))?", q)
+    try:
+        board = chess.Board(" ".join(x for x in fen.groups() if x) if fen and fen.group(2) else chess.STARTING_FEN) if fen else chess.Board()
+        if fen and len(fen.groups()) and not fen.group(3):
+            board = chess.Board(fen.group(1) + " " + fen.group(2) + " - - 0 1")
+    except ValueError as e:
+        return {"kind": "chess", "steps": [], "text": "♟️ That position (FEN) isn't valid: %s." % e}
+    text_part = q[fen.end():] if fen else q
+    asked = re.search(r"\b(?:is|are)\s+(?:the\s+move\s+)?(" + SAN + r")\s+(?:a\s+)?legal", text_part)
+    moves_text = re.sub(r"\b(?:is|are)\s+(?:the\s+move\s+)?" + SAN + r"\s+(?:a\s+)?legal.*$", "", text_part, flags=re.S)
+    moves = [m for m in re.findall(r"(?<![\w/])" + SAN + r"(?![\w/])", re.sub(r"\d+\.(?:\.\.)?", " ", moves_text)) if not re.fullmatch(r"[a-h][1-8]", m) or True]
+    moves = [m for m in moves if m.lower() not in ("a1",) or True]
+    played, lines = [], []
+    for i, m in enumerate(moves):
+        try:
+            mv = board.parse_san(m.replace("0", "O"))
+        except ValueError:
+            legal = sorted(board.san(x) for x in board.legal_moves)
+            who = "White" if board.turn else "Black"
+            return {"kind": "chess", "steps": [], "text": "♟️ **%s is not a legal move** for %s after %s. Legal moves there (%d): %s." % (
+                m, who, " ".join(played) or "the start", len(legal), ", ".join(legal[:30]) + (" …" if len(legal) > 30 else ""))}
+        played.append(board.san(mv))
+        board.push(mv)
+    if not played and not asked and not fen:
+        return None
+    out = []
+    if played:
+        out.append("✅ All %d move%s are legal: %s" % (len(played), "" if len(played) == 1 else "s", " ".join(played)))
+    if asked:
+        try:
+            mv = board.parse_san(asked.group(1).replace("0", "O"))
+            out.append("✅ **Yes, %s is legal** here." % board.san(mv))
+        except ValueError:
+            legal = sorted(board.san(x) for x in board.legal_moves)
+            out.append("❌ **No, %s isn't legal** here. Legal moves (%d): %s." % (asked.group(1), len(legal), ", ".join(legal[:30]) + (" …" if len(legal) > 30 else "")))
+    who = "White" if board.turn else "Black"
+    state = ("**Checkmate!** %s wins." % ("Black" if board.turn else "White") if board.is_checkmate() else
+             "**Stalemate** (a draw)." if board.is_stalemate() else
+             "%s is **in check**." % who if board.is_check() else "%s to move." % who)
+    out.append(state + " %d legal moves." % board.legal_moves.count() if not board.is_game_over() else state)
+    pieces = {"P": "♙", "N": "♘", "B": "♗", "R": "♖", "Q": "♕", "K": "♔", "p": "♟", "n": "♞", "b": "♝", "r": "♜", "q": "♛", "k": "♚"}
+    rows = []
+    for r in range(7, -1, -1):
+        rows.append("%d " % (r + 1) + " ".join(pieces.get(str(board.piece_at(chess.square(f, r)) or ""), "·") for f in range(8)))
+    rows.append("  a b c d e f g h")
+    out.append("```text\n%s\n```\nFEN: `%s`" % ("\n".join(rows), board.fen()))
+    return {"kind": "chess", "steps": [], "text": "♟️ Checked by a chess rules library (python-chess), so it's exact.\n\n" + "\n\n".join(out)}
+
+
+# ---------------------------------------------------------------- 📊 charts from your numbers (feature 358)
+CHART = re.compile(r"^\s*(?:make|draw|create|plot|show)?\s*(?:me\s+)?(?:a\s+)?(bar|pie|line|column)\s*(?:chart|graph)\s*(?:of|for|showing|with)?\s*:?\s*(.+)$", re.I | re.S)
+
+
+def chart(q):
+    m = CHART.match(q)
+    if not m:
+        return None
+    kind, body = m.group(1).lower(), m.group(2)
+    title = None
+    t = re.match(r"(.{3,60}?)\s*:\s*(.+)$", body, re.S)
+    if t and len(re.findall(r"\d", t.group(1))) == 0:
+        title, body = t.group(1).strip(), t.group(2)
+    pairs = re.findall(r"([A-Za-z][\w '&/.-]{0,30}?|\d{4})\s*(?:[:=]|\bis\b|-)?\s*(-?\d[\d,]*(?:\.\d+)?)\s*(%?)(?=\s*(?:,|;|\band\b|\n|$))", body)
+    data = [(lbl.strip(), float(v.replace(",", ""))) for lbl, v, _ in pairs if lbl.strip()]
+    if len(data) < 2 or len(data) > 30:
+        return None
+    if kind == "pie" and any(v < 0 for _, v in data):
+        return {"kind": "chart", "steps": [], "text": "📊 A pie chart can't have negative numbers. Try a bar chart."}
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(7, 4.2), dpi=110)
+    labels, vals = [d[0] for d in data], [d[1] for d in data]
+    colors = ["#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d"]
+    if kind == "pie":
+        ax.pie(vals, labels=labels, autopct="%1.0f%%", colors=(colors * 4)[:len(vals)], startangle=90, wedgeprops={"edgecolor": "white"})
+        ax.axis("equal")
+    elif kind == "line":
+        ax.plot(labels, vals, marker="o", color=colors[0], linewidth=2)
+        ax.grid(alpha=.3)
+    else:
+        bars = ax.bar(labels, vals, color=colors[0])
+        ax.bar_label(bars, labels=[("%g" % v) for v in vals], padding=2, fontsize=9)
+        ax.grid(axis="y", alpha=.3)
+    if kind != "pie":
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        if len(labels) > 6:
+            plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+    ax.set_title(title or "", fontsize=12)
+    fig.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    plt.close(fig)
+    total = sum(vals)
+    table = "| | Value |%s\n|---|---|%s\n" % (" Share |" if kind == "pie" else "", "---|" if kind == "pie" else "") + "\n".join(
+        "| %s | %g |%s" % (l, v, " %.1f%% |" % (100 * v / total) if kind == "pie" and total else "") for l, v in data)
+    return {"kind": "chart", "png": buf.getvalue(), "steps": [],
+            "text": "📊 **%s chart%s** (%d numbers), drawn by Python exactly as you gave them:\n\n%s" % (kind.title(), (": " + title) if title else "", len(data), table)}
+
+
+HELPERS = [chess_check, chart, run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
+DIRECT = {"chess", "chart", "runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}

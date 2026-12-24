@@ -24,6 +24,7 @@ step "Python packages, PDF, 3D, sound and KiCad" sudo apt-get install -y git pyt
   kicad kicad-footprints pandoc
 step "LibreOffice (converting office files and PDFs)" sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
 step "PowerPoint files (python-pptx)" bash -c "python3 -c 'import pptx' 2>/dev/null || pip3 install --break-system-packages python-pptx"
+step "QR codes, chess, PDF tables (segno, python-chess, pdfplumber)" bash -c "python3 -c 'import segno, chess, pdfplumber' 2>/dev/null || pip3 install --break-system-packages segno chess pdfplumber"
 
 # 2. The AI model server (llama.cpp): only built if it isn't there yet (a long build)
 if systemctl list-unit-files 2>/dev/null | grep -q '^llamaserver\.service'; then
