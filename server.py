@@ -38,6 +38,7 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import evals
+import safety
 import apifiles
 import files
 import apikeys
@@ -133,7 +134,8 @@ class Lab:
         self.images.helper = self.improve_prompt
         self.images.describer = self.describe_picture
         self.evals = evals.Evals(self.chat, DATA)
-        self.batches = apifiles.Batches(self)              # 📦 message batches for the API          # 📈 the trap and safety test sets (run every night)
+        self.batches = apifiles.Batches(self)              # 📦 message batches for the API
+        self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -639,7 +641,7 @@ def model_cards(lab):
     return {"cards": cards}
 
 
-def share_page(snap):
+def share_page(snap, tok=""):
     import html as H
 
     def md(t):
@@ -653,8 +655,23 @@ def share_page(snap):
             '.you{background:#e0e7ff;padding:10px 14px;border-radius:14px;margin:18px 0 6px auto;max-width:80%%;width:fit-content;white-space:pre-wrap}'
             '.ai{padding:6px 2px;line-height:1.55}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto}'
             '.muted{color:#64748b;font-size:13px}</style></head><body><h1 style="font-size:22px">%s</h1>'
-            '<p class="muted">A read-only copy shared from Pi AI on %s. It only opens on the same home network.</p>%s</body></html>'
-            % (H.escape(snap["title"]), H.escape(snap["title"]), time.strftime("%d %b %Y", time.localtime(snap["shared"])), rows))
+            '<p class="muted">A read-only copy shared from Pi AI on %s. It only opens on the same home network.</p>'
+            '<p><a href="/?copy=%s" style="display:inline-block;background:#4f46e5;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none">'
+            '💬 Continue in my own copy</a> <span class="muted">(signs you in to Pi AI; the person who shared it won\'t see your messages)</span></p>%s</body></html>'
+            % (H.escape(snap["title"]), H.escape(snap["title"]), time.strftime("%d %b %Y", time.localtime(snap["shared"])), H.escape(tok), rows))
+
+
+def art_share_page(snap, tok):
+    """🔀 A shared artifact: the page (in a locked frame) with a Remix button (feature 604)."""
+    import html as H
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>%s · shared from Pi AI</title><style>html,body{margin:0;height:100%%;font-family:system-ui,sans-serif}'
+            '.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#0f172a;color:#e2e8f0;font-size:14px;flex-wrap:wrap}'
+            '.bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar a{background:#4f46e5;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;white-space:nowrap}'
+            'iframe{border:0;width:100%%;height:calc(100%% - 46px);display:block}</style></head><body>'
+            '<div class="bar"><b>%s</b><a href="/?remix=%s">🔀 Remix in my own chat</a></div>'
+            '<iframe src="/share/%s?raw=1" sandbox="allow-scripts allow-forms allow-modals" title="%s"></iframe></body></html>'
+            % (H.escape(snap["title"]), H.escape(snap["title"]), H.escape(tok), H.escape(tok), H.escape(snap["title"])))
 
 
 def pi_health(lab):
@@ -773,6 +790,8 @@ class Handler(BaseHTTPRequestHandler):
                 snap = lab.chat.shared(path[len("/share/"):])
                 if not snap:
                     return self._send(404, "<h1>This shared chat isn't shared any more.</h1>".encode(), "text/html; charset=utf-8")
+                if "html" in snap and "raw=1" not in (urlparse(self.path).query or ""):
+                    return self._send(200, art_share_page(snap, path[len("/share/"):]).encode(), "text/html; charset=utf-8")
                 if "html" in snap:                            # an artifact: its page, walled off from Pi AI (a sandbox with no cookies)
                     body_ = snap["html"].encode()
                     self.send_response(200)
@@ -782,7 +801,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     self.wfile.write(body_)
                     return
-                return self._send(200, share_page(snap).encode(), "text/html; charset=utf-8")
+                return self._send(200, share_page(snap, path[len("/share/"):]).encode(), "text/html; charset=utf-8")
             if path in ("/api/status", "/status"):             # 🟢 up, busy or training (no private info), and uptime
                 st = public_status(lab)
                 if path == "/status":
@@ -1385,6 +1404,40 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/artifact/data":                  # 💾 an artifact's saved data (piStore, feature 602)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                try:
+                    v = lab.chat.art_data(s_["aid"], str(body.get("app", "")), body.get("key"), body.get("value"), bool(body.get("write")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {"value": v})
+            if path == "/api/artifact/ask":                   # 🤖 an artifact asks Pi AI a question (piAsk, feature 601)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                q = str(body.get("q", ""))[:1500]
+                if not q.strip():
+                    return self._send(400, {"error": "Empty question."})
+                g = safety.guard(q)
+                if g:
+                    return self._send(200, {"text": g[1]})
+                now = time.time()
+                hits = [t for t in lab.art_asks.get(s_["aid"], []) if now - t < 3600]
+                if len(hits) >= 60:
+                    return self._send(429, {"error": "This app has asked 60 questions in the last hour. Try again later."})
+                lab.art_asks[s_["aid"]] = hits + [now]
+                if lab.chat.busy:
+                    return self._send(503, {"error": "Pi AI is answering a chat right now. Try again in a moment."})
+                try:
+                    r = lab.api_answer({"_owner": s_["aid"], "max_tokens": min(int(body.get("max_tokens") or 300), 600),
+                                        "system": "You are answering a question sent by a small web app a student made (like a quiz or a game). "
+                                                  "Answer exactly what it asks, in the format it asks for, with no extra chat." + (" Reply with JSON only." if body.get("json") else ""),
+                                        "messages": [{"role": "user", "content": q}]})
+                except (ValueError, RuntimeError) as e:
+                    return self._send(503, {"error": str(e)})
+                return self._send(200, {"text": "".join(b_.get("text", "") for b_ in r["content"])})
             if path == "/api/artifact/share":                 # 🔗 share one artifact on your home network
                 s_ = self._who()
                 if not s_:
@@ -1445,6 +1498,12 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     ok = False
                 return self._send(200 if ok else 400, {"ok": ok})
+            if path == "/api/chat/copy":                      # 💬🔀 continue a shared chat, or remix a shared artifact, in your own chat (679, 604)
+                snap = lab.chat.shared(str(body.get("tok", "")))
+                if not snap:
+                    return self._send(404, {"error": "That shared link isn't shared any more."})
+                cid = lab.chat.copy_shared(me, snap)
+                return self._send(200, {"chat": cid})
             if path == "/api/chat/option":
                 return self._send(200, {"ok": lab.chat.set_chat_option(me, str(body.get("chat", "")), str(body.get("key", "")), body.get("value"))})
             if path == "/api/chat/lookup":

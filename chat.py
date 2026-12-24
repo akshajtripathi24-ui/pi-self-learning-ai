@@ -421,6 +421,11 @@ CODEY = re.compile(r"\b(?:write|make|create|build|code|program)\b.{0,40}\b(?:cod
 CODE_NOTE = ("\nThey want code. Write the complete, working code in ONE code block that starts with the language name (like ```html or "
              "```python). For a web page, game or app, put everything (HTML, CSS and JavaScript) in one ```html block that works on its own, "
              "with no outside links or files. For a drawing, use one ```svg block. Then one short sentence about how to use it.")
+APP_NOTE = ("\nTwo helpers work inside the page (they return Promises): await piAsk(\"a question\") gets Pi AI's answer as text "
+            "(await piAsk(q, {json: true}) for JSON), and piStore.get(key) / piStore.set(key, value) save data between visits. "
+            "Use piAsk only if the app needs new AI-written content (like new quiz questions), and piStore to remember scores or progress.")
+APPY = re.compile(r"\b(?:ai[\s-]*powered|asks?\s+(?:pi\s+ai|the\s+ai)|new\s+questions\s+each|generat\w+\s+(?:new\s+)?(?:questions|stories|words)|"
+                  r"(?:saves?|remembers?|keeps?)\s+(?:my|the)?\s*(?:score|progress|high\s*score|data|notes|list))\b", re.I)
 
 
 THINK_CHARS = 2400                          # the thinking budget: about 600 words (a few minutes on a Pi)
@@ -1127,6 +1132,37 @@ class Chat:
                                    "seconds": round(time.time() - msg["time"], 1)})
             self._save(chat)
         return True
+
+    def art_data(self, owner, app, key=None, value=None, write=False):
+        """💾 Feature 602: artifacts that keep their data between visits (piStore). Locked with your key like your chats;
+        up to 100 KB per app and 50 apps."""
+        if owner not in self.keys or not re.fullmatch(r"[\w-]{1,40}", app or "") or (key is not None and not re.fullmatch(r"[\w .:-]{1,60}", str(key))):
+            raise ValueError("That can't be saved.")
+        folder = os.path.join(self.folder, owner)
+        path = os.path.join(folder, "appdata.json")
+        with self.lock:
+            try:
+                with open(path) as f:
+                    allapps = unseal(self.keys[owner], json.load(f)["blob"], "appdata")
+            except (OSError, ValueError, KeyError):
+                allapps = {}
+            store = allapps.get(app, {})
+            if not write:
+                return store.get(key) if key is not None else store
+            if value is None:
+                store.pop(key, None)
+            else:
+                store[key] = value
+            if len(json.dumps(store)) > 100_000:
+                raise ValueError("This app has saved too much (the limit is 100 KB).")
+            allapps[app] = store
+            if len(allapps) > 50:
+                allapps.pop(next(iter(allapps)))
+            os.makedirs(folder, exist_ok=True)
+            with open(path + ".tmp", "w") as f:
+                json.dump({"blob": seal(self.keys[owner], allapps, "appdata")}, f)
+            os.replace(path + ".tmp", path)
+            return True
 
     def share_artifact(self, owner, html_, title):
         """🔗 Feature 375: a copy of one artifact at a link that only opens on your home network."""
@@ -2199,7 +2235,7 @@ class Chat:
                 c["sched_unseen"] = False
             unseen = [{"id": x["id"], "title": x["title"]} for x in self.chats.values() if x.get("owner") == owner and x.get("sched_unseen")]
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
-                                          "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
+                                          "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")), "always_smart": bool(c.get("always_smart")), "ended": bool(c.get("ended")),
                                           "folder": c.get("folder"), "share": c.get("share"),
                                           "offset": max(0, len(c["messages"]) - 60),
                                           "summarized": (c.get("summary") or {}).get("upto", 0),
@@ -2620,6 +2656,27 @@ class Chat:
             c["share"] = tok
             self._save(c)
             return tok
+
+    def copy_shared(self, owner, snap):
+        """💬 Feature 679: a shared chat becomes your own chat (the same questions and answers), so you can keep going.
+        🔀 Feature 604: a shared artifact becomes a new chat with the page in it, ready to change ("make the buttons blue")."""
+        if owner not in self.keys:
+            raise ValueError("Please sign in again.")
+        with self.lock:
+            c = self._new(owner)
+            now = time.time()
+            if "html" in snap:
+                c["title"], c["titled"] = ("Remix: " + snap.get("title", "Artifact"))[:60], True
+                c["messages"] = [{"you": "🔀 Remix this: %s" % snap.get("title", "Artifact"), "time": now, "answers": [
+                    {"q": "remix", "writing": False, "confidence": None, "remix": True,
+                     "a": "Here's the page to remix. Tell me what to change (like \"make the buttons blue\" or \"add a score\").\n\n```html\n%s\n```" % snap["html"]}]}]
+            else:
+                c["title"], c["titled"] = ("Copy: " + snap.get("title", "Shared chat"))[:60], True
+                c["messages"] = [{"you": m["you"], "time": now, "answers": [{"q": m["you"], "a": m.get("a", ""), "writing": False, "confidence": None, "copied": True}]}
+                                 for m in snap.get("messages", [])][-60:]
+            c["updated"] = now
+            self._save(c)
+            return c["id"]
 
     def shared(self, tok):
         if not re.fullmatch(r"[\w-]{10,30}", tok or ""):
@@ -3673,7 +3730,7 @@ class Chat:
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + math_note + guess_note
                           + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._style_note(chat.get("owner"), msg.get("style", "normal"))
-                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found and not want_file and not want_3d else "")
+                          + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE + (APP_NOTE if APPY.search(q) else "") if CODEY.search(q) and not found and not want_file and not want_3d else "")
                           + (makefiles.note(want_file) if want_file else "") + (threed.NOTE if want_3d else "")
                           + LENGTHS[msg.get("length", "medium")][1] + (FOLLOWUPS if wants_next else ""))
                 if examples:

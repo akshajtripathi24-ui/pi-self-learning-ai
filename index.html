@@ -1079,14 +1079,16 @@ function highlight(code) {                 // code is already escaped; strings, 
 }
 const copies = [];                         // the text behind each copy button
 function md(text) {
-  const blocks = [];
+  const blocks = [], extra = [];
   let t = String(text).replace(/```(\w*)\n?([\s\S]*?)(```|$)/g, (m, lang, code) => {
     copies.push(code.replace(/\n$/, ''));
     const runnable = /^(html|svg|xml)$/i.test(lang) || (!lang && /^\s*(<!doctype html|<html|<svg)/i.test(code));
     const py = /^(python|py)$/i.test(lang);
+    if (/^(css)$/i.test(lang)) extra.push('c' + (copies.length - 1)); else if (/^(js|javascript)$/i.test(lang)) extra.push('j' + (copies.length - 1));
     blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}${py ? `<button class="act" data-run="${copies.length - 1}" title="Run it in the Pi's safe sandbox">▶ Run</button>` : ''}<button class="act" data-save="${copies.length - 1}" data-lang="${esc(lang || 'txt')}" title="Save as a file">⬇️</button><button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
     return `\u0000${blocks.length - 1}\u0000`;
   });
+  if (extra.length) blocks.forEach((b, i) => { if (b.includes('data-art=')) blocks[i] = b.replace('data-art=', `data-extra="${extra.join(',')}" data-art=`).replace('▶ Open<', '▶ Open (HTML + ' + extra.map(x => x[0] === 'c' ? 'CSS' : 'JS').filter((v, k, a) => a.indexOf(v) === k).join(' + ') + ')<'); });
   t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$(?=[^\s$])([^$\n]*?[\\^_{}=a-zA-Z][^$\n]*?)(?<=[^\s$])\$(?!\d)/g, (m, a, b, c, d) => {
     const src = a || b || c || d;
     if (d && !/[\\^_{}]/.test(d) && !/^[a-zA-Z]$/.test(d)) return m;            // ("$5 and $10", or plain words: not maths)
@@ -1387,6 +1389,9 @@ async function loadChat() {
   if (chatId && !c.chat) { chatId = null; store.set('chat', ''); }          // it was deleted
   $('chatmodel').textContent = c.model || 'not connected yet';
   if (matchMedia('(pointer: coarse)').matches && !thinkOn) $('chatin').placeholder = 'Ask anything…';   // (phones have no Shift + Enter)
+  const ended = !!(c.chat && c.chat.ended);              // 🛑 a chat that ended (feature 675): no more messages in it
+  $('chatin').disabled = ended; if (ended) $('chatin').placeholder = '🛑 This chat has ended. Start a new chat any time.';
+  else if ($('chatin').placeholder.startsWith('🛑')) $('chatin').placeholder = thinkOn ? 'Ask a hard question…' : 'Ask anything…';
   const q = $('chatsearch').value.trim().toLowerCase();
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const folders = [...new Set(c.chats.map(x => x.folder).filter(Boolean))].sort();
@@ -1789,7 +1794,13 @@ function avatarHtml(av, size, name) {
   if (av && av.kind === 'emoji') return `<span class="avatar" style="${st};background:linear-gradient(135deg,${esc(av.c1)},${esc(av.c2)})">${esc(av.emoji)}</span>`;
   return `<span class="avatar" style="${st};font-size:${Math.round(size * .45)}px;background:linear-gradient(135deg,#155e75,#4338ca)">${esc((name || '?')[0].toUpperCase())}</span>`;
 }
-async function loadMe() { try { me = await api('/api/me'); } catch (e) { me = {signed_in: false}; } showMe(); }
+async function loadMe() { try { me = await api('/api/me'); } catch (e) { me = {signed_in: false}; } showMe(); takeShared(); }
+async function takeShared() {                       // 💬🔀 /?copy=… (continue a shared chat) or /?remix=… (remix a shared artifact): 679, 604
+  const tok = sessionStorage.getItem('piCopy'); if (!tok || !me || !me.signed_in) return;
+  sessionStorage.removeItem('piCopy');
+  try { const r = await post('/api/chat/copy', {tok}); setTab('chat'); openChat(r.chat); toast('💬 This is your own copy: keep going, the person who shared it won\'t see it'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
 function showMe() {
   applyAiName(); showAlerts();
   $('mebox').innerHTML = me && me.signed_in && me.guest
@@ -2336,9 +2347,11 @@ $('chatnew').addEventListener('click', () => { projectNext = null; });
 let artList = [], artNow = -1, artShowCode = false;
 const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
 const CATCH = `<script>window.addEventListener('error',e=>{try{parent.postMessage({piArtError:String(e.message||'error')+(e.lineno?' (line '+e.lineno+')':'')},'*')}catch(x){}})<\/script>`;
+const BRIDGE = `<script>(function(){var n=0,w={};addEventListener('message',function(e){var d=e.data||{};if(d.piRes&&w[d.piRes]){var p=w[d.piRes];delete w[d.piRes];d.ok?p[0](d.value):p[1](new Error(d.error||'failed'))}});function r(op,a){return new Promise(function(res,rej){var id='r'+(++n);w[id]=[res,rej];parent.postMessage({piReq:id,op:op,args:a},'*')})}window.piAsk=function(q,o){return r('ask',{q:String(q),json:!!(o&&o.json)}).then(function(t){if(o&&o.json){var m=String(t).match(/[\\[{][\\s\\S]*[\\]}]/);return JSON.parse(m?m[0]:t)}return t})};window.piStore={get:function(k){return r('get',{key:k})},set:function(k,v){return r('set',{key:k,value:v})},remove:function(k){return r('set',{key:k,value:null})}}})()<\/script>`;
+function artApp(a) { const m = a.code.match(/<meta\s+name=["']pi-app["']\s+content=["']([\w-]{1,40})["']/i); return m ? m[1] : (a.title || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app'; }
 function artDoc(a) {                                   // the page, locked: no internet, no access to Pi AI (sandbox has no same-origin)
   const body = a.lang === 'svg' || /^\s*<svg/i.test(a.code) ? `<!doctype html><html><head>${LOCK}<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}svg{max-width:100%;height:auto}</style></head><body>${a.code}</body></html>`
-    : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK + CATCH) : `<!doctype html><html><head>${LOCK}${CATCH}</head><body>${a.code}</body></html>`;
+    : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK + CATCH + BRIDGE) : `<!doctype html><html><head>${LOCK}${CATCH}${BRIDGE}</head><body>${a.code}</body></html>`;
   return body;
 }
 function showArt(k) {
@@ -2350,7 +2363,13 @@ function showArt(k) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-art]'); if (!b) return;
-  const code = copies[+b.dataset.art], lang = (b.dataset.lang || 'html').toLowerCase();
+  let code = copies[+b.dataset.art]; const lang = (b.dataset.lang || 'html').toLowerCase();
+  if (b.dataset.extra && lang !== 'svg') {          // 🧩 multi-file artifacts: the answer's CSS and JS blocks go into the page (608)
+    const parts = b.dataset.extra.split(','), css = parts.filter(x => x[0] === 'c').map(x => copies[+x.slice(1)]).join('\n'), js = parts.filter(x => x[0] === 'j').map(x => copies[+x.slice(1)]).join('\n');
+    code = code.replace(/<link[^>]+href=["'](?!https?:)[^"']+\.css["'][^>]*>/gi, '').replace(/<script[^>]+src=["'](?!https?:)[^"']+\.js["'][^>]*>\s*<\/script>/gi, '');
+    if (css) code = /<\/head>/i.test(code) ? code.replace(/<\/head>/i, `<style>\n${css}\n</style>\n</head>`) : `<style>\n${css}\n</style>\n` + code;
+    if (js) code = /<\/body>/i.test(code) ? code.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script>\n${js}\n<\/script>\n</body>`) : code + `\n<script>\n${js}\n<\/script>`;
+  }
   let k = artList.findIndex(x => x.code === code);
   if (k < 0) { artList.push({code, lang, title: (code.match(/<title>([^<]{1,60})<\/title>/i) || [])[1] || (lang === 'svg' ? 'Drawing' : 'Web page')}); k = artList.length - 1; }
   showArt(k);
@@ -2460,6 +2479,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 const startQ = new URLSearchParams(location.search);       // app shortcuts: /?new=1 and /?tab=img
 if (startQ.get('tab') && TABS.includes(startQ.get('tab'))) { tab = startQ.get('tab'); store.set('tab', tab); }
 if (startQ.get('new')) { tab = 'chat'; chatId = null; store.set('tab', 'chat'); store.set('chat', ''); }
+if (/^[\w-]{10,30}$/.test(startQ.get('copy') || startQ.get('remix') || '')) { sessionStorage.setItem('piCopy', startQ.get('copy') || startQ.get('remix')); tab = 'chat'; store.set('tab', 'chat'); }
 if (startQ.toString()) history.replaceState(null, '', '/');
 function dayGroup(t) {
   const d = new Date(t * 1000), now = new Date(), day = 86400000, start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -3162,6 +3182,16 @@ document.addEventListener('click', async e => {
 // ---------------------------------------------------------------- messages from artifacts: 🛠️ try fixing (605), 📈 quiz scores (346)
 window.addEventListener('message', async e => {
   const d = e.data || {};
+  if (d.piReq && e.source && e.source === $('artframe').contentWindow && artList[artNow]) {   // 🤖💾 piAsk / piStore from the open artifact
+    const reply = (ok, value, error) => e.source.postMessage({piRes: d.piReq, ok, value, error}, '*'), args = d.args || {};
+    try {
+      if (d.op === 'ask') { const r = await post('/api/artifact/ask', {q: args.q, json: args.json}); reply(true, r.text); }
+      else if (d.op === 'get') { const r = await post('/api/artifact/data', {app: artApp(artList[artNow]), key: args.key == null ? null : String(args.key)}); reply(true, r.value == null ? null : r.value); }
+      else if (d.op === 'set') { await post('/api/artifact/data', {app: artApp(artList[artNow]), key: String(args.key), value: args.value, write: true}); reply(true, true); }
+      else reply(false, null, 'Unknown request');
+    } catch (err) { reply(false, null, err.message); }
+    return;
+  }
   if (d.piArtError && document.body.classList.contains('art-open')) {
     $('arterr').innerHTML = `⚠️ This page has an error: <code>${esc(String(d.piArtError).slice(0, 160))}</code> <button class="act" id="artfix">🛠️ Try fixing</button>`;
     $('arterr').classList.remove('hide');
