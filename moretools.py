@@ -1,0 +1,500 @@
+"""More exact tools (features 97, 246, 248, 252, 256, 257, 282, 283, 285, 286, 289, 292).
+
+Each helper takes a question and returns {"kind", "text", "steps"} (and for graphs "png") when it knows the exact answer,
+or None. Python works these out, so they're shown exactly as they are, not rewritten by the AI.
+"""
+import ast
+import datetime
+import io
+import json
+import math
+import re
+import subprocess
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+
+
+# ---------------------------------------------------------------- 🔢 Sudoku (feature 246)
+def _cands(g, i):
+    r, c = divmod(i, 9)
+    used = set(g[r * 9:r * 9 + 9]) | set(g[c::9]) | {g[(r // 3 * 3 + a) * 9 + c // 3 * 3 + b] for a in range(3) for b in range(3)}
+    return [d for d in range(1, 10) if d not in used]
+
+
+def _solve(g, count=[0]):
+    count[0] += 1
+    if count[0] > 200000:
+        return False
+    best, bc = None, None
+    for i in range(81):
+        if not g[i]:
+            c = _cands(g, i)
+            if not c:
+                return False
+            if best is None or len(c) < len(bc):
+                best, bc = i, c
+                if len(c) == 1:
+                    break
+    if best is None:
+        return True
+    for d in bc:
+        g[best] = d
+        if _solve(g, count):
+            return True
+    g[best] = 0
+    return False
+
+
+def sudoku(q):
+    if not re.search(r"\bsudoku\b", q, re.I):
+        return None
+    digits = re.sub(r"[^0-9.]", "", re.sub(r"(?i)sudoku|solve|this|the|please", "", q.split(":", 1)[-1] if ":" in q else q)).replace(".", "0")
+    if len(digits) != 81:
+        return {"kind": "sudoku", "text": "To solve a Sudoku, give me all 81 squares row by row, with 0 or . for the blanks, like:\n"
+                                          "solve this sudoku: 530070000 600195000 098000060 800060003 400803001 700020006 060000280 000419005 000080079",
+                "steps": []}
+    g = [int(d) for d in digits]
+    for i in range(81):                                     # the puzzle itself must not break the rules
+        if g[i]:
+            d, g[i] = g[i], 0
+            if d not in _cands(g, i):
+                r, c = divmod(i, 9)
+                return {"kind": "sudoku", "text": "That puzzle breaks the rules: there are two %ds in the same row, column or box (row %d, column %d)." % (d, r + 1, c + 1), "steps": []}
+            g[i] = d
+    work, steps = list(g), []
+    while True:                                             # the easy deductions first, explained
+        found = False
+        for i in range(81):
+            if not work[i]:
+                c = _cands(work, i)
+                if len(c) == 1:
+                    work[i] = c[0]
+                    found = True
+                    if len(steps) < 6:
+                        steps.append("Row %d, column %d must be %d: it's the only number not already in its row, column and box." % (i // 9 + 1, i % 9 + 1, c[0]))
+        if not found:
+            break
+    easy = sum(1 for a, b in zip(g, work) if a != b)
+    if 0 in work:
+        if not _solve(work, [0]):
+            return {"kind": "sudoku", "text": "That Sudoku has no solution (Python tried every possibility).", "steps": steps}
+        steps.append("%d squares came from simple deductions like these; Python tried the rest and checked every guess." % easy)
+    else:
+        steps.append("All %d blank squares came from simple deductions like these." % easy)
+    rows = []
+    for r in range(9):
+        row = " ".join("".join(str(d) for d in work[r * 9 + c * 3:r * 9 + c * 3 + 3]) for c in range(3))
+        rows.append(row)
+        if r in (2, 5):
+            rows.append("")
+    ok = all(sorted(work[r * 9:r * 9 + 9]) == list(range(1, 10)) for r in range(9))
+    return {"kind": "sudoku", "text": "🔢 Solved%s:\n```\n%s\n```" % (" (checked: every row, column and box has 1 to 9)" if ok else "", "\n".join(rows)), "steps": steps}
+
+
+# ---------------------------------------------------------------- 🚀 physics with units (features 248, 257)
+UNITS = {  # unit -> (quantity, factor to SI)
+    "kg": ("mass", 1), "g": ("mass", 0.001), "grams": ("mass", 0.001), "kilograms": ("mass", 1),
+    "m/s²": ("accel", 1), "m/s^2": ("accel", 1), "m/s2": ("accel", 1),
+    "m/s": ("speed", 1), "km/h": ("speed", 1 / 3.6), "kph": ("speed", 1 / 3.6), "mph": ("speed", 0.44704),
+    "km": ("distance", 1000), "m": ("distance", 1), "cm": ("distance", 0.01), "meters": ("distance", 1), "metres": ("distance", 1),
+    "s": ("time", 1), "seconds": ("time", 1), "sec": ("time", 1), "min": ("time", 60), "minutes": ("time", 60), "h": ("time", 3600), "hours": ("time", 3600),
+    "n": ("force", 1), "newtons": ("force", 1), "j": ("energy", 1), "joules": ("energy", 1), "w": ("power", 1), "watts": ("power", 1),
+    "m³": ("volume", 1), "m^3": ("volume", 1), "cm³": ("volume", 1e-6), "cm^3": ("volume", 1e-6), "l": ("volume", 0.001), "liters": ("volume", 0.001), "litres": ("volume", 0.001),
+    "m²": ("area", 1), "m^2": ("area", 1), "cm²": ("area", 1e-4), "cm^2": ("area", 1e-4),
+}
+G = 9.81
+ASK = [  # (words in the question, quantity asked)
+    (r"kinetic energy", "ke"), (r"potential energy|gravitational energy", "pe"), (r"\bweight\b", "weight"), (r"\bwork\b", "work"),
+    (r"\bpower\b", "power"), (r"\bdensity\b", "density"), (r"\bpressure\b", "pressure"), (r"\bforce\b|\bhow hard\b", "force"),
+    (r"\bacceleration\b|\baccelerat", "accel"), (r"\bspeed\b|\bvelocity\b|\bhow fast\b", "speed"), (r"\bhow far\b|\bdistance\b", "distance"),
+    (r"\bhow long\b|\bhow much time\b", "time"),
+]
+SI = {"ke": "J", "pe": "J", "work": "J", "weight": "N", "force": "N", "power": "W", "density": "kg/m³", "pressure": "Pa", "accel": "m/s²",
+      "speed": "m/s", "distance": "m", "time": "s"}
+
+
+def _fmt(x):
+    if x == 0:
+        return "0"
+    if abs(x) >= 1e9 or abs(x) < 1e-9:
+        return "%.3g" % x
+    if abs(x) < 1e-3:
+        return ("%.12f" % x).rstrip("0")
+    return ("%.4f" % x).rstrip("0").rstrip(".") if x != int(x) else "{:,}".format(int(x))
+
+
+def physics(q):
+    low = q.lower().replace("per second squared", "m/s²").replace("meters per second", "m/s").replace("metres per second", "m/s")
+    want = next((k for rx, k in ASK if re.search(rx, low)), None)
+    if not want:
+        return None
+    vals = {}
+    shown = {}
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(m/s²|m/s\^2|m/s2|m/s|km/h|kph|mph|kg|kilograms|grams|cm³|cm\^3|cm²|cm\^2|m³|m\^3|m²|m\^2|g|km|cm|meters|metres|m|"
+                         r"seconds|sec|s|minutes|min|hours|h|newtons|n|joules|j|watts|w|liters|litres|l)(?![a-z0-9³²^])", low):
+        qty, f = UNITS[m.group(2)]
+        if qty not in vals:
+            vals[qty] = float(m.group(1)) * f
+            shown[qty] = "%s %s" % (m.group(1), m.group(2))
+    if not vals:
+        return None
+    v, steps = vals, []
+    conv = ["%s = %s %s" % (shown[k], _fmt(v[k]), {"mass": "kg", "speed": "m/s", "distance": "m", "time": "s", "accel": "m/s²", "force": "N", "energy": "J",
+                                                   "power": "W", "volume": "m³", "area": "m²"}[k]) for k in v if not re.fullmatch(r"[\d.]+ (kg|m/s|m|s|m/s²|n|j|w|m³|m²)", shown[k])]
+    if conv:
+        steps.append("Change to standard units: " + "; ".join(conv))
+
+    def done(formula, sub, value):
+        steps.append("%s → %s = %s %s" % (formula, sub, _fmt(value), SI[want]))
+        name = {"ke": "kinetic energy", "pe": "potential energy", "accel": "acceleration"}.get(want, want)
+        return {"kind": "physics", "text": "The %s is %s %s" % (name, _fmt(value), SI[want]), "steps": steps + ["(using g = 9.81 m/s²)" if "9.81" in sub else ""]}
+    if want == "ke" and "mass" in v and "speed" in v:
+        return done("KE = ½ × m × v²", "½ × %s kg × (%s m/s)²" % (_fmt(v["mass"]), _fmt(v["speed"])), 0.5 * v["mass"] * v["speed"] ** 2)
+    if want == "pe" and "mass" in v and "distance" in v:
+        return done("PE = m × g × h", "%s kg × 9.81 m/s² × %s m" % (_fmt(v["mass"]), _fmt(v["distance"])), v["mass"] * G * v["distance"])
+    if want == "weight" and "mass" in v:
+        return done("W = m × g", "%s kg × 9.81 m/s²" % _fmt(v["mass"]), v["mass"] * G)
+    if want == "force" and "mass" in v and "accel" in v:
+        return done("F = m × a", "%s kg × %s m/s²" % (_fmt(v["mass"]), _fmt(v["accel"])), v["mass"] * v["accel"])
+    if want == "accel" and "force" in v and "mass" in v:
+        return done("a = F ÷ m", "%s N ÷ %s kg" % (_fmt(v["force"]), _fmt(v["mass"])), v["force"] / v["mass"])
+    if want == "work" and "force" in v and "distance" in v:
+        return done("W = F × d", "%s N × %s m" % (_fmt(v["force"]), _fmt(v["distance"])), v["force"] * v["distance"])
+    if want == "power" and "energy" in v and "time" in v:
+        return done("P = E ÷ t", "%s J ÷ %s s" % (_fmt(v["energy"]), _fmt(v["time"])), v["energy"] / v["time"])
+    if want == "density" and "mass" in v and "volume" in v:
+        return done("ρ = m ÷ V", "%s kg ÷ %s m³" % (_fmt(v["mass"]), _fmt(v["volume"])), v["mass"] / v["volume"])
+    if want == "pressure" and "force" in v and "area" in v:
+        return done("p = F ÷ A", "%s N ÷ %s m²" % (_fmt(v["force"]), _fmt(v["area"])), v["force"] / v["area"])
+    if want == "speed" and "distance" in v and "time" in v:
+        r = done("v = d ÷ t", "%s m ÷ %s s" % (_fmt(v["distance"]), _fmt(v["time"])), v["distance"] / v["time"])
+        r["text"] += " (%s km/h)" % _fmt(v["distance"] / v["time"] * 3.6)
+        return r
+    if want == "distance" and "speed" in v and "time" in v:
+        return done("d = v × t", "%s m/s × %s s" % (_fmt(v["speed"]), _fmt(v["time"])), v["speed"] * v["time"])
+    if want == "time" and "distance" in v and "speed" in v:
+        r = done("t = d ÷ v", "%s m ÷ %s m/s" % (_fmt(v["distance"]), _fmt(v["speed"])), v["distance"] / v["speed"])
+        t = v["distance"] / v["speed"]
+        if t >= 120:
+            r["text"] += " (%s minutes)" % _fmt(t / 60)
+        return r
+    return None
+
+
+# ---------------------------------------------------------------- 📈 graph a function (feature 252)
+SAFE_FUNCS = {"sin": math.sin, "cos": math.cos, "tan": math.tan, "sqrt": math.sqrt, "abs": abs, "log": math.log10, "ln": math.log, "exp": math.exp}
+
+
+def _expr(text):
+    """y = ... as a safe Python function of x (only numbers, x, + - * / ^ and a few functions)."""
+    t = text.strip().replace("^", "**").replace("×", "*").replace("−", "-").replace("÷", "/")
+    t = re.sub(r"(\d)\s*([a-z(])", r"\1*\2", t)            # 2x -> 2*x, 3(x+1) -> 3*(x+1)
+    t = re.sub(r"\)\s*([\w(])", r")*\1", t)
+    t = t.replace("pi", str(math.pi))
+    tree = ast.parse(t, mode="eval")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id not in SAFE_FUNCS and node.id != "x":
+            raise ValueError(node.id)
+        if not isinstance(node, (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Name, ast.Load, ast.Call, ast.Add, ast.Sub, ast.Mult,
+                                 ast.Div, ast.Pow, ast.USub, ast.UAdd, ast.Mod)):
+            raise ValueError(type(node).__name__)
+        if isinstance(node, ast.Call) and not (isinstance(node.func, ast.Name) and node.func.id in SAFE_FUNCS):
+            raise ValueError("call")
+    code = compile(tree, "<graph>", "eval")
+    return lambda x: eval(code, {"__builtins__": {}}, dict(SAFE_FUNCS, x=x))
+
+
+def graph(q):
+    m = re.search(r"\b(?:graph|plot|draw\s+the\s+graph\s+of|sketch)\s+(?:of\s+)?(?:y\s*=\s*|f\(x\)\s*=\s*)([-+*/^().\w\s²]+?)(?:\s+from\s+(-?\d+(?:\.\d+)?)\s+to\s+(-?\d+(?:\.\d+)?))?\s*[.?!]?\s*$", q, re.I)
+    if not m:
+        return None
+    raw = m.group(1).replace("²", "^2").strip()
+    try:
+        f = _expr(raw.lower())
+        f(1.0)
+    except Exception:
+        return None
+    lo, hi = float(m.group(2) or -10), float(m.group(3) or 10)
+    if not lo < hi or hi - lo > 1e6:
+        return None
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    xs = [lo + (hi - lo) * i / 600 for i in range(601)]
+    ys = []
+    for x in xs:
+        try:
+            y = f(x)
+            ys.append(y if isinstance(y, (int, float)) and math.isfinite(y) and abs(y) < 1e9 else float("nan"))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            ys.append(float("nan"))
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=110)
+    ax.plot(xs, ys, color="#0891b2", linewidth=2)
+    ax.axhline(0, color="#64748b", linewidth=0.8)
+    ax.axvline(0, color="#64748b", linewidth=0.8)
+    ax.grid(True, alpha=0.3)
+    ax.set_title("y = " + raw)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    buf = io.BytesIO()
+    fig.tight_layout()
+    fig.savefig(buf, format="png")
+    plt.close(fig)
+    pts = [(x, f(x)) for x in (lo, 0, hi) if lo <= x <= hi]
+    sample = []
+    for x, _ in pts:
+        try:
+            sample.append("x = %s → y = %s" % (_fmt(x), _fmt(f(x))))
+        except Exception:
+            pass
+    return {"kind": "graph", "text": "📈 The graph of y = %s, from x = %s to %s, drawn exactly by Python" % (raw, _fmt(lo), _fmt(hi)),
+            "steps": sample, "png": buf.getvalue()}
+
+
+# ---------------------------------------------------------------- 🧪 counterexample finder (feature 256)
+PROPS = {"prime": lambda v: v > 1 and all(v % p for p in range(2, int(math.isqrt(v)) + 1)), "even": lambda v: v % 2 == 0,
+         "odd": lambda v: v % 2 == 1, "positive": lambda v: v > 0, "negative": lambda v: v < 0,
+         "a perfect square": lambda v: v >= 0 and math.isqrt(v) ** 2 == v, "a square number": lambda v: v >= 0 and math.isqrt(v) ** 2 == v}
+
+
+def counterexample(q):
+    m = re.search(r"\bis\s+(.+?)\s+(?:always|ever\s+not|for\s+every\s+\w+)\s+(prime|even|odd|positive|negative|a perfect square|a square number|divisible by \d+)\b", q, re.I)
+    if not m:
+        return None
+    raw = m.group(1).strip()
+    var = "n" if re.search(r"(?<![a-z])n(?![a-z])", raw) else "x" if re.search(r"(?<![a-z])x(?![a-z])", raw) else None
+    if not var:
+        return None
+    prop = m.group(2).lower()
+    test = (lambda v, k=int(prop.split()[-1]): v % k == 0) if prop.startswith("divisible") else PROPS[prop]
+    try:
+        f = _expr(re.sub(r"(?<![a-z])%s(?![a-z])" % var, "x", raw.lower()))
+    except Exception:
+        return None
+    start = 0
+    for n in range(start, 2001):
+        v = f(n)
+        if not isinstance(v, (int, float)) or v != int(v):
+            return None
+        v = int(v)
+        if not test(v):
+            return {"kind": "counterexample", "text": "**No**: when %s = %d, %s = %d, which isn't %s. That one counterexample is enough to show it's not always true." % (
+                var, n, raw, v, prop), "steps": ["Python tried %s = %d, %d, %d … and %s = %d was the first that fails." % (var, start, start + 1, start + 2, var, n) if n > start + 2 else
+                      "Python tried %s = %d first, counting up, and %s = %d already fails." % (var, start, var, n)]}
+    return {"kind": "counterexample", "text": "It holds for every %s from %d to 2,000 (Python checked each one), but that isn't a proof: a counterexample could still be bigger." % (var, start),
+            "steps": []}
+
+
+# ---------------------------------------------------------------- 🎯 significant figures (feature 97)
+def sigfigs(q):
+    low = q.lower()
+    m = re.search(r"\bround\s+(-?\d*\.?\d+(?:e-?\d+)?)\s+to\s+(\d+)\s+(?:significant\s+(?:figures?|digits?)|sig\s*figs?|s\.?f\.?)", low)
+    if m:
+        x, n = Decimal(m.group(1)), int(m.group(2))
+        if not 1 <= n <= 20 or x == 0:
+            return None
+        exp = x.adjusted() - n + 1
+        r = x.quantize(Decimal(1).scaleb(exp), rounding=ROUND_HALF_UP)
+        text = format(r, "f") if -20 < exp < 20 else str(r)
+        return {"kind": "sigfigs", "text": "%s rounded to %d significant figure%s is %s" % (m.group(1), n, "" if n == 1 else "s", text),
+                "steps": ["The first significant figure is the first digit that isn't 0", "Keep %d digits from there, rounding the last one (5 or more rounds up)" % n]}
+    m = re.search(r"how many\s+(?:significant\s+(?:figures?|digits?)|sig\s*figs?)\s+(?:are\s+)?(?:in|does)\s+(-?\d*\.?\d+)", low)
+    if m:
+        s = m.group(1).lstrip("-")
+        digits = s.replace(".", "").lstrip("0")
+        if "." not in s:
+            n = len(digits.rstrip("0")) or 1
+            note = "Zeros at the end of a whole number with no decimal point aren't counted (they might just be placeholders)" if digits != digits.rstrip("0") else ""
+        else:
+            n = len(digits) or 1
+            note = "Zeros at the start are only placeholders; zeros at the end after a decimal point do count"
+        return {"kind": "sigfigs", "text": "%s has %d significant figure%s" % (m.group(1), n, "" if n == 1 else "s"), "steps": [note] if note else []}
+    return None
+
+
+# ---------------------------------------------------------------- 🦾 servo angles (feature 282)
+def servo(q):
+    low = q.lower()
+    if "servo" not in low:
+        return None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:°|degrees?|deg)\b", low)
+    p = re.search(r"(\d{3,4})\s*(?:µs|us|microseconds?)\b", low)
+    lo, hi = (500, 2500) if re.search(r"\bsg-?90|mg-?90|micro\s+servo", low) else (1000, 2000)
+    kind = "SG90-style (500–2500 µs)" if lo == 500 else "standard (1000–2000 µs)"
+    if m and not p:
+        a = float(m.group(1))
+        if not 0 <= a <= 180:
+            return {"kind": "servo", "text": "Hobby servos turn from 0 to 180°, so %s° is out of range." % m.group(1), "steps": []}
+        us = lo + (hi - lo) * a / 180
+        return {"kind": "servo", "text": "%s° is a pulse of about %d µs on a %s servo. On an Arduino: `myServo.write(%d);`" % (m.group(1), round(us), kind, round(a)),
+                "steps": ["pulse = %d + (%d − %d) × %s ÷ 180 = %d µs" % (lo, hi, lo, m.group(1), round(us)),
+                          "Servos expect a pulse every 20 ms (50 Hz); real servos vary a little, so check the ends on yours"]}
+    if p:
+        us = int(p.group(1))
+        a = (us - lo) * 180 / (hi - lo)
+        if not 0 <= a <= 180:
+            return {"kind": "servo", "text": "%d µs is outside a %s servo's range." % (us, kind), "steps": []}
+        return {"kind": "servo", "text": "A %d µs pulse turns a %s servo to about %s°" % (us, kind, _fmt(round(a, 1))),
+                "steps": ["angle = (%d − %d) ÷ (%d − %d) × 180 = %s°" % (us, lo, hi, lo, _fmt(round(a, 1)))]}
+    return None
+
+
+# ---------------------------------------------------------------- 📌 pin-outs (feature 283)
+PINOUT = {
+    "uno": ("Arduino Uno", [
+        ("Digital pins", "D0–D13 (D0 = RX and D1 = TX are used by USB serial, so avoid them)"),
+        ("PWM (analogWrite)", "D3, D5, D6, D9, D10, D11 (marked ~ on the board)"),
+        ("Analog inputs", "A0–A5 (10-bit: 0–1023 for 0–5 V)"),
+        ("I2C", "SDA = A4, SCL = A5"), ("SPI", "D10 SS, D11 MOSI, D12 MISO, D13 SCK"),
+        ("Interrupts", "D2 and D3"), ("Built-in LED", "D13"), ("Logic level", "5 V, about 20 mA per pin (40 mA absolute max)")]),
+    "esp32": ("ESP32 DevKit", [
+        ("Safe general pins", "GPIO 4, 13, 14, 16–19, 21–23, 25–27, 32, 33"),
+        ("Input only (no output, no pull-up)", "GPIO 34, 35, 36 (VP), 39 (VN)"),
+        ("Don't use", "GPIO 6–11 (connected to the flash chip)"),
+        ("Careful at boot (strapping)", "GPIO 0, 2, 5, 12, 15"),
+        ("Analog inputs", "ADC1: GPIO 32–39 (works with Wi-Fi on). ADC2: GPIO 0, 2, 4, 12–15, 25–27 (not while Wi-Fi is on)"),
+        ("I2C (default)", "SDA = GPIO 21, SCL = GPIO 22"), ("SPI (VSPI)", "MOSI 23, MISO 19, SCK 18, SS 5"),
+        ("UART", "TX0 = GPIO 1, RX0 = GPIO 3 (USB serial)"), ("Logic level", "3.3 V only: 5 V on a pin can damage it")]),
+    "pi": ("Raspberry Pi 40-pin header (BCM numbers)", [
+        ("Power", "3.3 V: pins 1, 17 · 5 V: pins 2, 4 · Ground: pins 6, 9, 14, 20, 25, 30, 34, 39"),
+        ("I2C", "SDA = GPIO 2 (pin 3), SCL = GPIO 3 (pin 5)"),
+        ("SPI0", "MOSI = GPIO 10 (pin 19), MISO = GPIO 9 (pin 21), SCLK = GPIO 11 (pin 23), CE0 = GPIO 8 (pin 24), CE1 = GPIO 7 (pin 26)"),
+        ("UART", "TX = GPIO 14 (pin 8), RX = GPIO 15 (pin 10)"),
+        ("Hardware PWM", "GPIO 12 (pin 32), 13 (pin 33), 18 (pin 12), 19 (pin 35)"),
+        ("Logic level", "3.3 V only: 5 V on a GPIO pin can damage the Pi")]),
+}
+PI_PINS = {2: 3, 3: 5, 4: 7, 17: 11, 27: 13, 22: 15, 10: 19, 9: 21, 11: 23, 5: 29, 6: 31, 13: 33, 19: 35, 26: 37, 14: 8, 15: 10, 18: 12, 23: 16,
+           24: 18, 25: 22, 8: 24, 7: 26, 12: 32, 16: 36, 20: 38, 21: 40}
+
+
+def pinout(q):
+    low = q.lower()
+    if not re.search(r"\bpin(?:s|out|-out)?\b|\bgpio\b", low):
+        return None
+    board = "esp32" if "esp32" in low else "uno" if re.search(r"\b(?:arduino|uno|nano)\b", low) else "pi" if re.search(r"\b(?:raspberry|pi\b|pi5|pi 5)", low) else None
+    if not board:
+        return None
+    name, rows = PINOUT[board]
+    m = re.search(r"\bgpio\s*(\d{1,2})\b|\bpin\s*(\d{1,2})\b", low)
+    if board == "pi" and m and m.group(1):
+        g = int(m.group(1))
+        if g in PI_PINS:
+            extra = [r for k, r in rows if re.search(r"\bGPIO %d\b" % g, r)]
+            return {"kind": "pinout", "text": "GPIO %d (BCM) is physical pin %d on the Raspberry Pi header%s" % (g, PI_PINS[g], (" (" + extra[0] + ")") if extra else ""),
+                    "steps": ["Pin 1 is the square pad, nearest the SD card end; odd pins are on the inside row"]}
+    if board == "esp32" and m:
+        g = int(m.group(1) or m.group(2))
+        notes = [k for k, r in rows if re.search(r"(?:GPIO|\b)%d\b|\b%d\b" % (g, g), r) and k != "Logic level"]
+        if g in (6, 7, 8, 9, 10, 11):
+            notes = ["Don't use"]
+        return {"kind": "pinout", "text": "ESP32 GPIO %d: %s" % (g, "; ".join(notes) if notes else "a general pin"), "steps": [dict(rows)["Logic level"]]}
+    want = next((k for k, _ in rows if re.search(re.escape(k.split(" (")[0].split()[0].lower()), low)), None)
+    lines = [(k, r) for k, r in rows if want is None or k == want]
+    return {"kind": "pinout", "text": "📌 **%s**\n\n| | |\n|---|---|\n%s" % (name, "\n".join("| %s | %s |" % (k, r) for k, r in lines)), "steps": []}
+
+
+# ---------------------------------------------------------------- 🔍 regex tester (feature 285)
+def regex(q):
+    m = re.search(r"\b(?:test|try|check)\s+(?:the\s+)?(?:regex|regular expression|pattern)\s+(.+?)\s+(?:on|against|with)\s+(.+)$", q, re.I | re.S)
+    if not m:
+        return None
+    pat, text = m.group(1).strip().strip("`'\"/"), m.group(2).strip().strip("`'\"")
+    if len(pat) > 200 or len(text) > 2000:
+        return None
+    code = ("import re,json,sys\np,t=json.loads(sys.stdin.read())\ntry:\n r=re.compile(p)\nexcept re.error as e:\n print(json.dumps({'error':str(e)}));sys.exit()\n"
+            "ms=[{'match':m.group(0),'at':m.start(),'groups':list(m.groups())} for m in r.finditer(t)][:20]\n"
+            "print(json.dumps({'full':bool(r.fullmatch(t)),'matches':ms}))")
+    try:                                                    # (in its own process with a time limit: some patterns take forever)
+        out = subprocess.run([sys.executable, "-I", "-c", code], input=json.dumps([pat, text]), capture_output=True, text=True, timeout=2)
+        r = json.loads(out.stdout)
+    except subprocess.TimeoutExpired:
+        return {"kind": "regex", "text": "⚠️ That pattern took over 2 seconds on this text, so it was stopped. It probably has nested repeats like (a+)+.", "steps": []}
+    except Exception:
+        return None
+    if "error" in r:
+        return {"kind": "regex", "text": "⚠️ That isn't a valid pattern: %s" % r["error"], "steps": []}
+    if not r["matches"]:
+        return {"kind": "regex", "text": "No match: `%s` doesn't match anything in that text." % pat, "steps": []}
+    lines = ["- `%s` at position %d%s" % (x["match"], x["at"], (" (groups: %s)" % ", ".join(repr(g) for g in x["groups"])) if x["groups"] else "") for x in r["matches"]]
+    return {"kind": "regex", "text": "🔍 `%s` found %d match%s%s:\n%s" % (pat, len(r["matches"]), "" if len(r["matches"]) == 1 else "es",
+                                                                         " (and it matches the whole text)" if r["full"] else "", "\n".join(lines)), "steps": []}
+
+
+# ---------------------------------------------------------------- 🧾 JSON checker (feature 286)
+def json_check(q):
+    m = re.search(r"\b(?:is\s+this\s+valid\s+json|check\s+(?:this|my)\s+json|validate\s+(?:this|my)\s+json|json\s+check)\s*:?\s*(.+)$", q, re.I | re.S)
+    if not m:
+        return None
+    raw = m.group(1).strip().strip("`")
+    if raw.lower().startswith("json"):
+        raw = raw[4:].strip()
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        hint = ""
+        near = raw[max(0, e.pos - 1):e.pos + 1]
+        if "'" in raw and '"' not in raw:
+            hint = " JSON needs double quotes (\"), not single quotes."
+        elif re.search(r",\s*[}\]]", raw):
+            hint = " There's a comma just before a closing } or ], which JSON doesn't allow."
+        elif re.search(r"[{,]\s*[A-Za-z_]\w*\s*:", raw):
+            hint = " Names (keys) must be in double quotes, like {\"name\": 1}."
+        return {"kind": "json", "text": "❌ Not valid JSON: %s (line %d, column %d, near `%s`).%s" % (e.msg, e.lineno, e.colno, near, hint), "steps": []}
+    pretty = json.dumps(data, indent=2, ensure_ascii=False)
+    return {"kind": "json", "text": "✅ Valid JSON (%s). Here it is tidied:\n```json\n%s\n```" % (type(data).__name__.replace("dict", "an object").replace("list", "a list"), pretty[:3000]),
+            "steps": []}
+
+
+# ---------------------------------------------------------------- 📚 citations (feature 289)
+def cite(q, now=None):
+    m = re.search(r"\bcit(?:e|ation)\b.*?\b(?:wikipedia\s+)?(?:article|page)?\s*(?:on|about|for)\s+(?:the\s+)?[\"“]?([^\"”]+?)[\"”]?\s+(?:in|as)\s+(mla|apa)\b", q, re.I) or \
+        re.search(r"\b(mla|apa)\s+citation\s+(?:for|of)\s+(?:the\s+)?(?:wikipedia\s+)?(?:article\s+)?(?:on\s+)?[\"“]?([^\"”]+?)[\"”]?\s*[.?]?$", q, re.I)
+    if not m:
+        return None
+    if m.group(1).lower() in ("mla", "apa"):
+        style, title = m.group(1).upper(), m.group(2).strip()
+    else:
+        title, style = m.group(1).strip(), m.group(2).upper()
+    title = title[:1].upper() + title[1:]                 # (Wikipedia titles: only the first letter is a capital)
+    today = (now or datetime.datetime.now()).date()
+    url = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
+    if style == "MLA":
+        text = "“%s.” *Wikipedia*, Wikimedia Foundation, %s. Accessed %d %s %d." % (title, url, today.day, today.strftime("%b."), today.year)
+    else:
+        text = "%s. (n.d.). In *Wikipedia*. Retrieved %s %d, %d, from %s" % (title, today.strftime("%B"), today.day, today.year, url)
+    return {"kind": "cite", "text": "📚 %s citation:\n\n%s" % (style, text),
+            "steps": ["It uses today as the date you looked at it. If your teacher wants the date the article was last edited, that's at the bottom of the Wikipedia page",
+                      "Check the article title matches the page you used"]}
+
+
+# ---------------------------------------------------------------- 🗓️ timeline maker (feature 292)
+def timeline_from(text):
+    """(year, event) pairs from text like 'Sputnik 1957, Apollo 11 1969' or sentences with years. Sorted, Python only."""
+    items = []
+    for part in re.split(r"[;\n]|,(?!\d{3})|\.\s", text):
+        part = part.strip(" -•*")
+        ym = re.search(r"\b(1[0-9]{3}|20[0-9]{2})\b", part)
+        if ym and len(part) > 4:
+            ev = re.sub(r"\s*\(?\b%s\b\)?\s*" % ym.group(1), " ", part).strip(" :-–,.")
+            ev = re.sub(r"^(?:in|on|by|during)\s+|\s+(?:in|on|by|during|at)$", "", ev, flags=re.I)
+            if ev:
+                items.append((int(ym.group(1)), ev[:1].upper() + ev[1:]))
+    return sorted(set(items))
+
+
+def timeline(q):
+    m = re.search(r"\b(?:make|draw|create)\s+(?:a|me\s+a)\s+timeline\s*(?:of|for|from)?\s*:?\s*(.+)$", q, re.I | re.S)
+    if not m:
+        return None
+    items = timeline_from(m.group(1))
+    if len(items) < 2:
+        return None
+    lines = []
+    for k, (y, ev) in enumerate(items):
+        gap = (" *(+%d years)*" % (y - items[k - 1][0])) if k and y != items[k - 1][0] else ""
+        lines.append("- **%d**: %s%s" % (y, ev, gap))
+    return {"kind": "timeline", "text": "🗓️ Timeline (%d to %d, sorted by Python):\n%s" % (items[0][0], items[-1][0], "\n".join(lines)), "steps": []}
+
+
+HELPERS = [sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
+DIRECT = {"sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}

@@ -1238,6 +1238,7 @@ async function loadChat() {
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
       if (a.agent && a.agent.state === 'planned') notes += `<div class="bar" style="margin-top:8px"><button class="small" data-runplan>▶ Run it</button></div>`;
+      if (a.graph) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.graph}" alt="A graph drawn by Python" loading="lazy"></div>`;
       if (a.choices) notes += `<div class="bar choices" style="margin-top:8px;flex-wrap:wrap">${a.choices.map(c => `<button class="ghost small" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
       if (a.timer) notes += `<div class="timercard" data-end="${Math.round((a.timer_from + a.timer) * 1000)}" data-total="${a.timer}">⏲️ <b class="tleft">…</b><div class="tbar"><i></i></div><button class="ghost small" data-tstop>Stop</button></div>`;
       if (a.stopwatch_from) notes += `<div class="timercard sw" data-start="${Math.round(a.stopwatch_from * 1000)}">⏱️ <b class="tleft">0:00</b><button class="ghost small" data-swstop>Stop</button></div>`;

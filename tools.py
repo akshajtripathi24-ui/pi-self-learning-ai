@@ -678,6 +678,8 @@ def lists(q):
 HELPERS = [leap, zones, dates, clock, letters, money, counting, tables.find, tables.myth, units, numerals, rounding, lists, numbers, compare]
 import maketools                                             # (dice, colours, resistors, Ohm's law, geometry, probability, chemistry...)
 HELPERS += maketools.HELPERS
+import moretools                                             # (Sudoku, physics, graphs, pins, regex, JSON, citations, timelines...)
+HELPERS += moretools.HELPERS
 
 
 def find(question, now=None):

@@ -35,6 +35,7 @@ import connectors as connlib
 import assist
 import studytools
 import codehelp
+import moretools
 import agent as agentlib
 import tempfile
 import threed
@@ -2274,11 +2275,13 @@ class Chat:
                     if engine["steps"]:
                         math_note += "\nThe steps: " + " ".join("%d) %s." % (i + 1, st.rstrip(".")) for i, st in enumerate(engine["steps"]))
                     tutor = self.tutor(kind, what) if self.tutor else None   # ...and your trained math AI has a go too
-                elif (tool := tools.find(q)) and tool["kind"] in ("random", "color", "chemistry"):
+                elif (tool := tools.find(q)) and tool["kind"] in ("random", "color", "chemistry") + tuple(moretools.DIRECT):
                     # dice, coins, passwords, colour codes, balanced equations: shown exactly as Python made them (a model
                     # rewriting a password or a dice roll could change it)
                     entry = {"q": q, "a": tool["text"] + "".join("\n- " + st for st in tool.get("steps", [])), "writing": False,
                              "confidence": "checked", "checked_by": "python", "seconds": round(time.time() - msg["time"], 1)}
+                    if tool.get("png") and self.files:              # 📈 a graph Python drew
+                        entry["graph"] = self.files.add(chat.get("owner"), "graph.png", tool["png"], made=True)["id"]
                     with self.lock:
                         msg["answers"].append(entry)
                         chat["updated"] = time.time()

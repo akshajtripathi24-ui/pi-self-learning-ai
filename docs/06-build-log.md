@@ -1357,3 +1357,20 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
 **Honest note:** in that run it didn't also fix that `add` subtracts (an earlier run did). Logic bugs depend on the small model.
 
 **Tested** on a phone and a computer, with no errors: a Python area function (3 lines, all right), a buggy add function (colon fixed, diff shown, check passed), and a 12-line blink sketch attached as a file (every explanation on its right line).
+
+### 120. Big batch, part 1: 11 more exact tools
+**New** (Python works these out, and they're shown exactly as Python made them, not rewritten by the AI): a Sudoku solver with explained steps, physics formulas with units at every step, graphs of functions, a counterexample finder, significant figures, servo angles and pulses, pin-outs for the Uno, ESP32 and Pi, a regex tester, a JSON checker, MLA/APA citations and a timeline maker. Details: [18-exact-tools.md](18-exact-tools.md).
+
+**Problems found while testing:**
+1. Physics answers said "(using g = 9.81)" even when g wasn't used, because "kg ×" contains "g ×".
+2. "200 g in 50 cm³" was read as 50 **cm** (a distance), because "cm" was checked before "cm³".
+3. "is 2n + 1 always odd?" wasn't understood, because "2n" has no space.
+4. A timeline item kept a stray word ("Apollo 11 landed **in**").
+5. Citations capitalized every word ("Honey **B**ee"), but Wikipedia titles only capitalize the first.
+6. Tiny numbers showed as "5e-05".
+
+**Fix:** all six fixed and tested again.
+
+**Safety:** the graph tool only allows numbers, x, + − × ÷ ^ and a few maths functions (a test with `__import__('os')` was refused). The regex tester runs in its own process with a 2-second limit, so `(a+)+$` can't freeze the Pi.
+
+**Tested:** 34 example questions, all right (Sudoku solved and checked, n² + n + 41 fails at n = 40, 4,000 kg/m³, GPIO 18 = pin 12…). All 998 accuracy-test questions were run through the old and new tools: **none changed**.

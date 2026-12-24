@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 382 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 394 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -160,7 +160,7 @@ It trains itself, and something always checks its work.
 94. ✅ **Medical, legal and money caution:** it reminds you to ask a grown-up or an expert for these.
 95. ✅ **Calculator-style exactness:** big-number math up to 1,000 digits.
 96. ✅ **Fractions stay exact** (1/3, not 0.333…), with a decimal next to them.
-97. **Significant figures** for science answers.
+97. ✅ **Significant figures** for science answers.
 98. ✅ **Time zone math** for "what time is it in Tokyo?".
 99. ✅ **Calendar facts:** holidays, leap years and weekdays from Python.
 100. **Sports and records:** looked up fresh, never from memory.
@@ -319,18 +319,18 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 243. **Compare options** in a table with pros and cons.
 244. **Logic puzzles helper** with a Python solver for exact answers.
 245. **Chess and checkers move checker** with a real game engine for exactness.
-246. **Sudoku solver** that is exact, with explained steps.
+246. ✅ **Sudoku solver** that is exact, with explained steps.
 247. ✅ **Probability calculator** that is exact.
-248. **Physics formula solver:** speed, force and energy with units.
+248. ✅ **Physics formula solver:** speed, force and energy with units.
 249. ✅ **Chemistry balancer:** balances equations exactly.
 250. ✅ **Geometry helper:** areas, volumes and angles, exact.
 251. ✅ **Statistics helper:** mean, median and standard deviation on your data.
-252. **Graph a function:** draws y = x² and others accurately.
+252. ✅ **Graph a function:** draws y = x² and others accurately.
 253. **Estimate mode:** Fermi estimates with clear assumptions.
 254. **"Show your work"** for every reasoning answer.
 255. **Reasoning check:** a second pass looks for mistakes in the steps.
-256. **Counterexample finder** for "is this always true?".
-257. **Units through every step.**
+256. ✅ **Counterexample finder** for "is this always true?".
+257. ✅ **Units through every step.**
 258. **Reasoning practice** at night, part of self-training.
 259. **Thinking summary:** one line on how it got the answer.
 260. **Reasoning score** on the accuracy page.
@@ -357,17 +357,17 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 279. ✅ **Resistor color code** helper.
 280. ✅ **Ohm's law** and LED resistor calculator.
 281. ✅ **Battery life calculator** for robots.
-282. **Servo angle helper.**
-283. **Pin-out lookup** for Arduino Uno, ESP32 and Pi GPIO.
+282. ✅ **Servo angle helper.**
+283. ✅ **Pin-out lookup** for Arduino Uno, ESP32 and Pi GPIO.
 284. **Code formatter.**
-285. **Regex tester.**
-286. **JSON checker.**
+285. ✅ **Regex tester.**
+286. ✅ **JSON checker.**
 287. ✅ **CSV to chart.**
 288. ✅ **Word counter and reading time.**
-289. **Citation maker** in MLA and APA styles from a Wikipedia source.
+289. ✅ **Citation maker** in MLA and APA styles from a Wikipedia source.
 290. **Flashcard maker** with export.
 291. **Mind-map maker.**
-292. **Timeline maker** from dates in an answer.
+292. ✅ **Timeline maker** from dates in an answer.
 293. **Map pins** for places, with OpenStreetMap and no Google.
 294. ✅ **Tool picker:** it chooses the right tool by itself.
 295. ✅ **Tool log:** shows which tools were used for an answer.
