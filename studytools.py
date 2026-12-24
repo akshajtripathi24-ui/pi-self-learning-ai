@@ -380,3 +380,48 @@ def check_pages(points, pages):
         else:
             dropped += 1
     return kept, fixed, dropped
+
+
+# ---------------------------------------------------------------- 🧩 breaking a hard problem into small steps (feature 242)
+import ast as _ast
+import operator as _op
+
+_OPS = {_ast.Add: _op.add, _ast.Sub: _op.sub, _ast.Mult: _op.mul, _ast.Div: _op.truediv, _ast.Pow: _op.pow, _ast.USub: _op.neg, _ast.Mod: _op.mod}
+
+
+def safe_calc(expr):
+    """Plain arithmetic only (+ - * / ** %, brackets, numbers), worked out exactly by Python; anything else is refused."""
+    expr = str(expr).replace("×", "*").replace("÷", "/").replace("^", "**").replace(",", "")
+    if len(expr) > 120 or not re.fullmatch(r"[\d\s.+\-*/%()]+", expr):
+        raise ValueError("not plain arithmetic")
+    def ev(n):
+        if isinstance(n, _ast.Expression):
+            return ev(n.body)
+        if isinstance(n, _ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, _ast.BinOp) and type(n.op) in _OPS:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, _ast.Pow) and abs(b) > 50:
+                raise ValueError("too big")
+            return _OPS[type(n.op)](a, b)
+        if isinstance(n, _ast.UnaryOp) and type(n.op) in _OPS:
+            return _OPS[type(n.op)](ev(n.operand))
+        raise ValueError("not plain arithmetic")
+    v = ev(_ast.parse(expr, mode="eval"))
+    return int(v) if isinstance(v, float) and v.is_integer() else round(v, 6) if isinstance(v, float) else v
+
+
+BREAKDOWN_SCHEMA = {"type": "object", "properties": {"steps": {"type": "array", "minItems": 2, "maxItems": 5, "items": {
+    "type": "object", "properties": {"question": {"type": "string"}, "calc": {"type": "string"}}, "required": ["question", "calc"]}}},
+    "required": ["steps"]}
+
+
+def run_breakdown(steps):
+    """Each small step's arithmetic, done by Python. Returns [(question, calc, result or None)]."""
+    out = []
+    for st in steps[:5]:
+        try:
+            out.append((str(st.get("question", ""))[:160], str(st.get("calc", ""))[:120], safe_calc(st.get("calc", ""))))
+        except (ValueError, SyntaxError, ZeroDivisionError, TypeError, OverflowError):
+            out.append((str(st.get("question", ""))[:160], str(st.get("calc", ""))[:120], None))
+    return out

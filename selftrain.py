@@ -49,7 +49,17 @@ FRESH_DAYS = 30                             # facts are checked against Wikipedi
 VERSION_EVERY = 40                          # a new memory version (and its exam) every 40 new facts
 MAX_FACTS = 5000
 DEFAULTS = {"enabled": False, "packs": ["space", "science", "biology", "geography", "history", "technology", "robotics", "ai", "traps"],
-            "custom": "", "hours": "any", "strict": True, "goal": None}
+            "custom": "", "hours": "any", "strict": True, "goal": None, "heat": 78}
+PROBLEMS = {                                       # 📓 the training log, in the build log's style (feature 47): problem -> what it did
+    "busy": ("Wikipedia was busy or the internet was down", "waited 5 minutes before asking again"),
+    "short": ("the article it picked was too short, or a list of meanings", "skipped it and picked another"),
+    "bad": ("the AI wrote a question the checker didn't trust", "threw the question out"),
+    "repeat": ("the AI wrote a question almost the same as one it already had", "threw it out (the no-repeat filter)"),
+    "judge": ("the answer was in the article, but not as the answer to that question", "threw the question out"),
+    "hot": ("the Pi got hot", "rested until it cooled down"),
+    "crash": ("something broke in the middle of a round", "wrote down the error and waited 15 seconds"),
+    "held": ("too many facts didn't come from real text", "held the new one back until there are more checked Wikipedia facts (collapse guard)"),
+}
 
 TEACHER = """Here is part of an encyclopedia article about "{title}":
 
@@ -226,6 +236,7 @@ def today(t=None):
 class SelfTrainer:
     def __init__(self, data_dir, bot, chat=None):
         self.file = os.path.join(data_dir, "selftrain.json")
+        self.days_dir = os.path.join(data_dir, "practice")
         self.bot, self.chat = bot, chat
         self.lock = threading.Lock()
         self.rng = random.Random()
@@ -249,6 +260,64 @@ class SelfTrainer:
                      ("levels", {}), ("log", []), ("feedback", []), ("rounds", 0), ("bad_questions", 0), ("next_id", 1),
                      ("fixed", []), ("goal_done", None)):
             st.setdefault(k, v)
+
+    def _feed(self, item):
+        """The practice feed: the newest 40 for the page, and every one kept on disk by day (practice replay, feature 34)."""
+        self.feed.appendleft(item)
+        try:
+            os.makedirs(self.days_dir, exist_ok=True)
+            with open(os.path.join(self.days_dir, today() + ".jsonl"), "a") as f:
+                f.write(json.dumps(item) + "\n")
+            files = sorted(os.listdir(self.days_dir))
+            for old in files[:-60]:                       # (60 days are kept)
+                os.remove(os.path.join(self.days_dir, old))
+        except OSError:
+            pass
+        kind = {"wait": "busy", "skip": "short", "bad": "bad"}.get(item.get("kind"))
+        if kind:
+            why = item.get("why", "")
+            self.problem("repeat" if "almost like" in why else "judge" if "really say" in why else kind, why)
+
+    def practice_days(self):
+        try:
+            return sorted((f[:-6] for f in os.listdir(self.days_dir) if f.endswith(".jsonl")), reverse=True)
+        except OSError:
+            return []
+
+    def practice_day(self, day):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or ""):
+            return []
+        try:
+            with open(os.path.join(self.days_dir, day + ".jsonl")) as f:
+                return [json.loads(l) for l in f if l.strip()][::-1]
+        except (OSError, ValueError):
+            return []
+
+    def problem(self, kind, detail=""):
+        """📓 One more time it ran into this problem (counted, with the latest example)."""
+        with self.lock:
+            pr = self.state.setdefault("problems", {})
+            p = pr.setdefault(kind, {"count": 0, "first": time.time()})
+            p["count"] += 1
+            p["last"], p["example"] = time.time(), str(detail)[:200]
+
+    def real_share(self):
+        """🧱 Collapse guard (feature 13): the share of its facts that come from real Wikipedia text."""
+        with self.lock:
+            fs = self.state["facts"]
+            return sum(1 for f in fs if f.get("sentence")) / len(fs) if fs else 1.0
+
+    def compare(self, q):
+        """🆚 Brain comparison (feature 33): the same question with its first memory version and with the newest."""
+        st = self.state
+        newest = len(st["versions"]) + 1
+        out = []
+        for label, top in (("v1 (its first memory)" if st["versions"] else "no memory yet", 1 if st["versions"] else 0), ("newest (v%d)" % newest, newest)):
+            with self.lock:
+                pool = [f for f in st["facts"] if f["version"] <= top]
+            reply, used = self.student(q, with_memory=top > 0, pool=pool, for_you=True)
+            out.append({"brain": label, "reply": reply, "facts": [{"q": f["q"], "a": f["a"], "title": f["title"]} for f in used]})
+        return out
 
     # ------------------------------------------------------------ saving
     def save(self, force=False):
@@ -307,13 +376,13 @@ class SelfTrainer:
             self.log("%s %s moved to level %d (%d%% on the last 20)." % ("⬆️" if new > lv else "⬇️", topic, new, round(sc * 100)))
 
     # ------------------------------------------------------------ the memory
-    def recall(self, question, n=3, title=None):
+    def recall(self, question, n=3, title=None, pool=None):
         """Checked facts that fit this question: they share 2 or more important words with it, including a word of
         the fact's article title (so a fact about Mars isn't used for a question about Jupiter)."""
         qw = {stem(w) for w in words(question)}
         found = []
         with self.lock:
-            for f in self.state["facts"]:
+            for f in (self.state["facts"] if pool is None else pool):
                 tw = {stem(w) for w in words(f["title"])}
                 same = bool(title) and f["title"] == title
                 # a word of the fact's title has to be in the question, and every number in the title too
@@ -347,6 +416,12 @@ class SelfTrainer:
         return False
 
     def add_fact(self, fact):
+        if not fact.get("sentence") and self.state["facts"] and self.real_share() < 0.5 + 1 / max(2, len(self.state["facts"])):
+            with self.lock:                                  # 🧱 collapse guard: held back until there's more real text
+                self.state.setdefault("held", []).append(fact)
+                self.state["held"] = self.state["held"][-500:]
+            self.problem("held", fact.get("q", ""))
+            return 0
         with self.lock:
             st = self.state
             fact.update(id=st["next_id"], time=time.time(), checked_at=time.time(), version=len(st["versions"]) + 1)
@@ -355,22 +430,27 @@ class SelfTrainer:
             if len(st["facts"]) > MAX_FACTS:
                 st["facts"] = st["facts"][-MAX_FACTS:]
             new = sum(1 for f in st["facts"] if f["version"] == len(st["versions"]) + 1)
+        if fact.get("sentence") and self.state.get("held") and self.real_share() > 0.55:   # room again: one held fact comes back
+            with self.lock:
+                back = self.state["held"].pop(0)
+            self.add_fact(back)
         return new
 
     # ------------------------------------------------------------ asking the AI
-    def _ask(self, prompt, tokens, temp):
-        """Chat always gets the Pi first: if you send a message, this question is dropped (Interrupted)."""
+    def _ask(self, prompt, tokens, temp, for_you=False):
+        """Chat always gets the Pi first: if you send a message, this question is dropped (Interrupted).
+        (for_you: you asked for it yourself, like the brain comparison, so it isn't dropped.)"""
         waiting = lambda: time.time() < self.bot.hold_until or (self.chat is not None and self.chat.busy)
-        return self.bot.llm.ask(prompt, max_tokens=tokens, temperature=temp, stop=waiting)
+        return self.bot.llm.ask(prompt, max_tokens=tokens, temperature=temp, stop=None if for_you else waiting)
 
-    def student(self, q, with_memory=False, title=None):
+    def student(self, q, with_memory=False, title=None, pool=None, for_you=False):
         mem = ""
         used = []
         if with_memory:
-            used = self.recall(q, 3, title)
+            used = self.recall(q, 3, title, pool)
             if used:
                 mem = MEMORY_NOTE.format(facts="\n".join("- " + (f.get("sentence") or "%s %s" % (f["q"], f["a"])) for f in used))
-        return self._ask(STUDENT.format(memory=mem, q=q), 40, 0.1).strip().split("\n")[0][:200], used
+        return self._ask(STUDENT.format(memory=mem, q=q), 40, 0.1, for_you).strip().split("\n")[0][:200], used
 
     # ------------------------------------------------------------ Wikipedia
     def article(self, topic):
@@ -436,10 +516,10 @@ class SelfTrainer:
         except OSError as e:                                   # offline, or Wikipedia is busy: not the AI's fault
             if "429" in str(e) or "busy" in str(e):
                 self.wiki_after = time.time() + 300
-            self.feed.appendleft({"kind": "wait", "topic": topic, "why": "Wikipedia: " + str(e)[:160], "time": time.time()})
+            self._feed({"kind": "wait", "topic": topic, "why": "Wikipedia: " + str(e)[:160], "time": time.time()})
             return
         except ValueError as e:
-            self.feed.appendleft({"kind": "skip", "topic": topic, "why": str(e)[:200], "time": time.time()})
+            self._feed({"kind": "skip", "topic": topic, "why": str(e)[:200], "time": time.time()})
             return
         part = text[:LEVEL_CHARS[lv]]
         self.stage, self.stage_since = "writing a question", time.time()
@@ -451,7 +531,7 @@ class SelfTrainer:
         except ValueError as e:
             with self.lock:
                 st["bad_questions"] += 1
-            self.feed.appendleft({"kind": "bad", "topic": topic, "title": title, "why": str(e), "text": teacher.strip()[:300],
+            self._feed({"kind": "bad", "topic": topic, "title": title, "why": str(e), "text": teacher.strip()[:300],
                                   "time": time.time()})
             return
         # the second check: the answer is in the article, but does the article really say it answers THIS question?
@@ -461,7 +541,7 @@ class SelfTrainer:
         if not judged.strip().upper().startswith("YES"):
             with self.lock:
                 st["bad_questions"] += 1
-            self.feed.appendleft({"kind": "bad", "topic": topic, "title": title, "why": 'the article doesn\'t really say "%s" answers "%s"' % (a, q),
+            self._feed({"kind": "bad", "topic": topic, "title": title, "why": 'the article doesn\'t really say "%s" answers "%s"' % (a, q),
                                   "time": time.time()})
             return
         sentence = sentence_with(part, a)
@@ -469,7 +549,7 @@ class SelfTrainer:
         if self.rng.random() < 0.2 and len(st["exam_pool"]) < 60:       # held out: never in the memory, only for exams
             with self.lock:
                 st["exam_pool"].append(fact)
-            self.feed.appendleft({"kind": "exam", "topic": topic, "title": title, "q": q, "time": time.time()})
+            self._feed({"kind": "exam", "topic": topic, "title": title, "q": q, "time": time.time()})
             return
         self.stage, self.stage_since = "answering without the article", time.time()
         reply, _ = self.student(q)
@@ -483,7 +563,7 @@ class SelfTrainer:
                 st["mistakes"] = st["mistakes"][-1000:]
             self.count(topic, ok)
             st["rounds"] += 1
-        self.feed.appendleft({"kind": "quiz", "topic": topic, "level": lv, "title": title, "url": url, "q": q, "a": a,
+        self._feed({"kind": "quiz", "topic": topic, "level": lv, "title": title, "url": url, "q": q, "a": a,
                               "reply": reply, "ok": ok, "seconds": round(time.time() - t0), "time": time.time()})
         self.adjust_level(topic)
         if new >= VERSION_EVERY:
@@ -511,7 +591,7 @@ class SelfTrainer:
         with self.lock:
             self.count("traps", ok)
             self.state["rounds"] += 1
-        self.feed.appendleft({"kind": "quiz", "topic": "traps", "q": q, "a": a, "reply": reply, "ok": ok, "time": time.time(),
+        self._feed({"kind": "quiz", "topic": "traps", "q": q, "a": a, "reply": reply, "ok": ok, "time": time.time(),
                               "title": "Python checked it"})
 
     # ------------------------------------------------------------ flashcards
@@ -539,7 +619,7 @@ class SelfTrainer:
             self.state.setdefault("requiz", [0, 0])
             self.state["requiz"][0] += ok
             self.state["requiz"][1] += 1
-        self.feed.appendleft({"kind": "requiz", "topic": m["topic"], "title": m["title"], "q": m["q"], "a": m["a"], "reply": reply,
+        self._feed({"kind": "requiz", "topic": m["topic"], "title": m["title"], "q": m["q"], "a": m["a"], "reply": reply,
                               "ok": ok, "step": m["step"], "memory": len(used), "time": time.time()})
 
     # ------------------------------------------------------------ fact freshness
@@ -571,7 +651,7 @@ class SelfTrainer:
                 keep = False
         if not keep:
             self.log('🗑️ Removed an old fact: Wikipedia\'s "%s" article no longer says "%s".' % (f["title"], f["a"]))
-        self.feed.appendleft({"kind": "fresh", "title": f["title"], "q": f["q"], "a": f["a"], "ok": keep, "time": time.time()})
+        self._feed({"kind": "fresh", "title": f["title"], "q": f["q"], "a": f["a"], "ok": keep, "time": time.time()})
 
     # ------------------------------------------------------------ learning from you
     def add_feedback(self, item):
@@ -608,7 +688,7 @@ class SelfTrainer:
         with self.lock:
             f["done"], f["result"] = True, result
         self.log("💬 Your feedback on \"%s\": %s." % (f["q"][:80], result))
-        self.feed.appendleft({"kind": "feedback", "q": f["q"], "fix": f.get("fix"), "result": result, "time": time.time()})
+        self._feed({"kind": "feedback", "q": f["q"], "fix": f.get("fix"), "result": result, "time": time.time()})
 
     # ------------------------------------------------------------ versions and exams
     def exam(self, manual=False):
@@ -701,7 +781,9 @@ class SelfTrainer:
                    "learned": len(st["fixed"]), "requiz": st.get("requiz", [0, 0]), "exam_pool": len(st["exam_pool"]),
                    "versions": st["versions"][-20:][::-1], "topics": topics, "curve": curve, "log": st["log"][-25:][::-1],
                    "feedback": [f for f in st["feedback"] if f.get("done")][-5:][::-1], "goal_done": st["goal_done"] == st["settings"].get("goal") and st["goal_done"] is not None,
-                   "packs": TOPICS}
+                   "packs": TOPICS, "real_share": round(self.real_share(), 3) if st["facts"] else None, "held": len(st.get("held", [])),
+                   "problems": sorted(({"kind": k, "problem": PROBLEMS[k][0], "did": PROBLEMS[k][1], **v} for k, v in st.get("problems", {}).items() if k in PROBLEMS),
+                                      key=lambda x: -x["count"])}
         out.update(feed=list(self.feed)[:25], stage=self.stage, stage_seconds=round(time.time() - self.stage_since) if self.stage else None,
                    hot=self.hot, temp=pi_temperature(), note=self.status_note, report=self.report())
         return out
@@ -721,7 +803,11 @@ class SelfTrainer:
             return "waiting for the Chatbot practice to finish its question"
         temp = pi_temperature()
         if temp is not None:
-            self.hot = temp >= 78 or (self.hot and temp > 70)
+            lim = int(s.get("heat") or 78)                 # 🌡️ your heat limit (feature 50): rests there, until 8 °C cooler
+            was = self.hot
+            self.hot = temp >= lim or (self.hot and temp > lim - 8)
+            if self.hot and not was:
+                self.problem("hot", "%s °C" % temp)
         if self.hot:
             return "resting: the Pi is hot (%s °C)" % temp
         return None
@@ -744,6 +830,7 @@ class SelfTrainer:
                 pass                                     # you sent a chat message: this round is dropped
             except Exception as e:
                 self.log("⚠️ %s" % str(e)[:200])
+                self.problem("crash", repr(e)[:200])
                 time.sleep(15)
             finally:
                 self.stage = None

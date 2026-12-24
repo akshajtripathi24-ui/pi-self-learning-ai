@@ -282,6 +282,7 @@ body.art-full .artpanel{width:100vw}
 .wbrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0;font-size:14px}.wbrow label{display:flex;gap:6px;align-items:center;margin:0}
 #wbout .qa,#wbevalout .qa{white-space:pre-wrap;overflow-wrap:anywhere}.evrow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin:6px 0}
 #evalchart svg{width:100%;height:auto;max-width:720px;display:block}.evlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0}.evlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.tprob{margin:0;padding-left:22px;font-size:14px}.tprob li{margin:6px 0}.tcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -941,6 +942,7 @@ Australia => Canberra</textarea>
   </section>
   <section class="card full">
     <h2>🎬 Practice replay</h2>
+    <div class="bar" style="margin-top:-4px"><label for="tday" style="margin:0">Day</label><select id="tday"><option value="">Live (newest)</option></select><span class="muted" id="tdaynote" style="font-size:13px"></span></div>
     <ul class="feed" id="tfeed" style="font-family:var(--sans)"></ul>
   </section>
   <section class="card">
@@ -955,6 +957,8 @@ Australia => Canberra</textarea>
       <div><label for="ttarget">Goal score</label><select id="ttarget"><option>80</option><option>85</option><option selected>90</option><option>95</option></select></div>
     </div>
     <div class="check"><input type="checkbox" id="tstrict"><label for="tstrict" style="margin:0">Strict checker: questions must name what they're about</label></div>
+    <label for="theat">🌡️ Heat limit: it rests at this temperature, until it's 8 °C cooler</label>
+    <select id="theat"><option value="70">70 °C (gentlest)</option><option value="74">74 °C</option><option value="78">78 °C (normal)</option><option value="82">82 °C</option><option value="85">85 °C (a Pi 5 with a fan)</option></select>
     <div class="bar"><button id="tsave">Save settings</button><span class="msg" id="tmsg"></span></div>
     <label>Copy its learning to another Pi</label>
     <div class="bar"><button class="ghost small" type="button" id="texport">⬇️ Export memory</button>
@@ -963,6 +967,15 @@ Australia => Canberra</textarea>
   <section class="card">
     <h2>📓 Training log</h2>
     <ul class="feed" id="tlog" style="font-family:var(--sans)"></ul>
+    <h3 style="margin:14px 0 6px;font-size:15px">Problems it ran into, and what it did</h3>
+    <ol id="tproblems" class="tprob"></ol>
+    <p class="muted" id="tguard" style="font-size:13px"></p>
+  </section>
+  <section class="card full">
+    <h2>🆚 Brain comparison</h2>
+    <p class="muted" style="margin-top:-4px">Ask the same question to its first memory and its newest one, to see what training changed.</p>
+    <div class="bar"><input type="text" id="tcmpq" class="field" style="flex:1;min-width:0" placeholder="Like: How many moons does Mars have?"><button id="tcmp">Compare</button></div>
+    <div id="tcmpout" class="tcmp"></div>
   </section>
 </main>
 <main id="page-bot" class="hide">
@@ -1173,7 +1186,11 @@ const welcomeHtml = c => {
   const hello = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + esc(who) : '');
   const streak = c && c.streak >= 2 ? `<p class="streak">🔥 ${c.streak}-day learning streak</p>` : '';
   const tpl = `<div class="recent"><p class="muted" style="margin:14px 0 6px">🗂️ Start from a template</p>${TEMPLATES.map(([ic, name], k) => `<button class="chip" data-template="${k}">${ic} ${name}</button>`).join('')}</div>`;
-  const fact = c && c.fact ? `<p class="dailyfact">💡 <b>Today's fact</b> (checked in self-training): ${esc(c.fact.q)} <b>${esc(c.fact.a)}</b>${c.fact.url ? ` <a href="${esc(c.fact.url)}" target="_blank" rel="noopener">source</a>` : ''}</p>` : '';
+  const f_ = c && c.fact, src = f_ && f_.url ? ` <a href="${esc(f_.url)}" target="_blank" rel="noopener">source</a>` : '';
+  const fact = !f_ ? '' : f_.done ? `<p class="dailyfact">💡 <b>Today's fact</b> (checked in self-training): ${esc(f_.q)} <b>${esc(f_.a)}</b>${src}<br><span class="muted" style="font-size:13px">🎯 You've known ${f_.score[0]} of ${f_.score[1]} so far.</span></p>`
+    : `<div class="dailyfact" id="factday" data-id="${esc(f_.id)}">🎯 <b>Fact of the day quiz</b> (checked in self-training): ${esc(f_.q)}
+       <span id="factans" class="hide"> <b>${esc(f_.a)}</b>${src}</span><div class="bar" style="margin:6px 0 0;justify-content:center"><button class="ghost small" id="factshow">Show the answer</button>
+       <button class="ghost small hide" data-knew="1">✅ I knew it</button><button class="ghost small hide" data-knew="0">❌ I didn't</button></div></div>`;
   const recent = c && c.recent && c.recent.length ? `<div class="recent"><p class="muted" style="margin:14px 0 6px">🕘 Recently asked</p>${c.recent.slice(0, 5).map(r => `<button class="chip" data-example="${esc(r.q)}">${esc(r.q.length > 60 ? r.q.slice(0, 58) + '…' : r.q)}</button>`).join('')}</div>` : '';
   const w = WELCOME.replace('<h2>What do you want to know?</h2>', `<p class="hello">${hello} 👋</p>${streak}<h2>What do you want to know?</h2>`);
   return w.slice(0, -'</div>'.length) + fact + tpl + recent + '</div>';      // (these go inside the welcome box)
@@ -1183,6 +1200,12 @@ const WELCOME = `<div class="welcome"><div class="logo">🧠</div><h2>What do yo
   <div class="modes">${[['normal', '💬 Normal'], ['study', '📚 Study'], ['homework', '📝 Homework'], ['code', '👨‍💻 Code tutor'], ['robotics', '🤖 Robotics'], ['brainstorm', '💡 Brainstorm'], ['story', '📖 Story']]
     .map(([k, l]) => `<button class="chip ${k === 'normal' ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
   <div class="examples">${EXAMPLES.map(([q, why]) => `<button data-example="${esc(q)}">${esc(q)}<small>${esc(why)}</small></button>`).join('')}</div></div>`;
+document.addEventListener('click', async e => {               // 🎯 fact of the day quiz (feature 322)
+  if (e.target.id === 'factshow') { $('factans').classList.remove('hide'); e.target.remove(); document.querySelectorAll('#factday [data-knew]').forEach(x => x.classList.remove('hide')); return; }
+  const k = e.target.closest('#factday [data-knew]'); if (!k) return;
+  try { const r = await post('/api/chat/factday', {id: +$('factday').dataset.id || $('factday').dataset.id, knew: k.dataset.knew === '1'});
+    k.parentElement.innerHTML = `<span class="muted" style="font-size:13px">${k.dataset.knew === '1' ? '🎉 Nice!' : '👍 It comes back in 3 days.'} You've known ${r.score[0]} of ${r.score[1]}.</span>`; } catch (err) { toast('⚠️ ' + err.message); }
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-example]');
   if (b) { $('chatin').value = b.dataset.example; growBox(); $('chatin').focus(); }
@@ -1200,6 +1223,7 @@ function setTab(t) {
   $('page-auth').classList.toggle('hide', !locked);
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
   $('foot').classList.toggle('hide', t === 'chat' && !locked);       // the chat fills the screen
+  if (t === 'train') loadDays();
   if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); } }
   $('toptitle').textContent = t === 'chat' && !locked ? ($('chattitle').textContent || 'Pi AI') : TAB_NAMES[t];
   menu(false);
@@ -1528,6 +1552,10 @@ async function loadChat() {
       if (a.diff && a.diff.length && !a.writing) notes += `<details class="diffview"><summary>🔀 What changed (${a.diff[0] && a.diff[0].old !== undefined ? a.diff.length + ' paragraph' + (a.diff.length === 1 ? '' : 's') : a.diff.filter(l => l[0] === '+' || l[0] === '-').length + ' lines'})</summary>${
         a.diff[0] && a.diff[0].old !== undefined ? a.diff.map(d => `<div class="dl del">− ${esc(d.old)}</div><div class="dl add">+ ${esc(d.new)}</div>`).join('<hr>')
         : a.diff.map(l => l[0] === '@' ? `<div class="dl gap">${esc(l[1] || '⋯')}</div>` : `<div class="dl ${l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : ''}">${l[0] === ' ' ? '&nbsp;' : l[0] === '-' ? '−' : '+'} ${esc(l[1])}</div>`).join('')}</details>`;
+      if (a.breakdown && a.breakdown.length) notes += `<details class="steps"><summary>🧩 Broken into ${a.breakdown.length} small steps (Python did the arithmetic)</summary><ol style="margin:6px 0;padding-left:20px">${a.breakdown.map(st => `<li>${esc(st.q)}: <code>${esc(st.calc)}</code> = <b>${st.result == null ? '⚠️ not plain arithmetic' : esc(String(st.result))}</b></li>`).join('')}</ol><span class="muted" style="font-size:12px">The AI picked the steps, so check they fit the problem.</span></details>`;
+      if (a.vote) notes += a.vote.top === a.vote.mine ? `<div class="fix">🗳️ Vote of 3: I solved it 3 more times, and ${a.vote.agree} of ${a.vote.of} answers say <b>${esc(a.vote.mine)}</b>. (Agreeing isn't proof, but it's a good sign.)</div>`
+        : `<div class="fix" style="color:var(--warn)">🗳️ Vote of 3: when I solved it 3 more times, most answers said <b>${esc(a.vote.top)}</b>, not ${esc(a.vote.mine)} (${a.vote.votes.map(v => esc(v || '?')).join(', ')}). Check this one carefully.</div>`;
+      if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
       if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
       if (a.stale) notes += `<div class="fix" style="color:var(--warn)">🗄️ The Pi couldn't reach the internet, so this used its saved copy from ${esc(a.stale)}. It may be out of date.</div>`;
       if (a.inconsistent) notes += `<div class="fix" style="color:var(--warn)">🔁 In another chat (<a href="#" data-open-chat="${esc(a.inconsistent.chat)}">${esc(a.inconsistent.title || 'a chat')}</a>) I gave different numbers for almost the same question, so one of them is wrong. Check both.</div>`;
@@ -2061,7 +2089,28 @@ tick(); setInterval(tick, 10000);
 const TOPIC_NAMES = {space: '🚀 Space', science: '🔬 Science', biology: '🧬 Biology', geography: '🗺️ Geography', history: '🏛️ History',
   technology: '💻 Technology', robotics: '🤖 Robotics', ai: '🧠 AI', sports: '⚽ Sports', art: '🎨 Art', traps: '🪤 Trick questions', custom: '⭐ Your topic', you: '💬 From you'};
 const TCOLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#4ade80', '#fbbf24', '#fb923c', '#60a5fa', '#e879f9', '#2dd4bf', '#f87171', '#a3e635', '#94a3b8'];
-let train = null, tSettingsShown = false;
+let train = null, tSettingsShown = false, tFeedItem = null;
+async function loadDays() {                             // 📼 practice replay: any day (feature 34)
+  let r; try { r = await api('/api/train/replay'); } catch (e) { return; }
+  const keep = $('tday').value;
+  $('tday').innerHTML = '<option value="">Live (newest)</option>' + r.days.map(d => `<option value="${d}">${new Date(d + 'T12:00').toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})}</option>`).join('');
+  $('tday').value = keep;
+}
+$('tday').onchange = async () => {
+  const d = $('tday').value; $('tdaynote').textContent = '';
+  if (!d) { loadTrain(); return; }
+  const r = await api('/api/train/replay?day=' + d);
+  $('tdaynote').textContent = `${r.items.length} things that day` + (r.items.length >= 400 ? ' (showing the newest 400)' : '');
+  $('tfeed').innerHTML = r.items.map(f => tFeedItem ? tFeedItem(f) : esc(f.q || f.why || '')).join('') || '<li class="muted">Nothing that day.</li>';
+};
+$('tcmp').onclick = async () => {                       // 🆚 brain comparison (feature 33)
+  const q = $('tcmpq').value.trim(); if (!q) return;
+  $('tcmp').disabled = true; $('tcmpout').innerHTML = '<p class="muted">⏳ Asking both…</p>';
+  try { const r = await post('/api/train/compare', {q});
+    $('tcmpout').innerHTML = r.brains.map(b => `<div class="qa"><div class="sidelabel" style="padding-left:0">🧠 ${esc(b.brain)}</div><div class="p">${esc(b.reply || '(no answer)')}</div>${b.facts.length ? `<div class="m" style="font-size:13px">Used ${b.facts.length} checked fact${b.facts.length === 1 ? '' : 's'}: ${b.facts.map(f => esc(f.title)).join(', ')}</div>` : '<div class="m muted" style="font-size:13px">No memory facts fit this question.</div>'}</div>`).join(''); }
+  catch (e) { $('tcmpout').innerHTML = `<p class="no">⚠️ ${esc(e.message)}</p>`; }
+  $('tcmp').disabled = false;
+};
 const ago = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
 async function loadTrain() {
   try { train = await api('/api/train'); } catch (e) { return; }
@@ -2094,8 +2143,10 @@ async function loadTrain() {
   document.querySelectorAll('[data-goback]').forEach(b => b.onclick = async () => {
     if (!confirm(`Go back to memory v${b.dataset.goback}? The facts it learned after that are removed.`)) return;
     try { await post('/api/train/goback', {v: +b.dataset.goback}); loadTrain(); } catch (e) { alert(e.message); } });
+  $('tproblems').innerHTML = (t.problems || []).map(p => `<li><b>Problem:</b> ${esc(p.problem)} <span class="muted">(${p.count}×, last ${ago(p.last)})</span><br><b>What it did:</b> ${esc(p.did)}${p.example ? `<br><span class="muted" style="font-size:13px">Latest: ${esc(p.example)}</span>` : ''}</li>`).join('') || '<li class="muted" style="list-style:none;margin-left:-22px">No problems yet.</li>';
+  $('tguard').textContent = t.real_share == null ? '' : `🧱 Collapse guard: ${Math.round(100 * t.real_share)}% of its facts come from real Wikipedia text (it must stay at least 50%)${t.held ? ` · ${t.held} held back for now` : ''}.`;
   const icon = f => ({quiz: f.ok ? '✅' : '❌', requiz: f.ok ? '🔁✅' : '🔁❌', exam: '🧪', skip: '🗑️', wait: '⏳', fresh: f.ok ? '♻️' : '🗑️', feedback: '💬', bad: '🗑️'})[f.kind] || '•';
-  $('tfeed').innerHTML = t.feed.map(f => `<li><span>${icon(f)} ${f.kind === 'quiz' || f.kind === 'requiz' ? `<b>${esc(f.q)}</b><br><span class="muted">Said: ${esc(f.reply || '')} · Right answer: ${esc(f.a)}${f.title ? ' · ' + (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>` : esc(f.title)) : ''}${f.kind === 'requiz' ? ` · re-quiz with ${f.memory} memory fact${f.memory === 1 ? '' : 's'}` : ''}</span>`
+  if (!$('tday').value) $('tfeed').innerHTML = t.feed.map(tFeedItem = f => `<li><span>${icon(f)} ${f.kind === 'quiz' || f.kind === 'requiz' ? `<b>${esc(f.q)}</b><br><span class="muted">Said: ${esc(f.reply || '')} · Right answer: ${esc(f.a)}${f.title ? ' · ' + (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>` : esc(f.title)) : ''}${f.kind === 'requiz' ? ` · re-quiz with ${f.memory} memory fact${f.memory === 1 ? '' : 's'}` : ''}</span>`
       : f.kind === 'exam' ? `Set aside for the memory test: ${esc(f.q)}` : f.kind === 'fresh' ? `${f.ok ? 'Still true' : 'Removed (Wikipedia changed)'}: ${esc(f.q)} ${esc(f.a)}`
       : f.kind === 'feedback' ? `Your feedback on "${esc(f.q)}": ${esc(f.result)}` : `Skipped: ${esc(f.why || '')}`}</span><span class="r">${TOPIC_NAMES[f.topic] || ''} ${ago(f.time)}</span></li>`).join('')
     || '<li class="muted">Nothing yet. Press Start self-training.</li>';
@@ -2104,7 +2155,7 @@ async function loadTrain() {
     tSettingsShown = true;
     const s = t.settings;
     $('tpacks').innerHTML = t.packs.map(k => `<label><input type="checkbox" value="${k}" ${s.packs.includes(k) ? 'checked' : ''}> ${TOPIC_NAMES[k] || k}</label>`).join('');
-    $('tcustom').value = s.custom || ''; $('thours').value = s.hours; $('tstrict').checked = s.strict;
+    $('tcustom').value = s.custom || ''; $('thours').value = s.hours; $('tstrict').checked = s.strict; $('theat').value = String(s.heat || 78);
     $('tgoal').innerHTML = '<option value="">No goal</option>' + t.packs.map(k => `<option value="${k}">${TOPIC_NAMES[k] || k}</option>`).join('');
     $('tgoal').value = s.goal ? s.goal.topic : ''; if (s.goal) $('ttarget').value = s.goal.target;
   }
@@ -2117,7 +2168,7 @@ $('tstart').onclick = async () => { await trainPost(train && train.enabled ? '/a
 $('texam').onclick = async () => { if (await trainPost('/api/train/exam')) $('tmsg').innerHTML = '<span class="ok">🧪 The test starts after its current question.</span>'; loadTrain(); };
 $('tsave').onclick = async () => {
   const packs = [...document.querySelectorAll('#tpacks input:checked')].map(i => i.value);
-  const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked,
+  const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked, heat: +$('theat').value,
     goal: $('tgoal').value ? {topic: $('tgoal').value, target: +$('ttarget').value} : null});
   if (ok) $('tmsg').innerHTML = '<span class="ok">✅ Saved</span>';
   loadTrain();

@@ -923,6 +923,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ready": ok, "why": why, "jobs": jobs, "gallery": lab.images.gallery(me),
                                         "queue": len(lab.images.queue), "speed": lab.images.speed, "styles": list(images.STYLES),
                                         "sizes": list(images.SIZES), "qualities": list(images.QUALITY)})
+            if path == "/api/train/replay":                   # 📼 any day's practice questions and checks (feature 34)
+                if not self._who():
+                    return self._need_login()
+                day = (parse_qs(urlparse(self.path).query).get("day") or [""])[0]
+                return self._send(200, {"days": lab.train.practice_days(), "items": lab.train.practice_day(day)[:400] if day else []})
             if path == "/api/train/export":
                 if not self._who():
                     return self._need_login()
@@ -1181,10 +1186,26 @@ class Handler(BaseHTTPRequestHandler):
                 s["hours"] = body["hours"]
             if "strict" in body:
                 s["strict"] = bool(body["strict"])
+            if "heat" in body:
+                try:
+                    s["heat"] = max(65, min(85, int(body["heat"])))
+                except (TypeError, ValueError):
+                    pass
             if "goal" in body:
                 g = body["goal"]
                 s["goal"] = ({"topic": g["topic"], "target": max(50, min(100, int(g.get("target", 90))))}
                              if isinstance(g, dict) and g.get("topic") in selftrain.TOPICS else None)
+        elif path == "/api/train/compare":                  # 🆚 the first and newest memory, side by side (feature 33)
+            q = " ".join(str(body.get("q", "")).split())[:200]
+            if not q:
+                return self._send(400, {"error": "Type a question."})
+            if lab.chat.busy:
+                return self._send(503, {"error": "Pi AI is answering a chat. Try again in a moment."})
+            lab.bot.llm.check()                                # (which AI server is running: before the first chat it doesn't know yet)
+            try:
+                return self._send(200, {"brains": t.compare(q)})
+            except Exception as e:
+                return self._send(503, {"error": "The AI couldn't answer: %s" % (str(e)[:120] or type(e).__name__)})
         elif path == "/api/train/exam":
             t.exam_wanted = True                              # (the training loop takes it next, between questions)
         elif path == "/api/train/goback":
@@ -1526,6 +1547,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(404, {"error": "That shared link isn't shared any more."})
                 cid = lab.chat.copy_shared(me, snap)
                 return self._send(200, {"chat": cid})
+            if path == "/api/chat/factday":                   # 🎯 fact of the day practice: did you know it?
+                st = lab.chat.fact_answer(me, body.get("id"), bool(body.get("knew")))
+                return self._send(200, {"score": [st["knew"], st["seen"]]})
             if path == "/api/chat/option":
                 return self._send(200, {"ok": lab.chat.set_chat_option(me, str(body.get("chat", "")), str(body.get("key", "")), body.get("value"))})
             if path == "/api/chat/lookup":

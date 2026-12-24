@@ -225,6 +225,47 @@ def finish(entry, looked):
     entry["confidence"] = conf
 
 
+def question_kind(q):
+    """🎯 The kind of question, for confidence learning (feature 39)."""
+    t = (q or "").lower().strip()
+    for k, pat in (("how many / how much", r"^(?:how\s+(?:many|much|far|long|big|tall|old|fast|heavy|deep|high))\b"), ("when / what year", r"^(?:when|what\s+(?:year|date|day))\b"),
+                   ("who", r"^who\b"), ("where", r"^where\b"), ("which", r"^which\b"), ("why", r"^why\b"), ("how to / how does", r"^how\b"),
+                   ("what is", r"^what(?:'s|\s+is|\s+are|\s+was|\s+were)\b")):
+        if re.search(pat, t):
+            return k
+    return "other"
+
+
+class Calibration:
+    """🎯 Confidence learning (feature 39): for each kind of question, how often the AI's FIRST answer passed Python's
+    check. When an answer can't be checked, and the AI is usually wrong on that kind, it says "I'm not sure".
+    Only counts are kept (no questions or answers)."""
+
+    def __init__(self, path):
+        self.path, self.lock = path, threading.Lock()
+        try:
+            with open(path) as f:
+                self.data = json.load(f)
+        except (OSError, ValueError):
+            self.data = {}
+
+    def note(self, kind, right):
+        with self.lock:
+            r = self.data.setdefault(kind, [])
+            r.append(1 if right else 0)
+            self.data[kind] = r[-60:]
+            try:
+                with open(self.path + ".tmp", "w") as f:
+                    json.dump(self.data, f)
+                os.replace(self.path + ".tmp", self.path)
+            except OSError:
+                pass
+
+    def rate(self, kind):
+        r = self.data.get(kind) or []
+        return (sum(r), len(r)) if r else (0, 0)
+
+
 SUM = re.compile(r"(-?\d[\d,]*(?:\.\d+)?)\s*([+\-−×x*/÷])\s*(-?\d[\d,]*(?:\.\d+)?)\s*=\s*(-?\d[\d,]*(?:\.\d+)?)")
 
 
@@ -767,6 +808,7 @@ class Chat:
         self.time_limit = {}               # account -> ⏰ minutes a day (0 = no limit)
         self.ask_code = {}                 # account -> ✋ ask before running code
         self.chat_style = {}               # account -> ⚙️ favourite length / tone / emoji
+        self.calib = Calibration(os.path.join(self.folder, "calibration.json")) if getattr(self, "folder", None) else None
         self.busy_owner = None
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
@@ -2082,6 +2124,58 @@ class Chat:
             st = self.projects.get(chat.get("owner"), {}).get(chat["project"], {}).get("style") or "normal"
         return self._style_note(chat.get("owner"), st)
 
+    def _breakdown(self, entry, convo, q):
+        """🧩 Feature 242: the AI splits a hard word problem into 2 to 5 small steps, each with its arithmetic; Python works
+        out every step exactly, and the results go to the AI before it writes the answer (and are shown under it)."""
+        self._set("breaking it down")
+        try:
+            with self.bot.llm.smart():
+                out = json.loads(self.bot.llm.chat([{"role": "system", "content": "Break this problem into 2 to 5 small steps that build on each other. For each "
+                                                     "step, write the small question and ONE arithmetic expression that answers it, using only numbers "
+                                                     "(like 4 * 6 or 12 + 24 - 8). Combine numbers in every step: never just repeat a number. Use the "
+                                                     "result of an earlier step as a number. The last step must give the final answer."}, {"role": "user", "content": q}],
+                                                   max_tokens=400, temperature=0.2, schema=studytools.BREAKDOWN_SCHEMA))
+        except Exception:
+            return
+        done = studytools.run_breakdown(out.get("steps") or [])
+        good = [d for d in done if d[2] is not None and re.search(r"\d\s*[-+*/%]\s*[\d(]", d[1])]   # (a step that only repeats a number isn't a step)
+        if len(good) < 2:
+            return
+        with self.lock:
+            entry["breakdown"] = [{"q": d[0], "calc": d[1], "result": d[2]} for d in done]
+        convo[0] = dict(convo[0], content=convo[0]["content"] + "\nThe problem broken into steps, with arithmetic Python worked out exactly "
+                        "(check each step makes sense for the problem before using it):\n" + "\n".join(
+                            "- %s: %s = %s" % (d[0], d[1], d[2]) for d in good))
+
+    def _vote(self, entry, q):
+        """🗳️ Feature 57: a hard number question Python couldn't solve is answered 3 more times (short, different
+        temperatures), and the final numbers are compared. If most agree with the answer, it says so; if most agree on a
+        different number, the answer is marked unsure and the vote is shown."""
+        final = lambda t: (re.findall(r"-?\d[\d,]*(?:\.\d+)?", (re.split(r"(?i)\banswer\s*[:=]", t)[-1] if re.search(r"(?i)\banswer\s*[:=]", t) else t.strip().splitlines()[-1] if t.strip() else "")) or [None])[-1]
+        norm_ = lambda n: None if n is None else n.replace(",", "").rstrip("0").rstrip(".") if "." in n else n.replace(",", "")
+        mine = norm_(final(entry.get("a", "")))
+        if mine is None:
+            return
+        self._set("voting")
+        votes = []
+        for temp in (0.3, 0.6, 0.9):
+            if self.stop_asked:
+                return
+            try:
+                with self.bot.llm.smart():
+                    out = self.bot.llm.chat([{"role": "system", "content": "Solve it step by step, briefly. End with one last line: Answer: <the number>"},
+                                             {"role": "user", "content": q}], max_tokens=450, temperature=temp)
+            except Exception:
+                return
+            votes.append(norm_(final(out)))
+        from collections import Counter
+        tally = Counter(v for v in votes + [mine] if v is not None)
+        top, n = tally.most_common(1)[0]
+        with self.lock:
+            entry["vote"] = {"votes": votes, "mine": mine, "top": top, "agree": tally[mine], "of": len([v for v in votes if v is not None]) + 1}
+            if top != mine and n > tally[mine]:
+                entry["confidence"] = "unsure"
+
     def _consistency(self, chat, q, answer):
         """An earlier answer, in another chat, to almost the same question, with different numbers: one of them is wrong."""
         nums = lambda t: {n.replace(",", "") for n in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", t or "") if len(n.replace(",", "")) >= 2}
@@ -2282,7 +2376,7 @@ class Chat:
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
                     "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
                     "usage": self.usage_of(owner), "scheduled_ready": unseen, "recent": self._recent(owner), "streak": self._streak(owner),
-                    "fact": None if c else self.daily_fact(),
+                    "fact": None if c else self._fact_view(owner),
                     "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):
@@ -2617,13 +2711,41 @@ class Chat:
             self._save(c)
             return True
 
-    def daily_fact(self):
-        """💡 Today's fact for the welcome screen: one the self-training checked against Wikipedia (the same one all day)."""
+    def daily_fact(self, owner=None):
+        """💡 Today's fact for the welcome screen: one the self-training checked against Wikipedia (the same one all day).
+        A fact you didn't know comes back when it's due."""
         facts = [f for f in ((self.trainer.state.get("facts") if self.trainer else None) or []) if f.get("q") and f.get("a") and len(f["q"]) < 160]
         if not facts:
             return None
-        f = facts[int(time.strftime("%Y%m%d")) % len(facts)]
-        return {"q": f["q"], "a": str(f["a"])[:200], "title": f.get("title"), "url": f.get("url")}
+        st = (self.skills.get(owner) or {}).get("factday") or {}
+        due = next((x for x in st.get("again", []) if x["due"] <= time.time()), None)
+        f = next((x for x in facts if due and x.get("id") == due["id"]), None) or facts[int(time.strftime("%Y%m%d")) % len(facts)]
+        return {"q": f["q"], "a": str(f["a"])[:200], "title": f.get("title"), "url": f.get("url"), "id": f.get("id")}
+
+    def _fact_view(self, owner):
+        f = self.daily_fact(owner)
+        if not f:
+            return None
+        st = (self.skills.get(owner) or {}).get("factday") or {}
+        return dict(f, done=time.strftime("%Y-%m-%d") in st.get("days", []), score=[st.get("knew", 0), st.get("seen", 0)])
+
+    def fact_answer(self, owner, fid, knew):
+        """🎯 Fact of the day practice (feature 322): you say if you knew it. Your score is kept, and a fact you didn't
+        know comes back in 3 days (like the self-training's re-quiz)."""
+        with self.lock:
+            st = self.skills.setdefault(owner, {}).setdefault("factday", {"knew": 0, "seen": 0, "again": [], "days": []})
+            day = time.strftime("%Y-%m-%d")
+            if day in st["days"]:
+                return st
+            st["days"] = (st["days"] + [day])[-60:]
+            st["seen"] += 1
+            st["knew"] += bool(knew)
+            if not knew:
+                st["again"] = (st["again"] + [{"id": fid, "due": time.time() + 3 * 86400}])[-30:]
+            else:
+                st["again"] = [x for x in st["again"] if x["id"] != fid]
+        self._save_skills(owner)
+        return st
 
     def artifacts(self, owner, q=""):
         """🎨 Features 373 and 380: every artifact (```html block) in your chats, newest first, and searchable by its title or chat."""
@@ -3857,6 +3979,8 @@ class Chat:
                 temp = 0.85 if again else 0.25 if looked else 0.15 if notes_used else 0.4
                 if msg.get("temperature") is not None and not again:   # 🌡️ your own creativity setting (Settings → Advanced)
                     temp = min(0.3, msg["temperature"]) if looked else msg["temperature"]   # (looked-up facts stay careful)
+                if think and not found and not looked and re.search(r"\d", q) and len(q.split()) >= 12 and not self.stop_asked:
+                    self._breakdown(entry, convo, q)              # 🧩 break a hard problem into small steps Python works out (feature 242)
                 stopped = self._write(entry, convo, temp, ends_message=wants_next and not think, think=think)
                 if think and not stopped and not self.stop_asked and not entry["a"].strip():
                     # thinking used up its budget before answering: now answer, using the notes it made
@@ -3957,6 +4081,18 @@ class Chat:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
+                    if not stopped and think and not found and not entry.get("checked") and re.search(r"\d", q) and not self.stop_asked:
+                        self._vote(entry, q)                       # 🗳️ vote of 3 (feature 57)
+                    if not stopped and entry.get("a") and self.calib:           # 🎯 confidence learning (feature 39)
+                        kind_ = question_kind(q)
+                        if entry.get("checked") in ("exact", "facts", "replaced"):
+                            self.calib.note(kind_, entry.get("checked") != "replaced" and not entry.get("rechecked"))
+                        elif entry.get("confidence") in ("memory", "seen", "learned") and not entry.get("guess"):
+                            right_, n_ = self.calib.rate(kind_)
+                            if n_ >= 10 and right_ / n_ < 0.6:
+                                with self.lock:
+                                    entry["confidence"] = "unsure"
+                                    entry["calib"] = {"kind": kind_, "right": right_, "n": n_}
                     if not stopped and entry.get("a") and not chat.get("incognito"):
                         other = self._consistency(chat, q, entry["a"])    # 🔁 did it say something different in another chat? (feature 105)
                         if other:
