@@ -39,7 +39,7 @@ def fetch(title, timeout=8):
             continue
         if body:
             sections.append((head, body))
-    return {"title": p["title"], "url": lookup.PAGE + urllib.parse.quote(p["title"].replace(" ", "_")),
+    return {"title": p["title"], "url": lookup.page_url(p["title"]),
             "sections": sections, "words": len(text.split())}
 
 

@@ -827,7 +827,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._pi_owner(s_):
                     return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can do this, from the home network."})
                 if path == "/api/hooks":
-                    return self._send(200, {"folder": updater.HOOKS, "events": updater.EVENTS, "hooks": updater.hooks(), "runs": updater.RUNS[:10]})
+                    return self._send(200, {"folder": updater.HOOKS, "events": updater.EVENTS, "hooks": updater.hooks(), "runs": updater.RUNS[:10],
+                                            "versions": updater.versions()})
                 return self._send(200, updater.check(fetch="check=1" in (urlparse(self.path).query or "")))
             if path == "/api/evals":                          # 📈 the test sets' score history
                 if not self._who():
@@ -860,7 +861,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, lab.chatbot_status())
             if path == "/api/voice":
                 return self._send(200, lab.voice_ready())
-            if path.startswith(("/v1/files", "/v1/messages/batches")):   # 📎📦 files and batches (with an API key)
+            if path.startswith(("/v1/files", "/v1/messages/batches", "/v1/images")):   # 📎📦🎨 files, batches and pictures (with an API key)
                 return self._api_get(path)
             if path == "/v1/models":
                 if not lab.bot.llm.model_name:
@@ -1078,6 +1079,23 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "Sign in to Pi AI in a browser first, so the file can be unlocked."}})
                 return self._send(200, data, ctype=info.get("mime") or "application/octet-stream")
             return self._send(200, apifiles.file_info(info))
+        m_ = re.match(r"/v1/images/(\w+)(/content)?$", path)
+        if m_ and not delete:                                  # 🎨 a picture's progress, then the PNG
+            job = lab.images.jobs.get(m_.group(1))
+            if not job or job.get("owner") != owner:
+                return nf("picture")
+            if m_.group(2):
+                if job["status"] != "done":
+                    return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "The picture isn't ready yet (%s)." % job["status"]}})
+                png = lab.images.picture(owner, job["id"])
+                if png is None:
+                    return self._send(409, {"type": "error", "error": {"type": "invalid_request_error", "message": "Sign in to Pi AI in a browser first, so the picture can be unlocked."}})
+                return self._send(200, png, ctype="image/png")
+            pub = lab.images.public(job)
+            return self._send(200, {"type": "image_job", "id": job["id"], "status": job["status"], "eta_seconds": pub.get("eta"), "error": job.get("error"),
+                                    "prompt": job.get("prompt"), "size": job.get("size"), "seed": job.get("seed"),
+                                    "content_url": "/v1/images/%s/content" % job["id"] if job["status"] == "done" else None,
+                                    "label": "AI-made" if job["status"] == "done" else None})
         if path == "/v1/messages/batches" and not delete:
             return self._send(200, {"data": lab.batches.list(owner), "has_more": False})
         m_ = re.match(r"/v1/messages/batches/(\w+)(/results)?$", path)
@@ -1132,6 +1150,16 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(body, dict):
             body["_owner"] = owner
         try:
+            if path == "/v1/images":                          # 🎨 the Image API (feature 442): starts a picture, answers at once
+                try:
+                    job = lab.images.add(owner, str(body.get("prompt", "")), style=str(body.get("style", "none")),
+                                         size=body.get("size") if body.get("size") in ("square", "tall", "wide") else "square",
+                                         quality="fast" if body.get("quality") == "fast" else "better", seed=body.get("seed"),
+                                         negative=str(body.get("negative", ""))[:200])
+                except ValueError as e:
+                    return self._send(400, {"type": "error", "error": {"type": "invalid_request_error", "message": str(e)}})
+                return self._send(200, {"type": "image_job", "id": job["id"], "status": job["status"], "eta_seconds": job.get("eta"),
+                                        "url": "/v1/images/%s" % job["id"]})
             if path == "/v1/messages/batches":                 # 📦 message batches (feature 682)
                 return self._send(200, lab.batches.create(owner, body))
             m_ = re.match(r"/v1/messages/batches/([\w]+)/cancel$", path)
@@ -1457,7 +1485,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can update it, from the home network."})
                 if lab.chat.busy:
                     return self._send(409, {"error": "Wait until the answer being written is finished."})
-                ok, why = updater.update()
+                ok, why = updater.switch(str(body["version"])) if body.get("version") else updater.update()
                 if ok:
                     updater.restart_soon(before=lab.chat.flush)
                 return self._send(200 if ok else 409, {"ok": ok, "message": why} if ok else {"error": why})

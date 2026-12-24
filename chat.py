@@ -35,6 +35,8 @@ import connectors as connlib
 import assist
 import studytools
 import updater
+import sources as opensrc                    # (not "sources": that's a common local variable name here)
+import urllib.parse
 import codehelp
 import moretools
 import knowledge
@@ -224,6 +226,12 @@ def finish(entry, looked):
     else:
         conf = "notes" if entry.get("notes") else "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
     entry["confidence"] = conf
+
+
+SPORTS = re.compile(r"\b(?:world\s+record|record\s+(?:for|holder)|who\s+(?:won|holds|is\s+winning|leads)|champions?(?:hip)?|world\s+cup|olympics?|super\s+bowl|"
+                    r"nba|nfl|mlb|nhl|premier\s+league|f1|formula\s+(?:1|one)|grand\s+prix|wimbledon|tournament|final\s+score|standings|medal|fastest\s+(?:man|woman|person|time|lap)|"
+                    r"most\s+(?:goals|points|wins|titles|medals)|top\s+scorer|mvp)\b", re.I)
+HOWTO = re.compile(r"^\s*(?:how\s+(?:do\s+(?:i|you|we)|can\s+i|to|should\s+i)\s+(?!pronounce|say\b)|steps\s+to|guide\s+to|tutorial)", re.I)
 
 
 def question_kind(q):
@@ -2171,6 +2179,104 @@ class Chat:
             st = self.projects.get(chat.get("owner"), {}).get(chat["project"], {}).get("style") or "normal"
         return self._style_note(chat.get("owner"), st)
 
+    DEFINE = re.compile(r"^\s*(?:what\s+does\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?\s+mean|what\s+is\s+the\s+(?:meaning|definition)\s+of\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?|define\s+[\"'“]?([A-Za-z-]{2,30})[\"'”]?|(?:the\s+)?(?:meaning|definition)\s+of\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?)\s*\??\s*$", re.I)
+    SPELL = re.compile(r"^\s*(?:how\s+(?:do\s+you|do\s+i|to)\s+spell|is\s+it\s+spelled|spell(?:ing\s+of)?)\s+[\"'“]?([A-Za-z-]{2,30})[\"'”]?\s*\??\s*$", re.I)
+    TRANSLATE = re.compile(r"\b(?:what\s+is|what's|how\s+do\s+(?:you|i)\s+say|translate)\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z][A-Za-z ]{1,24}?)[\"'”]?\s+in(?:to)?\s+(%s)\b" % "|".join(opensrc.LANG_CODES), re.I)
+    PHOTO = re.compile(r"^\s*(?:show\s+me|find(?:\s+me)?|i\s+want\s+to\s+see)\s+(?:a\s+|an\s+|some\s+)?(?:real\s+)?(?:photos?|pictures?|images?)\s+of\s+(.{2,60}?)\s*[.!?]?\s*$", re.I)
+    BOOK = re.compile(r"^\s*(?:who\s+wrote|(?:tell\s+me\s+about|info\s+(?:on|about))\s+the\s+book|book\s+info\s+(?:for|on|about)?)\s+[\"'“]?(.{2,80}?)[\"'”]?\s*\??\s*$", re.I)
+
+    def _sources_job(self, chat, msg, q):
+        """📖 Words from Wiktionary (77, 298), 🖼️ real photos from Wikimedia Commons (309), 📕 books from Open Library (310).
+        Answered straight from the source (no AI rewriting), with a link."""
+        def say(a, **kw):
+            with self.lock:
+                msg["answers"].append(dict({"q": q, "a": a, "writing": False, "confidence": "checked", "checked": "facts", "checked_by": "source",
+                                            "seconds": round(time.time() - msg["time"], 1)}, **kw))
+                self._save(chat)
+            return True
+        m = self.DEFINE.match(q) or self.SPELL.match(q)
+        word = m and next((g for g in m.groups() if g), None)
+        if word and len(word) > 1:
+            self._set("looking")
+            try:
+                defs = opensrc.define(word.lower())
+            except Exception:
+                return False                                  # (offline: the AI answers as usual)
+            url = "https://en.wiktionary.org/wiki/" + urllib.parse.quote(word.lower())
+            if not defs:
+                return say("📖 Wiktionary has no English entry for **%s**. Check the spelling: it may be spelled differently, or be a name." % word,
+                           confidence="unsure", checked=None, sources=[{"title": "Wiktionary", "url": url}])
+            if self.SPELL.match(q):
+                return say("📖 **%s** is spelled **%s** (%s), and Wiktionary has it as a real word: *%s*" % (word.lower(), "-".join(word.upper()), "%d letters" % len(word),
+                           defs[0]["meanings"][0][:160]), sources=[{"title": "Wiktionary: " + word.lower(), "url": url}])
+            return say("📖 **%s**\n\n%s\n\nFrom Wiktionary, the free dictionary." % (word.lower(), "\n".join(
+                "- *%s*: %s" % (d["pos"].lower(), "; ".join(d["meanings"][:2])) for d in defs[:3])), sources=[{"title": "Wiktionary: " + word.lower(), "url": url}])
+        m = self.PHOTO.match(q)
+        if m and self.files and not re.search(r"\b(?:draw|make|create|paint|generate)\b", q, re.I):
+            self._set("looking")
+            try:
+                pics = opensrc.commons(m.group(1), 3)
+                got = []
+                for p_ in pics:
+                    data = opensrc._http_bytes(p_["thumb"])
+                    info = self.files.add(chat.get("owner"), re.sub(r"[^\w -]", "", p_["title"])[:40] + ".jpg", data, made=True)
+                    got.append(dict(p_, id=info["id"]))
+            except Exception:
+                return False
+            if not got:
+                return say("🖼️ Wikimedia Commons had no free photos of **%s**." % m.group(1), confidence="unsure", checked=None)
+            return say("🖼️ **Real photos of %s**, from Wikimedia Commons (free to use if you credit them):" % m.group(1),
+                       photos=[{"id": g["id"], "title": g["title"], "artist": g["artist"], "license": g["license"], "page": g["page"]} for g in got],
+                       sources=[{"title": "Commons: " + g["title"], "url": g["page"]} for g in got])
+        m = self.BOOK.match(q)
+        if m and (re.search(r"\bbook\b", q, re.I) or q.lower().startswith("who wrote")):
+            self._set("looking")
+            try:
+                b = opensrc.book(m.group(1))
+            except Exception:
+                return False
+            if not b:
+                return False
+            return say("📕 **%s** by **%s**%s.%s%s\n\nFrom Open Library (%s edition%s listed)." % (
+                b["title"], b["author"], ", first published in %s" % b["year"] if b.get("year") else "",
+                " About %d pages." % b["pages"] if b.get("pages") else "", (" Subjects: %s." % ", ".join(b["subjects"][:4])) if b.get("subjects") else "",
+                b.get("editions") or "?", "" if b.get("editions") == 1 else "s"), sources=[{"title": "Open Library: " + b["title"], "url": b["url"]}])
+        return False
+
+    def _translation_check(self, q, answer):
+        """🌍 Feature 102: "what is dog in French?" The answer's word is looked up in Wiktionary's French entries."""
+        m = self.TRANSLATE.search(q)
+        if not m:
+            return None
+        word, lang = m.group(1), m.group(2)
+        cands = re.findall(r"\*\*([^*]{1,30})\*\*|[\"“']([^\"”']{1,30})[\"”']", answer)
+        cands = [x for pair in cands for x in pair if x and x.lower() != word.lower()][:4]
+        cands += [w for w in re.findall(r"\b(?:is|are|say)\s+[\"“']?([A-Za-zÀ-ÿ]+)", answer) if w.lower() != word.lower()][:2]
+        for c in cands:
+            c0 = re.sub(r"^(?:le|la|les|l'|el|los|las|der|die|das|il|lo|un|une|una|ein|eine)\s+", "", c.strip(), flags=re.I).strip()
+            try:
+                ok, defs = opensrc.check_translation(c0, word, lang)
+            except Exception:
+                return None
+            if ok is not None:
+                return {"word": c0, "lang": lang, "ok": ok, "means": "; ".join(m_ for d in defs for m_ in d["meanings"][:1])[:160]}
+        return None
+
+    def _followup_check(self, history, answer, looked, q):
+        """Numbers in this answer that only come from an earlier answer that WASN'T checked (and aren't in today's facts):
+        the AI is repeating something nobody checked."""
+        earlier = [a for m in history[-4:] for a in m.get("answers", []) if a.get("a")]
+        if not earlier:
+            return None
+        unchecked_text = " ".join(a["a"] for a in earlier if a.get("confidence") not in ("checked",) and not a.get("checked"))
+        checked_text = " ".join(a["a"] for a in earlier if a.get("confidence") == "checked" or a.get("checked"))
+        if not unchecked_text:
+            return None
+        facts = (looked or {}).get("text", "") + " " + checked_text + " " + q
+        mine = lookup.unsupported_numbers(answer, facts, q)
+        from_before = [n for n in mine if n.replace(",", "") in unchecked_text.replace(",", "")]
+        return from_before[:4] or None
+
     def _breakdown(self, entry, convo, q):
         """🧩 Feature 242: the AI splits a hard word problem into 2 to 5 small steps, each with its arithmetic; Python works
         out every step exactly, and the results go to the AI before it writes the answer (and are shown under it)."""
@@ -2249,7 +2355,10 @@ class Chat:
         return " ".join(re.findall(r"[a-z0-9]+", q))
 
     def _cache_get(self, owner, q, days=30):
-        """⚡ Feature 106: the same question, answered and checked against sources in the last 30 days."""
+        """⚡ Feature 106: the same question, answered and checked against sources in the last 30 days.
+        (Never for sports scores and records: they're always looked up fresh, feature 100.)"""
+        if SPORTS.search(q or ""):
+            return None
         mem = self.memory.get(owner) or {}
         hit = (mem.get("cache") or {}).get(self._cache_key(q))
         return hit if hit and time.time() - hit["time"] < days * 86400 else None
@@ -2411,7 +2520,7 @@ class Chat:
                 c["sched_unseen"] = False
             unseen = [{"id": x["id"], "title": x["title"]} for x in self.chats.values() if x.get("owner") == owner and x.get("sched_unseen")]
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
-                                          "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")), "always_smart": bool(c.get("always_smart")), "ended": bool(c.get("ended")),
+                                          "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")), "always_smart": bool(c.get("always_smart")), "ended": bool(c.get("ended")), "wiki": c.get("wiki") or "en", "filter": c.get("filter") or "",
                                           "folder": c.get("folder"), "share": c.get("share"),
                                           "offset": max(0, len(c["messages"]) - 60),
                                           "summarized": (c.get("summary") or {}).get("upto", 0),
@@ -3014,13 +3123,17 @@ class Chat:
 
     def set_chat_option(self, owner, chat_id, key, value):
         """⚙️ Per-chat settings from the settings drawer (feature 628)."""
-        if key not in ("always_smart",):
+        if key not in ("always_smart", "wiki", "filter"):
+            return False
+        if key == "wiki" and value not in opensrc.LANGS:
+            return False
+        if key == "filter" and value not in opensrc.FILTERS and value not in ("", None):
             return False
         with self.lock:
             c = self._mine(owner, chat_id)
             if not c:
                 return False
-            c[key] = bool(value)
+            c[key] = bool(value) if key == "always_smart" else (value or None)
             self._save(c)
             return True
 
@@ -3350,6 +3463,8 @@ class Chat:
                         msg["answers"].append({"q": q, "a": g[1], "writing": False, "confidence": None, "guarded": g[0],
                                                "seconds": round(time.time() - msg["time"], 1)})
                         self._save(chat)
+                    continue
+                if self._sources_job(chat, msg, q):               # 📖 Wiktionary, 🖼️ Commons pictures, 📕 Open Library
                     continue
                 if (job := agentlib.wanted(q)):                    # 🤖 agent mode: plan first, and wait for ▶ Run it
                     self._set("planning")
@@ -3987,12 +4102,20 @@ class Chat:
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
+                if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup") or SPORTS.search(q)) and not msg.get("files"):
                     self._set("looking")
                     t_look = time.time()
                     lookup.STALE["used"] = False
+                    wsite = chat.get("wiki") or "en"                   # 🌍 this chat's Wikipedia (Simple English, another language)
+                    api_, page_ = opensrc.site(wsite, simple=wsite == "simple") if wsite != "en" else (None, None)
+                    lookup.use(api_, page_, opensrc.FILTERS.get(chat.get("filter")), fresh=bool(SPORTS.search(q)))
                     try:
                         looked = lookup.lookup(q, earlier)
+                        if looked and len(looked.get("sources") or []) <= 1 and any(re.search(p_, q, re.I) for p_ in opensrc.ASKS.values()):
+                            try:                                     # 🔢 the same fact in Wikidata, for the two-source check (56, 63, 297)
+                                looked["wikidata"] = opensrc.wikidata(re.sub(r"\s*\(.*\)$", "", looked["title"]), api_ or lookup.WIKI)
+                            except Exception:
+                                pass
                         if looked and lookup.STALE["used"]:          # (Wikipedia couldn't be reached: the Pi's older copy was used)
                             looked["stale"] = lookup.STALE["used"]
                         if not chat.get("incognito"):
@@ -4003,6 +4126,26 @@ class Chat:
                     if looked:
                         look_note = lookup.note(looked)
                     self._set("answering")
+                if not looked and not found and HOWTO.search(q) and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and not msg.get("files"):
+                    self._set("looking")                              # 🛠️ how-to: a Wikibooks or Wikiversity guide (feature 299)
+                    try:
+                        hw = opensrc.howto(" ".join(lookup.topics(q, earlier) or [q]))
+                    except Exception:
+                        hw = None
+                    if hw:
+                        text_ = lookup.best_sentences(hw["text"], q, False, most=1200, title=hw["title"])
+                        src_ = {"title": "%s (%s)" % (hw["title"], hw["site"]), "url": hw["url"], "text": text_}
+                        looked = dict(src_, sources=[src_])
+                        look_note = ("\nA how-to guide you just looked up. Use its steps, in order, in short numbered steps, and don't add "
+                                     "steps it doesn't have:\n" + text_)
+                    self._set("answering")
+                if SPORTS.search(q) and not looked and not found and not chat.get("no_lookup"):   # 🏆 sports: never from memory (feature 100)
+                    with self.lock:
+                        msg["answers"].append({"q": q, "writing": False, "confidence": "unsure", "seconds": round(time.time() - msg["time"], 1),
+                                               "a": "🏆 I couldn't look that up right now, and sports results and records change all the time, so I "
+                                                    "won't guess from memory. Try again in a minute, or check a sports news site."})
+                        self._save(chat)
+                    continue
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
@@ -4203,6 +4346,25 @@ class Chat:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":
                             entry["confidence"] = "hint"
+                    if not stopped and looked and looked.get("wikidata") and entry.get("a"):     # ✅⚖️ Wikipedia and Wikidata together
+                        ts = opensrc.two_source(q, entry["a"], looked["wikidata"], (looked.get("sources") or [{}])[0].get("updated"))
+                        if ts:
+                            with self.lock:
+                                entry["two_source"] = ts
+                                if ts["kind"] == "disagree":
+                                    entry["confidence"] = "unsure"
+                    if not stopped and entry.get("a") and self.TRANSLATE.search(q):      # 🌍 translations checked in Wiktionary (102)
+                        tc = self._translation_check(q, entry["a"])
+                        if tc:
+                            with self.lock:
+                                entry["translation"] = tc
+                                if not tc["ok"]:
+                                    entry["confidence"] = "unsure"
+                    if not stopped and history and entry.get("a") and not found:   # 🔁 follow-ups: earlier facts are re-checked, not assumed (86)
+                        fu = self._followup_check(history, entry["a"], looked, q)
+                        if fu:
+                            with self.lock:
+                                entry["followup_unchecked"] = fu
                     if not stopped and think and not found and not entry.get("checked") and re.search(r"\d", q) and not self.stop_asked:
                         self._vote(entry, q)                       # 🗳️ vote of 3 (feature 57)
                     if not stopped and entry.get("a") and self.calib:           # 🎯 confidence learning (feature 39)

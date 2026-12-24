@@ -72,7 +72,7 @@ def gather(topic, on_step=None, timeout=8):
                 on_step("📖 Reading: %s" % title)
             text = lookup.best_sentences(page.get("extract", ""), topic + " " + q, False, most=EACH, title=title)
             if text and len(text) > 80:
-                sources.append({"n": len(sources) + 1, "title": title, "url": lookup.PAGE + title.replace(" ", "_"), "text": text})
+                sources.append({"n": len(sources) + 1, "title": title, "url": lookup.page_url(title), "text": text})
             break                                        # (one new article per search: the next search finds the next side)
         if len(sources) >= MOST_SOURCES:
             break

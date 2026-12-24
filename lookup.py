@@ -20,6 +20,22 @@ import urllib.request
 
 WIKI = "https://en.wikipedia.org/w/api.php"
 PAGE = "https://en.wikipedia.org/wiki/"
+import threading as _threading
+SITE = _threading.local()          # 🌍 this answer's Wikipedia (Simple English or another language), search filter, and "fresh only"
+
+
+def use(api=None, page=None, filter_=None, fresh=False):
+    """Set for the thread that's answering (one answer at a time): which Wikipedia, which topic filter, and whether
+    saved copies may be used (sports scores and records are always fetched fresh: feature 100)."""
+    SITE.api, SITE.page, SITE.filter, SITE.fresh = api, page, filter_, fresh
+
+
+def _api():
+    return getattr(SITE, "api", None) or WIKI
+
+
+def page_url(title):
+    return (getattr(SITE, "page", None) or PAGE) + urllib.parse.quote(title.replace(" ", "_"))
 AGENT = "PiSelfLearningAI/1.0 (a student project on a Raspberry Pi)"   # Wikipedia asks programs to say who they are
 MOST_CHARS = 900             # how much looked-up text the AI reads (more text = a longer wait on a Pi)
 MOST_TOPICS = 3              # "the iPhone 17 and 18" is 2 things to look up; at most 3 (each gets 650 characters)
@@ -255,9 +271,9 @@ _cache = {}                  # the same request in the last 10 minutes (a follow
 
 
 def _get(params, timeout):
-    url = WIKI + "?" + urllib.parse.urlencode(dict(params, format="json", formatversion="2", utf8="1"))
+    url = _api() + "?" + urllib.parse.urlencode(dict(params, format="json", formatversion="2", utf8="1"))
     hit = _cache.get(url)
-    if hit and time.time() - hit[0] < 600:
+    if hit and time.time() - hit[0] < 600 and not getattr(SITE, "fresh", False):
         return hit[1]
     data = _fetch(url, timeout)                          # (only real answers get here: errors raise, so they're never kept)
     if len(_cache) > 50:
@@ -291,7 +307,7 @@ def _disk(url, data=None):
 
 def _fetch(url, timeout):
     hit = _disk(url)
-    if hit and time.time() - hit[0] < FRESH_DAYS * 86400:
+    if hit and time.time() - hit[0] < FRESH_DAYS * 86400 and not getattr(SITE, "fresh", False):
         return hit[1]
     try:
         data = _fetch_live(url, timeout)
@@ -369,7 +385,8 @@ def _search(words, question, timeout):
     title and first sentence match the question. (For "Who was the first person to walk on the Moon?", Wikipedia's
     first result was "A Walk on the Moon", a 1999 film; "Apollo 11: First crewed Moon landing" was 5th. For "What is
     the capital of Australia?", "Canberra: Capital city of Australia" was 5th.) Then that page's whole text."""
-    r = _get({"action": "query", "generator": "search", "gsrsearch": words, "gsrlimit": "5", "gsrwhat": "text", "prop": "extracts|pageprops",
+    flt = getattr(SITE, "filter", None)
+    r = _get({"action": "query", "generator": "search", "gsrsearch": words + ((" " + flt) if flt else ""), "gsrlimit": "5", "gsrwhat": "text", "prop": "extracts|pageprops",
               "exintro": "1", "explaintext": "1", "exlimit": "5", "redirects": "1"}, timeout).get("query", {})
     want = {_stem(w) for w in re.findall(r"[\w'-]+", words.lower()) if w not in LITTLE}
     def score(p):
@@ -452,7 +469,7 @@ def lookup(question, earlier="", timeout=6):
         if text and desc:                                    # Wikipedia's one-line description: "Smartphone made by Apple"
             text = "%s: %s. %s" % (_as_asked(title, question), desc.rstrip("."), text)
         if text:
-            found.append({"title": _as_asked(title, question), "url": PAGE + urllib.parse.quote(title.replace(" ", "_")), "text": text,
+            found.append({"title": _as_asked(title, question), "url": page_url(title), "text": text,
                           "updated": (page.get("touched") or "")[:10] or None,      # 📅 when the page last changed (feature 64)
                           "related": page.get("related") or []})
     if not found:

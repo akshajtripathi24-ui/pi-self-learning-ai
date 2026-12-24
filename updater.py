@@ -47,10 +47,14 @@ def check(fetch=True):
         if code:
             return {"error": "Couldn't reach GitHub: %s" % (err.splitlines() or ["no internet?"])[-1][:200]}
     code, branch, _ = _git("rev-parse", "--abbrev-ref", "HEAD")
-    code, out, _ = _git("log", "--format=%h|%cs|%s", "HEAD..origin/%s" % (branch or "main"))
+    if not branch or branch == "HEAD":                     # (trying an older version: compare with the newest on main)
+        branch = "main"
+    code, out, _ = _git("log", "--format=%h|%cs|%s", "HEAD..origin/%s" % branch)
     new = [dict(zip(("commit", "date", "title"), l.split("|", 2))) for l in out.splitlines() if l.count("|") >= 2][:40]
     code, changed, _ = _git("status", "--porcelain", "--untracked-files=no")
-    return {"current": version(), "new": new, "checked": fetch, "local_changes": [l[3:] for l in changed.splitlines()][:20]}
+    code, b, _ = _git("rev-parse", "--abbrev-ref", "HEAD")
+    return {"current": version(), "new": new, "checked": fetch, "local_changes": [l[3:] for l in changed.splitlines()][:20],
+            "older": b == "HEAD"}
 
 
 def update():
@@ -66,6 +70,34 @@ def update():
     if code:
         return False, "The update didn't work: %s" % (err.splitlines() or ["unknown error"])[-1][:200]
     return True, "Updated to %s (%d new change%s). Pi AI restarts in a few seconds." % (version()["commit"], len(st["new"]), "" if len(st["new"]) == 1 else "s")
+
+
+# ---------------------------------------------------------------- 🕰️ trying an older version (feature 448)
+def versions(n=15):
+    """The newest versions on main (the version you're on is marked)."""
+    code, here, _ = _git("rev-parse", "--short", "HEAD")
+    code, out, _ = _git("log", "--format=%h|%cs|%s", "-n", str(n), "origin/main" if _git("rev-parse", "--verify", "-q", "origin/main")[0] == 0 else "main")
+    return [dict(zip(("commit", "date", "title"), l.split("|", 2)), current=l.split("|")[0] == here) for l in out.splitlines() if l.count("|") >= 2]
+
+
+def switch(commit):
+    """Goes to an older version ("newest" goes back to main). Your own changes are never overwritten."""
+    if not os.path.isdir(os.path.join(HERE, ".git")):
+        return False, "This copy of Pi AI wasn't installed with git."
+    code, changed, _ = _git("status", "--porcelain", "--untracked-files=no")
+    if changed.strip():
+        return False, "You changed files on the Pi yourself, so it didn't switch (that would overwrite your changes)."
+    if commit == "newest":
+        code, _, err = _git("checkout", "--quiet", "main")
+        if code == 0:
+            code, _, err = _git("pull", "--ff-only", "--quiet", timeout=180)
+        return (code == 0, "Back on the newest version (%s). Pi AI restarts in a few seconds." % (version() or {}).get("commit") if code == 0 else "That didn't work: %s" % err[-200:])
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit or "") or commit not in [v["commit"] for v in versions(40)]:
+        return False, "That isn't one of the recent versions."
+    code, _, err = _git("checkout", "--quiet", commit)
+    if code:
+        return False, "That didn't work: %s" % err[-200:]
+    return True, "Now trying version %s. Pi AI restarts in a few seconds. Press \"Back to the newest\" when you're done." % commit
 
 
 def restart_soon(before=None):

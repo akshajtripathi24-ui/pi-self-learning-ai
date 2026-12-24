@@ -285,6 +285,7 @@ body.art-full .artpanel{width:100vw}
 .tprob{margin:0;padding-left:22px;font-size:14px}.tprob li{margin:6px 0}.tcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
 #captions{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(680px,calc(100vw - 24px));background:rgba(2,6,23,.88);color:#f8fafc;padding:8px 14px;border-radius:10px;font-size:16px;line-height:1.4;z-index:60;text-align:center;pointer-events:none}
 .chatitem.dragging{opacity:.45;outline:2px dashed var(--accent)}[data-star]{cursor:grab}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0}.photos figure{margin:0}.photos img{width:100%;border-radius:8px;display:block;aspect-ratio:4/3;object-fit:cover}.photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -1073,6 +1074,8 @@ Australia => Canberra</textarea>
       <b style="display:block;margin-top:12px">This chat only</b>
       <div class="row"><input type="checkbox" id="csk"><label for="csk" style="margin:0;font-weight:400">🔎 Look things up (off = faster, from memory)</label></div>
       <div class="row"><input type="checkbox" id="csm"><label for="csm" style="margin:0;font-weight:400">🧠 Always think harder (the smart model: slower, more careful)</label></div>
+      <label for="csw">🌍 Look things up in</label><select id="csw"><option value="en">English Wikipedia</option><option value="simple">Simple English Wikipedia (easier words)</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="hi">Hindi</option><option value="pt">Portuguese</option><option value="it">Italian</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option><option value="ru">Russian</option><option value="ko">Korean</option><option value="nl">Dutch</option></select>
+      <label for="csf">🔎 Only look in</label><select id="csf"><option value="">Every topic</option><option value="science">Science and technology</option><option value="history">History and society</option><option value="geography">Geography and places</option><option value="sports">Sports</option><option value="art">Art and culture</option></select>
     </div>
     <button class="iconbtn" id="chatstar" title="Star this chat" aria-label="Star this chat">☆</button>
     <button class="iconbtn" id="chatfolder" title="Put in a folder" aria-label="Put this chat in a folder">📂</button>
@@ -1583,6 +1586,13 @@ async function loadChat() {
       if (a.breakdown && a.breakdown.length) notes += `<details class="steps"><summary>🧩 Broken into ${a.breakdown.length} small steps (Python did the arithmetic)</summary><ol style="margin:6px 0;padding-left:20px">${a.breakdown.map(st => `<li>${esc(st.q)}: <code>${esc(st.calc)}</code> = <b>${st.result == null ? '⚠️ not plain arithmetic' : esc(String(st.result))}</b></li>`).join('')}</ol><span class="muted" style="font-size:12px">The AI picked the steps, so check they fit the problem.</span></details>`;
       if (a.vote) notes += a.vote.top === a.vote.mine ? `<div class="fix">🗳️ Vote of 3: I solved it 3 more times, and ${a.vote.agree} of ${a.vote.of} answers say <b>${esc(a.vote.mine)}</b>. (Agreeing isn't proof, but it's a good sign.)</div>`
         : `<div class="fix" style="color:var(--warn)">🗳️ Vote of 3: when I solved it 3 more times, most answers said <b>${esc(a.vote.top)}</b>, not ${esc(a.vote.mine)} (${a.vote.votes.map(v => esc(v || '?')).join(', ')}). Check this one carefully.</div>`;
+      if (a.two_source) { const t = a.two_source; notes += t.kind === 'agree' ? `<div class="fix">✅ Two sources agree: Wikidata also says the ${esc(t.label)} is <b>${esc(t.value)}</b>.</div>`
+        : t.kind === 'disagree' ? `<div class="fix" style="color:var(--warn)">⚖️ The sources disagree: the answer says ${esc(t.said || '?')}, but Wikidata says the ${esc(t.label)} is <b>${esc(t.value)}</b>.${t.newer ? ` ${esc(t.newer)} was changed more recently${t.wd_date ? ` (Wikidata ${esc(t.wd_date)}${t.wiki_date ? ', Wikipedia ' + esc(t.wiki_date) : ''})` : ''}.` : ''} Check which is right.</div>`
+        : `<div class="fix">🔢 Wikidata says the ${esc(t.label)} is <b>${esc(t.value)}</b>.</div>`; }
+      if (a.translation) notes += a.translation.ok ? `<div class="fix">🌍 Checked in Wiktionary: <b>${esc(a.translation.word)}</b> is ${esc(a.translation.lang)} for “${esc(a.translation.means)}”.</div>`
+        : `<div class="fix" style="color:var(--warn)">🌍 Wiktionary's ${esc(a.translation.lang)} entry for <b>${esc(a.translation.word)}</b> says “${esc(a.translation.means)}”, which doesn't match. Double-check it.</div>`;
+      if (a.followup_unchecked) notes += `<div class="fix" style="color:var(--warn)">🔁 ${a.followup_unchecked.map(esc).join(', ')} came from an earlier answer that wasn't checked, so ${a.followup_unchecked.length === 1 ? "it isn't" : "they aren't"} confirmed.</div>`;
+      if (a.photos && a.photos.length) notes += `<div class="photos">${a.photos.map(p => `<figure><a href="/api/file?id=${p.id}" target="_blank" rel="noopener"><img src="/api/file?id=${p.id}" alt="${esc(p.title)}" loading="lazy"></a><figcaption>${esc(p.title)} · 📷 ${esc(p.artist)} · ${esc(p.license)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}</div>`;
       if (a.kb && a.kb.length) notes += `<div class="fix">📚 Used ${a.kb.length === 1 ? 'a fact' : a.kb.length + ' facts'} you added: ${a.kb.map(esc).join(' · ')}</div>`;
       if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
       if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
@@ -3012,7 +3022,8 @@ $('chatsetbtn').onclick = e => {                  // ⚙️ quick answer setting
   const cs = (me && me.chat_style) || {};
   const cc = (chat && chat.chat) || {};
   $('csn').checked = store.get('apnotify') === '1' && 'Notification' in window && Notification.permission === 'granted';
-  $('csk').checked = !cc.no_lookup; $('csm').checked = !!cc.always_smart; $('csk').disabled = $('csm').disabled = !chatId;
+  $('csk').checked = !cc.no_lookup; $('csm').checked = !!cc.always_smart; $('csw').value = cc.wiki || 'en'; $('csf').value = cc.filter || '';
+  $('csk').disabled = $('csm').disabled = $('csw').disabled = $('csf').disabled = !chatId;
   $('csl').value = cs.length || 'normal'; $('cst').value = cs.tone || 'friendly'; $('cse').checked = cs.emoji !== false; $('csa').checked = !!(me && me.ask_code);
 };
 $('chatset').onclick = e => e.stopPropagation();
@@ -3025,6 +3036,8 @@ $('csn').onchange = async () => {
   toast(p === 'granted' ? '🔔 You\'ll get a notification when an answer is ready and this page is in the background' : '⚠️ Notifications are blocked for this site in the browser\'s settings');
 };
 $('csk').onchange = async () => { await post('/api/chat/lookup', {chat: chatId, on: $('csk').checked}); toast($('csk').checked ? '🔎 Looking things up in this chat' : '🔎 Off: answers come from memory only in this chat'); chatHtml = ''; loadChat(); };
+$('csw').onchange = async () => { await post('/api/chat/option', {chat: chatId, key: 'wiki', value: $('csw').value}); toast('🌍 This chat looks things up in ' + $('csw').selectedOptions[0].text); chatHtml = ''; loadChat(); };
+$('csf').onchange = async () => { await post('/api/chat/option', {chat: chatId, key: 'filter', value: $('csf').value}); toast('🔎 ' + ($('csf').value ? 'Only ' + $('csf').selectedOptions[0].text.toLowerCase() + ' pages in this chat' : 'Every topic again')); };
 $('csm').onchange = async () => { await post('/api/chat/option', {chat: chatId, key: 'always_smart', value: $('csm').checked}); toast($('csm').checked ? '🧠 This chat always uses the smart model' : '🧠 This chat picks the model by itself'); chatHtml = ''; loadChat(); };
 ['csl', 'cst', 'cse', 'csa'].forEach(id => $(id).onchange = async () => {
   const r = await post('/api/me/update', {chat_style: {length: $('csl').value, tone: $('cst').value, emoji: $('cse').checked}, ask_code: $('csa').checked});
@@ -3413,11 +3426,20 @@ async function loadUpd(check) {
     (r.new.length ? `<p style="margin:8px 0 4px"><b>${r.new.length} new change${r.new.length === 1 ? '' : 's'} on GitHub:</b></p><ul style="margin:0;padding-left:20px;font-size:14px">${r.new.slice(0, 12).map(c => `<li>${esc(c.title)} <span class="muted">(${esc(c.date)})</span></li>`).join('')}</ul>` : r.checked ? '<p style="margin:8px 0 0">✅ Up to date.</p>' : '') +
     (r.local_changes.length ? `<p style="color:var(--warn);margin:8px 0 0">⚠️ You changed ${r.local_changes.length} file${r.local_changes.length === 1 ? '' : 's'} on the Pi yourself (${r.local_changes.slice(0, 4).map(esc).join(', ')}), so updating is off until you commit or undo them.</p>` : '');
   $('updgo').classList.toggle('hide', !r.new.length || !!r.local_changes.length);
+  const r_older = !!r.older;
   try { const h = await api('/api/hooks');
     $('hookbox').innerHTML = `Your own scripts that run when something happens: put an executable file in <code>${esc(h.folder)}</code> named <code>${h.events.join('</code>, <code>')}</code>. They get details like the chat's title (never its words).<br>` +
       (h.hooks.length ? `Installed: ${h.hooks.map(x => `<code>${esc(x)}</code>`).join(', ')}` : 'None installed.') +
+      (h.versions && h.versions.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🕰️ Try an older version</b></summary><p class="muted" style="font-size:13px;margin:4px 0">If something stopped working after an update, try the version before it. Your chats and settings stay the same.</p>${h.versions.map(v => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><code>${esc(v.commit)}</code> ${esc(v.date)} · ${esc(v.title.slice(0, 90))}</span>${v.current ? '<b>← now</b>' : `<button class="ghost small" data-tryver="${esc(v.commit)}">Try it</button>`}</div>`).join('')}${r_older ? '<div class="bar"><button class="small" data-tryver="newest">⬆️ Back to the newest</button></div>' : ''}</details>` : '') +
       (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
 }
+document.addEventListener('click', async e => {         // 🕰️ try an older version (feature 448)
+  const b = e.target.closest('[data-tryver]'); if (!b) return;
+  if (!confirm(b.dataset.tryver === 'newest' ? 'Go back to the newest version? Pi AI restarts.' : `Try version ${b.dataset.tryver}? Pi AI restarts (about 30 seconds).`)) return;
+  b.disabled = true;
+  try { const r = await post('/api/update', {version: b.dataset.tryver}); toast('✅ ' + r.message); setTimeout(() => location.reload(), 25000); }
+  catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
+});
 $('updcheck').onclick = async () => { $('updmsg').textContent = '⏳ Asking GitHub…'; await loadUpd(true); $('updmsg').textContent = ''; };
 $('updgo').onclick = async () => {
   if (!confirm('Update Pi AI now? It restarts afterwards (about 30 seconds).')) return;
