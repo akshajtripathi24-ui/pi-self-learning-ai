@@ -96,6 +96,38 @@ def trace_width(amps, rise_c=10, copper_oz=1):
 
 
 # ------------------------------------------------------------------ ready-made boards (from a request, with exact values)
+BUILDERS = {}
+
+
+def _spec(kind):
+    """Remembers how a board was made (its kind and settings), so it can be changed by asking (feature 575)."""
+    def wrap(fn):
+        def inner(*a, **k):
+            import inspect
+            args = inspect.signature(fn).bind(*a, **k)
+            args.apply_defaults()
+            d = fn(*a, **k)
+            d["spec"] = dict(args.arguments, kind=kind)
+            return d
+        BUILDERS[kind] = fn
+        inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
+        return inner
+    return wrap
+
+
+def rebuild(spec):
+    """The board again, from its recipe (with any changes made to it)."""
+    sp = dict(spec)
+    kind = sp.pop("kind")
+    gap = sp.pop("gap", None)
+    d = globals()[BUILDERS[kind].__name__](**sp)
+    if gap:
+        d["gap"] = gap
+        d["spec"]["gap"] = gap
+    return d
+
+
+@_spec("led")
 def led_board(n=1, color="red", volts=5.0, ma=10, buttons=0, holes=True):
     """N LEDs, each with its own resistor, powered from a 2-pin header (+ and GND); optional buttons that switch them."""
     n = max(1, min(int(n), 8))
@@ -123,6 +155,7 @@ def led_board(n=1, color="red", volts=5.0, ma=10, buttons=0, holes=True):
                       (ohms_text(r), volts, vf, ma, (volts - vf) / (ma / 1000.0), ohms_text(r), real_ma)]}
 
 
+@_spec("breakout")
 def breakout(pins=4, name="Sensor breakout"):
     """A header on each side, joined pin to pin, with a 100 nF decoupling capacitor between pins 1 (VCC) and 2 (GND)."""
     pins = max(2, min(int(pins), 10))
@@ -145,6 +178,7 @@ def _led_r(volts, color, ma=10):
     return r, "(%g V − %g V) ÷ %d mA = %.0f Ω, rounded up to the standard value %s Ω" % (volts, vf, ma, (volts - vf) / (ma / 1000.0), ohms_text(r))
 
 
+@_spec("555")
 def blink555(color="red", volts=9.0):
     """An LED that blinks by itself: a 555 timer in astable mode."""
     if not 5 <= volts <= 15:
@@ -165,6 +199,7 @@ def blink555(color="red", volts=9.0):
                       "Use an 8-pin socket for the 555, and put C1 in the right way round (+ on the square pad)."]}
 
 
+@_spec("regulator")
 def regulator(out=3.3, vin=9.0):
     """A power board: a voltage regulator with its capacitors, a screw terminal in and a header out, and a power LED."""
     if out not in (3.3, 5.0):
@@ -187,6 +222,7 @@ def regulator(out=3.3, vin=9.0):
                       "The power LED resistor: %s." % why, "Put the electrolytic capacitors in the right way round (+ on the square pad)."]}
 
 
+@_spec("nano")
 def nano_board(leds=2, buttons=1, color="red", buzzer=False):
     """An Arduino Nano carrier: LEDs on D2, D3..., buttons on the next pins (to GND, use INPUT_PULLUP), and a buzzer."""
     leds, buttons = max(0, min(int(leds), 6)), max(0, min(int(buttons), 4))
@@ -224,6 +260,7 @@ def nano_board(leds=2, buttons=1, color="red", buzzer=False):
             "code": "void setup() {\n%s\n}\n\nvoid loop() {\n%s\n}\n" % ("\n".join(code_setup), "\n".join(code_loop))}
 
 
+@_spec("motor")
 def motor_board(volts=12.0, amps=1.0):
     """A DC motor driver: a TIP120 switched by a microcontroller pin, with a flyback diode."""
     if not 3 <= volts <= 24:
@@ -682,7 +719,8 @@ def make(board_desc, folder):
     deadline = time.time() + 90                          # (a minute and a half at most, then the best try is used)
     attempt = None
     gnd = "GND" if len(board_desc["nets"].get("GND", [])) >= 3 else None
-    tries_plan = [(3.0, None, 4)] + ([(3.0, gnd, 6), (5.0, gnd, 6), (7.5, gnd, 6)] if gnd else [(5.0, None, 6), (7.5, None, 6)])
+    g0 = float(board_desc.get("gap") or 3.0)                 # (smaller after "make it smaller", bigger after "more space")
+    tries_plan = [(g0, None, 4)] + ([(g0, gnd, 6), (max(g0, 5.0), gnd, 6), (7.5, gnd, 6)] if gnd else [(max(g0, 5.0), None, 6), (7.5, None, 6)])
     for gap, plane, n_orders in tries_plan:              # if some connections don't fit: a ground plane, then more space
         fps, (W, H) = place(board_desc, gap)
         board = P.BOARD()

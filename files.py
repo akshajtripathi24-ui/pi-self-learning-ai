@@ -304,7 +304,7 @@ class Files:
             ".md": "text/markdown", ".txt": "text/plain", ".json": "application/json", ".db": "application/vnd.sqlite3",
             ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp",
             ".tiff": "image/tiff", ".ico": "image/x-icon", ".ics": "text/calendar", ".wav": "audio/wav",
-            ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".obj": "model/obj", ".3mf": "model/3mf", ".dxf": "image/vnd.dxf", ".mmd": "text/plain", ".dot": "text/vnd.graphviz"}
+            ".step": "model/step", ".stp": "model/step", ".kicad_sch": "text/plain", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".obj": "model/obj", ".3mf": "model/3mf", ".dxf": "image/vnd.dxf", ".mmd": "text/plain", ".dot": "text/vnd.graphviz"}
 
     def add(self, owner, name, data, made=False):
         """made=True: a file the AI made (like a circuit board's ZIP), kept for download but not read."""

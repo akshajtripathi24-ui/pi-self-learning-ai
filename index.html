@@ -287,6 +287,9 @@ body.art-full .artpanel{width:100vw}
 .chatitem.dragging{opacity:.45;outline:2px dashed var(--accent)}[data-star]{cursor:grab}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0}.photos figure{margin:0}.photos img{width:100%;border-radius:8px;display:block;aspect-ratio:4/3;object-fit:cover}.photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .famweek{display:flex;gap:6px;align-items:flex-end;margin:8px 0;font-size:11px;color:var(--muted)}.famweek span{display:flex;flex-direction:column;align-items:center;gap:2px;width:22px}.famweek i{display:block;width:14px;background:var(--accent);border-radius:3px}
+.pcbform{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;font-size:14px}.pcbform>b{flex-basis:100%}.pcbform label{display:flex;gap:6px;align-items:center;margin:0}
+.pcbmore{margin:8px 0;font-size:14px}.pcbmore summary{cursor:pointer;color:var(--accent)}.pcbimg{max-width:100%;background:#fff;border-radius:8px;display:block}
+.tablewrap{overflow-x:auto}.pcbparts{border-collapse:collapse;font-size:13px;min-width:520px}.pcbparts td,.pcbparts th{border:1px solid var(--line);padding:4px 8px;text-align:left}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -1590,7 +1593,25 @@ async function loadChat() {
           <div class="m3info"><b>🟩 ${esc(m.name)}</b><span>${m.size[0]} × ${m.size[1]} mm · 2 layers · ${m.parts} parts</span>
           ${m.bottom ? `<span class="pcbside"><button class="act on" data-side="top">Top</button><button class="act" data-side="bottom">Bottom</button><small>drawn from the factory files</small></span>` : ''}
           <span>${m.ready ? `✅ Ready for production (${m.of || 7} of ${m.of || 7} checks passed)` : `⚠️ Not ready: ${m.checks != null ? `${m.checks} of ${m.of} checks passed` : `${m.errors} rule errors, ${m.unconnected} unconnected`}`}</span>
-          <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad file</a></span></div></div>`; }
+          <span class="acts"><a class="act" href="/api/file?id=${m.zip}">⬇️ Production ZIP</a><a class="act" href="/api/file?id=${m.bom}">⬇️ Parts list (BOM)</a><a class="act" href="/api/file?id=${m.pcb}">⬇️ KiCad board</a>${m.sch ? `<a class="act" href="/api/file?id=${m.sch}">⬇️ KiCad schematic</a>` : ''}${m.step ? `<a class="act" href="/api/file?id=${m.step}">⬇️ STEP (CAD)</a>` : ''}</span>
+          ${m.version ? `<span class="muted" style="font-size:12px">🔁 Version ${m.version}${m.spec ? ' · ✏️ Change it by asking: "add another LED", "make them green", "use 9 V", "make it smaller"' : ''}</span>` : ''}</div></div>`;
+        if (m.changes && m.changes.length) notes += `<div class="fix">🔁 <b>v${m.version}</b>, changed from v${m.version - 1}: ${m.changes.map(esc).join(' · ')}</div>`;
+        if (m.schematic || m.breadboard || m.stl) notes += `<details class="pcbmore"><summary>📐 Schematic, 🧪 breadboard guide${m.stl ? ' and 🧊 3D view' : ''}</summary>
+          ${m.schematic ? `<p class="muted" style="margin:6px 0 2px;font-size:13px">📐 The schematic, drawn by KiCad (pins with the same label are connected):</p><a href="/api/file?id=${m.schematic}" target="_blank" rel="noopener"><img class="pcbimg" src="/api/file?id=${m.schematic}" alt="The circuit's schematic" loading="lazy"></a>` : ''}
+          ${m.breadboard ? `<p class="muted" style="margin:10px 0 2px;font-size:13px">🧪 Try it on a breadboard first: each column is one connection.</p><a href="/api/file?id=${m.breadboard}" target="_blank" rel="noopener"><img class="pcbimg" src="/api/file?id=${m.breadboard}" alt="Breadboard wiring guide" loading="lazy"></a>` : ''}
+          ${m.stl ? `<p class="muted" style="margin:10px 0 2px;font-size:13px">🧊 The finished board in 3D (drag to turn it). Parts are shown as blocks of their real size.</p><canvas class="stlview" data-stl="${m.stl}" width="400" height="300" aria-label="3D view of the board: drag to turn it"></canvas>` : ''}</details>`;
+        if (m.parts_list && m.parts_list.length) notes += `<details class="pcbmore"><summary>🛒 Parts to buy, with real part numbers${m.cost ? ` · 💵 about $${m.cost.total[0]}–$${m.cost.total[1]} for ${m.cost.boards}` : ''}</summary>
+          <div class="tablewrap"><table class="pcbparts"><tr><th>Part</th><th>What</th><th>Part number</th><th>Footprint check</th></tr>${m.parts_list.map(p => `<tr><td><b>${esc(p.ref)}</b></td><td>${esc(p.value)}</td><td>${p.mpn ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.mpn)}</a> <span class="muted">${esc(p.maker || '')}</span>` : `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔎 ${esc(p.choose)}</a>`}</td><td>${p.check ? (p.check.ok ? `✅ ${p.check.pads} pads, ${esc(p.check.footprint)}` : `⚠️ ${esc(p.check.why)}`) : '-'}</td></tr>`).join('')}</table></div>
+          ${m.cost ? `<p style="font-size:13px;margin:8px 0 0">💵 <b>Estimate</b> for ${m.cost.boards} boards: boards $${m.cost.board_cost[0]}–$${m.cost.board_cost[1]}, parts about $${m.cost.parts_total} ($${m.cost.parts_each} a board), shipping $${m.cost.shipping[0]}–$${m.cost.shipping[1]}. <span class="muted">${esc(m.cost.note)}</span></p>` : ''}
+          <p class="muted" style="font-size:12px;margin:6px 0 0">Only part numbers checked by hand are listed; for the rest, pick one from the search link. Links go to a Digi-Key search.</p></details>`;
+      }
+      if (a.pcb_form && !c.busy) notes += `<div class="pcbform"><b>🧭 A few questions, and I'll design it:</b>
+        <label>What is it? <select data-pf="kind"><option value="led">LEDs (with resistors)</option><option value="nano">An Arduino Nano board</option><option value="555">A blinking light (555 timer)</option><option value="reg">A power board (voltage regulator)</option><option value="motor">A motor driver</option><option value="breakout">A sensor breakout</option></select></label>
+        <label>How many LEDs? <select data-pf="n"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+        <label>Colour <select data-pf="color"><option>red</option><option>green</option><option>blue</option><option>yellow</option><option>white</option></select></label>
+        <label>Power <select data-pf="volts"><option value="5">5 V (USB)</option><option value="9">9 V battery</option><option value="12">12 V</option><option value="3.3">3.3 V</option></select></label>
+        <label><input type="checkbox" data-pf="buttons"> Buttons</label><label><input type="checkbox" data-pf="buzzer"> A buzzer (Arduino board)</label>
+        <button class="small" data-pfgo>▶ Make it</button></div>`;
       if (a.made_error) notes += `<div class="fix" style="color:var(--warn)">⚠️ The file couldn't be made: ${esc(a.made_error)}</div>`;
       if (a.diff && a.diff.length && !a.writing) notes += `<details class="diffview"><summary>🔀 What changed (${a.diff[0] && a.diff[0].old !== undefined ? a.diff.length + ' paragraph' + (a.diff.length === 1 ? '' : 's') : a.diff.filter(l => l[0] === '+' || l[0] === '-').length + ' lines'})</summary>${
         a.diff[0] && a.diff[0].old !== undefined ? a.diff.map(d => `<div class="dl del">− ${esc(d.old)}</div><div class="dl add">+ ${esc(d.new)}</div>`).join('<hr>')
@@ -3481,6 +3502,15 @@ async function loadUpd(check) {
       (h.versions && h.versions.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🕰️ Try an older version</b></summary><p class="muted" style="font-size:13px;margin:4px 0">If something stopped working after an update, try the version before it. Your chats and settings stay the same.</p>${h.versions.map(v => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><code>${esc(v.commit)}</code> ${esc(v.date)} · ${esc(v.title.slice(0, 90))}</span>${v.current ? '<b>← now</b>' : `<button class="ghost small" data-tryver="${esc(v.commit)}">Try it</button>`}</div>`).join('')}${r_older ? '<div class="bar"><button class="small" data-tryver="newest">⬆️ Back to the newest</button></div>' : ''}</details>` : '') +
       (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
 }
+document.addEventListener('click', e => {               // 🧭 PCB prompt helper (feature 564): the answers become a full request
+  const b = e.target.closest('[data-pfgo]'); if (!b || (chat && chat.busy)) return;
+  const f = b.closest('.pcbform'), v = k => { const el = f.querySelector(`[data-pf="${k}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
+  const n = v('n'), col = v('color'), V = v('volts'), btn = v('buttons') ? ' and buttons' : '';
+  const text = {led: `a PCB with ${n} ${col} LEDs${btn}, powered by ${V} V`, nano: `a PCB for an Arduino Nano with ${n} ${col} LEDs${v('buttons') ? ', a button' : ''}${v('buzzer') ? ' and a buzzer' : ''}`,
+    '555': `a PCB that blinks a ${col} LED with a 555 timer, powered by ${V} V`, reg: `a PCB power board: a voltage regulator for 3.3 V from ${V === '3.3' ? '9' : V} V`,
+    motor: `a PCB motor driver for a ${V} V motor`, breakout: 'a PCB sensor breakout with 4 pins'}[v('kind')];
+  $('chatin').value = text; sendChat(false);
+});
 document.addEventListener('click', async e => {         // ✨ self-critique (feature 19)
   const b = e.target.closest('[data-improve]'); if (!b) return;
   const [time_, i] = b.dataset.improve.split('|'); b.disabled = true; b.textContent = '⏳ Checking itself…';

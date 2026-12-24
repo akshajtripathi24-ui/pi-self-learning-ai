@@ -35,6 +35,7 @@ import connectors as connlib
 import assist
 import studytools
 import updater
+import pcbextra
 import sources as opensrc                    # (not "sources": that's a common local variable name here)
 import urllib.parse
 import codehelp
@@ -3935,12 +3936,19 @@ class Chat:
                     with self.lock:
                         msg["answers"].append({"q": q, "a": "🕶️ This is an incognito chat, so I don't remember anything from it.", "writing": False})
                     continue
-                if pcb.wanted(q) and self.files is not None:       # "a PCB with 3 LEDs": a real circuit board, checked by KiCad
+                prev_pcb = next((a_["madepcb"] for m_ in reversed(history or []) for a_ in reversed(m_.get("answers") or []) if a_.get("madepcb")), None)
+                pcb_change = None
+                if prev_pcb and prev_pcb.get("spec") and pcbextra.REVISE.search(q) and not pcb.from_request(q) and self.files is not None:
+                    pcb_change = pcbextra.revise(prev_pcb["spec"], q)          # ✏️ "add another LED": the last board, changed (575)
+                if (pcb.wanted(q) or pcb_change) and self.files is not None:   # "a PCB with 3 LEDs": a real circuit board, checked by KiCad
                     entry = {"q": q, "a": "", "writing": False, "confidence": "checked"}
                     try:
-                        board = pcb.from_request(q)
+                        if pcb_change and pcb_change[0] is None:
+                            raise ValueError("✏️ I couldn't change that board: %s." % pcb_change[1])
+                        board = pcb.rebuild(pcb_change[0]) if pcb_change else pcb.from_request(q)
                         if not board:
                             entry["a"], entry["confidence"] = pcb.CAN, None
+                            entry["pcb_form"] = True                     # 🧭 the questions to answer instead (feature 564)
                         elif not pcb.available():
                             entry["a"], entry["confidence"] = "Circuit boards need KiCad on the Pi. Install it with: sudo apt install kicad", None
                         else:
@@ -3954,6 +3962,38 @@ class Chat:
                                                     "checks": [c["ok"] for c in rep["checklist"]].count(True), "of": len(rep["checklist"]),
                                                     "zipname": f["zip"]}
                                 entry["a"] = pcb.summary(rep)
+                                # 📐 schematic, 🧪 breadboard guide, 🧊 3D view + STEP, 🛒 real parts, 💵 cost, 🔁 version (553-575)
+                                mp = entry["madepcb"]
+                                mp["spec"] = board.get("spec")
+                                mp["version"] = (prev_pcb.get("version", 1) + 1) if pcb_change else 1
+                                if pcb_change:
+                                    mp["changes"] = pcb_change[1] + [c_ for c_ in pcbextra.changes(dict(prev_pcb.get("desc") or {}, size_mm=prev_pcb.get("size")),
+                                                                                                   dict(board, size_mm=rep["size_mm"])) if not c_.startswith("no part")]
+                                    if any("closer together" in c_ for c_ in pcb_change[1]) and prev_pcb.get("size"):
+                                        old_a, new_a = prev_pcb["size"][0] * prev_pcb["size"][1], rep["size_mm"][0] * rep["size_mm"][1]
+                                        mp["changes"].append("✅ %d%% smaller" % round(100 - 100 * new_a / old_a) if new_a < old_a else
+                                                             "⚠️ it couldn't get smaller: this is as tight as the traces fit")
+                                mp["desc"] = {"parts": board["parts"]}
+                                base_ = re.sub(r"[^\w-]+", "-", rep["name"])[:40]
+                                try:
+                                    sc = pcbextra.schematic(board, tmp, base_)
+                                    if sc.get("svg"):
+                                        mp["schematic"] = add(sc["svg"])
+                                    mp["sch"] = add(sc["sch"])
+                                except Exception as e_:
+                                    mp["schematic_error"] = str(e_)[:120]
+                                bb_svg, bb_steps = pcbextra.breadboard(board)
+                                mp["breadboard"] = self.files.add(owner, base_ + "-breadboard.svg", bb_svg.encode(), made=True)["id"]
+                                mp["bb_steps"] = bb_steps[:40]
+                                try:
+                                    d3 = pcbextra.board_3d(os.path.join(tmp, f["pcb"]), board, tmp, base_)
+                                    mp["stl"] = add(d3["stl"])
+                                    if d3.get("step"):
+                                        mp["step"] = add(d3["step"])
+                                except Exception as e_:
+                                    mp["3d_error"] = str(e_)[:120]
+                                mp["parts_list"] = pcbextra.parts(board, os.path.join(tmp, f["pcb"]))
+                                mp["cost"] = pcbextra.cost(rep["size_mm"], board)
                     except ValueError as e:
                         entry["a"], entry["confidence"] = str(e), None
                     except Exception as e:
