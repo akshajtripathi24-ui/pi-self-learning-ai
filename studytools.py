@@ -295,18 +295,40 @@ def check_argument(text, result):
 
 
 # ---------------------------------------------------------------- 💭 a short summary of long thinking (feature 619)
-CONCLUDE = re.compile(r"\b(?:so|therefore|thus|that means|this means|which means|the answer is|answer:|i(?:'ll| will) (?:go with|answer)|"
-                      r"in total|final(?:ly)?|conclusion|it must be|that gives|we get|equals?)\b", re.I)
+CONCLUDE = re.compile(r"(?:^(?:so|therefore|thus|hence|finally)\b|\b(?:that means|this means|which means|the answer is|answer:|in total|"
+                      r"it must be|that gives|we get|equals?|i(?:'ll| will) (?:go with|answer))\b)", re.I)
+META = re.compile(r"\b(?:constraints?|instructions?|prompt|guidelines?|rules?|tone|format|sentence count|role|task|note|date|today|"
+                  r"student(?:'s)? name|the user|system|draft(?:ing)?|output|sentences?|friendly|jokes?|offers?|hallucinat\w*)\b", re.I)
 
 
 def think_summary(text, most=3):
-    """2 or 3 sentences from long thinking: where it concluded something, and its last step. Python picks them, word for word."""
-    text = re.sub(r"\s+", " ", text or "").strip()
-    if len(text) < 600:
+    """2 or 3 lines from long thinking: its real reasoning steps (conclusions and calculations), word for word, picked by
+    Python. Lines where the model only re-reads its instructions are skipped."""
+    if len(text or "") < 600:
         return None
-    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if 15 <= len(s.strip()) <= 300]
-    if len(sents) < 4:
+    units = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*(?:[-*•]+|\d+[.)])\s*", "", line).replace("**", "").strip()
+        for part in re.split(r"(?<=[.!?])\s+", line):
+            part = part.strip()
+            if 12 <= len(part) <= 300 and not part.endswith(":"):
+                units.append(part)
+    if len(units) < 4:
         return None
-    picked = [i for i, s in enumerate(sents) if CONCLUDE.search(s)]
-    keep = picked[-most:] or [len(sents) - 2, len(sents) - 1]     # the last steps where it concluded something (or its last two)
-    return {"points": [sents[i] for i in keep], "steps": len(sents)}
+
+    def worth(u):
+        if META.search(u):
+            return 0
+        return (2 if CONCLUDE.search(u) else 0) + (2 if re.search(r"\d", u) and re.search(r"=|×|÷|\bper\b|\btimes\b", u) else 0)
+    picked, seen = [], set()
+    for i, u in enumerate(units):                          # (a step it repeated counts once: its last time)
+        if worth(u) >= 2:
+            key = re.sub(r"\W+", " ", re.sub(r"^\d+\)\s*", "", u.lower())).strip()
+            if key in seen:
+                picked = [j for j in picked if re.sub(r"\W+", " ", re.sub(r"^\d+\)\s*", "", units[j].lower())).strip() != key]
+            seen.add(key)
+            picked.append(i)
+    keep = picked[-most:] or [i for i, u in enumerate(units) if not META.search(u)][-2:]
+    if not keep:
+        return None
+    return {"points": [units[i] for i in keep], "steps": len(units)}

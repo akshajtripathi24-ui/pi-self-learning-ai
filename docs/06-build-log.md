@@ -1295,3 +1295,16 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 **Tested** with the real AI:
 - The brainstorm took 16 seconds. The model repeated some ideas, so the robot table had 4 rows after Python removed the repeats.
 - The phone argument check took 12 seconds. It found "Every student in my class agrees with me" (no evidence) and "Banning phones has never worked anywhere" (too general). Both quotes are really in the text. It missed "teachers use phones too, so it's only fair".
+
+### 116. 💭 A short summary of long thinking, and exact answers for "machines and widgets" puzzles
+**New:**
+- **💭 In short:** when the AI thinks for a long time, its key steps show above the full thinking (which stays folded). Python picks them, word for word: the lines where it concluded something or did a calculation. Lines where the model just re-reads its own instructions are skipped, and repeats are shown once.
+- **🏭 Work-rate puzzles are exact now.** "If 5 machines make 5 widgets in 5 minutes, how many widgets do 100 machines make in 100 minutes?" (and "how long would it take…") are worked out by Python with exact fractions, with the steps and the one assumption (every machine works at the same steady speed). It understands machines, workers, printers, bakers and more, in seconds, minutes, hours, days and weeks.
+
+**Problem 1:** the first summary picked "If unsure, say so" and a line about the date. The model had spent half its thinking re-reading its instructions, and those lines contain the word "so". **Fix:** instruction lines are skipped, and it looks for real reasoning (a conclusion, or a calculation with numbers and =).
+
+**Problem 2 (found by testing this):** with a medium thinking budget, the AI answered the widget puzzle **wrong: 10,000 instead of 2,000**. The new summary showed exactly where: "= 1 widget per machine per minute" (it's 1 per 5 minutes). **Fix:** Python now solves this kind of puzzle exactly, and the answer is checked against it.
+
+**Problem 3:** the summary showed the same step twice when the model repeated it. **Fix:** repeats are shown once.
+
+**Tested** with the real AI: the widget puzzle gave 2,000 (✅ checked exact) without thinking in 6 seconds and with thinking in 38 seconds. Python's answers for printers (500 pages), walls (8), bakers (2 hours) and "how long for 100 widgets" (5 minutes) were all right, and "how many legs does a spider have" wasn't mistaken for a puzzle.

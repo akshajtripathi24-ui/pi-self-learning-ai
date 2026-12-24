@@ -367,4 +367,63 @@ def words(q):
             "steps": ["Reading time at about 200 words a minute"]}
 
 
-HELPERS = [random_tool, password, color, resistor, led, ohm, battery, geometry, probability, balance, words]
+
+# ---------------------------------------------------------------- 🏭 work-rate puzzles ("5 machines make 5 widgets in 5 minutes…")
+TIME_UNITS = {"second": 1 / 60, "sec": 1 / 60, "minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440, "week": 10080}
+_NUM = r"(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|hundred)"
+
+
+def _n(w):
+    from fractions import Fraction
+    w = w.lower()
+    return Fraction({"a": 1, "an": 1, "hundred": 100, "twelve": 12, "twenty": 20}.get(w) or WORDNUM.get(w) or w)
+
+
+def _unit(u):
+    u = u.lower().rstrip("s")
+    return next((v for k, v in TIME_UNITS.items() if u == k), None)
+
+
+def work_rate(q):
+    from fractions import Fraction
+    low = q.lower().replace(",", "")
+    m = re.search(r"\b%s\s+([a-z]+?)s?\s+(?:can\s+)?(?:make|makes|build|builds|produce|produces|paint|paints|print|prints|bake|bakes|pack|packs|fill|fills|"
+                  r"assemble|assembles|dig|digs|eat|eats)\s+%s\s+([a-z]+?)s?\s+in\s+%s\s+(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)\b"
+                  % (_NUM, _NUM, _NUM), low)
+    if not m:
+        return None
+    A, worker, B, thing, C, cu = _n(m.group(1)), m.group(2), _n(m.group(3)), m.group(4), _n(m.group(5)), _unit(m.group(6))
+    rest = low[m.end():]
+    if not (A and B and C and cu):
+        return None
+    per = B / (A * C * cu)                                 # things per worker per minute
+    fmt = lambda f: ("{:,}".format(int(f)) if f.denominator == 1 else "%s (about %s)" % (f, "{:,.2f}".format(float(f))))
+    step1 = "%s %s%s make %s %s%s in %s %s, so 1 %s makes %s %s%s in %s %s." % (
+        fmt(A), worker, "s" if A != 1 else "", fmt(B), thing, "s" if B != 1 else "", fmt(C), m.group(6),
+        worker, fmt(B / A), thing, "s" if B / A != 1 else "", fmt(C), m.group(6))
+    note = "This assumes every %s works at the same steady speed, on its own." % worker
+    m2 = re.search(r"how\s+many\s+([a-z]+?)s?\s+(?:do|does|will|would|can|could)\s+%s\s+([a-z]+?)s?\s+(?:\w+\s+)?in\s+%s\s+(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)\b"
+                   % (_NUM, _NUM), rest)
+    if m2 and _unit(m2.group(5)):
+        D, E, eu = _n(m2.group(2)), _n(m2.group(4)), _unit(m2.group(5))
+        total = per * D * E * eu
+        return {"kind": "rate", "text": "%s %s%s make %s %s%s in %s %s" % (fmt(D), worker, "s" if D != 1 else "", fmt(total), thing,
+                                                                          "s" if total != 1 else "", fmt(E), m2.group(5)),
+                "steps": [step1, "%s %s%s working for %s %s: %s × %s × (%s ÷ %s) = %s." % (
+                    fmt(D), worker, "s" if D != 1 else "", fmt(E), m2.group(5), fmt(D), fmt(E * eu / (C * cu)) if eu != cu else fmt(E),
+                    fmt(B / A), fmt(C) if eu == cu else fmt(C * cu / eu), fmt(total)), note]}
+    m3 = re.search(r"how\s+long\s+(?:would|will|does|do)\s+(?:it\s+take\s+)?%s\s+([a-z]+?)s?\s+(?:take\s+)?to\s+\w+\s+%s\s+([a-z]+?)s?\b" % (_NUM, _NUM), rest)
+    if m3:
+        D, F = _n(m3.group(1)), _n(m3.group(3))
+        minutes = F / (per * D)
+        t = minutes / cu
+        tu = m.group(6).rstrip("s") + ("" if t == 1 else "s")
+        return {"kind": "rate", "text": "%s %s%s take %s %s to make %s %s%s" % (fmt(D), worker, "s" if D != 1 else "", fmt(t), tu,
+                                                                                fmt(F), thing, "s" if F != 1 else ""),
+                "steps": [step1, "Each %s makes %s %s%s per %s." % (worker, fmt(per * cu), thing, "s" if per * cu != 1 else "", m.group(6).rstrip("s")),
+                          "%s %s%s make %s per %s together, so %s ÷ %s = %s %s." % (fmt(D), worker, "s" if D != 1 else "", fmt(per * cu * D),
+                                                                                m.group(6).rstrip("s"), fmt(F), fmt(per * cu * D), fmt(t), tu), note]}
+    return None
+
+
+HELPERS = [random_tool, password, color, resistor, led, ohm, battery, geometry, probability, balance, words, work_rate]

@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 379 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 380 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -734,7 +734,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 616. ✅ **Thinking budget**: how long it may think (short, medium, long).
 617. ✅ **Live "Thinking…" timer** with a one-line title of what it's working on.
 618. **Thinking between tool steps** (interleaved thinking).
-619. **Thinking summary for long thinking**, so you don't have to read it all.
+619. ✅ **Thinking summary for long thinking**, so you don't have to read it all.
 
 **Chat, the way Claude works**
 620. ✅ **Edit any earlier message**, not just the last one, and branch from there.
