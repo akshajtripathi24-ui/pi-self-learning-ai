@@ -1048,3 +1048,12 @@ Guide: [18-exact-tools.md](18-exact-tools.md).
 - "47 × 38" from a photo: 1,786, checked, in about 5 seconds.
 - An error screenshot: read word for word. Its suggested fix was partly wrong (it blamed the wrong library), which is a limit of the small model.
 - In the browser, it worked on a phone and a computer, with no errors.
+
+### 100. Thinking mode gave empty answers (tested with the real AI for the first time)
+**Problem:** in the first real test of 🤔 thinking mode, both answers came out **empty**. The thinking used its whole budget (about 2,400 characters). Then the step that writes the answer from those notes failed: with `--jinja` (which thinking mode needs), Qwen3.5's chat template refuses an instruction placed half-way through a conversation ("System message must be at the beginning"). That step added its notes exactly there.
+**Fix:** every request now has all its instructions merged into one at the start before it's sent (`tidy_roles`). That covers every place that adds notes, not just this one.
+**Tested:**
+- "A bat and a ball cost $1.10…": it thought for 38 seconds, then answered correctly ($0.05).
+- "5 machines, 5 minutes, 5 widgets…": it answered **wrongly** (100 minutes; the right answer is 5). Its thinking ran out of budget first.
+
+**Honest note:** thinking helps, but a 2B model still gets hard puzzles wrong. On a Pi, thinking takes 2 to 3 minutes.

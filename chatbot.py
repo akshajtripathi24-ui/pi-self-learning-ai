@@ -361,6 +361,15 @@ def similar(problem, notebook, n=3):
 
 
 # Qwen3.5 can "think out loud" before answering. That takes minutes on a Pi, so it's off unless you switch 🤔 Think on.
+def tidy_roles(messages):
+    """One system message, at the start: every instruction is merged into it. With --jinja (thinking mode), Qwen3.5's
+    chat template refuses a system message anywhere else ("System message must be at the beginning"), so an answer that
+    added notes half-way through came back empty."""
+    sys_parts = [m["content"] for m in messages if m.get("role") == "system" and isinstance(m.get("content"), str)]
+    rest = [m for m in messages if m.get("role") != "system"]
+    return ([{"role": "system", "content": "\n\n".join(sys_parts)}] if sys_parts else []) + rest
+
+
 NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
 
 
@@ -506,7 +515,7 @@ class LLM:
                             "options": {"temperature": temperature, "num_predict": max_tokens}})
             return r.get("message", {}).get("content", "")
         r = self._post(self.url() + "/v1/chat/completions",
-                       {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick()})
+                       {"messages": tidy_roles(messages), "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick()})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
         return r["choices"][0]["message"]["content"]
@@ -520,7 +529,7 @@ class LLM:
                     "options": {"temperature": temperature, "num_predict": max_tokens}}
         else:
             url = self.url() + "/v1/chat/completions"
-            body = {"messages": messages, "max_tokens": max_tokens, "temperature": temperature, "stream": True,
+            body = {"messages": tidy_roles(messages), "max_tokens": max_tokens, "temperature": temperature, "stream": True,
                     "chat_template_kwargs": {"enable_thinking": bool(think)}, **self.pick()}
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         first, pieces = None, 0
