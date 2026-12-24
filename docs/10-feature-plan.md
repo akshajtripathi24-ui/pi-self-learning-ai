@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 381 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 382 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -828,7 +828,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 690. ✅ **Python and JavaScript client examples**.
 
 **Everyday helpers Claude is known for**
-691. **Explain code line by line**, and suggest fixes as a diff.
+691. ✅ **Explain code line by line**, and suggest fixes as a diff.
 692. **Translate a whole document and keep its layout**.
 693. ✅ **Compare two documents and list the differences**.
 694. **Write emails and letters in your tone**, as a document you can copy.

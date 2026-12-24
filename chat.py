@@ -34,6 +34,7 @@ import skills as skillslib
 import connectors as connlib
 import assist
 import studytools
+import codehelp
 import agent as agentlib
 import tempfile
 import threed
@@ -903,6 +904,56 @@ class Chat:
                 self._save_skills(owner)
             return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
 
+    # ------------------------------------------------------------ 🧑‍🏫 explain code line by line, or suggest fixes (feature 691)
+    def _code_job(self, chat, msg):
+        ask = msg["you"]
+        code = codehelp.find_code(ask)
+        name = "your code"
+        if not code and self.files:                           # or an attached code file (long pastes become files too)
+            for f in msg.get("files") or []:
+                if f["name"].lower().endswith(codehelp.CODE_FILES):
+                    raw = self.files.raw(chat.get("owner"), f["id"])
+                    if raw:
+                        code, name = raw.decode("utf-8", "replace").replace("\r\n", "\n").strip("\n"), f["name"]
+                        break
+        request = re.sub(r"```.*?```", " ", ask, flags=re.S).split("\n")[0]
+        fix = codehelp.FIX.search(request)
+        if not code or not (fix or codehelp.EXPLAIN.search(request)):
+            return False
+        text_, lines = codehelp.numbered(code)
+        msg["fixed"] = ask
+        self._set("reading")
+        try:
+            with self.bot.llm.smart():
+                if fix:
+                    bad = codehelp.syntax_problem(code)            # Python's own parser finds syntax errors exactly
+                    hint = ("\nPython itself found a syntax error on line %d: %s. Fix that line too." % bad) if bad else ""
+                    raw = self.bot.llm.chat([{"role": "system", "content": (
+                        "Find the real bugs in the student's numbered code and fix them. For each fix: the line number, the whole new "
+                        "line of code (without the number), and why in one plain sentence. Only fix real mistakes; if there are none, "
+                        "give no fixes. Also name the language." + hint)}, {"role": "user", "content": request + "\n\n" + text_}],
+                        max_tokens=700, temperature=0.2, schema=codehelp.FIX_SCHEMA)
+                    data = json.loads(raw)
+                    _, answer = codehelp.apply_fixes(lines, data, data.get("language", ""))
+                    if bad:
+                        answer = "🐍 *Python's own check found a syntax error on line %d: %s.*\n\n" % bad + answer
+                else:
+                    raw = self.bot.llm.chat([{"role": "system", "content": (
+                        "Explain the student's numbered code line by line, simply, for a beginner. Name the language, give a one-"
+                        "sentence overview, then for EVERY numbered line: its number, the code on that line copied exactly, and what "
+                        "that one line does in one short sentence.")}, {"role": "user", "content": text_}], max_tokens=1200, temperature=0.2, schema=codehelp.EXPLAIN_SCHEMA)
+                    answer = codehelp.explain_table(lines, json.loads(raw))
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Code help didn't work:", repr(e)[:200], flush=True)
+            return False                                      # (the normal answer path takes over)
+        if len(code.split("\n")) > codehelp.MAX_LINES:
+            answer += "\n\n*Only the first %d lines of %s were read (a small AI on a Pi can't take more at once).*" % (codehelp.MAX_LINES, name)
+        with self.lock:
+            msg["answers"].append({"q": request[:200], "a": answer, "writing": False, "confidence": None, "model": self.bot.llm.used(),
+                                   "smart": True, "seconds": round(time.time() - msg["time"], 1)})
+            self._save(chat)
+        return True
+
     # ------------------------------------------------------------ ⏰ scheduled tasks (feature 662)
     def _scheduler(self):
         while True:
@@ -1424,7 +1475,10 @@ class Chat:
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
-        text = " ".join(str(text).split())[:600]
+        raw = str(text)
+        text = " ".join(raw.split())[:600]
+        if "```" in raw:                                      # (code keeps its line breaks)
+            text = "\n".join(l.rstrip() for l in raw.strip().split("\n"))[:600]
         if not text:
             raise ValueError("Type a question first.")
         with self.lock:                                       # your own /commands first, then the built-in ones
@@ -1732,6 +1786,8 @@ class Chat:
             ok, why = llm.check()
             if not ok:
                 raise RuntimeError(why)
+            if self._code_job(chat, msg):                      # 🧑‍🏫 explain or fix code: before the spelling fixer, which would mangle it
+                return
             # 1. fix spelling and grammar (not again, if you asked for a different answer, or tapped a suggestion)
             if msg.get("fixed"):
                 fixed = msg["fixed"]

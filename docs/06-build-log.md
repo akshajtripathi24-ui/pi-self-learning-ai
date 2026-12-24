@@ -1337,3 +1337,23 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
 **Tested:**
 - With a 5-page PDF about robot sensors, on a phone and a computer with no errors, one run gave 5 points and another 7. Every point was correct and on the right page, including details like the HC-SR04's 40 kHz.
 - In a Python test, a point given the wrong page (1 instead of 3) was corrected, and a made-up point ("robots run on solar power from the moon") was left out.
+
+### 119. 🧑‍🏫 Explain code line by line, and fix it as a diff
+**New:**
+- **"Explain this code line by line"**, with the code in a ``` block or as an attached file (.py, .ino, .js…), gives a table: line number, the code, and what it does, plus a one-sentence overview.
+- **"Fix the bugs in my code"** gives each fix with a reason, and a **diff** (before / after) made by Python.
+- **For Python code, Python's own parser checks it:** it finds syntax errors exactly (and tells the AI), and checks the fixed version has none. It doesn't run the code, so you still test it yourself.
+- It reads up to 60 lines at a time.
+
+**Problem 1:** chat messages had all their line breaks squashed into spaces, which would turn code into one long line. **Fix:** a message with a ``` code block keeps its line breaks.
+
+**Problem 2:** in an Arduino sketch, every explanation landed one line off. The `}` after `pinMode` was explained as "turns the LED on". The model counted lines itself and skipped the blank ones. **Fix:**
+- The AI must copy the code it's explaining, and Python matches each explanation to that exact line (fuzzy if needed), not to the number.
+- Blank lines aren't shown to it.
+- A line the AI didn't explain is marked "not explained", not guessed. A `}` on its own gets Python's own explanation.
+
+**Problem 3:** the fix missed the missing `:` in `def add(a, b)`. **Fix:** Python's parser finds it first and tells the AI the exact line and error. Next run: fixed, with "Python checked: no syntax errors".
+
+**Honest note:** in that run it didn't also fix that `add` subtracts (an earlier run did). Logic bugs depend on the small model.
+
+**Tested** on a phone and a computer, with no errors: a Python area function (3 lines, all right), a buggy add function (colon fixed, diff shown, check passed), and a 12-line blink sketch attached as a file (every explanation on its right line).
