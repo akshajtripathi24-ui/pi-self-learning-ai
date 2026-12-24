@@ -268,6 +268,7 @@ body.art-full .artpanel{width:100vw}
 .steps.think{margin:0 0 8px}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
 .codefold{margin-top:8px}.codefold pre code{display:block;white-space:pre;background:none;border:0;padding:0;font-size:12px}.codefold summary{cursor:pointer;color:var(--muted);font-size:13px}.codefold pre{overflow-x:auto;max-width:100%;font-size:12px;background:var(--card2,rgba(127,127,127,.08));padding:10px;border-radius:8px}
+.cite{font-size:.78em;vertical-align:super;text-decoration:none;margin-left:1px}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
@@ -1141,6 +1142,9 @@ async function loadChat() {
       const srcs = (a.sources && a.sources.length) ? a.sources : (a.source ? [a.source] : []);
       const links = srcs.map((s, k) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${k + 1}] ${esc(s.title)}</a>`).join(' ');
       if (srcs.length) notes += `<div class="fix">🔎 Sources: ${links}</div>`;
+      if (a.research && !a.writing) notes += (a.research_problems && a.research_problems.length)
+        ? a.research_problems.map(p => `<div class="fix" style="color:var(--warn)">⚠️ ${esc(p)}</div>`).join('')
+        : `<div class="fix">✅ Checked: every [number] is a real source, and every number in it is in the sources</div>`;
       else if (a.lookup_failed) notes += `<div class="fix">🔎 It tried to look this up, but couldn't, so this answer is from its memory (it may be out of date)</div>`;
       if (a.trimmed) notes += `<div class="fix">✂️ Its explanation had numbers Python couldn't check, so only the checked answer is shown</div>`;
       if (a.links_removed) notes += `<div class="fix">🔗 ${a.links_removed} made-up link${a.links_removed > 1 ? 's were' : ' was'} removed (only links to pages it really read are kept)</div>`;
@@ -1197,7 +1201,7 @@ async function loadChat() {
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
       const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
-      return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${md(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
+      return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${a.research && a.sources ? cites(md(a.a), a.sources) : md(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
     }).join('');
     if (m.skipped && m.answers.length === 3) h += `<div class="bubble ai">I answered the first 3 questions. Ask the other ${m.skipped} in a new message!</div>`;
     const lastMsg = mi === msgs.length - 1 && !c.busy;
@@ -2080,6 +2084,11 @@ document.addEventListener('click', e => {
   img.alt = 'The circuit board, drawn from its Gerber files (the ' + b.dataset.side + (b.dataset.side === 'bottom' ? ', seen from underneath)' : ')');
   card.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('on', x === b));
 });
+// research reports: [2] becomes a link to source 2 (only real sources; a made-up [9] stays plain text)
+function cites(html, sources) {
+  return html.replace(/\[(\d{1,2})\]/g, (m, n) => { const s = sources[+n - 1];
+    return s ? `<a class="cite" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">[${n}]</a>` : m; });
+}
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);

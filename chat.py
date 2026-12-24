@@ -29,6 +29,7 @@ import makefiles
 import analyze
 import convert
 import pcb
+import research
 import tempfile
 import threed
 import mathengine
@@ -1347,6 +1348,47 @@ class Chat:
                         entry["a"], entry["confidence"] = "Sorry, something went wrong making that board.", None
                     with self.lock:
                         msg["answers"].append(entry)
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
+                if research.wanted(q) and self.bot.cfg.get("lookup", True) and not chat.get("incognito_offline"):
+                    # 🔬 research: several searches, several articles, a report with numbered sources, checked
+                    topic = research.topic_of(q)
+                    entry = {"q": q, "a": "🔬 Planning the research…", "writing": True, "smart": True, "research": True, "steps": []}
+                    with self.lock:
+                        msg["answers"].append(entry)
+                    def step(t):
+                        with self.lock:
+                            entry["steps"].append(t)
+                            entry["a"] = "🔬 Researching: **%s**\n\n%s" % (topic, "\n".join("- " + x for x in entry["steps"][-6:]))
+                    self._set("researching")
+                    try:
+                        sources = research.gather(topic, step)
+                    except Exception as e:
+                        sources = []
+                        step("⚠️ The search didn't work (%s)" % str(e)[:80])
+                    if not sources:
+                        with self.lock:
+                            entry["a"], entry["writing"] = ("I couldn't find articles about that to research. Try different words, "
+                                                            "or check the Pi is online."), False
+                            self._save(chat)
+                        continue
+                    step("✍️ Writing the report from %d sources…" % len(sources))
+                    with self.lock:
+                        entry["sources"] = [{"title": x["title"], "url": x["url"]} for x in sources]
+                    old_max, self.max_tokens = self.max_tokens, 750
+                    t0 = time.time()
+                    try:
+                        stopped = self._write(entry, research.prompt(topic, sources), 0.3)
+                    finally:
+                        self.max_tokens = old_max
+                    with self.lock:
+                        entry["a"] = research.tidy(entry["a"])
+                    problems, cited = research.check(entry["a"], sources)
+                    with self.lock:
+                        entry["research_problems"], entry["cited"] = problems, cited
+                        entry["confidence"] = None if problems else "checked"
+                        entry["seconds"] = round(time.time() - msg["time"], 1)
                         chat["updated"] = time.time()
                         self._save(chat)
                     continue

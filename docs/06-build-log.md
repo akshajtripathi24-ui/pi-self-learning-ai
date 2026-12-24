@@ -981,3 +981,10 @@ Each answer shows which wrote it: "⏱️ 6 s · 🧠 4B". If the fast model isn
 - once loaded, both answered at once
 - the ⚡/🧠 label showed on a phone and a computer, with no errors
 - one browser test timed out on its first run, while the accuracy test was using most of the processor; it passed when run again
+
+### 96. Research mode, with numbered sources
+**New:** "Research how honey bees make honey" plans 5 searches, reads up to 6 Wikipedia articles, and writes a report with a title, sections, a summary and a source number after each sentence. The source numbers are links. You see each step live: 🔎 searching, 📖 reading, ✍️ writing. Guide: [17-research.md](17-research.md).
+**Problem 1:** the first report only put a source number on its last sentence, so most facts couldn't be traced. The check only complained when there were **no** numbers. **Fix:** the AI is asked to end every sentence with its source, and the check now says how many sentences have none when it's more than a third.
+**Problem 2:** a section was titled "Summary of 2 sentences": the model copied the instruction word for word. **Fix:** clearer instructions, and Python tidies that heading if it happens anyway.
+**Checks on every report:** source numbers that don't exist are flagged (and not turned into links), and numbers that aren't in any source are listed.
+**Tested** (with saved articles: Wikipedia still blocks the test computer): 3 searches found 3 articles. The second report had source numbers on almost every sentence and passed the checks. It was written in 14 seconds, on phone and computer, with no errors.

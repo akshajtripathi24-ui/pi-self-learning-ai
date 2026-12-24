@@ -106,8 +106,12 @@ def main():
     ap.add_argument("base"); ap.add_argument("out")
     ap.add_argument("--sample", type=int, default=0); ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--cats", default="")
+    ap.add_argument("--ids", default="", help="a file with test ids to run (one per line), like the model-only questions")
     a = ap.parse_args()
     tests = json.load(open(os.path.join(HERE, "tests.json")))
+    if a.ids:
+        keep = {l.strip() for l in open(a.ids) if l.strip()}
+        tests = [t for t in tests if t["id"] in keep]
     if a.cats:
         tests = [t for t in tests if t["cat"] in a.cats.split(",")]
     if a.sample and a.sample < len(tests):

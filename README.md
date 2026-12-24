@@ -50,6 +50,7 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
 | 16 | [Every file type](docs/16-file-formats.md) | Making 20 kinds of file, and converting files you attach ("convert this to PDF") |
+| 17 | [Research mode](docs/17-research.md) | "Research …": several searches, several articles, a report with numbered, checked sources |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -100,6 +101,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
+| `research.py` | Research mode: plans searches, reads articles, and checks the report's sources and numbers |
 | `convert.py` | Turns a file you attach into another format (pandoc, LibreOffice, Pillow, pandas, SQLite) |
 | `analyze.py` | Data analysis: pandas answers questions about your spreadsheets and draws charts, and shows the code it ran |
 | `gerber.py` | Draws a circuit board's factory files (Gerber and drill) as pictures |
