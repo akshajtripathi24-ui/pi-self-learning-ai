@@ -1868,3 +1868,73 @@ This round added test sets that run by themselves every night. The very first ru
 
   No console errors and no sideways scrolling.
 - **Saving:** after a restart, a chat had all 3 messages, including the last one written through the batch.
+
+### 129. Big batch: 24 features (more free sources, double-checking facts, family, undo and speed)
+
+**New** (in [15-sources-family-and-speed.md](15-sources-family-and-speed.md)):
+- **More free sources:**
+  - **Wikidata:** the two-source check. A number the question asks about ("how tall…") is compared with Wikidata too. If they disagree, the answer says both, and which one was changed more recently.
+  - **Wiktionary:** meanings and spellings, and checking translations.
+  - **Wikimedia Commons:** real photos, with the photographer and licence.
+  - **Wikibooks and Wikiversity:** how-to guides.
+  - **Open Library:** books.
+  - **In the chat's ⚙️ drawer:** Simple English Wikipedia, Wikipedia in 13 other languages, and topic filters (science, history, geography, sports, art).
+- **Checking facts:**
+  - sports results and records are always looked up fresh, never from memory or a saved copy
+  - in a follow-up, numbers that only came from an earlier unchecked answer are flagged
+  - **✨ Improve:** it lists problems in its own answer and writes a better one. It's kept only if Python's check passes.
+  - **A chart check:** a chart made from a spreadsheet must match the table.
+- **Family and safety:**
+  - **👪 A parent view,** linked with a family code both people agree to. It shows only counts: minutes, answers and safety blocks, never chats.
+  - **↩️ Undo** for changes it makes to your memory and skills.
+- **Voice and API:**
+  - **🎙️ Voice notes:** what you said, plus a short summary, kept as their own chat.
+  - **The Image API:** `/v1/images`.
+  - **The morning report by email** (optional).
+- **Speed:**
+  - **Lookups start while the spelling is still being fixed.** A page already being read is shared instead of read twice.
+  - **Wikidata is fetched while the AI writes.**
+- **🕰️ Trying an older version** of Pi AI, and coming back to the newest.
+
+**Problems found while testing (all fixed):**
+1. **The new sources crashed every answer that used them** ("cannot access local variable 'sources'"). The answering code already had a list called `sources`, which hid my new module of the same name. The module is now called `opensrc` there.
+2. **My self-critique replaced the ✨ prompt improver,** because both were called `improve`, and its address was taken too. The prompt improver stopped working until I renamed mine to `critique`.
+   - I then searched every file for repeated names. I found one more (`_n` twice in maketools.py), and it's harmless: only the second is used.
+3. **The two-source check said 8,848 m "agrees" with Wikidata's 8,849 m.** The tolerance (1%, then 0.05%) was too loose. Now a number must match to 0.01%, or be a rounded one ("about 8,800") within 1%.
+4. **How-to questions never reached Wikibooks:** "How do I solder wires?" doesn't trigger a Wikipedia lookup, and the how-to step only ran after one. It runs on its own now.
+5. **Sports questions could be answered from memory when the lookup failed.** Now it says it couldn't look it up and won't guess.
+6. **"Define" caught too much:** "what does a servo do?" looked like a dictionary question. It now needs "mean", "define" or "meaning of".
+7. **A voice-note summary made up a to-do** ("To do: prepare the ingredients") for a recording that only described a dinner. A to-do line is now kept only if the recording mentions something to do.
+8. **The lookup-while-fixing didn't speed anything up, three times over:**
+   - **Measurement problem:** my first test reused saved answers.
+   - **It never started:** the check for "does this need a lookup?" ran on the misspelled text, where "wat" and "wen" hide the question.
+   - **It downloaded pages twice:** the real lookup asked for the page about 0.1 s before the early one had saved it.
+
+   Now misspelled words are left out of the early lookup, and a page already being read is shared.
+
+**Measured** (with a simulated 1.5 s per Wikipedia request, and saved answers switched off for the test):
+- The lookup after the spelling fix dropped from 3.0 s to about 1.9 s.
+- 4 misspelled questions took 32.0 s instead of 39.6 s, with the same answers.
+- It only helps when the topic itself is spelled right: "marz" still has to wait for the fix.
+
+**Honest notes:**
+- **Wikidata, Wiktionary, Commons, Wikibooks and Open Library can't be reached from my test computer.** They were tested against saved example answers in the same shape as the real ones. On the Pi they use the real websites. Wikipedia itself was tested the same way all along.
+- Translation checking works for single words and short phrases, and only for languages Wiktionary covers well.
+- Undo is kept in memory, so it's gone after the Pi restarts.
+
+**Tested:**
+- **Through the chat, with the real AI:**
+  - "serendipity" defined
+  - "necessary" spelled
+  - 2 red panda photos, with credits
+  - Hatchet by Gary Paulsen (1987)
+  - Everest: the sources disagree, and Wikidata is newer
+  - "chien" checked as French for dog
+  - a Wikibooks soldering guide
+  - "who won the last World Cup" refused to guess
+- **Voice notes:** Whisper wrote down 2 real recordings, word for word.
+- **The Image API:** a real 512 × 512 picture, labelled AI-made, and an unsafe prompt refused.
+- **The parent view:** it showed a child's counts (1 safety block), refused a parent's own code and a reused code, and showed no chats.
+- **Undo:** memories went 3 → 4 → 3.
+- **Older versions:** tested on a scratch copy of the repo: back 2 versions, a made-up version refused, and back to the newest.
+- **In the browser (phone, tablet and computer):** photos, the disagreement note, ✨ Improve, the drawer's Wikipedia and topic choices, the Family card and the email box. No console errors and no sideways scrolling.

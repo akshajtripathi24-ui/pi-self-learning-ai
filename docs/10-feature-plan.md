@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 625 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 649 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -70,7 +70,7 @@ It trains itself, and something always checks its work.
 16. ✅ **Learns from 👍 and 👎:** answers you like become examples, and answers you dislike get re-checked.
 17. ✅ **"That's wrong" button:** you type the right answer. It checks it against a source and, if it holds up, learns it.
 18. ✅ **Learns from your two-answer picks:** it learns whether you like careful or creative answers better, for each topic.
-19. **Self-critique:** after answering, it reads its own answer, lists problems and writes a better version. Only checked improvements are kept.
+19. ✅ **Self-critique:** after answering, it reads its own answer, lists problems and writes a better version. Only checked improvements are kept.
 20. ✅ **Teacher and student:** the 4B model teaches the small helper brain, and it learns to answer quick questions alone, faster.
 21. **Router training:** a tiny brain learns which tool each question needs (math, Wikipedia, Python, image or chat).
 22. **Spelling-fixer brain:** a tiny model trained on your real typos, so fixing your message is faster.
@@ -85,7 +85,7 @@ It trains itself, and something always checks its work.
 
 **Watching it learn**
 29. ✅ **"What I learned today" report:** each morning, a list of new facts it checked and mistakes it fixed.
-30. **Optional email digest** of that report.
+30. ✅ **Optional email digest** of that report.
 31. ✅ **Training dashboard:** live charts of score, topics, brain versions and temperature.
 32. ✅ **Learning curve chart:** score over days for each topic.
 33. ✅ **Brain comparison:** ask the same question to v1 and the newest brain side by side.
@@ -119,14 +119,14 @@ It trains itself, and something always checks its work.
 53. ✅ **Claim checker:** each sentence of an answer is checked against the sources. Unsupported sentences get marked ⚠️.
 54. ✅ **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
 55. ✅ **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
-56. **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
+56. ✅ **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
 57. ✅ **Vote of 3:** for hard questions it answers 3 times and keeps the answer that agrees most.
 58. ✅ **Number guard:** every number in an answer must come from a source, the math engine or Python.
 59. ✅ **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
 60. ✅ **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
 61. ✅ **Name guard:** people, places and companies are spelled the way the source spells them.
 62. ✅ **Quote guard:** a quote is shown only if it appears word for word in a source.
-63. **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
+63. ✅ **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
 64. ✅ **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
 65. ✅ **Today's date in every answer** that depends on time.
 66. ✅ **Knowledge-cutoff honesty:** it knows its model's training stopped at some date and looks up anything newer.
@@ -135,12 +135,12 @@ It trains itself, and something always checks its work.
 69. ✅ **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
 70. ✅ **Math double check:** the math engine and Python both solve it, and they must agree.
 71. ✅ **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
-72. **Chart check:** numbers in a chart must match the table it came from.
+72. ✅ **Chart check:** numbers in a chart must match the table it came from.
 73. ✅ **Science constants table:** speed of light, gravity and more, with exact values from a checked table.
 74. ✅ **Periodic table built in:** element facts from a checked table, not from memory.
 75. ✅ **Country facts table:** capitals, flags and continents from Wikidata.
 76. ✅ **Planet and space table:** distances, moons and sizes from a checked table.
-77. **Spelling and definitions** from Wiktionary.
+77. ✅ **Spelling and definitions** from Wiktionary.
 78. ✅ **Common-mistake list:** known small-AI errors it watches for (like "the Great Wall is visible from space").
 79. ✅ **Opinion vs fact label:** it says when something is an opinion.
 80. ✅ **"Explain how you know"** button: shows the sources and checks behind an answer.
@@ -149,7 +149,7 @@ It trains itself, and something always checks its work.
 83. ✅ **No fake links:** every link is tested before it's shown.
 84. ✅ **No fake books or papers:** it only names sources it actually found.
 85. ✅ **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
-86. **Follow-up check:** in a follow-up, facts from earlier answers are re-checked, not assumed.
+86. ✅ **Follow-up check:** in a follow-up, facts from earlier answers are re-checked, not assumed.
 87. ✅ **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
 88. ✅ **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
 89. ✅ **Test set of 1,000 questions** with known answers, run every night.
@@ -163,9 +163,9 @@ It trains itself, and something always checks its work.
 97. ✅ **Significant figures** for science answers.
 98. ✅ **Time zone math** for "what time is it in Tokyo?".
 99. ✅ **Calendar facts:** holidays, leap years and weekdays from Python.
-100. **Sports and records:** looked up fresh, never from memory.
+100. ✅ **Sports and records:** looked up fresh, never from memory.
 101. ✅ **"Newest" questions** ("newest iPhone") are always looked up.
-102. **Translation check:** translated words are checked against Wiktionary.
+102. ✅ **Translation check:** translated words are checked against Wiktionary.
 103. ✅ **Answer length check:** it stays on topic and doesn't pad answers.
 104. ✅ **No made-up personal facts** about you: it only knows what you told it.
 105. ✅ **Self-consistency across chats:** if it said something different before, it notices and checks.
@@ -374,10 +374,10 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 
 ## H. 📚 Knowledge and search (296–325)
 296. ✅ **Wikipedia search 2.0:** searches several articles and reads the best sections.
-297. **Wikidata facts** for exact numbers and dates.
-298. **Wiktionary** for words, meanings and translations.
-299. **Wikibooks and Wikiversity** for how-to topics.
-300. **Simple English Wikipedia** option for easier answers.
+297. ✅ **Wikidata facts** for exact numbers and dates.
+298. ✅ **Wiktionary** for words, meanings and translations.
+299. ✅ **Wikibooks and Wikiversity** for how-to topics.
+300. ✅ **Simple English Wikipedia** option for easier answers.
 301. **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
 302. ✅ **Search results card:** shows the articles it read.
 303. ✅ **"Read more" links** to each source.
@@ -385,9 +385,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 305. ✅ **Compare two things** ("Mars vs Earth") from both articles.
 306. ✅ **"On this day"** history facts.
 307. ✅ **News-free by default:** it doesn't pretend to know breaking news.
-308. **Search filters:** science, history, geography.
-309. **Image search on Wikimedia Commons,** with credits.
-310. **Book info** from Open Library.
+308. ✅ **Search filters:** science, history, geography.
+309. ✅ **Image search on Wikimedia Commons,** with credits.
+310. ✅ **Book info** from Open Library.
 311. **Space data** from NASA open data where available.
 312. ✅ **Your project pages** as a knowledge source.
 313. ✅ **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
@@ -396,7 +396,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 316. ✅ **Local search index** for fast lookups.
 317. ✅ **Lookup cache** with expiry dates.
 318. ✅ **Source previews** on hover.
-319. **Language picker** for lookups.
+319. ✅ **Language picker** for lookups.
 320. ✅ **Follow-up lookups:** "tell me more" reads the next section.
 321. ✅ **Related topics** suggestions.
 322. ✅ **Fact of the day** practice (ties into self-training).
@@ -472,7 +472,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 386. **Wake word** ("Hey Pi"), off by default.
 387. **Interrupt** by talking while it speaks.
 388. ✅ **Read math aloud properly.**
-389. **Voice notes:** record and get a summary.
+389. ✅ **Voice notes:** record and get a summary.
 390. ✅ **Pronunciation helper.**
 391. **Language practice by voice.**
 392. ✅ **Voice settings page.**
@@ -529,13 +529,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 439. ✅ **Command-line chat** on the Pi.
 440. ✅ **Streaming API.**
 441. ✅ **Tool-use API.**
-442. **Image API.**
+442. ✅ **Image API.**
 443. ✅ **API docs page.**
 444. ✅ **Rate limits** so one program can't hog the Pi.
 445. ✅ **Status page:** up, busy or training.
 446. ✅ **Uptime stats.**
 447. ✅ **Error reports page.**
-448. **Version picker:** try an older version.
+448. ✅ **Version picker:** try an older version.
 449. ✅ **Model sizes:** Fast, Smart and Image, each with its own card.
 450. ✅ **Token counter** like big AIs.
 451. ✅ **Context window info.**
@@ -570,7 +570,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 478. ✅ **Safe code sandbox** with no network or file access.
 479. ✅ **Prompt-injection guard:** text inside files or pages can't give it orders.
 480. ✅ **Audit log** of admin actions.
-481. **Parent view,** optional: usage summary without reading chats.
+481. ✅ **Parent view,** optional: usage summary without reading chats.
 482. ✅ **Time limits,** optional.
 483. ✅ **Content report button.**
 484. ✅ **Safety test set,** run nightly.
@@ -583,8 +583,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 489. ✅ **Small brain first:** easy questions go to the fast helper brain.
 490. ✅ **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
 491. **Shorter prompts** where possible.
-492. **Background lookups** that start while it fixes your spelling.
-493. **Parallel checks** when the Pi has room.
+492. ✅ **Background lookups** that start while it fixes your spelling.
+493. ✅ **Parallel checks** when the Pi has room.
 494. ✅ **Image model only loaded when needed,** to save memory.
 495. ✅ **Memory watchdog** that frees memory before the Pi runs out.
 496. ✅ **SD card wear care:** fewer writes, saved in batches.
@@ -783,7 +783,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 653. ✅ **Permission prompts before it changes a file or runs code**.
 654. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
 655. ✅ **Diff view of every change it made**.
-656. **Checkpoints**: undo any change it made.
+656. ✅ **Checkpoints**: undo any change it made.
 657. ✅ **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
 658. ✅ **Your own slash commands**.
 659. ✅ **Hooks**: run your own script when something happens (a chat ends, a file changes).
