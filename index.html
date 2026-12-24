@@ -284,6 +284,7 @@ body.art-full .artpanel{width:100vw}
 #evalchart svg{width:100%;height:auto;max-width:720px;display:block}.evlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0}.evlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .tprob{margin:0;padding-left:22px;font-size:14px}.tprob li{margin:6px 0}.tcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
 #captions{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(680px,calc(100vw - 24px));background:rgba(2,6,23,.88);color:#f8fafc;padding:8px 14px;border-radius:10px;font-size:16px;line-height:1.4;z-index:60;text-align:center;pointer-events:none}
+.chatitem.dragging{opacity:.45;outline:2px dashed var(--accent)}[data-star]{cursor:grab}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -624,6 +625,12 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div class="bar"><button class="ghost small" id="histclear">🧹 Clear search history</button></div>
   </section>
   <section class="card setcard full">
+    <h2>📚 My facts</h2>
+    <p class="muted" style="margin-top:-4px">Add facts for Pi AI to use in its answers. Facts about the world are checked against Wikipedia first: a fact Wikipedia disagrees with isn't used. Facts about you or your projects are kept as your notes.</p>
+    <div class="bar"><input type="text" id="kbtext" class="field" style="flex:1;min-width:0" maxlength="300" placeholder="Like: My line follower uses an L298N motor driver"><button id="kbadd">Add</button></div>
+    <div id="kblist" class="muted" style="font-size:14px"></div>
+  </section>
+  <section class="card setcard full">
     <h2>🧾 What Pi AI knows about you</h2>
     <div id="knowsbox" class="muted">…</div>
   </section>
@@ -781,6 +788,14 @@ Australia => Canberra</textarea>
       <div class="bar"><button id="wbeval">▶ Run the evaluation</button><button class="ghost small hide" id="wbstop">■ Stop</button><span id="wbevalmsg" class="muted" style="font-size:13px"></span></div>
       <div id="wbevalout"></div>
     </details>
+  </section>
+  <section class="card full" id="updcard">
+    <h2>⬆️ Updates</h2>
+    <p class="muted" style="margin-top:-4px">Pi AI's code comes from GitHub. Only the Pi's owner (the first account made on it) can update it, from home. Your chats and settings stay as they are.</p>
+    <div id="updbox" class="muted">Sign in to see the version.</div>
+    <div class="bar"><button class="ghost small" id="updcheck">🔍 Check for updates</button><button class="small hide" id="updgo">⬆️ Update now</button><span id="updmsg" class="muted" style="font-size:13px"></span></div>
+    <h3 style="margin:14px 0 4px;font-size:15px">🪝 Hooks</h3>
+    <div id="hookbox" class="muted" style="font-size:14px"></div>
   </section>
   <section class="card full">
     <h2>🐞 Error reports</h2>
@@ -1054,6 +1069,7 @@ Australia => Canberra</textarea>
       <label for="cst">Style</label><select id="cst"><option value="friendly">Friendly</option><option value="simple">Simple words</option><option value="formal">Formal</option><option value="fun">Fun</option></select>
       <div class="row"><input type="checkbox" id="cse"><label for="cse" style="margin:0;font-weight:400">Use emoji in answers</label></div>
       <div class="row"><input type="checkbox" id="csa"><label for="csa" style="margin:0;font-weight:400">✋ Ask before running code</label></div>
+      <div class="row"><input type="checkbox" id="csn"><label for="csn" style="margin:0;font-weight:400">🔔 Notify me when an answer is ready (on this device)</label></div>
       <b style="display:block;margin-top:12px">This chat only</b>
       <div class="row"><input type="checkbox" id="csk"><label for="csk" style="margin:0;font-weight:400">🔎 Look things up (off = faster, from memory)</label></div>
       <div class="row"><input type="checkbox" id="csm"><label for="csm" style="margin:0;font-weight:400">🧠 Always think harder (the smart model: slower, more careful)</label></div>
@@ -1236,7 +1252,7 @@ function setTab(t) {
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
   $('foot').classList.toggle('hide', t === 'chat' && !locked);       // the chat fills the screen
   if (t === 'train') loadDays();
-  if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); } }
+  if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); loadUpd(); } }
   $('toptitle').textContent = t === 'chat' && !locked ? ($('chattitle').textContent || 'Pi AI') : TAB_NAMES[t];
   menu(false);
   if (locked) renderAuth(); else refresh();
@@ -1473,9 +1489,9 @@ async function loadChat() {
   if (folderNow) c = Object.assign({}, c, {chats: c.chats.filter(x => x.folder === folderNow)});
   const listHtml = fchips + (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
     list.map((x, k) => { const g = x.starred ? '⭐ Starred' : dayGroup(x.updated), prev = k ? (list[k - 1].starred ? '⭐ Starred' : dayGroup(list[k - 1].updated)) : null;
-      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + (pickMode ? `<label class="chatitem pickrow"><input type="checkbox" class="chatpick" value="${esc(x.id)}"> ${esc(x.title)}</label>` : '') + (pickMode ? '' : `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.folder && !folderNow ? '<span class="fold">📂</span>' : ''}${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`); }).join('') +
+      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + (pickMode ? `<label class="chatitem pickrow"><input type="checkbox" class="chatpick" value="${esc(x.id)}"> ${esc(x.title)}</label>` : '') + (pickMode ? '' : `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}"${x.starred && !q && !folderNow ? ' draggable="true" data-star="1" title="Drag to change the order of your starred chats"' : ''}>${x.folder && !folderNow ? '<span class="fold">📂</span>' : ''}${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`); }).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
-  if (listHtml !== chatListHtml) {
+  if (listHtml !== chatListHtml && !starDragging) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
     document.querySelectorAll('#chatlist .chatitem').forEach(b => b.onclick = () => openChat(b.dataset.chat || null));
   }
@@ -1567,6 +1583,7 @@ async function loadChat() {
       if (a.breakdown && a.breakdown.length) notes += `<details class="steps"><summary>🧩 Broken into ${a.breakdown.length} small steps (Python did the arithmetic)</summary><ol style="margin:6px 0;padding-left:20px">${a.breakdown.map(st => `<li>${esc(st.q)}: <code>${esc(st.calc)}</code> = <b>${st.result == null ? '⚠️ not plain arithmetic' : esc(String(st.result))}</b></li>`).join('')}</ol><span class="muted" style="font-size:12px">The AI picked the steps, so check they fit the problem.</span></details>`;
       if (a.vote) notes += a.vote.top === a.vote.mine ? `<div class="fix">🗳️ Vote of 3: I solved it 3 more times, and ${a.vote.agree} of ${a.vote.of} answers say <b>${esc(a.vote.mine)}</b>. (Agreeing isn't proof, but it's a good sign.)</div>`
         : `<div class="fix" style="color:var(--warn)">🗳️ Vote of 3: when I solved it 3 more times, most answers said <b>${esc(a.vote.top)}</b>, not ${esc(a.vote.mine)} (${a.vote.votes.map(v => esc(v || '?')).join(', ')}). Check this one carefully.</div>`;
+      if (a.kb && a.kb.length) notes += `<div class="fix">📚 Used ${a.kb.length === 1 ? 'a fact' : a.kb.length + ' facts'} you added: ${a.kb.map(esc).join(' · ')}</div>`;
       if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
       if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
       if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
@@ -2006,7 +2023,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); fillVoices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); fillVoices(); loadKb(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -2994,11 +3011,19 @@ $('chatsetbtn').onclick = e => {                  // ⚙️ quick answer setting
   $('chatinfo').classList.add('hide');
   const cs = (me && me.chat_style) || {};
   const cc = (chat && chat.chat) || {};
+  $('csn').checked = store.get('apnotify') === '1' && 'Notification' in window && Notification.permission === 'granted';
   $('csk').checked = !cc.no_lookup; $('csm').checked = !!cc.always_smart; $('csk').disabled = $('csm').disabled = !chatId;
   $('csl').value = cs.length || 'normal'; $('cst').value = cs.tone || 'friendly'; $('cse').checked = cs.emoji !== false; $('csa').checked = !!(me && me.ask_code);
 };
 $('chatset').onclick = e => e.stopPropagation();
 document.addEventListener('click', () => { if (!$('chatset').classList.contains('hide')) { $('chatset').classList.add('hide'); $('chatsetbtn').setAttribute('aria-expanded', false); } });
+$('csn').onchange = async () => {
+  if (!$('csn').checked) { store.set('apnotify', '0'); return; }
+  if (!('Notification' in window)) { toast('⚠️ This browser can\'t show notifications'); $('csn').checked = false; return; }
+  const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  store.set('apnotify', p === 'granted' ? '1' : '0'); if ($('apnotify')) $('apnotify').checked = p === 'granted'; $('csn').checked = p === 'granted';
+  toast(p === 'granted' ? '🔔 You\'ll get a notification when an answer is ready and this page is in the background' : '⚠️ Notifications are blocked for this site in the browser\'s settings');
+};
 $('csk').onchange = async () => { await post('/api/chat/lookup', {chat: chatId, on: $('csk').checked}); toast($('csk').checked ? '🔎 Looking things up in this chat' : '🔎 Off: answers come from memory only in this chat'); chatHtml = ''; loadChat(); };
 $('csm').onchange = async () => { await post('/api/chat/option', {chat: chatId, key: 'always_smart', value: $('csm').checked}); toast($('csm').checked ? '🧠 This chat always uses the smart model' : '🧠 This chat picks the model by itself'); chatHtml = ''; loadChat(); };
 ['csl', 'cst', 'cse', 'csa'].forEach(id => $(id).onchange = async () => {
@@ -3115,6 +3140,17 @@ $('healthgo').onclick = loadHealth;
 
 // ---------------------------------------------------------------- 🔔 notification and 🔈 sound when an answer is ready (features 223, 429)
 let wasBusy = false;
+// ↕️ drag starred chats into your own order (feature 422): mouse drag, or Alt + ↑/↓ on a focused starred chat
+var starDragging = null;                  // (var: loadChat can read it before this line has run)
+function starIds() { return [...$('chatlist').querySelectorAll('[data-star]')].map(b => b.dataset.chat); }
+async function saveStarOrder() { try { await post('/api/chat/starorder', {ids: starIds()}); } catch (e) {} chatListHtml = ''; }
+$('chatlist').addEventListener('dragstart', e => { const b = e.target.closest('[data-star]'); if (!b) return; starDragging = b; b.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+$('chatlist').addEventListener('dragover', e => { const over = e.target.closest('[data-star]'); if (!starDragging || !over || over === starDragging) return; e.preventDefault();
+  const r = over.getBoundingClientRect(); over.parentNode.insertBefore(starDragging, e.clientY < r.top + r.height / 2 ? over : over.nextSibling); });
+$('chatlist').addEventListener('dragend', () => { if (!starDragging) return; starDragging.classList.remove('dragging'); starDragging = null; saveStarOrder(); });
+$('chatlist').addEventListener('keydown', e => { const b = e.target.closest('[data-star]'); if (!b || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault();
+  const sib = e.key === 'ArrowUp' ? b.previousElementSibling : b.nextElementSibling; if (!sib || !sib.dataset.star) return;
+  b.parentNode.insertBefore(b, e.key === 'ArrowUp' ? sib : sib.nextSibling); b.focus(); saveStarOrder(); });
 function answerDone(c) {
   if (store.get('apsound') === '1') { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain();
     o.frequency.value = 660; o.frequency.setValueAtTime(880, ac.currentTime + 0.09); g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.18); } catch (e) {} }
@@ -3124,6 +3160,27 @@ function answerDone(c) {
   }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && document.title.startsWith('✅')) document.title = 'Pi AI'; });
+// 🔔 background jobs (feature 661): pictures and test runs keep going on the Pi when you switch away; you get told when they finish
+let bgRunning = {pics: new Set(), evals: false, wbeval: false};
+function bgDone(what) {
+  if (store.get('apsound') === '1') { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.06; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.15); } catch (e) {} }
+  if (document.hidden) {
+    document.title = '✅ ' + what + ' · Pi AI';
+    try { if (window.Notification && Notification.permission === 'granted' && store.get('apnotify') === '1') new Notification('Pi AI', {body: what}); } catch (e) {}
+  } else toast('✅ ' + what);
+}
+setInterval(async () => {
+  if (!me || !me.signed_in) return;
+  try {
+    if (bgRunning.pics.size || tab !== 'img') {
+      const r = await api('/api/images'); const live = new Set(r.jobs.filter(j => ['waiting', 'improving', 'drawing', 'checking'].includes(j.status)).map(j => j.id));
+      for (const id of bgRunning.pics) if (!live.has(id)) { const j = r.jobs.find(x => x.id === id); if (j && j.status === 'done') bgDone('Your picture is ready: ' + (j.prompt || '').slice(0, 60)); }
+      bgRunning.pics = live;
+    }
+    const ev = await api('/api/evals'); if (bgRunning.evals && !ev.running) bgDone('The test run finished'); bgRunning.evals = !!ev.running;
+    const wb = await api('/api/workbench/eval'); if (bgRunning.wbeval && !wb.running && wb.score != null) bgDone(`The evaluation finished: ${wb.passed} of ${wb.finished}`); bgRunning.wbeval = !!wb.running;
+  } catch (e) {}
+}, 10000);
 // ---------------------------------------------------------------- ⚙️ advanced: creativity and extra instructions (features 228, 229)
 function advTemp() { const v = store.get('aptemp'); return v === '' || v == null ? undefined : +v; }
 // ---------------------------------------------------------------- 🗂️ chat templates (feature 230)
@@ -3332,6 +3389,42 @@ async function loadEvals() {
   $('evalfails').innerHTML = fails.length ? `<details><summary class="muted" style="cursor:pointer">❌ What it got wrong last time (${fails.length})</summary>${fails.map(f => `<div class="evrow"><b>Q</b><span>${esc(f.q)}</span><b>Want</b><span>${esc(f.want)}</span><b>Got</b><span class="muted">${esc(f.got)}</span></div>`).join('<hr style="border:0;border-top:1px solid var(--line)">')}</details>` : '<p class="muted" style="font-size:13px">✅ Nothing wrong in the last run.</p>';
   if (r.running) setTimeout(loadEvals, 8000);
 }
+// ---------------------------------------------------------------- 📚 my facts (315)
+const KB_ICON = {ok: '✅', personal: '🙋', unchecked_ok: '📝', unclear: '🤔', disagrees: '❌', unchecked: '⏳'};
+async function loadKb() {
+  let r; try { r = await post('/api/kb', {action: 'list'}); } catch (e) { return; }
+  $('kblist').innerHTML = r.result.length ? r.result.map(x => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${KB_ICON[x.status] || '•'} <b>${esc(x.text)}</b><br><span class="muted" style="font-size:13px">${esc(x.why || '')}${x.source && x.source.url ? ` · <a href="${esc(x.source.url)}" target="_blank" rel="noopener">${esc(x.source.title)}</a>` : ''}</span></span><button class="ghost small" data-kbdel="${esc(x.id)}" aria-label="Delete this fact">🗑️</button></div>`).join('') : 'None yet.';
+  $('kblist').querySelectorAll('[data-kbdel]').forEach(b => b.onclick = async () => { await post('/api/kb', {action: 'delete', arg: {id: b.dataset.kbdel}}); loadKb(); });
+}
+$('kbadd').onclick = async () => {
+  const text = $('kbtext').value.trim(); if (!text) return;
+  $('kbadd').disabled = true; $('kbadd').textContent = '⏳ Checking…';
+  try { const r = await post('/api/kb', {action: 'add', arg: {text}}); $('kbtext').value = ''; toast(`${KB_ICON[r.result.status] || ''} ${r.result.why}`); loadKb(); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  $('kbadd').disabled = false; $('kbadd').textContent = 'Add';
+};
+$('kbtext').addEventListener('keydown', e => { if (e.key === 'Enter') $('kbadd').click(); });
+// ---------------------------------------------------------------- ⬆️ updates (456) and 🪝 hooks (659)
+async function loadUpd(check) {
+  let r; try { r = await api('/api/update' + (check ? '?check=1' : '')); } catch (e) { $('updbox').textContent = e.message; $('updcheck').disabled = true; $('hookbox').textContent = ''; return; }
+  if (r.error) { $('updbox').textContent = '⚠️ ' + r.error; return; }
+  const v = r.current;
+  $('updbox').innerHTML = (v ? `<p style="margin:0">This Pi runs <code>${esc(v.commit)}</code> from ${esc(v.date)}: ${esc(v.title)}</p>` : '') +
+    (r.new.length ? `<p style="margin:8px 0 4px"><b>${r.new.length} new change${r.new.length === 1 ? '' : 's'} on GitHub:</b></p><ul style="margin:0;padding-left:20px;font-size:14px">${r.new.slice(0, 12).map(c => `<li>${esc(c.title)} <span class="muted">(${esc(c.date)})</span></li>`).join('')}</ul>` : r.checked ? '<p style="margin:8px 0 0">✅ Up to date.</p>' : '') +
+    (r.local_changes.length ? `<p style="color:var(--warn);margin:8px 0 0">⚠️ You changed ${r.local_changes.length} file${r.local_changes.length === 1 ? '' : 's'} on the Pi yourself (${r.local_changes.slice(0, 4).map(esc).join(', ')}), so updating is off until you commit or undo them.</p>` : '');
+  $('updgo').classList.toggle('hide', !r.new.length || !!r.local_changes.length);
+  try { const h = await api('/api/hooks');
+    $('hookbox').innerHTML = `Your own scripts that run when something happens: put an executable file in <code>${esc(h.folder)}</code> named <code>${h.events.join('</code>, <code>')}</code>. They get details like the chat's title (never its words).<br>` +
+      (h.hooks.length ? `Installed: ${h.hooks.map(x => `<code>${esc(x)}</code>`).join(', ')}` : 'None installed.') +
+      (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
+}
+$('updcheck').onclick = async () => { $('updmsg').textContent = '⏳ Asking GitHub…'; await loadUpd(true); $('updmsg').textContent = ''; };
+$('updgo').onclick = async () => {
+  if (!confirm('Update Pi AI now? It restarts afterwards (about 30 seconds).')) return;
+  $('updgo').disabled = true; $('updmsg').textContent = '⏳ Updating…';
+  try { const r = await post('/api/update', {}); $('updmsg').textContent = '✅ ' + r.message; setTimeout(() => location.reload(), 25000); }
+  catch (e) { $('updmsg').textContent = '⚠️ ' + e.message; $('updgo').disabled = false; }
+};
 $('evalrun').onclick = async () => { try { await post('/api/evals/run', {set: 'both'}); toast('📈 The tests are running: about 15 minutes'); loadEvals(); } catch (e) { toast('⚠️ ' + e.message); } };
 // ---------------------------------------------------------------- 🧪 prompt workbench (688) and evaluations (689)
 $('wbtemp').oninput = () => { $('wbtempv').textContent = $('wbtemp').value; };

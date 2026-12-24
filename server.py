@@ -38,6 +38,7 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import evals
+import updater
 import workbench
 import safety
 import apifiles
@@ -819,6 +820,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not s_:
                     return self._need_login()
                 return self._send(200, lab.workbench.view(s_["aid"]))
+            if path in ("/api/update", "/api/hooks"):         # ⬆️ updates and 🪝 hooks: the Pi's owner only, from home
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                if not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can do this, from the home network."})
+                if path == "/api/hooks":
+                    return self._send(200, {"folder": updater.HOOKS, "events": updater.EVENTS, "hooks": updater.hooks(), "runs": updater.RUNS[:10]})
+                return self._send(200, updater.check(fetch="check=1" in (urlparse(self.path).query or "")))
             if path == "/api/evals":                          # 📈 the test sets' score history
                 if not self._who():
                     return self._need_login()
@@ -1031,6 +1041,12 @@ class Handler(BaseHTTPRequestHandler):
         if answer is None:
             return self._send(code, b"")
         return self._send(code, answer)
+
+    def _pi_owner(self, s):
+        """The first account made on this Pi, asking from the home network."""
+        A = self.lab.accounts
+        first = min(A.accounts, key=lambda a: a.get("created", 0), default=None) if getattr(A, "accounts", None) else None
+        return bool(first and first["id"] == s["aid"] and _home_network(self.client_address[0]))
 
     def _api_owner(self):
         key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
@@ -1257,7 +1273,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(413, {"error": "That file is too big (the limit is 10 MB)."})
                 data = self.rfile.read(n)
                 try:
-                    return self._send(200, lab.files.add(s["aid"], unquote(self.headers.get("X-File-Name") or "file"), data))
+                    info = lab.files.add(s["aid"], unquote(self.headers.get("X-File-Name") or "file"), data)
+                    updater.fire("file-uploaded", name=info["name"], size=info.get("size"), kind=info.get("kind"))
+                    return self._send(200, info)
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 except Exception as e:
@@ -1433,6 +1451,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/update":                         # ⬆️ update Pi AI from GitHub (feature 456)
+                s_ = self._who()
+                if not s_ or not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can update it, from the home network."})
+                if lab.chat.busy:
+                    return self._send(409, {"error": "Wait until the answer being written is finished."})
+                ok, why = updater.update()
+                if ok:
+                    updater.restart_soon(before=lab.chat.flush)
+                return self._send(200 if ok else 409, {"ok": ok, "message": why} if ok else {"error": why})
             if path in ("/api/workbench", "/api/workbench/eval", "/api/workbench/stop"):   # 🧪 prompt workbench and evaluations (688, 689)
                 s_ = self._who()
                 if not s_:
@@ -1551,6 +1579,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/chat/factday":                   # 🎯 fact of the day practice: did you know it?
                 st = lab.chat.fact_answer(me, body.get("id"), bool(body.get("knew")))
                 return self._send(200, {"score": [st["knew"], st["seen"]]})
+            if path == "/api/kb":                             # 📚 your own facts (feature 315)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                try:
+                    return self._send(200, {"result": lab.chat.kb(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+            if path == "/api/chat/starorder":
+                return self._send(200, {"ok": lab.chat.star_order(me, body.get("ids") if isinstance(body.get("ids"), list) else [])})
             if path == "/api/chat/option":
                 return self._send(200, {"ok": lab.chat.set_chat_option(me, str(body.get("chat", "")), str(body.get("key", "")), body.get("value"))})
             if path == "/api/chat/lookup":

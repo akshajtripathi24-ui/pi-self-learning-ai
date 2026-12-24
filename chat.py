@@ -34,6 +34,7 @@ import skills as skillslib
 import connectors as connlib
 import assist
 import studytools
+import updater
 import codehelp
 import moretools
 import knowledge
@@ -810,6 +811,7 @@ class Chat:
         self.chat_style = {}               # account -> ⚙️ favourite length / tone / emoji
         self.dirty, self.saved_at, self.disk = {}, {}, {"written": 0, "batched": 0}   # 💾 chats waiting to be written (SD card care)
         self.save_lock = threading.Lock()
+        self.done_at = {}                  # account -> the last answer that finished (for 🔔 "your answer is ready")
         threading.Thread(target=self._flusher, daemon=True).start()
         import atexit
         atexit.register(self.flush)
@@ -2398,6 +2400,7 @@ class Chat:
     def _list(self, owner):
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
+        rows.sort(key=lambda c: (not c.get("starred"), c.get("star_order", 1e9) if c.get("starred") else 0))   # ↕️ in the order you dragged them (422)
         return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred")),
                  "incognito": bool(c.get("incognito")), "project": c.get("project"), "folder": c.get("folder")} for c in rows]
 
@@ -2940,6 +2943,74 @@ class Chat:
                     added["projects"] += 1
             self._save_projects(owner)
         return added
+
+    # ------------------------------------------------------------ 📚 your own facts, checked before they're used (feature 315)
+    PERSONAL = re.compile(r"\b(?:i|i'm|i've|my|mine|me|our|we|we're|us)\b", re.I)
+
+    def kb(self, owner, action, arg=None):
+        """add / delete / list. A fact about the world is checked against Wikipedia: it's used only if Wikipedia agrees (or
+        doesn't mention it). A fact about you ("my robot uses an L298N") can't be checked, so it's kept as your note."""
+        arg = arg or {}
+        with self.lock:
+            items = self.skills.setdefault(owner, {}).setdefault("kb", [])
+        if action == "add":
+            text = " ".join(str(arg.get("text", "")).split())[:300]
+            if len(text) < 8:
+                raise ValueError("Write a whole fact, like \"Mount Everest is 8,849 m tall\".")
+            if len(items) >= 200:
+                raise ValueError("You have 200 facts already. Delete some first.")
+            item = {"id": secrets.token_hex(4), "text": text, "time": time.time()}
+            if self.PERSONAL.search(text):
+                item.update(status="personal", why="it's about you, so it can't be checked: it's used as your note")
+            else:
+                try:
+                    found = lookup.lookup(text)
+                except OSError:
+                    found = None
+                    item.update(status="unchecked", why="Wikipedia couldn't be reached, so it isn't used until it's checked")
+                if found and found.get("text"):
+                    res = claims.check(text, found["text"])
+                    bad = [r for r in res if not r["ok"]]
+                    nums = lookup.unsupported_numbers(text, found["text"])
+                    item["source"] = {"title": found.get("title"), "url": found.get("url")}
+                    if nums:
+                        item.update(status="disagrees", why="Wikipedia's %s page doesn't have %s, so it isn't used" % (found.get("title"), ", ".join(nums)))
+                    elif bad:
+                        item.update(status="unclear", why="Wikipedia's %s page doesn't clearly say this (%s), so it's used with care" % (found.get("title"), bad[0]["why"]))
+                    else:
+                        item.update(status="ok", why="it matches Wikipedia's %s page" % found.get("title"))
+                elif "status" not in item:
+                    item.update(status="unchecked_ok", why="Wikipedia has nothing about it, so it's used as your note")
+            with self.lock:
+                items.append(item)
+            self._save_skills(owner)
+            return item
+        if action == "delete":
+            with self.lock:
+                self.skills[owner]["kb"] = [x for x in items if x["id"] != arg.get("id")]
+            self._save_skills(owner)
+            return True
+        return list(reversed(items))
+
+    def kb_note(self, owner, q):
+        """The facts you added that fit this question (they share 2 important words with it)."""
+        items = (self.skills.get(owner) or {}).get("kb") or []
+        qw = content_words(q)
+        fit = [x for x in items if x.get("status") in ("ok", "personal", "unchecked_ok", "unclear") and len(qw & content_words(x["text"])) >= 2][:4]
+        if not fit:
+            return "", []
+        return ("\nFacts the student added to their own knowledge base (use them if they answer the question): " +
+                " ".join("- %s%s" % (x["text"], " (not certain)" if x["status"] == "unclear" else "") for x in fit)), [x["text"] for x in fit]
+
+    def star_order(self, owner, ids):
+        """↕️ Feature 422: the starred chats in the order you dragged them into."""
+        with self.lock:
+            for k, cid in enumerate(ids[:200]):
+                c = self._mine(owner, str(cid))
+                if c and c.get("starred") and c.get("star_order") != k:
+                    c["star_order"] = k
+                    self._save(c)
+        return True
 
     def set_chat_option(self, owner, chat_id, key, value):
         """⚙️ Per-chat settings from the settings drawer (feature 628)."""
@@ -3936,7 +4007,8 @@ class Chat:
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
                 # (the parts that stay the same come first, so llama.cpp can reuse what it already read: feature 681)
-                system = (ANSWER_SYSTEM + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + date_note + math_note + guess_note
+                kb_note, kb_used = self.kb_note(chat.get("owner"), q)
+                system = (ANSWER_SYSTEM + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + date_note + kb_note + math_note + guess_note
                           + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._msg_style(chat, msg)
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE + (APP_NOTE if APPY.search(q) else "") if CODEY.search(q) and not found and not want_file and not want_3d else "")
@@ -4011,7 +4083,7 @@ class Chat:
                          "related": [t for f in looked["sources"] for t in f.get("related", [])][:4] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
                          "goal": {"id": goal["id"], "text": goal["text"]} if goal else None, "vision": vision_used,
-                         "learned": learned, "remembered": mem_used}
+                         "learned": learned, "remembered": mem_used, "kb": kb_used}
                 with self.lock:
                     msg["answers"].append(entry)
                 # (with looked-up facts it writes more carefully: less "creative", so it sticks to them)
@@ -4220,8 +4292,13 @@ class Chat:
                 self._count_use(chat.get("owner"), time.time() - t_work)
                 if chat["id"] in self.chats:
                     self._save(chat)
+                # (a finished answer while the page is in the background: the page shows a notification, feature 661)
+                self.done_at[chat.get("owner")] = {"chat": chat["id"], "title": chat.get("title", ""), "time": time.time()}
                 if chat.get("owner") in self.leaving:          # they signed out while it was writing: lock it all now
                     self._unload(chat["owner"])
+            if not str(chat.get("owner", "")).startswith("guest-"):  # 🪝 your own script, if you made one (no chat words are passed)
+                updater.fire("chat-finished", title=chat.get("title", ""), chat=chat["id"], seconds=round(time.time() - t_work),
+                             answers=len(msg.get("answers") or []), error="yes" if msg.get("error") else "no")
             self.bot.hold_until = time.time() + 20             # carry on practicing soon, unless you ask again
 
     def _second(self, entry, convo):

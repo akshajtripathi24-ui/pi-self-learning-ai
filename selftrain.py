@@ -301,11 +301,14 @@ class SelfTrainer:
             p["count"] += 1
             p["last"], p["example"] = time.time(), str(detail)[:200]
 
-    def real_share(self):
-        """🧱 Collapse guard (feature 13): the share of its facts that come from real Wikipedia text."""
-        with self.lock:
-            fs = self.state["facts"]
-            return sum(1 for f in fs if f.get("sentence")) / len(fs) if fs else 1.0
+    def real_share(self, locked=False):
+        """🧱 Collapse guard (feature 13): the share of its facts that come from real Wikipedia text.
+        (locked=True: the caller already holds self.lock, which can't be taken twice.)"""
+        if not locked:
+            with self.lock:
+                return self.real_share(locked=True)
+        fs = self.state["facts"]
+        return sum(1 for f in fs if f.get("sentence")) / len(fs) if fs else 1.0
 
     def compare(self, q):
         """🆚 Brain comparison (feature 33): the same question with its first memory version and with the newest."""
@@ -719,6 +722,11 @@ class SelfTrainer:
                                    "facts": facts_now, "kept": kept, "manual": manual})
         why = "kept" if kept else ("undone: it remembered only %d%%" % round(remember * 100) if remember < 0.85 else
                                    "undone: held-out score fell from %d%% to %d%%" % (round(last["held"] * 100), round(held_score * 100)))
+        try:
+            import updater
+            updater.fire("training-version", version=n, remembered=round(remember * 100), kept="yes" if kept else "no")
+        except Exception:
+            pass
         self.log("🧠 Memory v%d: remembered %d%% of %d learned facts%s, %s." % (
             n, round(remember * 100), len(sample), "" if held_score is None else ", %d%% on %d held-out questions" % (round(held_score * 100), len(held)), why))
         self.save(force=True)
@@ -781,7 +789,7 @@ class SelfTrainer:
                    "learned": len(st["fixed"]), "requiz": st.get("requiz", [0, 0]), "exam_pool": len(st["exam_pool"]),
                    "versions": st["versions"][-20:][::-1], "topics": topics, "curve": curve, "log": st["log"][-25:][::-1],
                    "feedback": [f for f in st["feedback"] if f.get("done")][-5:][::-1], "goal_done": st["goal_done"] == st["settings"].get("goal") and st["goal_done"] is not None,
-                   "packs": TOPICS, "real_share": round(self.real_share(), 3) if st["facts"] else None, "held": len(st.get("held", [])),
+                   "packs": TOPICS, "real_share": round(self.real_share(locked=True), 3) if st["facts"] else None, "held": len(st.get("held", [])),
                    "problems": sorted(({"kind": k, "problem": PROBLEMS[k][0], "did": PROBLEMS[k][1], **v} for k, v in st.get("problems", {}).items() if k in PROBLEMS),
                                       key=lambda x: -x["count"])}
         out.update(feed=list(self.feed)[:25], stage=self.stage, stage_seconds=round(time.time() - self.stage_since) if self.stage else None,
