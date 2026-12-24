@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 341 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 345 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -148,7 +148,7 @@ It trains itself, and something always checks its work.
 82. **Rounding rules:** rounded numbers say they're rounded.
 83. ✅ **No fake links:** every link is tested before it's shown.
 84. ✅ **No fake books or papers:** it only names sources it actually found.
-85. **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
+85. ✅ **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
 86. **Follow-up check:** in a follow-up, facts from earlier answers are re-checked, not assumed.
 87. ✅ **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
 88. ✅ **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
@@ -340,9 +340,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
 263. ✅ **Unit converter.**
 264. **Currency converter,** clearly marked with the date of the rate.
-265. **Timer and stopwatch.**
+265. ✅ **Timer and stopwatch.**
 266. **Reminders,** shown when you open the chat.
-267. **To-do list** the AI can add to.
+267. ✅ **To-do list** the AI can add to.
 268. ✅ **Calendar math:** days until, and dates after.
 269. ✅ **World clock.**
 270. **Weather** from your weather station (your own ESP32 data).
@@ -743,7 +743,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 623. **"This chat is getting long" note**, with "Continue in a new chat" carrying a summary over.
 624. **Select text in an answer and ask about just** that part (quote reply).
 625. **Long pasted text becomes a "Pasted text" card instead of flooding the box**.
-626. **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
+626. ✅ **Clickable clarifying questions**: when a request is unclear, it asks with option buttons.
 627. **Copy as Markdown or as plain text**.
 628. **Chat settings drawer**: style, model, search and thinking for this chat.
 629. **Daily usage meter**: how much Pi time you've used today, like Claude's usage limits.

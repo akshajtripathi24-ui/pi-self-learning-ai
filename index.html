@@ -269,6 +269,10 @@ body.art-full .artpanel{width:100vw}
 .thinktext{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto;margin-top:6px;color:var(--muted)}
 .codefold{margin-top:8px}.codefold pre code{display:block;white-space:pre;background:none;border:0;padding:0;font-size:12px}.codefold summary{cursor:pointer;color:var(--muted);font-size:13px}.codefold pre{overflow-x:auto;max-width:100%;font-size:12px;background:var(--card2,rgba(127,127,127,.08));padding:10px;border-radius:8px}
 .cite{font-size:.78em;vertical-align:super;text-decoration:none;margin-left:1px}
+.timercard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:15px}
+.timercard .tbar{flex:1;min-width:80px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
+.timercard .tbar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s linear}
+.timercard.done{opacity:.75}.timercard.done [data-tstop]{display:none}
 .pcbside{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pcbside small{color:var(--muted)}
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatthink[data-mode="auto"]::after{content:"A";position:absolute;right:2px;bottom:2px;font:700 9px/1 system-ui;color:var(--accent)}
@@ -1179,6 +1183,8 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.choices) notes += `<div class="bar choices" style="margin-top:8px;flex-wrap:wrap">${a.choices.map(c => `<button class="ghost small" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+      if (a.timer) notes += `<div class="timercard" data-end="${Math.round((a.timer_from + a.timer) * 1000)}" data-total="${a.timer}">⏲️ <b class="tleft">…</b><div class="tbar"><i></i></div><button class="ghost small" data-tstop>Stop</button></div>`;
       if (a.permission) notes += `<div class="bar permask" style="margin-top:8px"><button class="small" data-permit="once" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">✅ Allow once</button><button class="ghost small" data-permit="always" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Always allow</button><button class="ghost small" data-permit="deny" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Deny</button></div>`;
       if (a.connector && !a.writing) notes += `<div class="fix">🔌 From your ${esc(a.connector)}</div>`;
       if (a.skills && a.skills.length && !a.writing) notes += `<div class="fix">🧩 Used: ${a.skills.map(esc).join(', ')}</div>`;
@@ -2162,6 +2168,31 @@ async function loadConnectors() {
   $('connlist').querySelectorAll('[data-connperm]').forEach(x => x.onchange = async () => { await post('/api/connectors', {action: 'set', arg: {id: x.dataset.connperm, perm: x.value}}); toast('🔌 Saved'); });
   $('connlist').querySelectorAll('[data-connurl]').forEach(x => x.onchange = async () => { try { await post('/api/connectors', {action: 'set', arg: {id: x.dataset.connurl, url: x.value}}); toast('🔌 Saved'); } catch (e) { toast('⚠️ ' + e.message); loadConnectors(); } });
 }
+
+// ---------------------------------------------------------------- "which one do you mean?" buttons, and ⏲️ timers
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-choice]');
+  if (c) { c.closest('.choices').querySelectorAll('button').forEach(x => x.disabled = true); $('chatin').value = 'What is ' + c.dataset.choice + '?'; growBox(); sendChat(false); return; }
+  const t = e.target.closest('[data-tstop]');
+  if (t) { const card = t.closest('.timercard'); store.set('timerdone:' + card.dataset.end, '1'); card.classList.add('done'); card.querySelector('.tleft').textContent = 'Stopped'; }
+});
+function ring() {
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(at => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + 0.2); }); } catch (e) {}
+}
+function tickTimers() {
+  document.querySelectorAll('.timercard:not(.done)').forEach(card => {
+    const end = +card.dataset.end, left = Math.max(0, Math.round((end - Date.now()) / 1000)), total = +card.dataset.total || 1;
+    if (store.get('timerdone:' + end)) { card.classList.add('done'); card.querySelector('.tleft').textContent = left ? 'Stopped' : "⏰ Time's up!"; return; }
+    const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
+    card.querySelector('.tleft').textContent = left ? (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0') + ' left' : "⏰ Time's up!";
+    card.querySelector('.tbar i').style.width = (100 * (1 - left / total)) + '%';
+    if (!left) { card.classList.add('done'); store.set('timerdone:' + end, '1');
+      if (Date.now() - end < 60000) { ring(); toast("⏰ Time's up!"); } }   // (only if it ran out just now, not an old timer)
+  });
+}
+setInterval(tickTimers, 1000);
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

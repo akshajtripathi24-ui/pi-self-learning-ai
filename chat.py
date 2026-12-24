@@ -32,6 +32,7 @@ import pcb
 import research
 import skills as skillslib
 import connectors as connlib
+import assist
 import tempfile
 import threed
 import mathengine
@@ -1415,6 +1416,38 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                quick = None                                       # ⏲️ timers, ✅ the to-do list, and "which one do you mean?"
+                if (tm := assist.timer(q)):
+                    quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],
+                             "timer_from": time.time()}
+                elif (td := assist.todo(q)):
+                    owner = chat.get("owner")
+                    with self.lock:
+                        mem = self.memory.setdefault(owner, {"on": True, "items": []})
+                        items = mem.setdefault("todo", [])
+                        kind, what = td
+                        if kind == "add":
+                            items.append({"text": what[:120], "time": time.time()})
+                            text = "✅ Added **%s** to your to-do list (%d thing%s on it)." % (what, len(items), "" if len(items) == 1 else "s")
+                        elif kind == "done":
+                            keep = [i for i in items if what.lower() not in i["text"].lower()]
+                            text = ("☑️ Crossed off **%s**." % what if len(keep) < len(items) else "**%s** isn't on your to-do list." % what)
+                            mem["todo"] = items = keep
+                        elif kind == "clear":
+                            mem["todo"] = items = []
+                            text = "🧹 Your to-do list is empty now."
+                        else:
+                            text = ("Your to-do list:\n" + "\n".join("- ☐ %s" % i["text"] for i in items)) if items else "Your to-do list is empty."
+                        self._save_memory(owner)
+                    quick = {"a": text, "todo": True}
+                elif (cl := assist.clarify(q)) and not history:
+                    quick = {"a": cl[0], "choices": cl[1]}
+                if quick:
+                    with self.lock:
+                        msg["answers"].append(dict(quick, q=q, writing=False, confidence=None, skill_made=True))
+                        chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
                 made_skill = skillslib.from_chat(q)                # 🧩 "make a skill called Worksheet: 10 questions..."
                 if made_skill:
                     owner = chat.get("owner")

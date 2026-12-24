@@ -1100,3 +1100,15 @@ Guide: [19-thinking.md](19-thinking.md).
 - On a phone and a computer, with no errors.
 
 **Not tested:** with the real projects running on the Pi. The smart home isn't a connector yet (it has its own login).
+
+### 104. "Which one do you mean?", timers and a to-do list
+**New:**
+- **Clarifying questions with buttons.** "What is Mercury?" asks: Mercury the planet, the chemical element or the Roman god? Tap one to get the answer. 16 words with very different meanings are covered (Python, Apple, Amazon, Mars, Turkey, cell, current…). It only asks when the question gives no clue: "what is mercury in a thermometer?" doesn't ask.
+- **⏲️ Timers.** "Set a timer for 5 minutes" (or "1 hour and 30 minutes", "half an hour") shows a countdown with a progress bar. When it's done, it rings and says "⏰ Time's up!". It works from the time it was set, so it's right even after reloading the page.
+- **✅ A to-do list.** "Add science homework to my to-do list", "what's on my to-do list?", "done with science homework", "clear my to-do list". It's kept with your memory, encrypted.
+
+None of these use the AI model, so they answer straight away.
+
+**Problem:** the to-do list showed "• [ ] milk" instead of a box. **Fix:** ☐ instead.
+
+**Tested:** on a phone and a computer, with no errors. "What is Mercury?" → tapped "the planet" → an answer about the planet. A 4-second timer said "⏰ Time's up!" after 6 seconds, with the ring. Add, list and cross off all worked.
