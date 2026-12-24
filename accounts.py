@@ -416,6 +416,40 @@ class Accounts:
                 self.on_logout(aid)
         return s if s and s["expires"] > time.time() else None
 
+    def seen(self, sid, user_agent):
+        """Notes which device a session is (from the browser's name) and when it was last used."""
+        s = self.sessions.get(str(sid or ""))
+        if s is not None:
+            s["last"] = time.time()
+            if "device" not in s:
+                ua = user_agent or ""
+                os_ = next((n for k, n in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"), ("Mac OS", "Mac"),
+                                           ("CrOS", "Chromebook"), ("Linux", "Linux")) if k in ua), "a device")
+                br = next((n for k, n in (("Edg/", "Edge"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari")) if k in ua), "a browser")
+                s["device"], s["since"] = "%s on %s" % (br, os_), time.time()
+
+    def devices(self, sid):
+        """📱 This account's signed-in devices (no session ids are shown, just a short tag)."""
+        with self.lock:
+            me = self.sessions.get(str(sid or ""))
+            if not me or me.get("guest"):
+                return []
+            return sorted(({"tag": hashlib.sha256(k.encode()).hexdigest()[:8], "device": v.get("device", "a device"), "since": v.get("since"),
+                            "last": v.get("last"), "this": k == sid} for k, v in self.sessions.items() if v["aid"] == me["aid"]),
+                          key=lambda d: (not d["this"], -(d["last"] or 0)))
+
+    def sign_out_device(self, sid, tag):
+        """Signs out one other device (or all others with tag "others"). Your own session stays."""
+        with self.lock:
+            me = self.sessions.get(str(sid or ""))
+            if not me:
+                return 0
+            gone = [k for k, v in self.sessions.items() if v["aid"] == me["aid"] and k != sid and
+                    (tag == "others" or hashlib.sha256(k.encode()).hexdigest()[:8] == tag)]
+            for k in gone:
+                self.sessions.pop(k)
+            return len(gone)
+
     def logout(self, sid):
         with self.lock:
             s = self.sessions.pop(str(sid or ""), None)
@@ -440,7 +474,7 @@ class Accounts:
         p = self.profile(s)
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
-                "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""),
+                "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""),
                 "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
@@ -456,6 +490,8 @@ class Accounts:
             p["about"] = str(changes["about"] or "").strip()[:400]
         if "prefs" in changes:                               # how you like answers (followed in every chat)
             p["prefs"] = str(changes["prefs"] or "").strip()[:400]
+        if "extra_system" in changes:                        # ⚙️ advanced: extra instructions for every answer
+            p["extra_system"] = str(changes["extra_system"] or "").strip()[:800]
         if "nickname" in changes:                            # what the AI calls you
             p["nickname"] = " ".join(str(changes["nickname"] or "").split())[:30]
         if "pronouns" in changes:

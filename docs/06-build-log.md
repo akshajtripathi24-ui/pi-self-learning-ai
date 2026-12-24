@@ -1399,3 +1399,45 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
 - On a phone and a computer, with no errors: saving the profile, the health card, Settings search (3 cards for "password", and a "no match" note), the password meter (Very weak → Very strong), memory search and export, Download my data (a file with 10 sections), video mode blurring the email in Settings and an email in a chat, high contrast, the greeting, the recent questions, and the phone-number warning (the text stays in the box if you cancel).
 - The streak was checked for 5 cases, and the fun messages for 5, 14, 22 and 30 seconds.
 - The client and the terminal chat were checked with the real AI.
+
+### 122. Big batch: 29 features (makers the AI writes and Python checks, and chat and settings extras)
+**New:**
+- **13 makers**, in [07-chat.md](07-chat.md):
+  - compare options in a table
+  - estimates with a range
+  - mind maps and flowcharts drawn by Python
+  - quizzes you can take
+  - flashcards, with a CSV for Anki or Quizlet
+  - notes and flashcards from a chat
+  - lesson plans whose minutes add up
+  - YouTube scripts (timed by Python), descriptions and tags (checked against YouTube's limits), and thumbnail text
+- **16 more:** reactions, pins, templates, today's fact, /grammar /formal /shorter /simpler, deleting several chats, an answer-ready sound and notification, creativity and extra instructions, a signed-in devices list with signing out, signing out after time away, the model's context size, a help page, a first-time tour and loading placeholders.
+
+**Problems found while testing (all fixed):**
+1. **The flowchart's "no" arrow pointed at the wrong step.** When Python added a missing Start box, every step moved down one, but the targets didn't.
+2. **"Compare Arduino Uno and ESP32" invented specs** ("512 KB Flash, 32 KB RAM"; it's 32 KB and 2 KB). It's now told to describe in words, not numbers. A later run still called the Uno "32-bit" (it's 8-bit), so every compare table says to check the facts.
+3. **An estimate said "about 0.19 basketballs fit in a school bus".** Python now rejects a "how many" answer below 1, tries once more, and otherwise says it couldn't. Even then, the AI's sizes were far off (a bus of 150,000 cubic feet; it's about 2,000), so the answer now says plainly to **check each assumption**.
+4. **Five flashcards had the same answer** ("greater than 1"). Repeated answers are now left out.
+5. **The lesson plan's JSON was cut off** (not enough room), so it quietly fell back to a normal answer. Fixed with more room.
+6. **"Turn this chat into notes" crashed twice:** all the makers' instructions were built at once, and two of them broke for a chat (no number, no topic). Now only the one needed is built.
+7. **The page didn't load at all**, after one apostrophe in the tour text. Every change to the page is now checked to parse before testing.
+8. **A clash between two variables** called `selecting` would have broken the chat list. Renamed.
+9. **/formal answered the text instead of rewriting it** ("I would be happy to assist you…"), and in Study mode it gave a "hint". Rewrites now skip modes and answering completely, keep the same person speaking (with an example), and try again if the rewrite starts offering help.
+10. **/grammar left "me and him went"** as it was. It now gives "he and I went".
+
+**Honest notes:**
+- The mind map and flowchart are drawn exactly, but the AI picks what's in them (one called the Sun a "giant star"), so they say to check the facts.
+- The sound and the desktop notification can't be heard or seen in the test browser. The "✅ Answer ready" tab title was checked.
+
+**Tested** with the real AI and on a phone and a computer, with no errors:
+- **Makers:**
+  - A 5-question quiz scored an answer.
+  - Notes from a chat became a Word file, and flashcards became a CSV.
+  - A 45-minute lesson plan added up.
+  - The YouTube tags came to exactly 500 characters.
+- **Chat and settings:**
+  - The extra instruction "end with BEEP" was followed, and the creativity setting was saved.
+  - A 🎉 reaction and a 📌 pin were saved.
+  - The tour, help, templates and today's fact (from self-training) all showed.
+  - Deleting 2 chats at once worked, and signing out another device made it sign in again.
+  - Being away a pretend 16 minutes signed it out.

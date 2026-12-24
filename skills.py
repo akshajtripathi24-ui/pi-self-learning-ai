@@ -94,7 +94,8 @@ def note(used):
 # ---------------------------------------------------------------- your own slash commands (feature 658)
 # A command is {"name": "spell", "prompt": "Check the spelling of: {input}"}. Typing "/spell my sentense" sends
 # "Check the spelling of: my sentense". Without {input} in the prompt, what you type after it is added at the end.
-RESERVED = {"wiki", "math", "quiz", "image", "draw", "explain", "summarize", "translate", "agent", "skill", "command", "commands"}
+RESERVED = {"wiki", "math", "quiz", "image", "draw", "explain", "summarize", "translate", "agent", "skill", "command", "commands",
+            "grammar", "formal", "shorter", "simpler"}
 MAX_COMMANDS = 30
 CMD_CREATE = re.compile(r"^\s*/(?:new)?command\s+/?([A-Za-z][A-Za-z0-9-]{1,19})\s*[:=]\s*(.{3,500})$", re.S)
 

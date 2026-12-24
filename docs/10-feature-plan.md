@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 412 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 441 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -172,7 +172,7 @@ It trains itself, and something always checks its work.
 106. **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
 107. ✅ **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
 108. **Reading the whole section,** not just the first sentence, for numbers.
-109. **Error bars on estimates,** like "about 8 to 9 billion people".
+109. ✅ **Error bars on estimates,** like "about 8 to 9 billion people".
 110. ✅ **Honest model card note:** exactly which checks ran for each answer.
 
 ## C. 🎨 Making images (111–150)
@@ -193,7 +193,7 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 124. **Sketch pad:** draw a rough shape in the browser, and it turns it into a picture.
 125. **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
 126. **Chat title images:** an optional small picture for each chat.
-127. **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
+127. ✅ **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
 128. ✅ **Chart maker:** bar, line and pie charts from data, exact.
 129. **Thumbnail helper:** YouTube-style layouts with big text over a picture.
 130. **Text on pictures:** exact text added afterward, since image AIs spell badly.
@@ -266,7 +266,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 192. ✅ **Continue button** when an answer gets cut off.
 193. ✅ **Starred chats** at the top of the list.
 194. **Chat folders.**
-195. **Pinned messages** inside a chat.
+195. ✅ **Pinned messages** inside a chat.
 196. ✅ **Search inside a chat.**
 197. ✅ **Search all chats by words in messages,** not just titles.
 198. **Share a chat as a read-only link** on your home network.
@@ -277,9 +277,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 203. ✅ **"Answered in 12 s" speed stat** under each answer.
 204. ✅ **Stop and keep editing:** stop, fix your question and resend.
 205. ✅ **Quick replies:** "Explain more", "Give an example", "Make it shorter".
-206. **Rewrite tools** for your own text: fix grammar, make it formal, make it shorter.
+206. ✅ **Rewrite tools** for your own text: fix grammar, make it formal, make it shorter.
 207. ✅ **Summarize this chat.**
-208. **Turn a chat into notes or flashcards.**
+208. ✅ **Turn a chat into notes or flashcards.**
 209. ✅ **Quiz me** on what we talked about.
 210. ✅ **Study mode:** it asks you questions and gives hints instead of answers (learn, don't copy).
 211. ✅ **Homework helper mode** that explains steps instead of just giving answers.
@@ -294,16 +294,16 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 220. ✅ **Slash commands:** /image, /math, /wiki, /code and /quiz.
 221. ✅ **Keyboard shortcuts:** Enter to send, Shift+Enter for a new line, Ctrl+K for search.
 222. ✅ **Message queue:** type your next question while it's still answering.
-223. **Notifications** when a long answer or picture is ready.
+223. ✅ **Notifications** when a long answer or picture is ready.
 224. ✅ **Read-aloud upgrade** with better voices (see Voice).
-225. **Emoji reactions** on answers.
+225. ✅ **Emoji reactions** on answers.
 226. ✅ **Feedback notes:** say why you liked or disliked an answer.
 227. **Model picker:** ⚡ Fast (small brain) or 🧠 Smart (4B brain).
-228. **Temperature control** in settings for advanced users.
-229. **System prompt editor** for advanced users.
-230. **Chat templates:** start a chat set up for a task.
+228. ✅ **Temperature control** in settings for advanced users.
+229. ✅ **System prompt editor** for advanced users.
+230. ✅ **Chat templates:** start a chat set up for a task.
 231. ✅ **Welcome screen** with example questions.
-232. **Daily fact** on the welcome screen, checked from Wikipedia.
+232. ✅ **Daily fact** on the welcome screen, checked from Wikipedia.
 233. ✅ **Recently asked** questions list.
 234. ✅ **Undo delete** for 10 seconds.
 235. ✅ **Chat statistics:** questions asked, words, topics.
@@ -316,7 +316,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 240. ✅ **Plan first:** for big tasks it writes a plan, then does each step.
 241. **Step checker:** each step of a plan is checked before the next.
 242. **Break down hard problems** into smaller questions.
-243. **Compare options** in a table with pros and cons.
+243. ✅ **Compare options** in a table with pros and cons.
 244. **Logic puzzles helper** with a Python solver for exact answers.
 245. **Chess and checkers move checker** with a real game engine for exactness.
 246. ✅ **Sudoku solver** that is exact, with explained steps.
@@ -326,7 +326,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 250. ✅ **Geometry helper:** areas, volumes and angles, exact.
 251. ✅ **Statistics helper:** mean, median and standard deviation on your data.
 252. ✅ **Graph a function:** draws y = x² and others accurately.
-253. **Estimate mode:** Fermi estimates with clear assumptions.
+253. ✅ **Estimate mode:** Fermi estimates with clear assumptions.
 254. **"Show your work"** for every reasoning answer.
 255. **Reasoning check:** a second pass looks for mistakes in the steps.
 256. ✅ **Counterexample finder** for "is this always true?".
@@ -365,8 +365,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 287. ✅ **CSV to chart.**
 288. ✅ **Word counter and reading time.**
 289. ✅ **Citation maker** in MLA and APA styles from a Wikipedia source.
-290. **Flashcard maker** with export.
-291. **Mind-map maker.**
+290. ✅ **Flashcard maker** with export.
+291. ✅ **Mind-map maker.**
 292. ✅ **Timeline maker** from dates in an answer.
 293. **Map pins** for places, with OpenStreetMap and no Google.
 294. ✅ **Tool picker:** it chooses the right tool by itself.
@@ -447,13 +447,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 363. **Arduino sketch artifacts** with a pin diagram.
 364. ✅ **Slide maker:** simple presentations from an outline.
 365. **Worksheet maker** with an answer key.
-366. **Quiz maker** you can take in the panel.
-367. **Flashcard deck artifacts.**
-368. **Lesson plan maker.**
+366. ✅ **Quiz maker** you can take in the panel.
+367. ✅ **Flashcard deck artifacts.**
+368. ✅ **Lesson plan maker.**
 369. **Story artifacts** with chapters.
-370. **Script writer** for your YouTube videos, in your style.
-371. **Video description and tags helper.**
-372. **Thumbnail text ideas.**
+370. ✅ **Script writer** for your YouTube videos, in your style.
+371. ✅ **Video description and tags helper.**
+372. ✅ **Thumbnail text ideas.**
 373. **Artifact gallery.**
 374. ✅ **Export artifacts** as files.
 375. **Share artifacts** on your home network.
@@ -488,7 +488,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 400. ✅ **Sidebar that collapses.**
 401. ✅ **Phone-friendly layout,** checked on many screen sizes.
 402. ✅ **Installable app (PWA),** like your Akshaj Tech app.
-403. **Loading skeletons** instead of blank screens.
+403. ✅ **Loading skeletons** instead of blank screens.
 404. ✅ **Friendly error messages** that say what to do.
 405. ✅ **Accessibility:** big text option, screen-reader labels and high contrast.
 406. **Keyboard navigation** everywhere.
@@ -497,8 +497,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 409. ✅ **Color themes.**
 410. ✅ **Status light:** shows if the Pi is busy, training or ready.
 411. ✅ **Pi health card:** temperature, memory and speed.
-412. **Onboarding tour** for new users.
-413. **Help page** inside the app.
+412. ✅ **Onboarding tour** for new users.
+413. ✅ **Help page** inside the app.
 414. ✅ **"What's new" page** with each version.
 415. ✅ **Tooltips** on every button.
 416. ✅ **Empty states** with helpful tips.
@@ -508,13 +508,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 420. **Profile cards.**
 421. ✅ **Chat list grouped by date** (Today, Yesterday, Last week).
 422. **Drag to reorder** starred chats.
-423. **Multi-select** to delete or move chats.
+423. ✅ **Multi-select** to delete or move chats.
 424. ✅ **Smooth scrolling** that follows new text.
 425. ✅ **"Jump to latest"** button.
 426. ✅ **Responsive images** in chat.
 427. **Right-to-left language support.**
 428. ✅ **Offline page** when the Pi is unreachable.
-429. **Sound effects,** off by default.
+429. ✅ **Sound effects,** off by default.
 430. ✅ **Fun loading messages** while the Pi thinks.
 
 ## M. 🏷️ "Real AI model" platform (431–460)
@@ -538,7 +538,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 448. **Version picker:** try an older version.
 449. **Model sizes:** Fast, Smart and Image, each with its own card.
 450. ✅ **Token counter** like big AIs.
-451. **Context window info.**
+451. ✅ **Context window info.**
 452. ✅ **Speed stats** (tokens per second).
 453. **System requirements page.**
 454. ✅ **Install script** for another Pi 5.
@@ -559,9 +559,9 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 467. ✅ **No real-people images.**
 468. ✅ **Private info guard:** warns before you type addresses or phone numbers.
 469. ✅ **Guest mode** stays (nothing saved).
-470. **Auto-lock** after time away.
+470. ✅ **Auto-lock** after time away.
 471. **Login alerts** for new devices.
-472. **Session list:** see and sign out other devices.
+472. ✅ **Session list:** see and sign out other devices.
 473. ✅ **Two-step verification** stays and improves.
 474. ✅ **Password strength meter.**
 475. ✅ **Delete my account and data** button.

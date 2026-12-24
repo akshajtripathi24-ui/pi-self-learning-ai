@@ -15,6 +15,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import glob
 import json
+import urllib.request
 import traceback
 import shutil
 import secrets
@@ -515,6 +516,13 @@ def pi_health(lab):
         except Exception:
             pass
     out["model"], out["speed"] = lab.bot.llm.model_name, lab.bot.llm.speed
+    try:                                                     # 📏 how much the model can read at once (llama.cpp tells us)
+        if getattr(lab.bot.llm, "backend", "") == "llamacpp":
+            with urllib.request.urlopen(lab.bot.llm.url() + "/props" + ("?model=fast" if getattr(lab.bot.llm, "router", None) else ""), timeout=3) as r:
+                pr = json.load(r)
+            out["context"] = (pr.get("default_generation_settings") or {}).get("n_ctx") or pr.get("n_ctx")
+    except Exception:
+        pass
     return out
 
 
@@ -547,7 +555,10 @@ class Handler(BaseHTTPRequestHandler):
     def _who(self):
         """The signed-in account, or None."""
         lab = self.lab
-        return lab.accounts.session(self._sid()) if lab.accounts else None
+        s = lab.accounts.session(self._sid()) if lab.accounts else None
+        if s:
+            lab.accounts.seen(self._sid(), self.headers.get("User-Agent"))   # (for the 📱 signed-in devices list)
+        return s
 
     def _need_login(self):
         return self._send(401, {"error": "Please sign in first.", "login": True})
@@ -950,6 +961,7 @@ class Handler(BaseHTTPRequestHandler):
                                         style=str(body.get("style", "normal")), length=str(body.get("length", "medium")),
                                         mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")),
                                         project=str(body.get("project")) if body.get("project") else None, think="auto" if body.get("think") == "auto" else bool(body.get("think")),
+                                        temperature=body.get("temperature") if isinstance(body.get("temperature"), (int, float)) else None,
                                         think_budget=str(body.get("think_budget") or "medium"),
                                         allow=[str(x) for x in body.get("allow") or []][:4] if isinstance(body.get("allow"), list) else [])
                 except ValueError as e:
@@ -965,6 +977,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/chat/react":                     # 😀 an emoji reaction on an answer
+                try:
+                    ok = lab.chat.react(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("index", -1)), str(body.get("emoji", "")))
+                except (TypeError, ValueError):
+                    ok = False
+                return self._send(200 if ok else 400, {"ok": ok})
+            if path == "/api/chat/pin":                       # 📌 pin a message to the top of its chat
+                try:
+                    ok = lab.chat.pin(me, str(body.get("chat", "")), float(body.get("time", 0)))
+                except (TypeError, ValueError):
+                    ok = False
+                return self._send(200 if ok else 400, {"ok": ok})
             if path == "/api/chat/lookup":
                 return self._send(200, {"ok": lab.chat.set_lookup(me, str(body.get("chat", "")), bool(body.get("on")))})
             if path == "/api/chat/regenerate":
@@ -1071,6 +1095,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"styles": lab.chat.style_action(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/devices":                        # 📱 signed-in devices, and signing out the others
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                if body.get("signout"):
+                    n = lab.accounts.sign_out_device(self._sid(), str(body["signout"]))
+                    return self._send(200, {"signed_out": n, "devices": lab.accounts.devices(self._sid())})
+                return self._send(200, {"devices": lab.accounts.devices(self._sid())})
             if path == "/api/schedules":                      # ⏰ your scheduled tasks and reminders
                 s_ = self._who()
                 if not s_:

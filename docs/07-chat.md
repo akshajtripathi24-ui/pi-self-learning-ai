@@ -119,3 +119,28 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 - **🩺 Pi health:** temperature, memory, how busy it is, disk space, time switched on, and the AI model's speed.
 - **🔑 Password strength meter** wherever you pick a new password.
 - **Fun messages** when an answer takes more than 12 seconds.
+
+## Makers: the AI writes, Python checks (build log #122)
+| Ask | You get | What Python checks |
+|---|---|---|
+| "compare Arduino Uno and ESP32" | A pros-and-cons table and a verdict | That every option you named is in it |
+| "estimate how many basketballs fit in a school bus" | The assumptions, the answer and a range | The arithmetic, and that a "how many" answer isn't nonsense (below 1). **Check the assumptions**: small AIs are bad at sizes |
+| "make a mind map about the solar system", "make a flowchart of …" | A picture | Draws it exactly, and fixes the flowchart's start, end and "no" arrows |
+| "make a 5 question quiz about volcanoes" | A quiz you take with ▶ Open: it marks each answer and keeps score | 4 different choices and a real answer for every question |
+| "make 10 flashcards about simple machines" | Flip cards (▶ Open), and a CSV file for Anki or Quizlet | No repeated cards or repeated answers |
+| "turn this chat into notes" / "… into flashcards" | Notes (plus a Word file), or flashcards | Only uses what's in the chat |
+| "make a lesson plan about photosynthesis for 45 minutes" | Objectives, a timed table and materials | The minutes add up to 45 |
+| "write a script for my video about …, about 3 minutes long" | Hook, sections, outro (in your ✍️ style if you picked one) | Times it at about 150 words a minute |
+| "description and tags for my video about …" | Titles, a description and tags | YouTube's limits: 100-character titles, 500 characters of tags, repeats removed |
+| "thumbnail text ideas for my video about …" | 5 short ideas | 5 words or fewer, so it reads in a second |
+
+## More chat features
+- **😀 Reactions** on answers, and **📌 pins** (pinned messages show at the top of the chat).
+- **🗂️ Templates** and **💡 today's fact** (one the self-training checked) on the welcome screen.
+- **Rewrite your own text:** `/grammar`, `/formal`, `/shorter`, `/simpler`. They only rewrite it, never answer it.
+- **☑️ Select** in the chat list, to delete several chats at once.
+- Settings → Appearance: a **🔈 sound** and a **🔔 notification** when an answer is ready (both off by default).
+- Settings → **⚙️ Advanced**: **creativity (temperature)** and **extra instructions** for every answer.
+- Settings → **📱 Signed-in devices**: sign out the others, and **sign out after time away**.
+- The 🩺 health card shows how much the model can read at once (its context).
+- **❓ Help** on the About page, and a short **tour** the first time.

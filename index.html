@@ -289,6 +289,15 @@ body.art-full .artpanel{width:100vw}
 body.videomode .priv,body.videomode .privbox{filter:blur(6px);user-select:none}
 body.contrast{--muted:var(--text)}body.contrast .card,body.contrast .bubble,body.contrast input,body.contrast textarea,body.contrast select{border-color:var(--text)!important;border-width:2px}
 body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
+.reacts{display:inline-flex;gap:2px}.reactadd{opacity:.6}
+#pinbar{padding:6px 16px;font-size:13px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 7%,transparent);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pinbar a{margin:0 2px}.bubble.pinned{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 50%,transparent)}.bubble.flash{outline:3px solid var(--accent)}
+.dailyfact{font-size:14px;margin:12px auto 0;max-width:560px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.pickrow{display:flex;gap:8px;align-items:center;cursor:pointer}
+#tourbox{position:fixed;z-index:80;left:50%;bottom:110px;transform:translateX(-50%);width:min(380px,calc(100vw - 24px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#tourbox p{margin:6px 0 10px}
+.skel{border-radius:10px;height:54px;margin:10px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--text) 6%,transparent) 25%,color-mix(in srgb,var(--text) 12%,transparent) 50%,color-mix(in srgb,var(--text) 6%,transparent) 75%);background-size:200% 100%;animation:skel 1.2s infinite linear}
+@keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 .thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -379,6 +388,7 @@ body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
   <div class="sidechats" id="sidechats">
     <div class="sidelabel">Your chats</div>
     <input type="text" id="chatsearch" placeholder="Search chats" aria-label="Search your chats">
+    <div class="bar" style="margin:4px 0;gap:6px"><button class="ghost small" id="chatselect" type="button">☑️ Select</button><button class="small hide" id="chatdelsel" type="button" style="background:var(--bad)">🗑️ Delete selected</button></div>
     <div id="chatlist"></div>
     <p class="note hide" id="chatguest">👻 <b>Guest mode:</b> nothing is saved. When you close the website, these chats are deleted.</p>
     <details class="opts"><summary>⚙️ Chat options</summary>
@@ -537,6 +547,8 @@ body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
     </div>
     <div class="row"><div><label for="thinkbudget">🤔 Thinking budget</label><select id="thinkbudget"><option value="short">Short (about a minute on a Pi)</option><option value="medium" selected>Medium (2 to 3 minutes)</option><option value="long">Long (5 minutes or more)</option></select></div></div>
     <div class="check"><input type="checkbox" id="apmotion"><label for="apmotion" style="margin:0">Turn off animations</label></div>
+    <div class="check"><input type="checkbox" id="apsound"><label for="apsound" style="margin:0">🔈 A soft sound when an answer is ready</label></div>
+    <div class="check"><input type="checkbox" id="apnotify"><label for="apnotify" style="margin:0">🔔 A notification when an answer is ready and you're on another tab</label></div>
     <div class="check"><input type="checkbox" id="apcontrast"><label for="apcontrast" style="margin:0">High contrast (stronger colours and borders, underlined links)</label></div>
     <div class="check"><input type="checkbox" id="apvideo"><label for="apvideo" style="margin:0">🎥 Video-friendly mode: blur emails, phone numbers, map coordinates and keys, for screen recordings</label></div>
     <p class="muted" style="font-size:12px;margin-top:10px">💡 Install Pi AI as an app: on a phone, use your browser's "Add to Home Screen". On a laptop, use the install button in the address bar.</p>
@@ -600,6 +612,24 @@ body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
     <div class="err" id="set2famsg"></div>
   </section>
   <section class="card setcard">
+    <h2>⚙️ Advanced</h2>
+    <label for="aptemp">🌡️ Creativity (temperature) for answers</label>
+    <select id="aptemp"><option value="">Automatic (recommended)</option><option value="0.1">0.1: very careful and repeatable</option><option value="0.4">0.4: careful</option><option value="0.7">0.7: more varied</option><option value="1.0">1.0: very creative (more mistakes)</option></select>
+    <p class="muted" style="font-size:12px;margin:4px 0 10px">Looked-up facts always stay careful (0.3 or less), whatever you pick.</p>
+    <label for="setextra">Extra instructions for every answer (like a system prompt)</label>
+    <textarea id="setextra" class="field" rows="3" maxlength="800" placeholder="like: Always end with one question to check I understood."></textarea>
+    <details class="codefold"><summary>See Pi AI's own instructions</summary><p class="muted" style="font-size:13px">Every answer starts with Pi AI's built-in instructions: be a friendly helper for a student, answer directly in a few sentences, say when it isn't sure, don't make up facts about people, today's date, and what your Settings say (your name, interests, preferences and these extra instructions). Your extra instructions are added at the end, and can't switch off the safety rules.</p></details>
+    <div class="bar"><button id="setextrasave" class="small">Save</button></div><div class="err" id="setextramsg"></div>
+  </section>
+  <section class="card setcard">
+    <h2>📱 Signed-in devices</h2>
+    <p class="muted" style="margin-top:-4px">Where you're signed in right now. Sign out any you don't recognise, then change your password.</p>
+    <div id="devlist" class="muted">…</div>
+    <div class="bar"><button class="ghost small hide" id="devothers">Sign out all other devices</button></div>
+    <label for="apidle" style="margin-top:12px">🔒 Sign out after time away (on this device)</label>
+    <select id="apidle"><option value="">Never</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
+  </section>
+  <section class="card setcard">
     <h2>🩺 Pi health</h2>
     <p class="muted" style="margin-top:-4px">How your Raspberry Pi is doing right now. Over 80 °C, it slows itself down to cool off.</p>
     <div id="healthbox" class="muted">…</div>
@@ -622,6 +652,15 @@ body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
 
 <!-- ============================================================ part 2: the self-quizzing chatbot -->
 <main id="page-about" class="hide">
+  <section class="card full" id="helpcard">
+    <h2>❓ Help</h2>
+    <details class="codefold"><summary>How do I ask something?</summary><p>Type in the box at the bottom and press Enter (Shift + Enter for a new line). Type <b>/</b> to see commands like /wiki, /quiz, /agent, /grammar and your own. Attach files and pictures with 📎, or talk with 🎤.</p></details>
+    <details class="codefold"><summary>How do I know an answer is right?</summary><p>Each answer has a label: ✅ Checked (Python worked it out, or it matched the sources), 🔁 From checked facts, 🔌 From your project, 🟡 From memory (the AI's own knowledge: double-check it) or ⚠️ Double-check. 📚 at the top of a chat lists everything it read.</p></details>
+    <details class="codefold"><summary>Why is it slow sometimes?</summary><p>It runs on a Raspberry Pi. Short questions take seconds; long writing, thinking 🤔, pictures and files can take minutes. Settings → 🩺 Pi health shows how hard the Pi is working. Turning 🔎 off for a chat skips looking things up.</p></details>
+    <details class="codefold"><summary>What can it make?</summary><p>Word, PDF, slides, spreadsheets, e-books, pictures, 3D models, circuit boards, quizzes you can take, flashcards (with a file for Anki or Quizlet), mind maps, flowcharts, graphs, lesson plans, study plans and YouTube scripts. Ask for any of them in plain words.</p></details>
+    <details class="codefold"><summary>Is my stuff private?</summary><p>Everything stays on your Pi, locked with your password. Settings has 🎥 video-friendly mode (blurs private info), 📱 signed-in devices, ⬇️ download my data and deleting your account.</p></details>
+    <p class="muted">More: the <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/tree/main/docs" target="_blank" rel="noopener">guides on GitHub</a>. <a href="#" id="tourstart">Show the tour again</a></p>
+  </section>
   <section class="card full">
     <h2>ℹ️ Pi AI <span class="pill" id="abver" style="margin-left:auto">2.0</span></h2>
     <p class="muted" style="margin-top:-4px">A self-learning AI that runs on a Raspberry Pi 5, built by Akshaj as a student project. It's honest about what it is: a small open AI model, plus a lot of checking.</p>
@@ -830,6 +869,7 @@ body.contrast a{text-decoration:underline}body.contrast .muted{opacity:1}
 
 <!-- ============================================================ part 4: talk to the AI -->
 <main id="page-chat" class="hide chatpage">
+  <div id="pinbar" class="hide"></div>
   <div class="chathead"><b id="chattitle">New chat</b><span class="model hide" id="chatproj"></span><span class="model" id="chatmodel">not connected yet</span><span style="flex:1"></span>
     <button class="iconbtn" id="chatinfobtn" title="Sources and files in this chat" aria-label="Sources and files in this chat">📚</button>
     <div id="chatinfo" class="hide" role="dialog" aria-label="Sources and files in this chat"></div>
@@ -961,9 +1001,11 @@ const welcomeHtml = c => {
   const h = new Date().getHours(), who = me && me.signed_in && !me.guest ? (me.nickname || (me.name || '').split(' ')[0]) : '';
   const hello = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + esc(who) : '');
   const streak = c && c.streak >= 2 ? `<p class="streak">🔥 ${c.streak}-day learning streak</p>` : '';
+  const tpl = `<div class="recent"><p class="muted" style="margin:14px 0 6px">🗂️ Start from a template</p>${TEMPLATES.map(([ic, name], k) => `<button class="chip" data-template="${k}">${ic} ${name}</button>`).join('')}</div>`;
+  const fact = c && c.fact ? `<p class="dailyfact">💡 <b>Today's fact</b> (checked in self-training): ${esc(c.fact.q)} <b>${esc(c.fact.a)}</b>${c.fact.url ? ` <a href="${esc(c.fact.url)}" target="_blank" rel="noopener">source</a>` : ''}</p>` : '';
   const recent = c && c.recent && c.recent.length ? `<div class="recent"><p class="muted" style="margin:14px 0 6px">🕘 Recently asked</p>${c.recent.slice(0, 5).map(r => `<button class="chip" data-example="${esc(r.q)}">${esc(r.q.length > 60 ? r.q.slice(0, 58) + '…' : r.q)}</button>`).join('')}</div>` : '';
   const w = WELCOME.replace('<h2>What do you want to know?</h2>', `<p class="hello">${hello} 👋</p>${streak}<h2>What do you want to know?</h2>`);
-  return w.slice(0, -'</div>'.length) + recent + '</div>';      // (the recent questions go inside the welcome box)
+  return w.slice(0, -'</div>'.length) + fact + tpl + recent + '</div>';      // (these go inside the welcome box)
 };
 const WELCOME = `<div class="welcome"><div class="logo">🧠</div><h2>What do you want to know?</h2>
   <p>Ask anything. Pi AI fixes your spelling, checks math exactly and looks up facts, all on a Raspberry Pi.</p>
@@ -1215,7 +1257,7 @@ async function loadChat() {
   const list = c.chats.filter(x => (!q || x.title.toLowerCase().includes(q)) && x.id !== deleting);
   const listHtml = (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
     list.map((x, k) => { const g = x.starred ? '⭐ Starred' : dayGroup(x.updated), prev = k ? (list[k - 1].starred ? '⭐ Starred' : dayGroup(list[k - 1].updated)) : null;
-      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`; }).join('') +
+      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + (pickMode ? `<label class="chatitem pickrow"><input type="checkbox" class="chatpick" value="${esc(x.id)}"> ${esc(x.title)}</label>` : '') + (pickMode ? '' : `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}">${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`); }).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
   if (listHtml !== chatListHtml) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
@@ -1239,8 +1281,8 @@ async function loadChat() {
     const att = (m.files || []).length ? `<div class="fix">${m.files.map(f => `📎 <a href="/api/file?id=${f.id}">${esc(f.name)}</a>`).join(' ')}</div>` : '';
     const editable = !c.busy, k = (c.chat.offset || 0) + mi, br = (c.chat.branches || {})[k];
     const nav = br ? ` · <span class="branchnav"><a data-branch="${k}|${br.cur - 1}" class="${br.cur ? '' : 'off'}" aria-label="Earlier version">‹</a> ${br.cur + 1} / ${br.n} <a data-branch="${k}|${br.cur + 1}" class="${br.cur < br.n - 1 ? '' : 'off'}" aria-label="Later version">›</a></span>` : '';
-    const stamp = `<div class="stamp">${new Date(m.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}${m.edited ? ' · edited' : ''}${nav}${editable ? ` · <a data-edit="${k}">✏️ Edit</a>` : ''}</div>`;
-    let h = `<div class="bubble you">${esc(m.you)}${att}${stamp}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}</div>` : ''}</div>`;
+    const stamp = `<div class="stamp">${new Date(m.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}${m.edited ? ' · edited' : ''}${nav}${editable ? ` · <a data-edit="${k}">✏️ Edit</a>` : ''} · <a data-pin="${m.time}" title="${m.pinned ? 'Unpin' : 'Pin to the top of this chat'}">${m.pinned ? '📌 Pinned' : '📌'}</a></div>`;
+    let h = `<div class="bubble you${m.pinned ? ' pinned' : ''}" data-msgtime="${m.time}">${esc(m.you)}${att}${stamp}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}</div>` : ''}</div>`;
     const many = m.answers.length > 1 || m.skipped;
     h += m.answers.map((a, i) => {
       let notes = '';
@@ -1317,6 +1359,7 @@ async function loadChat() {
         return `<div class="bubble ai wide">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}<div class="fix" style="margin-top:0">🆚 Two answers this time. Which one do you like better?</div><div class="pair">${opts}</div>${notes}${regen ? `<div class="acts">${regen}</div>` : ''}</div>`;
       }
       if (a.pick && a.b) notes += `<details class="steps"><summary>🆚 You picked this answer. Show the other one</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(a.b)}</div></details>`;
+      const reacts = a.a ? `<span class="reacts">${(a.reactions || []).map(r => `<button class="act on" data-react="${m.time}|${i}|${r}" title="Take back">${r}</button>`).join('')}<button class="act reactadd" data-reactpick="${m.time}|${i}" title="Add a reaction" aria-label="Add a reaction">😀＋</button></span>` : '';
       const rate = a.a ? `<button class="act${a.rating === 'up' ? ' on' : ''}" data-rate="${m.time}|${i}|1" title="Good answer" aria-label="Good answer">👍</button><button class="act${a.rating === 'down' ? ' on' : ''}" data-rate="${m.time}|${i}|0" title="Bad answer" aria-label="Bad answer">👎</button><button class="act" data-wrong="${m.time}|${i}">✏️ That's wrong</button>` : '';
       const rated = a.fix ? `<div class="fix">✏️ You said the right answer is: ${esc(a.fix)}. The self-training checks it against Wikipedia before learning it.</div>` : '';
       copies.push(a.a);
@@ -1324,7 +1367,7 @@ async function loadChat() {
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
-      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${regen}${took}</div>`;
+      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${a.research && a.sources ? cites(md(a.a), a.sources) : md(a.a)}${a.writing ? '<span class="cursor">▌</span>' : ''}${notes}${acts}</div>`;
     }).join('');
@@ -1365,6 +1408,17 @@ async function loadChat() {
       try { await post('/api/chat/edit', {chat: chatId, text: t.trim(), index: k}); } catch (e) { $('chatstage').textContent = '⚠️ ' + e.message; }
       chatAsk++; chatLoading = false; chatHtml = ''; loadChat();
     });
+    log.querySelectorAll('[data-react]').forEach(b => b.onclick = async () => { const [t, i, e] = b.dataset.react.split('|'); await post('/api/chat/react', {chat: chatId, time: +t, index: +i, emoji: e}); chatHtml = ''; loadChat(); });
+    log.querySelectorAll('[data-reactpick]').forEach(b => b.onclick = () => {
+      const [t, i] = b.dataset.reactpick.split('|');
+      b.outerHTML = ['👍', '❤️', '😂', '🤯', '🎉', '🤔'].map(e => `<button class="act" data-react="${t}|${i}|${e}">${e}</button>`).join('');
+      log.querySelectorAll('[data-react]').forEach(x => x.onclick = async () => { const [t2, i2, e2] = x.dataset.react.split('|'); await post('/api/chat/react', {chat: chatId, time: +t2, index: +i2, emoji: e2}); chatHtml = ''; loadChat(); });
+    });
+    log.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { await post('/api/chat/pin', {chat: chatId, time: +b.dataset.pin}); chatHtml = ''; loadChat(); });
+    const pinned = msgs.filter(m => m.pinned);
+    $('pinbar').innerHTML = pinned.length ? '📌 ' + pinned.map(m => `<a href="#" data-gopin="${m.time}">${esc(m.you.split('\n')[0].slice(0, 50))}</a>`).join(' · ') : '';
+    $('pinbar').classList.toggle('hide', !pinned.length);
+    $('pinbar').querySelectorAll('[data-gopin]').forEach(a => a.onclick = e => { e.preventDefault(); const el = log.querySelector(`[data-msgtime="${a.dataset.gopin}"]`); if (el) { el.scrollIntoView({block: 'center'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500); } });
     log.querySelectorAll('[data-branch]').forEach(b => b.onclick = async () => {
       if (b.classList.contains('off')) return;
       const [k, to] = b.dataset.branch.split('|').map(Number);
@@ -1410,6 +1464,9 @@ async function loadChat() {
   $('chatpicks').textContent = (p.careful || p.creative) ? `🆚 Your picks so far: careful answers ${p.careful} · creative answers ${p.creative}` : '';
   $('chatexport').disabled = !c.chat; $('chatinfobtn').disabled = !c.chat; showUsage(c.usage);
   if (!stylesLoaded && me && me.signed_in) { stylesLoaded = true; loadStyles(); }
+  if (me && me.signed_in && !store.get('toured') && !$('tourbox')) tour(0);
+  if (wasBusy && !c.busy && c.chat) answerDone(c);        // 🔔 the answer just finished
+  wasBusy = !!(c.busy && (!c.busy_chat || c.busy_chat === chatId));
   (c.scheduled_ready || []).forEach(x => {                // ⏰ a scheduled task just ran: tell you once (and on the computer, if you allowed it)
     if (x.id === chatId || sessionStorage.getItem('schedtold:' + x.id)) return;
     sessionStorage.setItem('schedtold:' + x.id, '1');
@@ -1438,7 +1495,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkMode === 'on' ? true : thinkMode === 'auto' ? 'auto' : false, allow: allowNext.splice(0), think_budget: store.get('thinkbudget') || 'medium',
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkMode === 'on' ? true : thinkMode === 'auto' ? 'auto' : false, allow: allowNext.splice(0), think_budget: store.get('thinkbudget') || 'medium', temperature: advTemp(),
           incognito: !chatId && incognitoNext, project: chatId ? null : projectNext}); incognitoNext = false; projectNext = null; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
@@ -1689,7 +1746,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); loadHealth(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; loadHealth(); loadDevices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -2185,6 +2242,15 @@ function applyLook() {
 $('aptheme').value = store.get('theme') || '';
 $('apmotion').checked = store.get('apmotion') === '1';
 $('apmotion').onchange = () => { store.set('apmotion', $('apmotion').checked ? '1' : '0'); applyLook(); };
+['apsound'].forEach(k => { $(k).checked = store.get(k) === '1'; $(k).onchange = () => store.set(k, $(k).checked ? '1' : '0'); });
+$('apnotify').checked = store.get('apnotify') === '1';
+$('apnotify').onchange = async () => {
+  if ($('apnotify').checked && window.Notification && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { $('apnotify').checked = false; toast('Notifications are blocked in this browser.'); } }
+  store.set('apnotify', $('apnotify').checked ? '1' : '0');
+};
+$('aptemp').value = store.get('aptemp') || ''; $('aptemp').onchange = () => store.set('aptemp', $('aptemp').value);
+$('apidle').value = store.get('apidle') || ''; $('apidle').onchange = () => store.set('apidle', $('apidle').value);
+$('setextrasave').onclick = async () => { const r = await act('setextramsg', () => post('/api/me/update', {extra_system: $('setextra').value}), '✅ Saved. It applies from your next question.'); if (r) me = Object.assign(me, r); };
 ['apcontrast', 'apvideo'].forEach(k => { $(k).checked = store.get(k) === '1'; $(k).onchange = () => { store.set(k, $(k).checked ? '1' : '0'); applyLook(); chatHtml = ''; if (tab === 'chat') loadChat(); }; });
 applyLook();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -2343,7 +2409,7 @@ $('cmdadd').onclick = async () => {
 // ---------------------------------------------------------------- the "/" menu: built-in commands and yours
 let myCommands = [], slashPick = 0, cmdsLoaded = false;
 const BUILTIN_CMDS = [['wiki', 'Look it up and answer'], ['math', 'Exact math'], ['quiz', 'Quiz me with 3 questions'], ['draw', 'Make a picture'],
-  ['explain', 'Explain simply'], ['summarize', 'Summarize this'], ['translate', 'Translate this'], ['agent', 'Plan a bigger job, then do it'], ['command', 'Make your own command']];
+  ['explain', 'Explain simply'], ['summarize', 'Summarize this'], ['translate', 'Translate this'], ['agent', 'Plan a bigger job, then do it'], ['grammar', 'Fix the spelling and grammar of your text'], ['formal', 'Make your text formal'], ['shorter', 'Make your text shorter'], ['simpler', 'Make your text simpler'], ['command', 'Make your own command']];
 function slashMenu() {
   const v = $('chatin').value, m = v.match(/^\/([a-z0-9-]*)$/i), box = $('slashmenu');
   if (!m) { box.classList.add('hide'); return; }
@@ -2566,9 +2632,78 @@ async function loadHealth() {
   if (h.disk_total_gb) rows.push(['💾 Space left', `${h.disk_free_gb} of ${h.disk_total_gb} GB`]);
   if (h.uptime_h != null) rows.push(['⏱️ On for', h.uptime_h >= 24 ? `${Math.floor(h.uptime_h / 24)} days ${Math.round(h.uptime_h % 24)} h` : `${h.uptime_h} h`]);
   rows.push(['🤖 AI model', `${h.model || 'not running'}${h.speed ? ` · ${h.speed} words a second (last answer)` : ''}`]);
+  if (h.context) rows.push(['📏 Reads at once', `${h.context.toLocaleString()} tokens (about ${Math.round(h.context * 0.75).toLocaleString()} words: the question, the chat so far and any file parts all have to fit)`]);
   $('healthbox').innerHTML = `<table class="healthtab">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</table>`;
 }
 $('healthgo').onclick = loadHealth;
+
+// ---------------------------------------------------------------- 🔔 notification and 🔈 sound when an answer is ready (features 223, 429)
+let wasBusy = false;
+function answerDone(c) {
+  if (store.get('apsound') === '1') { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 660; o.frequency.setValueAtTime(880, ac.currentTime + 0.09); g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.18); } catch (e) {} }
+  if (document.hidden) {
+    document.title = '✅ Answer ready · Pi AI';
+    try { if (window.Notification && Notification.permission === 'granted' && store.get('apnotify') === '1') new Notification('Pi AI', {body: 'Your answer is ready: ' + ((c.chat && c.chat.title) || '')}); } catch (e) {}
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.title.startsWith('✅')) document.title = 'Pi AI'; });
+// ---------------------------------------------------------------- ⚙️ advanced: creativity and extra instructions (features 228, 229)
+function advTemp() { const v = store.get('aptemp'); return v === '' || v == null ? undefined : +v; }
+// ---------------------------------------------------------------- 🗂️ chat templates (feature 230)
+const TEMPLATES = [['📝', 'Essay helper', 'homework', 'Help me plan an essay about '], ['🤖', 'Fix my robot', 'robotics', 'My robot has a problem: '],
+  ['📚', 'Study for a test', 'study', 'make a study plan for my test on Friday: '], ['🎬', 'YouTube video', 'normal', 'write a script for my video about '],
+  ['🃏', 'Flashcards', 'study', 'make 10 flashcards about '], ['🧠', 'Mind map', 'normal', 'make a mind map about ']];
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-template]'); if (!t) return;
+  const [, , mode, start] = TEMPLATES[+t.dataset.template];
+  const chip = document.querySelector(`.welcome [data-mode="${mode}"]`); if (chip) chip.click();
+  $('chatin').value = start; growBox(); $('chatin').focus(); $('chatin').setSelectionRange(9e9, 9e9);
+});
+// ---------------------------------------------------------------- ☑️ select several chats to delete (feature 423)
+let pickMode = false;
+$('chatselect').onclick = () => { pickMode = !pickMode; $('chatselect').textContent = pickMode ? '✕ Cancel' : '☑️ Select'; $('chatdelsel').classList.toggle('hide', !pickMode); chatHtml = ''; chatListHtml = ''; loadChat(); };
+$('chatdelsel').onclick = async () => {
+  const ids = [...document.querySelectorAll('.chatpick:checked')].map(x => x.value); if (!ids.length) { toast('Tick the chats to delete first.'); return; }
+  if (!confirm(`Delete ${ids.length} chat${ids.length === 1 ? '' : 's'} for good?`)) return;
+  for (const id of ids) { try { await post('/api/chat/delete', {chat: id}); } catch (e) {} if (id === chatId) { chatId = null; store.set('chat', ''); } }
+  toast(`🗑️ Deleted ${ids.length} chat${ids.length === 1 ? '' : 's'}`); $('chatselect').click();
+};
+// ---------------------------------------------------------------- 📱 signed-in devices (feature 472)
+async function loadDevices() {
+  let r; try { r = await post('/api/devices', {}); } catch (e) { return; }
+  $('devlist').innerHTML = r.devices.map(d => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1">${d.this ? '✅ <b>This device</b>: ' : ''}${esc(d.device)}<br><span class="muted" style="font-size:12px">signed in ${d.since ? when(d.since) : '…'} · last used ${d.last ? when(d.last) : '…'}</span></span>${d.this ? '' : `<button class="ghost small" data-devout="${d.tag}">Sign out</button>`}</div>`).join('');
+  $('devothers').classList.toggle('hide', r.devices.length < 2);
+  $('devlist').querySelectorAll('[data-devout]').forEach(b => b.onclick = async () => { await post('/api/devices', {signout: b.dataset.devout}); toast('Signed that device out'); loadDevices(); });
+}
+$('devothers').onclick = async () => { const r = await post('/api/devices', {signout: 'others'}); toast(`Signed out ${r.signed_out} other device${r.signed_out === 1 ? '' : 's'}`); loadDevices(); };
+// ---------------------------------------------------------------- 🔒 sign out after time away (feature 470)
+let lastActive = Date.now();
+['click', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, {passive: true}));
+setInterval(async () => {
+  const mins = +store.get('apidle') || 0;
+  if (!mins || !me || !me.signed_in || me.guest || Date.now() - lastActive < mins * 60000) return;
+  lastActive = Date.now();
+  try { await post('/api/logout', {}); } catch (e) {}
+  me = {signed_in: false}; showMe(); setTab(tab); toast(`🔒 Signed out after ${mins} minutes away`);
+}, 30000);
+// ---------------------------------------------------------------- 👋 first-time tour (feature 412)
+const TOUR = [['👋 Welcome to Pi AI!', 'It runs on a Raspberry Pi at home. Ask anything in the box at the bottom.'],
+  ['✅ Exact answers', 'Math, dates, units and lots more are worked out by Python, so they’re exact. Answers say how they were checked.'],
+  ['/ Commands and 📎 files', 'Type / to see commands. Attach PDFs, Word files, spreadsheets, code or pictures with 📎.'],
+  ['⚙️ Make it yours', 'Settings has your nickname, writing styles, skills, scheduled tasks and privacy options. ❓ Help is on the About page.']];
+function tour(step = 0) {
+  let box = $('tourbox'); if (!box) { box = document.createElement('div'); box.id = 'tourbox'; box.setAttribute('role', 'dialog'); document.body.appendChild(box); }
+  if (step >= TOUR.length) { box.remove(); store.set('toured', '1'); return; }
+  box.innerHTML = `<b>${TOUR[step][0]}</b><p>${TOUR[step][1]}</p><div class="bar" style="justify-content:space-between;margin:0"><span class="muted">${step + 1} of ${TOUR.length}</span><span><button class="ghost small" id="tourskip">Skip</button> <button class="small" id="tournext">${step < TOUR.length - 1 ? 'Next' : 'Done'}</button></span></div>`;
+  $('tournext').onclick = () => tour(step + 1); $('tourskip').onclick = () => tour(TOUR.length);
+}
+
+$('tourstart').onclick = e => { e.preventDefault(); setTab('chat'); tour(0); };
+// ---------------------------------------------------------------- ⏳ loading placeholders instead of blank screens (feature 403)
+function skeletons(n) { return Array.from({length: n}, (_, k) => `<div class="skel" style="width:${[92, 70, 84][k % 3]}%"></div>`).join(''); }
+if ($('chatlog') && !$('chatlog').innerHTML.trim()) $('chatlog').innerHTML = skeletons(3);
+$('healthbox').innerHTML = skeletons(2); $('devlist').innerHTML = skeletons(1);
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

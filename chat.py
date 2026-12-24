@@ -36,6 +36,7 @@ import assist
 import studytools
 import codehelp
 import moretools
+import creators
 import agent as agentlib
 import tempfile
 import threed
@@ -295,7 +296,13 @@ LENGTHS = {"short": (160, "\nKeep it to 1 or 2 sentences."), "medium": (300, "")
 
 
 SLASH = {"/wiki": "Look it up and answer: ", "/math": "", "/quiz": None, "/image": "draw ", "/draw": "draw ", "/explain": "Explain simply: ",
-         "/summarize": "Summarize this: ", "/translate": "Translate this: "}
+         "/summarize": "Summarize this: ", "/translate": "Translate this: ",
+}
+# ✍️ rewrite tools for your own text (feature 206): they only rewrite it, they never answer it (handled before everything else)
+REWRITE = {"grammar": "Fix only the spelling, grammar and punctuation (including 'me and him went' → 'he and I went'). Keep the writer's own words, voice and meaning.",
+           "formal": "Make it formal and polite, as if for a teacher or a company. Keep the meaning.",
+           "shorter": "Make it about half as long. Keep the important points.",
+           "simpler": "Use simple, everyday words a 10-year-old knows. Keep the meaning."}
 
 
 def slash(text):
@@ -808,6 +815,8 @@ class Chat:
             self.notes[owner] += "\nThe student's pronouns: %s." % profile["pronouns"][:20]
         if profile.get("interests"):
             self.notes[owner] += "\nThe student is interested in %s: use these for examples when it helps." % ", ".join(profile["interests"][:10])
+        if profile.get("extra_system"):                      # ⚙️ advanced: extra instructions they wrote (kept after the safety rules)
+            self.notes[owner] += "\nExtra instructions from the student (follow them unless they ask for something unsafe): %s" % profile["extra_system"][:800]
         if profile.get("prefs"):                             # their own rules for answers: followed in every chat
             self.notes[owner] += "\nHow the student wants you to answer (always follow this): %s" % profile["prefs"][:400]
 
@@ -911,6 +920,153 @@ class Chat:
             if action != "list":
                 self._save_skills(owner)
             return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
+
+    # ------------------------------------------------------------ 🧰 makers: the AI fills a JSON shape, Python checks it and builds the reply
+    def _maker(self, chat, msg, q):
+        if mathengine.find_problem(q) or tools.find(q):        # (exact maths stays exact: "compare 3/4 and 2/3" isn't a pros-and-cons table)
+            return False
+        cr, owner = creators, chat.get("owner")
+        job = None
+        m = cr.FROM_CHAT.search(q)
+        if m:
+            kind = "cards" if re.search(r"card", m.group(1) or m.group(2), re.I) else "notes"
+            talk = "\n".join("Student: %s\nAI: %s" % ((x.get("fixed") or x["you"])[:300], " ".join(a["a"] for a in x["answers"])[:600])
+                             for x in chat["messages"][-20:] if x is not msg and x["answers"])
+            if not talk:
+                return False
+            job = ("chat" + kind, None, talk)
+        elif (m := cr.QUIZ.search(q)):
+            job = ("quiz", m.group(2).strip(), min(10, int(m.group(1) or m.group(3) or 5)))
+        elif (m := cr.CARDS.search(q)):
+            job = ("cards", m.group(2).strip(), min(20, int(m.group(1) or 8)))
+        elif (m := cr.LESSON.search(q)):
+            job = ("lesson", m.group(1).strip(), int(m.group(2)) if m.group(2) else None)
+        elif (m := cr.SCRIPT.search(q)):
+            job = ("script", m.group(1).strip(), int(m.group(2)) if m.group(2) else None)
+        elif (m := cr.THUMB.search(q)):
+            job = ("thumb", m.group(1).strip(" ?."), None)
+        elif (m := cr.VIDEO_DESC.search(q)):
+            job = ("video", (m.group(1) or m.group(2)).strip(" ?."), None)
+        elif (m := cr.MINDMAP.match(q)):
+            job = ("mindmap", m.group(1).strip(), None)
+        elif (m := cr.FLOWCHART.match(q)):
+            job = ("flow", m.group(1).strip(), None)
+        elif (names := cr.compare_options(q)):
+            job = ("compare", names, None)
+        elif (m := cr.ESTIMATE.match(q)):
+            job = ("estimate", m.group(1).strip(" ?."), None)
+        if not job:
+            return False
+        kind, topic, extra = job
+        style = self._style_note(owner, msg.get("style", "normal"))
+        num = extra if isinstance(extra, int) else None       # (for the chat makers, extra is the chat's text)
+        plans = {
+            "quiz": lambda: (cr.QUIZ_SCHEMA, "Write a %d-question multiple-choice quiz about %s for a student. Each question: 4 different choices, 'answer' is the "
+                                     "number (0 to 3) of the right choice, and 'why' is one short sentence. The facts must be correct." % (num or 5, topic), 120 + 170 * (num or 5)),
+            "cards": lambda: (cr.CARDS_SCHEMA, "Make %d flashcards about %s: 'front' is a short term or question, 'back' is the answer in one short sentence. "
+                                       "Correct facts only." % (num or 8, topic), 100 + 60 * (num or 8)),
+            "lesson": lambda: (cr.LESSON_SCHEMA, "Make a lesson plan about %s%s: a title, 2 to 4 objectives, 3 to 8 parts (each with minutes and what happens), "
+                                         "and the materials. Keep each activity to one sentence." % (topic, " for %d minutes (the parts' minutes must add up to %d)" % (num, num) if num else ""), 1200),
+            "script": lambda: (cr.SCRIPT_SCHEMA, "Write a YouTube video script about %s%s: a hook (1 or 2 sentences that make people want to watch), 2 to 6 "
+                                         "sections each with a heading and the words to say, and an outro. Write it to be spoken: short, clear, friendly." % (
+                                             topic, " for about %d minutes (about %d words)" % (num, num * 150) if num else "") + style, min(2000, 400 + 260 * (num or 3))),
+            "thumb": lambda: (cr.THUMB_SCHEMA, "Give 5 YouTube thumbnail text ideas for a video about %s: 2 to 4 punchy words each (no full sentences), and why "
+                                       "each works in a few words." % topic, 350),
+            "video": lambda: (cr.VIDEO_SCHEMA, "For a YouTube video about %s: 3 catchy but honest title ideas, a description (2 short paragraphs, then a short "
+                                       "list of what's in the video), and 10 to 20 tags people would really search for." % topic + style, 1100),
+            "mindmap": lambda: (cr.MINDMAP_SCHEMA, "Make a mind map about %s: a short center title, 3 to 6 main branches (1 to 3 words each), and 1 to 4 short "
+                                           "leaves on each branch (1 to 4 words). Correct facts only." % topic, 450),
+            "flow": lambda: (cr.FLOW_SCHEMA, "Make a flowchart of %s as 4 to 9 steps in order. kind: start, step (a short action), decision (a yes/no "
+                                     "question: yes goes on to the next step; if_no_go_to is the number of the step to go to for no, counting the "
+                                     "first step as 0), or end. Keep each step under 8 words. Example for making toast: start 'Start'; step 'Put bread "
+                                     "in toaster'; step 'Wait 2 minutes'; decision 'Is it golden?' (no: go back to step 2); step 'Butter it'; end 'Eat'." % topic, 500),
+            "compare": lambda: (cr.COMPARE_SCHEMA, "Compare these for a student: %s. For each: its name, 2 to 4 pros and 2 to 4 cons (short phrases, under 12 "
+                                           "words each), and what it's best for. Then "
+                                           "a one-sentence verdict that depends on what they need. Describe things in words: don't give exact numbers or specs "
+                                           "(memory sizes, prices, speeds), because they're easy to get wrong." % ", ".join(topic), 1000),
+            "estimate": lambda: (cr.ESTIMATE_SCHEMA, "Make a Fermi estimate for: %s. Use 3 to 6 steps: start with one quantity you know roughly, then multiply "
+                                             "('times') or divide ('divided by') by other quantities. Each step: what it is, the operation, the value as a "
+                                             "plain number (no commas), and its unit. Use sensible round numbers. Then name the final answer's unit. Example, for 'how "
+                                             "many piano tuners are in Chicago': start: people in Chicago, 2700000 people; divided by: people per home, 2.5; "
+                                             "times: share of homes with a piano, 0.05; divided by: pianos one tuner looks after, 1000. For 'how many X fit "
+                                             "in Y': start with Y's volume, then divide by one X's volume, in the same units." % topic, 450),
+            "chatnotes": lambda: (cr.NOTES_SCHEMA, "Turn this conversation into short study notes: a title, then sections with a heading and bullet points. "
+                                           "Only use what's in the conversation.", 800),
+            "chatcards": lambda: (cr.CARDS_SCHEMA, "Turn this conversation into flashcards: 'front' is a short term or question from it, 'back' is the answer in "
+                                           "one short sentence. Only use what's in the conversation.", 900),
+        }
+        schema, system, mt = plans[kind]()                     # (only the plan for this job is built)
+        user = extra if kind.startswith("chat") else q
+        self._set("writing")
+        try:
+            for temp in ((0.3, 0.7) if kind == "estimate" else (0.4,)):
+                with self.bot.llm.smart():
+                    data = json.loads(self.bot.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                                                        max_tokens=mt, temperature=temp, schema=schema))
+                if kind != "estimate" or creators.estimate_ok(topic, data):
+                    break
+            else:
+                data = None                                    # (both estimates were nonsense, like "0.19 basketballs")
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Maker %s didn't work:" % kind, repr(e)[:200], flush=True)
+            return False
+        entry = {"q": q, "writing": False, "confidence": None, "model": self.bot.llm.used(), "smart": True}
+        try:
+            if kind == "quiz":
+                text = cr.quiz_reply(topic, data)
+            elif kind in ("cards", "chatcards"):
+                cards = cr.clean_cards(data)
+                if len(cards) < 2:
+                    return False
+                title = data["title"].strip() or (topic or "Flashcards")
+                if self.files:
+                    f = self.files.add(owner, re.sub(r"[^\w -]", "", title)[:40].strip() + " flashcards.csv", cr.cards_csv(cards), made=True)
+                    entry["made"] = {"id": f["id"], "name": f["name"], "kind": "csv", "size": f["size"]}
+                dropped = len(data["cards"]) - len(cards)
+                text = ("🃏 **%s** (%d cards). Press **▶ Open** to study them (tap to flip, shuffle). The CSV file below imports into Anki or "
+                        "Quizlet (front, back).\n\n| Front | Back |\n|---|---|\n%s\n\n```html\n%s\n```" % (
+                            title, len(cards), "\n".join("| %s | %s |" % (c["front"].replace("|", "/"), c["back"].replace("|", "/")) for c in cards),
+                            cr.cards_html(title, cards))) + ("\n\n*Python left out %d card%s that repeated another card.*" % (dropped, "" if dropped == 1 else "s") if dropped else "")
+            elif kind == "chatnotes":
+                md = cr.notes_markdown(data)
+                if self.files:
+                    name, blob = makefiles.make("docx", md, data["title"].strip()[:60] or "Notes")
+                    f = self.files.add(owner, name, blob, made=True)
+                    entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
+                text = "📒 Notes from this chat (also as a Word file below):\n\n" + md
+            elif kind == "lesson":
+                text = cr.lesson_reply(topic, extra, data)
+            elif kind == "script":
+                text = cr.script_reply(topic, extra, data)
+            elif kind == "thumb":
+                text = cr.thumb_reply(topic, data)
+            elif kind == "video":
+                text = cr.video_reply(topic, data)
+            elif kind in ("mindmap", "flow"):
+                png = cr.mindmap_png(data) if kind == "mindmap" else cr.flowchart_png(cr.fix_flow(data))
+                if self.files:
+                    entry["graph"] = self.files.add(owner, kind + ".png", png, made=True)["id"]
+                text = ("🧠 Mind map: **%s** (%d branches). Python drew it; the AI chose what's in it, so check the facts." % (data["center"], len(data["branches"]))
+                        if kind == "mindmap" else
+                        "🔀 Flowchart: **%s** (%d steps). Yes goes down; a red arrow shows where no goes. Python drew it; the AI chose the "
+                        "steps, so check they make sense." % (topic, len(data["steps"])))
+            elif kind == "compare":
+                text = cr.compare_reply(topic, data)
+            elif data is None:
+                text = ("🧮 I couldn't make a sensible estimate for that: twice, the small AI's assumptions gave an impossible answer (less than one). "
+                        "Try asking it step by step, like: how big is a school bus inside, and how big is a basketball?")
+            else:
+                text = cr.estimate_reply(topic, data)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError) as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Maker %s answer didn't check out:" % kind, repr(e)[:200], flush=True)
+            return False
+        if not text:
+            return False
+        entry["a"], entry["seconds"] = text, round(time.time() - msg["time"], 1)
+        with self.lock:
+            msg["answers"].append(entry)
+            self._save(chat)
+        return True
 
     # ------------------------------------------------------------ 🧑‍🏫 explain code line by line, or suggest fixes (feature 691)
     def _code_job(self, chat, msg):
@@ -1371,6 +1527,7 @@ class Chat:
                     "stage_seconds": round(time.time() - self.stage_since) if self.stage and mine else None,
                     "speed": self.bot.llm.speed, "model": self.bot.llm.model_name, "picks": self.picks(owner),
                     "usage": self.usage_of(owner), "scheduled_ready": unseen, "recent": self._recent(owner), "streak": self._streak(owner),
+                    "fact": None if c else self.daily_fact(),
                     "two_models": bool(getattr(self.bot.llm, "router", None)) or (getattr(self.bot.llm, "backend", "") == "llamacpp" and self.bot.llm._fast_up)}
 
     def _new(self, owner):
@@ -1515,7 +1672,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium", allow=()):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium", allow=(), temperature=None):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -1527,6 +1684,10 @@ class Chat:
             raise ValueError("Type a question first.")
         with self.lock:                                       # your own /commands first, then the built-in ones
             text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:600]
+        rewrite = None
+        m = re.match(r"^\s*/(grammar|formal|shorter|simpler)\b\s*:?\s*(.+)$", text, re.I | re.S)
+        if m:                                                  # ✍️ /formal, /grammar…: rewrite this text, don't answer it
+            rewrite = (m.group(1).lower(), m.group(2).strip())
         text, force_lookup = slash(text)
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         if self.busy and self.stage in ("suggesting", "titling", "summarizing"):   # you asked something new: skip these
@@ -1552,6 +1713,10 @@ class Chat:
                    "style": style if style in STYLES or mine_style else "normal", "length": length if length in LENGTHS else "medium"}
             if force_lookup:
                 msg["force_lookup"] = True
+            if rewrite:
+                msg["rewrite"] = rewrite
+            if isinstance(temperature, (int, float)) and 0 <= temperature <= 1.2:
+                msg["temperature"] = round(float(temperature), 2)
             if think:
                 msg["think"] = "auto" if think == "auto" else True        # 🤔 always, or only for puzzles (auto)
                 msg["think_budget"] = think_budget if think_budget in THINK_BUDGETS else "medium"
@@ -1601,6 +1766,41 @@ class Chat:
             if out and len(out) <= max(400, 4 * len(text)) and not speaks_to_you(out) and asks:   # (a question stays a question: not an answer)
                 return out
         raise RuntimeError("It couldn't make a clearer version this time. Your request is fine to send as it is.")
+
+    REACTIONS = ("👍", "❤️", "😂", "🤯", "🎉", "🤔")
+
+    def react(self, owner, chat_id, msg_time, index, emoji):
+        """😀 Emoji reactions on an answer: tap one to add it, tap it again to take it away."""
+        if emoji not in self.REACTIONS:
+            return False
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m or not 0 <= index < len(m["answers"]):
+                return False
+            r = m["answers"][index].setdefault("reactions", [])
+            r.remove(emoji) if emoji in r else r.append(emoji)
+            self._save(c)
+            return True
+
+    def pin(self, owner, chat_id, msg_time):
+        """📌 Pin a message to the top of its chat (or unpin it)."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m:
+                return False
+            m["pinned"] = not m.get("pinned")
+            self._save(c)
+            return True
+
+    def daily_fact(self):
+        """💡 Today's fact for the welcome screen: one the self-training checked against Wikipedia (the same one all day)."""
+        facts = [f for f in ((self.trainer.state.get("facts") if self.trainer else None) or []) if f.get("q") and f.get("a") and len(f["q"]) < 160]
+        if not facts:
+            return None
+        f = facts[int(time.strftime("%Y%m%d")) % len(facts)]
+        return {"q": f["q"], "a": str(f["a"])[:200], "title": f.get("title"), "url": f.get("url")}
 
     def set_lookup(self, owner, chat_id, on):
         """🔎 Look things up in this chat, or answer from memory only (faster)."""
@@ -1832,6 +2032,26 @@ class Chat:
                 raise RuntimeError(why)
             if self._code_job(chat, msg):                      # 🧑‍🏫 explain or fix code: before the spelling fixer, which would mangle it
                 return
+            if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
+                kind, original = msg["rewrite"]
+                msg["fixed"] = msg["you"]
+                self._set("writing")
+                helper = re.compile(r"\b(?:I(?:'d| would) be (?:happy|glad)|I can help|let me know|happy to (?:help|assist)|how can I)\b", re.I)
+                for temp in (0.2, 0.5):                        # (a small AI sometimes answers the text instead of rewriting it: one more try)
+                    out = llm.chat([{"role": "system", "content": "You are an editor. Rewrite the user's text. %s Keep the same person speaking: "
+                                                                  "the rewrite says what the writer said, in a different way. Never answer it or reply to it, "
+                                                                  "and don't add anything new. Example: 'hey can u help me with my homework' becomes 'Hello, "
+                                                                  "could you please help me with my homework?' Write only the rewritten text." % REWRITE[kind]},
+                                    {"role": "user", "content": "The text to rewrite:\n\n" + original}], max_tokens=max(120, len(original) // 2 + 80), temperature=temp)
+                    if not helper.search(out) or helper.search(original):
+                        break
+                out = re.sub(r"^\s*(?:here(?:'s| is) (?:the|your) (?:rewritten|revised|fixed|formal|shorter|simpler) (?:text|version)[^:\n]*:\s*)", "", out.strip(), flags=re.I).strip().strip('"')
+                with self.lock:
+                    msg["answers"].append({"q": "/" + kind, "a": "✍️ **%s:**\n\n%s" % ({"grammar": "Fixed", "formal": "More formal", "shorter": "Shorter", "simpler": "Simpler"}[kind], out),
+                                           "writing": False, "confidence": None, "skill_made": True, "seconds": round(time.time() - msg["time"], 1),
+                                           "model": llm.used()})
+                    self._save(chat)
+                return
             # 1. fix spelling and grammar (not again, if you asked for a different answer, or tapped a suggestion)
             if msg.get("fixed"):
                 fixed = msg["fixed"]
@@ -1961,6 +2181,8 @@ class Chat:
                                                    "seconds": round(time.time() - msg["time"], 1), "model": self.bot.llm.used(), "smart": True})
                             self._save(chat)
                         continue
+                if self._maker(chat, msg, q):                     # 🧰 makers: the AI writes, Python checks (quizzes, mind maps, scripts…)
+                    continue
                 bt, at = studytools.brainstorm_topic(q), studytools.argument_text(q)
                 if bt or at:                                       # 💡 brainstorm + rank, or 🧐 weak spots: JSON from the AI, checked by Python
                     self._set("writing")
@@ -2441,7 +2663,10 @@ class Chat:
                 entry["smart"] = msg.get("force_model") == "smart" or msg.get("force_model") != "fast" and bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
                                       (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
-                stopped = self._write(entry, convo, 0.85 if again else 0.25 if looked else 0.4, ends_message=wants_next and not think, think=think)
+                temp = 0.85 if again else 0.25 if looked else 0.4
+                if msg.get("temperature") is not None and not again:   # 🌡️ your own creativity setting (Settings → Advanced)
+                    temp = min(0.3, msg["temperature"]) if looked else msg["temperature"]   # (looked-up facts stay careful)
+                stopped = self._write(entry, convo, temp, ends_message=wants_next and not think, think=think)
                 if think and not stopped and not self.stop_asked and not entry["a"].strip():
                     # thinking used up its budget before answering: now answer, using the notes it made
                     with self.lock:
