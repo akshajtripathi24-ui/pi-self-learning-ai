@@ -1081,3 +1081,22 @@ Guide: [19-thinking.md](19-thinking.md).
 - With a real test account (signed in with the code from the server log), on a phone and a computer, with no errors.
 - Making a skill by chatting worked, and "Write a worksheet about robots for kids" used the Worksheet maker skill (a name line, a date, numbered questions).
 - Switching a skill off in Settings worked.
+
+### 103. Connectors: Pi AI reads your other projects
+**New:** 🔌 when a question needs one of my projects (the ISS tracker, stock tracker, docking AI or ESP32 weather station), Pi AI reads that project's API (read-only) and answers from it. The first time it asks: Allow once / Always allow / Deny. Settings → Connectors has each one's address and permission (Ask first / Always allow / Off). Answers are marked 🔌 From your project. Guide: [21-connectors.md](21-connectors.md).
+
+**Problem 1:** for a pass 3 hours from now, one answer said the station "**flew** over" (past tense). **Fix:** the AI is told the time now along with the data, so it says "will" for passes still to come.
+
+**Problem 2:** for "who's on the space station?", after the tracker had answered, it also tried a Wikipedia lookup and added "it couldn't look this up". **Fix:** no lookup when a project already answered.
+
+**Problem 3:** answers from a project got the 🟡 From memory label. **Fix:** their own label, 🔌 From your project.
+
+**Safety:** addresses must look like `http://192.168.1.50` or `http://127.0.0.1:8080` (a `javascript:` address was refused).
+
+**Tested** with stand-ins that answer like the real ISS and stock trackers:
+- "When does the space station fly over next?" asked first. After Allow once, it gave both passes at the right times.
+- After Always allow, the next question didn't ask again.
+- "AAPL stock price" gave $251.36 from the tracker, with a reminder about investment decisions.
+- On a phone and a computer, with no errors.
+
+**Not tested:** with the real projects running on the Pi. The smart home isn't a connector yet (it has its own login).

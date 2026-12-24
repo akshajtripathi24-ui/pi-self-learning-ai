@@ -512,6 +512,11 @@ body.art-full .artpanel{width:100vw}
       <button id="memaddbtn" class="small">＋ Add</button><button class="ghost small" id="memclear">🧹 Forget everything</button></div>
   </section>
   <section class="card setcard full">
+    <h2>🔌 Connectors</h2>
+    <p class="muted" style="margin-top:-4px">Let Pi AI read your other projects when a question needs them, like "when does the space station fly over?". It only reads, and never changes anything. "Ask first" asks you the first time (Allow once, Always allow or Deny). The addresses are where each project runs on your Pi or home network. (The smart home isn't a connector yet: it needs its own login.)</p>
+    <div id="connlist"></div>
+  </section>
+  <section class="card setcard full">
     <h2>🧩 Skills</h2>
     <p class="muted" style="margin-top:-4px">Saved instructions Pi AI follows only when a question needs them, like Claude's Skills. Each skill has "when" words: if your question has one, the skill is used, and the answer says so. You can also make one by chatting: <i>make a skill called Worksheet: 10 questions, answer key at the end</i>.</p>
     <div id="skilllist"></div>
@@ -1174,6 +1179,8 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.permission) notes += `<div class="bar permask" style="margin-top:8px"><button class="small" data-permit="once" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">✅ Allow once</button><button class="ghost small" data-permit="always" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Always allow</button><button class="ghost small" data-permit="deny" data-cid="${esc(a.permission.id)}" data-q="${esc(a.q)}">Deny</button></div>`;
+      if (a.connector && !a.writing) notes += `<div class="fix">🔌 From your ${esc(a.connector)}</div>`;
       if (a.skills && a.skills.length && !a.writing) notes += `<div class="fix">🧩 Used: ${a.skills.map(esc).join(', ')}</div>`;
       if (a.auto_think && !a.writing) notes += `<div class="fix">🤔 It thought first by itself: this looked like a puzzle (Thinking: Auto)</div>`;
       if (a.read_text) notes += `<div class="fix">📷 Read from your picture: "${esc(a.read_text.replace(/\n/g, ' ').slice(0, 160))}", then worked out exactly by Python</div>`;
@@ -1197,7 +1204,7 @@ async function loadChat() {
       if (a.stopped) notes += `<div class="fix">⏹️ ${a.interrupted ? 'Cut off: the Pi restarted while it was writing' : 'Stopped'}</div>`;
       const CONF = {checked: ['✅', 'Checked', 'Python or the sources checked this answer'], learned: ['🔁', 'From checked facts', 'It used facts it checked in self-training'],
         memory: ['🟡', 'From memory', "From the AI's memory: likely right, but nothing checked it"], opinion: ['💭', 'Opinion or reasons', 'Reasons or opinions, not one single fact'],
-        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself'], seen: ['👁️', 'From the picture', 'It looked at your picture. Small AIs can misread pictures, so check anything important'], yours: ['🧠', 'From your memory', 'From things you asked it to remember']};
+        unsure: ['⚠️', 'Double-check this', "Part of this couldn't be checked"], hint: ['📚', 'A hint, not the answer', 'Study mode: try the last step yourself'], project: ['🔌', 'From your project', 'From one of your own projects (a connector), read just now'], seen: ['👁️', 'From the picture', 'It looked at your picture. Small AIs can misread pictures, so check anything important'], yours: ['🧠', 'From your memory', 'From things you asked it to remember']};
       if (a.confidence && CONF[a.confidence] && !a.writing) notes = `<div class="conf conf-${a.confidence}" title="${CONF[a.confidence][2]}">${CONF[a.confidence][0]} ${CONF[a.confidence][1]}</div>` + notes;
       const last = mi === msgs.length - 1 && i === m.answers.length - 1;
       const pair = 'b' in a && !a.pick;                 // two answers to choose from
@@ -1290,6 +1297,7 @@ async function loadChat() {
   $('chatexport').disabled = !c.chat;
 }
 let chatSending = false;
+let allowNext = [];                                 // connectors you said "Allow once" to, sent with the next message
 async function sendChat(fix) {                     // fix = false: a suggestion you tapped (already spelled right)
   let text = $('chatin').value.trim();
   if (!text && pending.some(f => f.id)) text = pending.some(f => f.kind === 'image') ? 'What is in this picture?' : 'Summarize this file.';
@@ -1302,7 +1310,7 @@ async function sendChat(fix) {                     // fix = false: a suggestion 
   $('chatin').value = ''; growBox();
   const sending = pending.filter(f => f.id);
   try { const r = await post('/api/chat/send', {text, chat: chatId, suggest: $('chatsuggest').checked, compare: $('chatcompare').checked, fix: fix !== false,
-          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkMode === 'on' ? true : thinkMode === 'auto' ? 'auto' : false, think_budget: store.get('thinkbudget') || 'medium',
+          files: sending.map(f => f.id), style: $('chatstyle').value, length: $('chatlength').value, mode: chatId ? null : newChatMode, think: thinkMode === 'on' ? true : thinkMode === 'auto' ? 'auto' : false, allow: allowNext.splice(0), think_budget: store.get('thinkbudget') || 'medium',
           incognito: !chatId && incognitoNext, project: chatId ? null : projectNext}); incognitoNext = false; projectNext = null; if (r.chat) { chatId = r.chat.id; store.set('chat', chatId); } pending = []; showPending(); }
   catch (e) { $('chatin').value = text; $('chatstage').textContent = '⚠️ ' + e.message; }   // give your text back
   finally { chatSending = false; }
@@ -2135,7 +2143,27 @@ $('skaddbtn').onclick = async () => {
     ['skname', 'skwhen', 'skinstr'].forEach(i => $(i).value = ''); $('skilladd').open = false; toast('🧩 Skill saved'); loadSkills(); } catch (e) { toast('⚠️ ' + e.message); }
 };
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+// ---------------------------------------------------------------- 🔌 connectors: the permission buttons, and Settings
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-permit]'); if (!b) return;
+  const how = b.dataset.permit, cid = b.dataset.cid, q = b.dataset.q;
+  b.closest('.permask').querySelectorAll('button').forEach(x => x.disabled = true);
+  if (how === 'deny') { toast('OK: it won\'t read that project. You can change this in Settings → Connectors.'); return; }
+  if (how === 'always') { try { await post('/api/connectors', {action: 'set', arg: {id: cid, perm: 'always'}}); } catch (err) { toast('⚠️ ' + err.message); return; } }
+  else allowNext.push(cid);
+  $('chatin').value = q; growBox(); sendChat(false);
+});
+async function loadConnectors() {
+  let r; try { r = await post('/api/connectors', {action: 'list'}); } catch (e) { return; }
+  $('connlist').innerHTML = r.connectors.map(c => `<div class="qa" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="p" style="flex:1;min-width:140px">${c.icon} <b>${esc(c.name)}</b></span>
+      <input type="text" class="field" data-connurl="${esc(c.id)}" value="${esc(c.url)}" placeholder="http://192.168.1.50" aria-label="${esc(c.name)} address" style="flex:2;min-width:170px;margin:0">
+      <select data-connperm="${esc(c.id)}" aria-label="${esc(c.name)} permission"><option value="ask" ${c.perm === 'ask' ? 'selected' : ''}>Ask first</option><option value="always" ${c.perm === 'always' ? 'selected' : ''}>Always allow</option><option value="off" ${c.perm === 'off' ? 'selected' : ''}>Off</option></select></div>`).join('');
+  $('connlist').querySelectorAll('[data-connperm]').forEach(x => x.onchange = async () => { await post('/api/connectors', {action: 'set', arg: {id: x.dataset.connperm, perm: x.value}}); toast('🔌 Saved'); });
+  $('connlist').querySelectorAll('[data-connurl]').forEach(x => x.onchange = async () => { try { await post('/api/connectors', {action: 'set', arg: {id: x.dataset.connurl, url: x.value}}); toast('🔌 Saved'); } catch (e) { toast('⚠️ ' + e.message); loadConnectors(); } });
+}
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);

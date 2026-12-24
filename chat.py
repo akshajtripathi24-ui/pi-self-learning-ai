@@ -31,6 +31,7 @@ import convert
 import pcb
 import research
 import skills as skillslib
+import connectors as connlib
 import tempfile
 import threed
 import mathengine
@@ -170,7 +171,7 @@ def finish(entry, looked):
     elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
         conf = "unsure"
     else:
-        conf = "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
+        conf = "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
     entry["confidence"] = conf
 
 
@@ -653,6 +654,7 @@ class Chat:
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
+        self.connectors = {}               # account -> {connector id: {"url", "perm": "ask" / "always" / "off"}}
         self.leaving = set()               # accounts that signed out while their answer was still being written
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
@@ -725,10 +727,19 @@ class Chat:
                     sk = unseal(key, json.load(f)["blob"], "skills")
             except Exception:
                 pass
+        cn = {}
+        path = os.path.join(folder, "connectors.mem")
+        if not owner.startswith("guest-") and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    cn = unseal(key, json.load(f)["blob"], "connectors")
+            except Exception:
+                pass
         with self.lock:
             self.memory[owner] = mem
             self.projects[owner] = projects
             self.skills[owner] = sk
+            self.connectors[owner] = cn
         if profile is not None:
             self.set_profile(owner, profile)
 
@@ -874,6 +885,31 @@ class Chat:
             if action != "list":
                 self._save_skills(owner)
             return {"skills": skillslib.all_for(st)}
+
+    # ------------------------------------------------------------ connectors (your other projects)
+    def connector_action(self, owner, action, arg=None):
+        """The Connectors card: list, or set one's address and permission (ask / always / off)."""
+        arg = arg if isinstance(arg, dict) else {}
+        with self.lock:
+            st = self.connectors.setdefault(owner, {})
+            if action == "set" and arg.get("id") in connlib.CONNECTORS:
+                one = st.setdefault(arg["id"], {})
+                if "perm" in arg and arg["perm"] in ("ask", "always", "off"):
+                    one["perm"] = arg["perm"]
+                if "url" in arg:
+                    url = str(arg["url"]).strip()[:200]
+                    if url and not re.match(r"^https?://[\w.-]+(?::\d{1,5})?/?$", url):
+                        raise ValueError("The address should look like http://192.168.1.50 or http://127.0.0.1:8080")
+                    one["url"] = url.rstrip("/")
+                key = self.keys.get(owner)
+                if key and not owner.startswith("guest-"):
+                    folder = os.path.join(self.folder, owner)
+                    os.makedirs(folder, exist_ok=True)
+                    path = os.path.join(folder, "connectors.mem")
+                    with open(path + ".tmp", "w") as f:
+                        json.dump({"v": 1, "blob": seal(key, st, "connectors")}, f)
+                    os.replace(path + ".tmp", path)
+            return {"connectors": connlib.listing(st)}
 
     # ------------------------------------------------------------ projects (like Claude Projects)
     def _save_projects(self, owner):
@@ -1076,7 +1112,7 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium"):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium", allow=()):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
@@ -1110,6 +1146,8 @@ class Chat:
             if think:
                 msg["think"] = "auto" if think == "auto" else True        # 🤔 always, or only for puzzles (auto)
                 msg["think_budget"] = think_budget if think_budget in THINK_BUDGETS else "medium"
+            if allow:                                          # connectors you said "Allow once" to, for this message
+                msg["allow"] = [str(a) for a in allow if str(a) in connlib.CONNECTORS][:4]
             if attach and self.files:                          # attached files: only your own, and they must exist
                 mine = {f["id"]: f for f in self.files.list(owner)}
                 msg["files"] = [{"id": i, "name": mine[i]["name"], "kind": mine[i]["kind"]} for i in attach if i in mine]
@@ -1577,6 +1615,26 @@ class Chat:
                         chat["updated"] = time.time()
                         self._save(chat)
                     continue
+                conn_note, conn_used = "", None
+                hit = connlib.match(q, self.connectors.get(chat.get("owner"), {})) if not chat.get("incognito") else None
+                if hit:                                             # 🔌 one of your projects can answer this
+                    cid, cpath, cwhat = hit
+                    perm = self.connectors.get(chat.get("owner"), {}).get(cid, {}).get("perm", "ask")
+                    if perm != "always" and cid not in (msg.get("allow") or []):
+                        c = connlib.CONNECTORS[cid]
+                        with self.lock:                             # ask first: Allow once / Always allow / Deny
+                            msg["answers"].append({"q": q, "a": "%s To answer this, I'd read your **%s** (%s). It only reads, it "
+                                                   "never changes anything. Is that OK?" % (c["icon"], c["name"], cwhat),
+                                                   "writing": False, "permission": {"id": cid, "name": c["name"], "icon": c["icon"]}})
+                            self._save(chat)
+                        continue
+                    try:
+                        text = connlib.read(cid, cpath, self.connectors.get(chat.get("owner"), {}))
+                        conn_note, conn_used = connlib.note(cid, cwhat, text), connlib.CONNECTORS[cid]["name"]
+                    except Exception as e:
+                        conn_note = ("\nThe student's %s didn't answer (%s). Say so in one sentence, and that it may not be running."
+                                     % (connlib.CONNECTORS[cid]["name"], str(e)[:80]))
+                        conn_used = connlib.CONNECTORS[cid]["name"] + " (not reachable)"
                 self._set("answering")
                 read_text = None
                 if (self.files and SOLVE_PIC.search(q) and not mathengine.find_problem(q) and not tools.find(q)
@@ -1638,7 +1696,7 @@ class Chat:
                 looked, look_note = None, ""                          # a fact about the world? look it up first
                 earlier = (history[-1]["fixed"] or history[-1]["you"]) if history else ""
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
-                if not found and guess != "why" and self.bot.cfg.get("lookup", True) and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
+                if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
                     self._set("looking")
                     try:
                         looked = lookup.lookup(q, earlier)
@@ -1665,7 +1723,7 @@ class Chat:
                     have = {f["id"] for f in attached}
                     attached += self._attached(chat.get("owner"), {"files": [{"id": i} for i in proj["files"] if i not in have],
                                                                    "you": msg.get("fixed") or msg["you"]})
-                system += proj_note
+                system += proj_note + conn_note
                 used_skills = skillslib.matching(self.skills.get(chat.get("owner"), {}), q)   # 🧩 only the skills this question needs
                 system += skillslib.note(used_skills)
                 docs = [f for f in attached if f["kind"] != "image"]
@@ -1708,7 +1766,7 @@ class Chat:
                 else:
                     convo.append({"role": "user", "content": q})
                 entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached], "seen": bool(pics),
-                         "read_text": read_text, "skills": [sk["name"] for sk in used_skills],
+                         "read_text": read_text, "skills": [sk["name"] for sk in used_skills], "connector": conn_used,
                          "tricks": tricks[:3] if docs else [],
                          "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,

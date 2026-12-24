@@ -809,7 +809,8 @@ class Handler(BaseHTTPRequestHandler):
                                         style=str(body.get("style", "normal")), length=str(body.get("length", "medium")),
                                         mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")),
                                         project=str(body.get("project")) if body.get("project") else None, think="auto" if body.get("think") == "auto" else bool(body.get("think")),
-                                        think_budget=str(body.get("think_budget") or "medium"))
+                                        think_budget=str(body.get("think_budget") or "medium"),
+                                        allow=[str(x) for x in body.get("allow") or []][:4] if isinstance(body.get("allow"), list) else [])
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 if not cid:
@@ -894,6 +895,17 @@ class Handler(BaseHTTPRequestHandler):
                 if act not in ("add", "delete", "clear", "toggle"):
                     return self._send(400, {"error": "Unknown memory action."})
                 return self._send(200, lab.chat.memory_action(me, act, body.get("arg")))
+            if path == "/api/connectors":
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                act = str(body.get("action", "list"))
+                if act not in ("list", "set"):
+                    return self._send(400, {"error": "Unknown connectors action."})
+                try:
+                    return self._send(200, lab.chat.connector_action(s_["aid"], act, body.get("arg")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
             if path == "/api/skills":
                 s_ = self._who()
                 if not s_:
