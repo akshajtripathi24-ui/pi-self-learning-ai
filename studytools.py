@@ -1,0 +1,193 @@
+"""Study helpers where Python does the exact part (features 693, 698, 700).
+
+    plan(q)            "make a study plan for my science test on Friday: cells, atoms, forces"  -> an exact day-by-day plan
+    grade(text)        the reading level (Flesch-Kincaid grade) of some text, counted by Python
+    level_wanted(q)    "rewrite this for age 8: ..." -> (target grade, the text)
+    compare(a, b)      the differences between two documents, line by line (Python's difflib)
+"""
+import datetime
+import difflib
+import re
+
+import tools
+
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+# ---------------------------------------------------------------- 📅 study plan (feature 700)
+def _when(text, today):
+    t = text.lower()
+    m = re.search(r"\bin\s+(\d{1,3})\s+days?\b", t)
+    if m:
+        return today + datetime.timedelta(days=int(m.group(1)))
+    if re.search(r"\btomorrow\b", t):
+        return today + datetime.timedelta(days=1)
+    m = re.search(r"\bin\s+(a|one|two|three|\d)\s+weeks?\b", t)
+    if m:
+        n = {"a": 1, "one": 1, "two": 2, "three": 3}.get(m.group(1)) or int(m.group(1))
+        return today + datetime.timedelta(days=7 * n)
+    m = re.search(r"\b(next\s+)?(%s)\b" % "|".join(WEEKDAYS), t)
+    if m:
+        ahead = (WEEKDAYS.index(m.group(2)) - today.weekday()) % 7 or 7
+        return today + datetime.timedelta(days=ahead + (7 if m.group(1) and ahead < 7 else 0))
+    m = re.search(r"(%s\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?%s(?:,?\s+\d{4})?|\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})"
+                  % (tools.MONTH_RE, tools.MONTH_RE), t)
+    if m:
+        return tools._parse_date(m.group(1), today, future=True)
+    return None
+
+
+def _topics(q):
+    if ":" in q:                                          # "...on Friday: cells, atoms, forces"
+        t = q.split(":", 1)[1]
+    else:
+        m = re.search(r"\b(?:topics?|covers?|covering|chapters?|units?|on|about)\b\s*[:\-]?\s*(.+)$", q, re.I)
+        if not m:
+            return []
+        t = m.group(1)
+    t = re.sub(r"\b(?:test|exam|quiz)\b.*?\b(?:on|is|in)\b\s+(?:%s|next\s+\w+|tomorrow|in\s+\d+\s+\w+)[^,:]*" % "|".join(WEEKDAYS), "", t, flags=re.I)
+    parts = re.split(r"\s*(?:,|;|\band\b|&|\+)\s*", t)
+    out = []
+    for p in parts:
+        p = re.sub(r"^(?:the|my)\s+", "", p.strip(" .!?"), flags=re.I)
+        if 2 <= len(p) <= 60 and not re.fullmatch(r"(?:%s|tomorrow|next week)" % "|".join(WEEKDAYS), p, re.I) and p.lower() not in [x.lower() for x in out]:
+            out.append(p)
+    return out[:12]
+
+
+def plan(q, today=None):
+    """A study plan, or None if this isn't a request for one. Returns {"text", "days"} or {"ask": "..."}."""
+    if not re.search(r"\b(?:study|revision)\s+(?:plan|schedule)\s+(?:for|before)\b|\b(?:make|create|give|build|write|need|want)\b.{0,20}"
+                     r"\b(?:study|revision)\s+(?:plan|schedule)\b|\bplan\s+(?:my\s+)?(?:studying|revision)\b", q or "", re.I) \
+            or re.match(r"^\s*(?:what|how|why|is|are|does|do)\b", q or "", re.I):
+        return None
+    today = today or datetime.date.today()
+    test = _when(q, today)
+    topics = _topics(q if ":" in q else re.sub(r"^.*?\b(?:for|before)\b", "", q, count=1, flags=re.I))
+    if not test:
+        return {"ask": "📅 When is the test? Tell me the day, like: *study plan for my science test on Friday: cells, atoms, forces*"}
+    days = (test - today).days
+    if days < 1:
+        return {"ask": "📅 That date is today or already past (%s). Which day is the test?" % tools._date_text(test)}
+    if not topics:
+        return {"ask": "📅 Which topics are on the test? Like: *study plan for my test on %s: fractions, decimals, percents*" % test.strftime("%A")}
+    study_days = [today + datetime.timedelta(days=k) for k in range(days)]          # today .. the day before the test
+    rows = []
+    if len(study_days) == 1:
+        rows.append((study_days[0], "Go over everything: " + ", ".join(topics) + ". Then a practice quiz."))
+    else:
+        learn = study_days[:-1]                                                        # the last day is for review
+        per = [[] for _ in learn]
+        for i, tp in enumerate(topics):                    # spread evenly: topic i starts on day i * days / topics
+            per[i * len(learn) // len(topics)].append(tp)
+        seen, turn = [], 0
+        for d, tps in zip(learn, per):
+            if tps:
+                back = (" + quick review: " + ", ".join(seen[-2:])) if seen else ""
+                rows.append((d, "Learn: " + ", ".join(tps) + back))
+                seen += tps
+            else:                                          # a practice day: take turns with what you've learned so far
+                pick = seen[turn % len(seen)]
+                turn += 1
+                rows.append((d, "Practice questions on " + pick + (" (or take a rest day)" if len(learn) > 6 and turn % 3 == 0 else "")))
+        rows.append((study_days[-1], "Review everything (" + ", ".join(topics) + "), then a practice test. Sleep well!"))
+    table = "| Day | Date | What to do |\n|---|---|---|\n" + "\n".join("| %d | %s | %s |" % (k + 1, d.strftime("%a %b ") + str(d.day), what)
+                                                                    for k, (d, what) in enumerate(rows))
+    text = ("📅 **Your study plan:** %d topic%s, %d day%s until the test on **%s**.\n\n%s\n\n**Test day (%s):** a quick look at your notes, "
+            "breakfast, and you're ready.\n\n*Python worked out the dates and spread the topics evenly; the last day is for review.*" % (
+                len(topics), "" if len(topics) == 1 else "s", days, "" if days == 1 else "s", test.strftime("%A, %B ") + str(test.day),
+                table, test.strftime("%a %b ") + str(test.day)))
+    return {"text": text, "days": rows}
+
+
+# ---------------------------------------------------------------- 📖 reading level (feature 698)
+def _syllables(word):
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 0
+    if len(w) <= 3:
+        return 1
+    w = re.sub(r"(?:[^laeiouy]es|ed|[^laeiouy]e)$", "", w)
+    w = re.sub(r"^y", "", w)
+    return max(1, len(re.findall(r"[aeiouy]{1,2}", w)))
+
+
+def grade(text):
+    """The Flesch-Kincaid grade level: about the school grade that can read it (age is roughly grade + 5)."""
+    text = re.sub(r"[#*_`>|]", " ", text or "")
+    sentences = max(1, len(re.findall(r"[.!?]+(?:\s|$)", text)) or 1)
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", text)
+    if len(words) < 5:
+        return None
+    syl = sum(_syllables(w) for w in words)
+    return round(max(0.0, 0.39 * len(words) / sentences + 11.8 * syl / len(words) - 15.59), 1)
+
+
+AGES = {"5": 0, "6": 1, "7": 2, "8": 3, "9": 4, "10": 5, "11": 6, "12": 7, "13": 8, "14": 9}
+
+
+def level_wanted(q):
+    """("rewrite this for age 8: ...") -> (target grade, label, the text), or None."""
+    m = re.match(r"^\s*(?:please\s+)?(?:re-?write|simplify|explain|make)\s+(?:this|it|the\s+text|the\s+following)?\s*(?:so\s+)?(?:for|that)?\s*(?:an?\s+)?"
+                 r"(?:(?:age|an?\s+)?\s*(\d{1,2})[-\s]?(?:year[-\s]?old|years?\s+old)?|(?:age\s+)?(\d{1,2})|(adults?|grown-?ups?|a\s+kid|kids|a\s+child|children))\s*"
+                 r"(?:can\s+(?:read|understand)\s+(?:it)?)?\s*[:\-]\s*(.{40,})$", q or "", re.I | re.S)
+    if not m:
+        return None
+    age = m.group(1) or m.group(2)
+    if age:
+        if age not in AGES:
+            return None
+        return AGES[age], "age %s" % age, m.group(4).strip()
+    who = m.group(3).lower()
+    return (9, "adults (plain, clear writing)", m.group(4).strip()) if who.startswith(("adult", "grown")) else (3, "a kid (about age 8)", m.group(4).strip())
+
+
+# ---------------------------------------------------------------- 🆚 compare two documents (feature 693)
+def compare(name_a, text_a, name_b, text_b, limit=40):
+    """The changes from document A to B, by sentence, counted exactly by Python."""
+    def units(t):
+        t = re.sub(r"\s+", " ", t or "").strip()
+        return [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", t) if s.strip()]
+    a, b = units(text_a), units(text_b)
+    sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
+    added, removed, changed = [], [], []
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "insert":
+            added += b[j1:j2]
+        elif op == "delete":
+            removed += a[i1:i2]
+        elif op == "replace":
+            for k in range(max(i2 - i1, j2 - j1)):
+                old = a[i1 + k] if i1 + k < i2 else None
+                new = b[j1 + k] if j1 + k < j2 else None
+                if old and new and difflib.SequenceMatcher(a=old.split(), b=new.split()).ratio() >= 0.4:
+                    changed.append((old, new))
+                elif old and new:                          # (mostly different: really one removed and another added)
+                    removed.append(old)
+                    added.append(new)
+                elif new:
+                    added.append(new)
+                else:
+                    removed.append(old)
+    same = round(100 * sm.ratio())
+    out = ["🆚 **%s → %s**: %d%% the same. %d sentence%s changed, %d added, %d removed (counted by Python, sentence by sentence)." % (
+        name_a, name_b, same, len(changed), "" if len(changed) == 1 else "s", len(added), len(removed))]
+
+    def words(old, new):                                   # show just the words that changed
+        ow, nw = old.split(), new.split()
+        parts = []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=ow, b=nw).get_opcodes():
+            if op == "equal":
+                parts.append(" ".join(nw[j1:j2]) if j2 - j1 <= 6 else " ".join(nw[j1:j1 + 3]) + " … " + " ".join(nw[j2 - 3:j2]))
+            else:
+                parts.append(("~~%s~~ " % " ".join(ow[i1:i2]) if i2 > i1 else "") + ("**%s**" % " ".join(nw[j1:j2]) if j2 > j1 else ""))
+        return " ".join(p for p in parts if p).strip()
+    if changed:
+        out.append("\n**Changed:**\n" + "\n".join("- %s" % words(o, n) for o, n in changed[:limit]))
+    if added:
+        out.append("\n**Added:**\n" + "\n".join("- %s" % s[:300] for s in added[:limit]))
+    if removed:
+        out.append("\n**Removed:**\n" + "\n".join("- ~~%s~~" % s[:300] for s in removed[:limit]))
+    if not (changed or added or removed):
+        out.append("\nThey're the same, word for word (apart from spacing).")
+    return "\n".join(out)

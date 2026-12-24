@@ -901,7 +901,7 @@ function md(text) {
     out.push(l);
   }
   t = out.join('\n').replace(/\n(?=<div)|(<\/div>)\n/g, '$1');
-  t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  t = t.replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
   return t.replace(/\u0000(\d+)\u0000/g, (m, k) => blocks[+k]);
 }
 function plainText(md) {                          // Markdown -> plain text, for pasting into anything

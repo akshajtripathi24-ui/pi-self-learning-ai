@@ -33,6 +33,7 @@ import research
 import skills as skillslib
 import connectors as connlib
 import assist
+import studytools
 import agent as agentlib
 import tempfile
 import threed
@@ -1692,10 +1693,54 @@ class Chat:
                 if agentlib.RUN.match(q):                          # ▶ Run it: work through the plan, step by step
                     self._run_plan(chat, msg, q)
                     continue
+                docs2 = [f for f in (msg.get("files") or []) if f.get("kind") != "image"]
+                if len(docs2) == 2 and re.search(r"\b(?:compare|comparison|differences?|diff|what\s+changed|changes|what'?s\s+new)\b", q, re.I):
+                    got = [self.files.get(chat.get("owner"), f["id"]) if self.files else None for f in docs2]
+                    if all(got):                                   # 🆚 two documents: Python lists the exact differences
+                        (ia, pa), (ib, pb) = got
+                        text = studytools.compare(ia["name"], "\n".join(t for _, t in pa), ib["name"], "\n".join(t for _, t in pb))
+                        with self.lock:
+                            msg["answers"].append({"q": q, "a": text, "writing": False, "confidence": "checked", "checked_by": "python",
+                                                   "seconds": round(time.time() - msg["time"], 1)})
+                            self._save(chat)
+                        continue
+                if (lw := studytools.level_wanted(q)):            # 📖 rewrite for a reading level, measured by Python
+                    target, who, original = lw
+                    self._set("writing")
+                    before, best = studytools.grade(original), None
+                    for extra in ("", " Use even shorter sentences (under 10 words) and only everyday words."):
+                        try:
+                            with self.bot.llm.smart():
+                                out = self.bot.llm.chat([{"role": "system", "content": (
+                                    "Rewrite the text so %s can read it easily: about school grade %d. %s Keep every fact from the text and add "
+                                    "nothing else: no new facts, reasons, causes, introductions or comparisons, and don't call real things magic. "
+                                    "Start straight away with the first fact. Write only the rewritten text.%s" % (who, target, "Short sentences, simple everyday words."
+                                                                                   if target <= 5 else "Clear, plain sentences." if target <= 9 else
+                                                                                   "Fluent, well-connected sentences with precise words.", extra))},
+                                    {"role": "user", "content": original[:3000]}], max_tokens=700, temperature=0.3).strip()
+                        except Exception:
+                            break
+                        g = studytools.grade(out)
+                        if best is None or (g is not None and abs(g - target) < abs((best[1] or 99) - target)):
+                            best = (out, g)
+                        if g is not None and g <= target + 2 or target >= 12:
+                            break
+                    if best:
+                        note = "\n\n📖 *Reading level, measured by Python (Flesch-Kincaid grade):* %s → **%s** (you asked for %s, about grade %d)." % (
+                            "grade %s" % before if before is not None else "?", "grade %s" % best[1] if best[1] is not None else "?", who, target)
+                        if best[1] is not None and target < 12 and best[1] > target + 2:
+                            note += " It's still harder than you wanted: a small AI finds very simple writing hard."
+                        with self.lock:
+                            msg["answers"].append({"q": q, "a": best[0] + note, "writing": False, "confidence": None,
+                                                   "seconds": round(time.time() - msg["time"], 1), "model": self.bot.llm.used(), "smart": True})
+                            self._save(chat)
+                        continue
                 quick = None                                       # ⏲️ timers, ✅ the to-do list, and "which one do you mean?"
                 if (tm := assist.timer(q)):
                     quick = {"a": "⏲️ Timer set for %s. It'll ring here when it's done (keep this page open)." % tm["label"], "timer": tm["seconds"],
                              "timer_from": time.time()}
+                elif (sp := studytools.plan(q)):                   # 📅 a study plan: Python does the dates
+                    quick = {"a": sp.get("text") or sp["ask"], "confidence": "checked" if sp.get("text") else None}
                 elif (sc := assist.schedule(q)):
                     owner = chat.get("owner")
                     when = time.localtime(time.time() + (86400 if sc.get("tomorrow") else 0))
@@ -1742,7 +1787,7 @@ class Chat:
                     quick = {"a": cl[0], "choices": cl[1]}
                 if quick:
                     with self.lock:
-                        msg["answers"].append(dict(quick, q=q, writing=False, confidence=None, skill_made=True))
+                        msg["answers"].append(dict({"confidence": None, "writing": False, "skill_made": True}, **quick, q=q))
                         chat["updated"] = time.time()
                         self._save(chat)
                     continue

@@ -1239,3 +1239,24 @@ The guide has Python examples using the official Anthropic library, and a JavaSc
 - Weather in Paris called `get_weather` with Paris, and after the result it answered "14°C, with light rain and wind at 20 km/h".
 - AAPL called `get_stock_price`. "Capital of Japan" used no tool (Tokyo). A forced tool turned "How is Microsoft doing?" into MSFT.
 - A bad tool name, an unknown forced tool and a wrong output format were refused with clear messages.
+
+### 113. Study helpers where Python does the exact part
+**New:**
+- **📅 Study plans:** "make a study plan for my science test in 6 days: cells, atoms, forces, energy". Python works out the dates and spreads the topics evenly, with quick reviews, practice days and a full review the day before. It understands "on Friday", "January 8", "tomorrow" and "in 10 days", and asks if the date or topics are missing.
+- **📖 Rewrite for a reading level:** "rewrite this for age 8: …". The AI rewrites it, then Python measures the reading level before and after (Flesch-Kincaid grade). If it's too hard, it tries once more, and says so if it's still harder than you wanted.
+- **🆚 Compare two documents:** attach two files and ask "what changed?". Python lists each changed, added and removed sentence, with the exact words crossed out and added.
+
+**Problem 1:** study plans bunched every topic into the first days, then repeated the same practice day 6 times. Topics after a colon were ignored, and a 3-topic history plan kept only "World War 2". **Fix:** topics are spread evenly over the days, practice days take turns, and the colon list is read properly.
+
+**Problem 2:** "what is a study plan" was taken as asking for one. **Fix:** only requests count ("make / I need a study plan…").
+
+**Problem 3:** the age-8 rewrite called photosynthesis "a special magic", and other rewrites added an intro ("School is a big place where kids learn") or a made-up cause ("this distance allows it to emit light"). **Fix:** it's told to keep every fact and add nothing (no intros, reasons, causes or comparisons). The next rewrites stuck to the original.
+
+**Problem 4:** the compare answer showed `~~words~~` instead of crossed-out words, because the chat didn't draw strikethrough. **Fix:** it does now.
+
+**Problem 5:** a sentence replaced by a completely different one was listed as "changed". **Fix:** if it's mostly different, it's listed as one removed and one added.
+
+**Tested:**
+- The 6-day plan put cells, atoms, forces and energy on days 1–4, practice on day 5, and review on day 6.
+- Rewrites went from grade 25.7 to 5.3 (asked: age 8, honestly flagged as still too hard) and from 14.6 to 4.3 (asked: age 10).
+- Two Word drafts: 1 changed, 1 added and 1 removed sentence, on a phone and a computer, with no errors.
