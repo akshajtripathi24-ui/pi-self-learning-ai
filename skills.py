@@ -89,3 +89,41 @@ def note(used):
     if not used:
         return ""
     return "\n" + "\n".join("Skill \"%s\" (follow it for this answer): %s" % (s["name"], s["instructions"]) for s in used)
+
+
+# ---------------------------------------------------------------- your own slash commands (feature 658)
+# A command is {"name": "spell", "prompt": "Check the spelling of: {input}"}. Typing "/spell my sentense" sends
+# "Check the spelling of: my sentense". Without {input} in the prompt, what you type after it is added at the end.
+RESERVED = {"wiki", "math", "quiz", "image", "draw", "explain", "summarize", "translate", "agent", "skill", "command", "commands"}
+MAX_COMMANDS = 30
+CMD_CREATE = re.compile(r"^\s*/(?:new)?command\s+/?([A-Za-z][A-Za-z0-9-]{1,19})\s*[:=]\s*(.{3,500})$", re.S)
+
+
+def new_command(name, prompt):
+    name = str(name or "").strip().lstrip("/").lower()
+    prompt = " ".join(str(prompt or "").split())[:500]
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,19}", name):
+        raise ValueError("A command name is 2 to 20 letters, numbers or dashes, starting with a letter, like: spell")
+    if name in RESERVED:
+        raise ValueError("/%s is already a built-in command. Pick another name." % name)
+    if len(prompt) < 3:
+        raise ValueError("Write what the command should ask, like: Check the spelling of {input}")
+    return {"name": name, "prompt": prompt}
+
+
+def from_chat_command(text):
+    """'/command /spell: Check the spelling of {input}' -> a command (or raises ValueError with why not), or None."""
+    m = CMD_CREATE.match(text or "")
+    return new_command(m.group(1), m.group(2)) if m else None
+
+
+def expand(commands, text):
+    """'/spell my sentense' -> 'Check the spelling of: my sentense' (or the text as it was)."""
+    m = re.match(r"^\s*/([a-z][a-z0-9-]{1,19})\b\s*(.*)$", text or "", re.I | re.S)
+    if not m:
+        return text
+    cmd = next((c for c in commands or [] if c["name"] == m.group(1).lower()), None)
+    if not cmd:
+        return text
+    rest = m.group(2).strip()
+    return cmd["prompt"].replace("{input}", rest) if "{input}" in cmd["prompt"] else (cmd["prompt"] + (" " + rest if rest else ""))

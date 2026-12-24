@@ -879,6 +879,14 @@ class Chat:
                         st["items"][i] = dict(new, id=sk["id"], on=sk.get("on", True))
             elif action == "delete":
                 st["items"] = [sk for sk in st["items"] if sk["id"] != arg.get("id")]
+            elif action == "cmd_add":
+                cmd = skillslib.new_command(arg.get("name"), arg.get("prompt"))
+                cmds = [c for c in st.setdefault("commands", []) if c["name"] != cmd["name"]]
+                if len(cmds) >= skillslib.MAX_COMMANDS:
+                    raise ValueError("You have the most commands you can have (%d). Delete one first." % skillslib.MAX_COMMANDS)
+                st["commands"] = cmds + [cmd]
+            elif action == "cmd_delete":
+                st["commands"] = [c for c in st.get("commands", []) if c["name"] != str(arg.get("name", "")).lstrip("/")]
             elif action == "toggle":
                 sid, on = str(arg.get("id", "")), bool(arg.get("on"))
                 if sid.startswith("b-"):
@@ -888,7 +896,7 @@ class Chat:
                         sk["on"] = on
             if action != "list":
                 self._save_skills(owner)
-            return {"skills": skillslib.all_for(st)}
+            return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
 
     # ------------------------------------------------------------ 🤖 agent mode: run a plan step by step
     def _run_plan(self, chat, msg, q):
@@ -1254,6 +1262,8 @@ class Chat:
         text = " ".join(str(text).split())[:600]
         if not text:
             raise ValueError("Type a question first.")
+        with self.lock:                                       # your own /commands first, then the built-in ones
+            text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:600]
         text, force_lookup = slash(text)
         self.bot.hold_until = time.time() + 120               # the practice hangs up on the model right away
         if self.busy and self.stage in ("suggesting", "titling"):   # you asked something new: skip these
@@ -1642,6 +1652,27 @@ class Chat:
                     with self.lock:
                         msg["answers"].append(dict(quick, q=q, writing=False, confidence=None, skill_made=True))
                         chat["updated"] = time.time()
+                        self._save(chat)
+                    continue
+                try:                                               # ⌨️ "/command /spell: Check the spelling of {input}"
+                    made_cmd = skillslib.from_chat_command(q)
+                    cmd_reply = None
+                except ValueError as e:
+                    made_cmd, cmd_reply = None, "⚠️ " + str(e)
+                if made_cmd or cmd_reply:
+                    owner = chat.get("owner")
+                    with self.lock:
+                        if made_cmd:
+                            st = self.skills.setdefault(owner, {"items": [], "off": []})
+                            cmds = [c for c in st.setdefault("commands", []) if c["name"] != made_cmd["name"]]
+                            if len(cmds) >= skillslib.MAX_COMMANDS:
+                                cmd_reply = "You have the most commands you can have (%d). Delete one in Settings → Skills first." % skillslib.MAX_COMMANDS
+                            else:
+                                st["commands"] = cmds + [made_cmd]
+                                cmd_reply = ("⌨️ Saved **/%s**. Type `/%s` and your text, and I'll get: \n\n> %s\n\nChange or delete it in Settings → Skills."
+                                             % (made_cmd["name"], made_cmd["name"], made_cmd["prompt"]))
+                                self._save_skills(owner)
+                        msg["answers"].append({"q": q, "a": cmd_reply, "writing": False, "confidence": None, "skill_made": True})
                         self._save(chat)
                     continue
                 made_skill = skillslib.from_chat(q)                # 🧩 "make a skill called Worksheet: 10 questions..."

@@ -1196,3 +1196,13 @@ None of these use the AI model, so they answer straight away.
 - The usage chart showed 7 days, and the break note appeared after a pretend 61 minutes.
 
 **Not done yet:** the 📚 panel doesn't list artifacts (web pages and games) yet.
+
+### 110. Your own slash commands, and a "/" menu
+**New:**
+- ⌨️ **Your own slash commands.** Make one by chatting, like `/command /eli5: Explain {input} like I'm 5, in 2 sentences`, or in Settings → Skills. Then `/eli5 magnets` sends "Explain magnets like I'm 5, in 2 sentences".
+- **A "/" menu:** typing `/` lists the built-in commands and yours. Use the arrow keys and Enter, or tap one.
+- Names of built-in commands (/wiki, /math, /agent…) can't be taken.
+
+**Problem:** on a phone, the "yours" tag was cut off at the end of long commands, and the menu stopped at 8 commands, hiding /agent and /command. **Fix:** the tag sits next to the name, and the menu scrolls with all of them.
+
+**Tested** on a phone and a computer, with no errors: /eli5 was made by chatting. Typing "/el" showed only /eli5, Enter filled it in, and "magnets" got a 2-sentence answer for a 5-year-old. Settings listed it with a delete button.

@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 363 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 364 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -785,7 +785,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 655. **Diff view of every change it made**.
 656. **Checkpoints**: undo any change it made.
 657. **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
-658. **Your own slash commands**.
+658. ✅ **Your own slash commands**.
 659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
 660. ✅ **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
 661. **Background tasks** with a notification when they're done.

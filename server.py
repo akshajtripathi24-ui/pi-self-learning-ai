@@ -950,7 +950,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._need_login()
                 me = s_["aid"]
                 act = str(body.get("action", "list"))
-                if act not in ("list", "add", "edit", "delete", "toggle"):
+                if act not in ("list", "add", "edit", "delete", "toggle", "cmd_add", "cmd_delete"):
                     return self._send(400, {"error": "Unknown skills action."})
                 try:
                     return self._send(200, lab.chat.skill_action(me, act, body.get("arg")))

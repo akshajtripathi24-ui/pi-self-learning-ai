@@ -277,6 +277,9 @@ body.art-full .artpanel{width:100vw}
 #chatlookup.off{opacity:.45;filter:grayscale(1)}
 #chatinfo{position:absolute;right:12px;top:52px;z-index:31;width:min(360px,calc(100vw - 24px));max-height:60vh;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
+#slashmenu{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
+#slashmenu.hide{display:none}.slashitem{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slashitem.on,.slashitem:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .usagebars{display:flex;gap:6px;align-items:flex-end;height:90px}.usagebars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .usagebars i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--accent)}.usagebars small{font-size:11px;color:var(--muted);margin-top:3px}
@@ -541,6 +544,11 @@ body.art-full .artpanel{width:100vw}
       <label for="skwhen">When to use it (words in your question, separated by commas)</label><input type="text" id="skwhen" class="field" maxlength="200" placeholder="worksheet, practice sheet">
       <label for="skinstr">What it should do</label><textarea id="skinstr" class="field" rows="3" maxlength="1500" placeholder="10 questions from easy to hard, a line for my name, and the answer key at the end"></textarea>
       <div class="bar"><button id="skaddbtn" class="small">Save the skill</button></div></details>
+    <h3 style="margin:18px 0 4px">⌨️ Your slash commands</h3>
+    <p class="muted" style="margin-top:0">Shortcuts you type in the chat. <code>{input}</code> is replaced by what you type after the command. You can also make one by chatting: <i>/command /spell: Check the spelling of {input}</i></p>
+    <div id="cmdlist"></div>
+    <div class="bar" style="flex-wrap:wrap"><input type="text" id="cmdname" class="field" maxlength="21" placeholder="/spell" style="width:110px;margin:0">
+      <input type="text" id="cmdprompt" class="field" maxlength="500" placeholder="Check the spelling of {input}, and list each fix" style="flex:1;min-width:180px;margin:0"><button id="cmdadd" class="small">＋ Add</button></div>
   </section>
   <section class="card setcard full">
     <h2>📊 Your Pi time</h2>
@@ -796,6 +804,7 @@ body.art-full .artpanel{width:100vw}
     <p id="chatstage"></p>
     <div id="longnote" class="hide fix" style="margin:4px 0 0">📏 This chat is getting long, so answers can get slower. <a href="#" id="longnew">Continue in a new chat</a> (it brings a short summary of this one).</div>
     <div class="chips hide" id="chatfiles"></div>
+    <div id="slashmenu" class="hide" role="listbox" aria-label="Commands"></div>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
     <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><input type="file" id="chatfile" multiple hidden
@@ -2198,6 +2207,7 @@ function cites(html, sources) {
 // ---------------------------------------------------------------- 🧩 skills (Settings)
 async function loadSkills() {
   let r; try { r = await post('/api/skills', {action: 'list'}); } catch (e) { return; }
+  showCommands(r.commands);
   $('skilllist').innerHTML = r.skills.map(k => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start">
       <input type="checkbox" data-skon="${esc(k.id)}" ${k.on ? 'checked' : ''} aria-label="Use the skill ${esc(k.name)}" style="margin-top:4px">
       <span class="p" style="flex:1"><b>${esc(k.name)}</b>${k.builtin ? ' <span class="muted" style="font-size:12px">· built in</span>' : ''}<br>
@@ -2206,6 +2216,43 @@ async function loadSkills() {
   $('skilllist').querySelectorAll('[data-skon]').forEach(c => c.onchange = async () => { await post('/api/skills', {action: 'toggle', arg: {id: c.dataset.skon, on: c.checked}}); loadSkills(); });
   $('skilllist').querySelectorAll('[data-skdel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this skill?')) return; await post('/api/skills', {action: 'delete', arg: {id: b.dataset.skdel}}); loadSkills(); });
 }
+function showCommands(cmds) {
+  myCommands = cmds || []; cmdsLoaded = true;
+  $('cmdlist').innerHTML = myCommands.length ? myCommands.map(c => `<div class="qa" style="display:flex;gap:10px;align-items:center"><span class="p" style="flex:1;overflow-wrap:anywhere"><b>/${esc(c.name)}</b> <span class="muted" style="font-size:13px">→ ${esc(c.prompt)}</span></span><button class="ghost small" data-cmddel="${esc(c.name)}" aria-label="Delete /${esc(c.name)}">🗑️</button></div>`).join('')
+    : '<p class="muted" style="font-size:13px">No commands yet.</p>';
+  $('cmdlist').querySelectorAll('[data-cmddel]').forEach(b => b.onclick = async () => { showCommands((await post('/api/skills', {action: 'cmd_delete', arg: {name: b.dataset.cmddel}})).commands); });
+}
+$('cmdadd').onclick = async () => {
+  try { const r = await post('/api/skills', {action: 'cmd_add', arg: {name: $('cmdname').value, prompt: $('cmdprompt').value}});
+    $('cmdname').value = $('cmdprompt').value = ''; showCommands(r.commands); toast('⌨️ Command saved'); } catch (e) { toast('⚠️ ' + e.message); }
+};
+// ---------------------------------------------------------------- the "/" menu: built-in commands and yours
+let myCommands = [], slashPick = 0, cmdsLoaded = false;
+const BUILTIN_CMDS = [['wiki', 'Look it up and answer'], ['math', 'Exact math'], ['quiz', 'Quiz me with 3 questions'], ['draw', 'Make a picture'],
+  ['explain', 'Explain simply'], ['summarize', 'Summarize this'], ['translate', 'Translate this'], ['agent', 'Plan a bigger job, then do it'], ['command', 'Make your own command']];
+function slashMenu() {
+  const v = $('chatin').value, m = v.match(/^\/([a-z0-9-]*)$/i), box = $('slashmenu');
+  if (!m) { box.classList.add('hide'); return; }
+  if (!cmdsLoaded) { cmdsLoaded = true; post('/api/skills', {action: 'list'}).then(r => { myCommands = r.commands || []; slashMenu(); }).catch(() => {}); }
+  const all = [...myCommands.map(c => [c.name, c.prompt, true]), ...BUILTIN_CMDS].filter(c => c[0].startsWith(m[1].toLowerCase()));
+  if (!all.length) { box.classList.add('hide'); return; }
+  slashPick = Math.min(slashPick, all.length - 1);
+  box.innerHTML = all.slice(0, 40).map((c, k) => `<button type="button" class="slashitem${k === slashPick ? ' on' : ''}" data-slash="${esc(c[0])}"><b>/${esc(c[0])}</b>${c[2] ? ' <span class="pill">yours</span>' : ''} <span class="muted">${esc(c[1]).slice(0, 70)}</span></button>`).join('');
+  const on = box.querySelector('.slashitem.on'); if (on) on.scrollIntoView({block: 'nearest'});
+  box.classList.remove('hide');
+}
+$('chatin').addEventListener('input', () => { slashPick = 0; slashMenu(); });
+$('chatin').addEventListener('keydown', e => {
+  const box = $('slashmenu'); if (box.classList.contains('hide')) return;
+  const items = box.querySelectorAll('[data-slash]');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); slashPick = (slashPick + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; slashMenu(); }
+  else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); items[slashPick].click(); }
+  else if (e.key === 'Escape') box.classList.add('hide');
+}, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-slash]'); if (!b) return;
+  $('chatin').value = '/' + b.dataset.slash + ' '; $('slashmenu').classList.add('hide'); $('chatin').focus(); growBox();
+});
 $('skaddbtn').onclick = async () => {
   try { await post('/api/skills', {action: 'add', arg: {name: $('skname').value, when: $('skwhen').value, instructions: $('skinstr').value}});
     ['skname', 'skwhen', 'skinstr'].forEach(i => $(i).value = ''); $('skilladd').open = false; toast('🧩 Skill saved'); loadSkills(); } catch (e) { toast('⚠️ ' + e.message); }
