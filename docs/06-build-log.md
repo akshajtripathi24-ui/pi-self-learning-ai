@@ -1441,3 +1441,82 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
   - The tour, help, templates and today's fact (from self-training) all showed.
   - Deleting 2 chats at once worked, and signing out another device made it sign in again.
   - Being away a pretend 16 minutes signed it out.
+
+### 123. Big batch: 37 features (a Python sandbox, your own notes as a source, whole articles, and lots of chat and settings extras)
+**New** (all in [07-chat.md](07-chat.md)):
+- **Code:**
+  - a safe Python sandbox and ▶ Run buttons
+  - code the AI writes is run before you see it
+  - a code formatter
+- **Knowledge:**
+  - your build logs and project pages as a source
+  - article summaries and "tell me more"
+  - search history with lookup speeds
+  - source previews
+- **Makers:**
+  - QR codes and "on this day"
+  - worksheets with an answer key
+  - stories with chapters
+- **Display:**
+  - maths shown as real fractions and roots
+  - right-to-left text
+  - full dates on message times
+- **Chat:**
+  - a model picker
+  - folders and read-only share links
+  - "explain again" at 3 levels
+- **Memory:**
+  - your level in math and coding
+  - goals with check-ins
+  - forgetting memories that aren't used
+- **Settings:**
+  - your own name and logo for the AI
+  - kid-safe mode
+  - demo mode
+  - an artifact gallery with search
+  - backup restore
+- **About page:**
+  - a status page with uptime
+  - model cards and error reports
+  - system requirements and keyboard shortcuts
+
+**Problems found while testing (all fixed):**
+1. **An old bug: every Python answer lost its indentation**, so the code didn't run. Two separate clean-ups did it:
+   - one squashed doubled spaces (meant for the text);
+   - the guard against the AI repeating itself treated 12 spaces as a repeat.
+   Both now skip code blocks, and the repeat guard ignores spaces. The new code check found this: it couldn't run the code.
+2. **The sandbox had a way out:** `random._os` is the `os` module inside a safe module. Names starting with `_`, and names like `os`, `sys` and `inspect` inside modules, are now refused before the code runs.
+3. **"How did I fix the servo stutter?" got the fix backwards.** The AI said I switched *to software pulses*; the build log says I switched to **hardware PWM**. Questions about your notes now use the smart model, carefully, and Python quotes the build log's own "Fix:" part under the answer.
+4. **The notes search put the wrong entry first.** For "the API crash" it found #83, which has "API" in its title. It now uses BM25 ranking, where rare words like "crash" count more.
+5. **The article summary made up section names.** Python now lists the real ones.
+6. **"Tell me more" guessed from memory** after an answer that hadn't looked anything up, and said Mount Fuji is extinct (it's active). It now reads the article about the last topic.
+7. **"in two sentences" became part of what to look up** ("volcano two sentences"), so it found the wrong article. Words about the answer's length are now left out. The 998-question test set gives exactly the same topics as before.
+8. **"Tell me more" read Mars instead of Volcano, and skipped the start.** That was the problem above, plus a bug with an empty list.
+9. **"🧠 From your memory" showed on unrelated answers** (a volcano) because your "about me" memories are always given to the AI. The label now needs the answer to really use a memory.
+10. **A story asked for 3 chapters got 2,** and a chapter's title was used as the story's. The AI must now fill exactly the number of chapters (and worksheet questions) asked for.
+11. **Restoring a backup said "not found":** paths starting with `/api/me/` go to another part of the server. Moved, with a bigger size limit for backups.
+
+**Honest notes:**
+- The small AI still writes shaky worksheet answers sometimes (it said the main greenhouse gas is carbon dioxide; it's water vapour), so AI-written worksheets say to check the key. Arithmetic worksheets are exact.
+- The code check caught the AI claiming its code prints "0, 1, 1, 2…" when it really prints "[1, 1, 2 … 55]". The real output is shown under the code.
+- Wikipedia rate-limited this cloud test computer, so articles were tested with saved test articles (with sections).
+
+**Tested** with the real AI, and on a phone and a computer with no errors and no sideways scrolling:
+- **Sandbox and code:**
+  - ▶ Run printed 0 2 4, and refused `import os`.
+  - An endless loop was stopped after 3 s, and a 1 GB list hit the memory limit.
+- **Your notes:**
+  - The servo question found build log #42 in pi-smart-home and quoted its fix.
+- **Articles:**
+  - The volcano summary listed its 4 real sections.
+  - "Tell me more" moved through Introduction → Eruptions.
+- **Share links and backups:**
+  - The share link opened as a read-only page.
+  - Restoring the same backup added nothing, 2 new chats were added, and a junk file was refused.
+- **Settings and safety:**
+  - Kid-safe mode refused "a zombie with a gun".
+  - "What is your name?" said Nova.
+  - A goal showed on a matching question.
+  - An unused 40-day-old memory was forgotten, and a recently used one was kept.
+- **Display:**
+  - Fractions, powers, roots and the quadratic formula drew properly, and "$5 and $10" stayed money.

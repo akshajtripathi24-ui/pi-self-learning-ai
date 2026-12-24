@@ -15,6 +15,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import glob
 import json
+import collections
 import urllib.request
 import traceback
 import shutil
@@ -478,6 +479,123 @@ class Lab:
                     "runs": [dict(r, result=compare(r["with"], r["without"])) for r in st["runs"]]}
 
 
+ERRORS = collections.deque(maxlen=50)          # 🐞 the last 50 server errors (feature 447): what broke and where, never what was asked
+STARTED = time.time()
+
+
+def note_error(path, e):
+    tb = traceback.extract_tb(e.__traceback__)[-1:] if e.__traceback__ else []
+    ERRORS.append({"time": time.time(), "path": path, "error": type(e).__name__, "where": "%s line %d" % (os.path.basename(tb[0].filename), tb[0].lineno) if tb else ""})
+
+
+def _home_network(ip):
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip.split("%")[0])
+        return a.is_private or a.is_loopback or a.is_link_local
+    except ValueError:
+        return False
+
+
+def uptime_tick(folder):
+    """⏱️ Feature 446: every 5 minutes, adds 5 minutes to today's "up" time (in data/uptime.json), so the status page can show
+    how much of each day the Pi AI was running."""
+    path = os.path.join(folder, "uptime.json")
+    while True:
+        time.sleep(300)
+        try:
+            try:
+                with open(path) as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                d = {}
+            day = time.strftime("%Y-%m-%d")
+            d[day] = min(1440, d.get(day, 0) + 5)
+            d = dict(sorted(d.items())[-60:])
+            with open(path + ".tmp", "w") as f:
+                json.dump(d, f)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+
+
+def public_status(lab):
+    """🟢 Feature 445: what anyone on the network can see: up, busy (answering) or training. No names, no questions."""
+    busy = bool(getattr(lab.chat, "busy", None))
+    training = bool(getattr(lab.bot, "running", False)) or bool((getattr(getattr(lab, "train", None), "state", None) or {}).get("settings", {}).get("enabled"))
+    days = {}
+    try:
+        with open(os.path.join(DATA, "uptime.json")) as f:
+            days = json.load(f)
+    except (OSError, ValueError, AttributeError):
+        pass
+    week = [time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400 * k)) for k in range(6, -1, -1)]
+    return {"up": True, "state": "busy" if busy else "training" if training else "ready", "since": STARTED,
+            "uptime_seconds": int(time.time() - STARTED), "week": [{"day": d, "minutes": days.get(d, 0)} for d in week],
+            "errors_today": sum(1 for e in ERRORS if time.strftime("%Y-%m-%d", time.localtime(e["time"])) == time.strftime("%Y-%m-%d"))}
+
+
+def status_page(st):
+    word = {"ready": ("🟢", "Ready"), "busy": ("🟡", "Busy answering a question"), "training": ("🔵", "Practising (self-training)")}[st["state"]]
+    up = st["uptime_seconds"]
+    bars = "".join('<div title="%s: %d min" style="flex:1;background:#e5e7eb;height:60px;display:flex;align-items:flex-end"><div style="width:100%%;'
+                   'height:%d%%;background:#16a34a"></div></div>' % (d["day"], d["minutes"], round(100 * d["minutes"] / 1440)) for d in st["week"])
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta http-equiv="refresh" content="30"><title>Pi AI status</title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;'
+            'padding:0 16px;color:#0f172a}h1{font-size:28px}.big{font-size:22px}.muted{color:#64748b;font-size:14px}</style></head><body>'
+            '<h1>Pi AI status</h1><p class="big">%s %s</p><p>Up for %dh %dm (since the Pi AI last started).</p>'
+            '<p class="muted">Running time, the last 7 days (each bar is one day):</p><div style="display:flex;gap:6px">%s</div>'
+            '<p class="muted">Server errors today: %d. This page updates every 30 seconds. <a href="/">Open Pi AI</a></p></body></html>'
+            % (word[0], word[1], up // 3600, up % 3600 // 60, bars, st["errors_today"]))
+
+
+def model_cards(lab):
+    """🃏 Feature 449: one card per model: what it's for, its size on disk, how much it reads at once and its speed."""
+    llm = lab.bot.llm
+    cards = []
+    names = []
+    r = getattr(llm, "router", None)
+    if r:
+        names = [("⚡ Fast", r.get("fast")), ("🧠 Smart", r.get("smart"))]
+    else:
+        names = [("🧠 Main", getattr(llm, "model_name", None))]
+    folder = os.path.expanduser("~/llm/models")
+    for label, name in names:
+        if not name:
+            continue
+        size = None
+        for root in (folder, os.path.expanduser("~/llm")):
+            for f in (os.listdir(root) if os.path.isdir(root) else []):
+                if f.startswith(str(name)) and f.endswith(".gguf") and "mmproj" not in f:
+                    size = os.path.getsize(os.path.join(root, f))
+        params = re.search(r"(\d+(?:\.\d+)?)b", str(name).lower())
+        cards.append({"label": label, "name": name, "size": size, "params": params.group(1) + " billion" if params else None,
+                      "use": "Quick answers, follow-ups and checks" if "Fast" in label else "Most answers, files, code, pictures and thinking",
+                      "speed": llm.speed if label != "⚡ Fast" else None})
+    img = os.path.isdir(os.path.expanduser("~/llm/sd"))
+    cards.append({"label": "🎨 Image", "name": "Stable Diffusion (stable-diffusion.cpp)" if img else "not installed",
+                  "use": "Drawing pictures (slow on a Pi: minutes per picture)", "size": None, "params": None, "speed": None})
+    return {"cards": cards}
+
+
+def share_page(snap):
+    import html as H
+
+    def md(t):
+        t = H.escape(t)
+        t = re.sub(r"```(\w*)\n(.*?)```", lambda m: "<pre>%s</pre>" % m.group(2), t, flags=re.S)
+        t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+        return t.replace("\n", "<br>")
+    rows = "".join('<div class="you">%s</div><div class="ai">%s</div>' % (H.escape(m["you"]), md(m["a"] or "")) for m in snap["messages"])
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>%s · shared from Pi AI</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:30px auto;padding:0 14px;color:#0f172a}'
+            '.you{background:#e0e7ff;padding:10px 14px;border-radius:14px;margin:18px 0 6px auto;max-width:80%%;width:fit-content;white-space:pre-wrap}'
+            '.ai{padding:6px 2px;line-height:1.55}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow:auto}'
+            '.muted{color:#64748b;font-size:13px}</style></head><body><h1 style="font-size:22px">%s</h1>'
+            '<p class="muted">A read-only copy shared from Pi AI on %s. It only opens on the same home network.</p>%s</body></html>'
+            % (H.escape(snap["title"]), H.escape(snap["title"]), time.strftime("%d %b %Y", time.localtime(snap["shared"])), rows))
+
+
 def pi_health(lab):
     """What the Pi health card shows. Each part is read from Linux itself; anything it can't read is left out."""
     out = {}
@@ -585,6 +703,31 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body_)
                 return
+            if path.startswith("/share/"):                    # 🔗 a shared chat: read-only, and only on your home network
+                if not _home_network(self.client_address[0]):
+                    return self._send(403, "<h1>Shared chats only open on the same home network as the Pi.</h1>".encode(), "text/html; charset=utf-8")
+                snap = lab.chat.shared(path[len("/share/"):])
+                if not snap:
+                    return self._send(404, "<h1>This shared chat isn't shared any more.</h1>".encode(), "text/html; charset=utf-8")
+                return self._send(200, share_page(snap).encode(), "text/html; charset=utf-8")
+            if path in ("/api/status", "/status"):             # 🟢 up, busy or training (no private info), and uptime
+                st = public_status(lab)
+                if path == "/status":
+                    return self._send(200, status_page(st).encode(), "text/html; charset=utf-8")
+                return self._send(200, st)
+            if path == "/api/models":                         # 🃏 model cards
+                if not self._who():
+                    return self._need_login()
+                return self._send(200, model_cards(lab))
+            if path == "/api/errors":                         # 🐞 error reports (no questions or answers in them)
+                if not self._who():
+                    return self._need_login()
+                return self._send(200, {"errors": list(ERRORS)[::-1]})
+            if path == "/api/artifacts":                      # 🎨 every artifact in your chats, searchable
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                return self._send(200, {"artifacts": lab.chat.artifacts(s_["aid"], parse_qs(urlparse(self.path).query).get("q", [""])[0])})
             if path == "/mcp":                                # (no server-sent events stream: answers come back with each POST)
                 self.send_response(405); self.send_header("Allow", "POST"); self.send_header("Content-Length", "0"); self.end_headers()
                 return
@@ -694,6 +837,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         except Exception as e:
             print("error on", path, e, "\n" + "".join(traceback.format_exc().splitlines(True)[-6:]), flush=True)
+            note_error(path, e)
             return self._send(500, {"error": str(e)})
 
     def _account_post(self, path, body):
@@ -874,7 +1018,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": str(e)})
                 except Exception as e:
                     return self._send(400, {"error": "That file couldn't be read (%s)." % str(e)[:80]})
-            if n > (5000000 if path == "/api/train/import" else 300000):   # (a profile picture is about 60 KB; a memory file can be a few MB)
+            if n > (5000000 if path == "/api/train/import" else 30000000 if path == "/api/chat/restore" else 300000):   # (a profile picture is about 60 KB; a memory file can be a few MB)
                 return self._send(413, {"error": "That's too big to send."})
             try:
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
@@ -962,6 +1106,7 @@ class Handler(BaseHTTPRequestHandler):
                                         mode=str(body.get("mode")) if body.get("mode") else None, incognito=bool(body.get("incognito")),
                                         project=str(body.get("project")) if body.get("project") else None, think="auto" if body.get("think") == "auto" else bool(body.get("think")),
                                         temperature=body.get("temperature") if isinstance(body.get("temperature"), (int, float)) else None,
+                                        model=body.get("model") if body.get("model") in ("smart", "fast") else None,
                                         think_budget=str(body.get("think_budget") or "medium"),
                                         allow=[str(x) for x in body.get("allow") or []][:4] if isinstance(body.get("allow"), list) else [])
                 except ValueError as e:
@@ -976,6 +1121,22 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     return self._send(200, {"text": lab.chat.improve(body.get("text"))})
                 except (ValueError, RuntimeError) as e:
+                    return self._send(400, {"error": str(e)})
+            if path == "/api/chat/folder":                    # 📂 put a chat in a folder
+                return self._send(200 if lab.chat.set_folder(me, str(body.get("chat", "")), body.get("folder")) else 400, {"ok": True})
+            if path == "/api/chat/share":                     # 🔗 a read-only link on your home network
+                tok = lab.chat.share(me, str(body.get("chat", "")), body.get("on", True) is not False)
+                if tok is None:
+                    return self._send(400, {"error": "That chat can't be shared (incognito chats are never shared)."})
+                return self._send(200, {"token": tok, "path": "/share/" + tok if tok else ""})
+            if path == "/api/run":                            # 🧪 ▶ Run a Python code block in the sandbox
+                import sandbox
+                code = str(body.get("code", ""))[:20000]
+                return self._send(200, sandbox.run(code))
+            if path == "/api/chat/restore":                     # ♻️ restore a "download my data" backup
+                try:
+                    return self._send(200, {"added": lab.chat.restore(me, body.get("data"))})
+                except ValueError as e:
                     return self._send(400, {"error": str(e)})
             if path == "/api/chat/react":                     # 😀 an emoji reaction on an answer
                 try:
@@ -1064,7 +1225,8 @@ class Handler(BaseHTTPRequestHandler):
                 act = str(body.get("action", "list"))
                 if act == "list":
                     return self._send(200, lab.chat.memory_of(me))
-                if act not in ("add", "delete", "clear", "toggle"):
+                if act not in ("add", "delete", "clear", "toggle", "expire", "level", "goal_add", "goal_done", "goal_delete", "goal_checkin",
+                               "history_clear", "history_delete"):
                     return self._send(400, {"error": "Unknown memory action."})
                 return self._send(200, lab.chat.memory_action(me, act, body.get("arg")))
             if path == "/api/connectors":
@@ -1167,6 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         except Exception as e:
             print("error on", path, e, "\n" + "".join(traceback.format_exc().splitlines(True)[-6:]), flush=True)
+            note_error(path, e)
             return self._send(500, {"error": str(e)})
 
 
@@ -1202,6 +1365,7 @@ def main():
             except Exception as e:
                 print("cleanup error:", e, flush=True)
     threading.Thread(target=tidy_accounts, daemon=True).start()
+    threading.Thread(target=uptime_tick, args=(DATA,), daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()

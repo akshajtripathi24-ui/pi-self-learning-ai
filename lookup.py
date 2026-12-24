@@ -113,10 +113,15 @@ def _keep(text):
     return [w for w in re.findall(r"[\w'-]+", text) if w.lower().strip("'") not in LITTLE and not TIME_WORDS.match(w)]
 
 
+FORMAT = re.compile(r"[,.;:?!]?\s*\b(?:(?:in|using|with|answer\s+in)\s+)?(?:one|two|three|four|five|a\s+few|a|\d+)\s+(?:short\s+)?(?:sentences?|paragraphs?|words?|lines?|"
+                    r"bullet\s+points?)\b|\b(?:briefly|in\s+short|simply|in\s+simple\s+words|explain\s+like\s+i'?m\s+\d+|for\s+a\s+\d+[- ]year[- ]old)\b", re.I)
+
+
 def search_words(question, earlier=""):
     """The question without its little words (or time words). A follow-up like "when did it launch?" borrows words from
     the question before."""
     keep = _keep
+    question = FORMAT.sub(" ", question)                 # ("in two sentences" is how to answer, not what to look up)
     question = ABOUT.sub("", question)                   # ("do you know anything about X": search for X, not "you anything")
     words = keep(question)
     if earlier and (PRONOUN.search(question) or len(words) < 2):
@@ -146,7 +151,7 @@ def topics(question, earlier=""):
     Only split when it's things with model numbers or versions: "France and England" stays one search, because the
     question is about both together."""
     whole = search_words(question, earlier)
-    raw = [p for p in JOIN.split(ABOUT.sub("", question)) if p.strip()]
+    raw = [p for p in JOIN.split(ABOUT.sub("", FORMAT.sub(" ", question))) if p.strip()]
     parts = [(_keep(p), i == 0 and _keep(p)[:1] == re.findall(r"[\w'-]+", p)[:1]) for i, p in enumerate(raw)]
     parts = [(p, first) for p, first in parts if p]
     if len(parts) < 2:

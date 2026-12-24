@@ -474,7 +474,7 @@ class Accounts:
         p = self.profile(s)
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
-                "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""),
+                "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""), "ai_name": p.get("ai_name", ""), "ai_logo": p.get("ai_logo", ""), "kid_safe": bool(p.get("kid_safe")),
                 "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
@@ -490,6 +490,13 @@ class Accounts:
             p["about"] = str(changes["about"] or "").strip()[:400]
         if "prefs" in changes:                               # how you like answers (followed in every chat)
             p["prefs"] = str(changes["prefs"] or "").strip()[:400]
+        if "ai_name" in changes:                             # 🏷️ your own name and logo for the AI (feature 398)
+            p["ai_name"] = re.sub(r"[^\w .'-]", "", str(changes["ai_name"] or ""))[:24].strip()
+        if "ai_logo" in changes:
+            lg = str(changes["ai_logo"] or "").strip()
+            p["ai_logo"] = lg if len(lg) <= 8 else ""            # (one emoji)
+        if "kid_safe" in changes:                            # 🧒 kid-safe mode (feature 464)
+            p["kid_safe"] = bool(changes["kid_safe"])
         if "extra_system" in changes:                        # ⚙️ advanced: extra instructions for every answer
             p["extra_system"] = str(changes["extra_system"] or "").strip()[:800]
         if "nickname" in changes:                            # what the AI calls you

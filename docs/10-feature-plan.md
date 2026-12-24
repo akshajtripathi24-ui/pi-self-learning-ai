@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 441 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 478 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -134,7 +134,7 @@ It trains itself, and something always checks its work.
 68. ✅ **Fallback answer:** if checks still fail, it gives the sourced facts plainly instead of a made-up answer.
 69. **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
 70. ✅ **Math double check:** the math engine and Python both solve it, and they must agree.
-71. **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
+71. ✅ **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
 72. **Chart check:** numbers in a chart must match the table it came from.
 73. ✅ **Science constants table:** speed of light, gravity and more, with exact values from a checked table.
 74. ✅ **Periodic table built in:** element facts from a checked table, not from memory.
@@ -256,23 +256,23 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 182. **Branches:** switch between the old and new answers (◀ 1/2 ▶).
 183. ✅ **Copy button** on every answer and code block.
 184. ✅ **Markdown rendering:** headings, lists, tables and bold text.
-185. **Math rendering:** real fractions, powers and square roots on screen (LaTeX).
+185. ✅ **Math rendering:** real fractions, powers and square roots on screen (LaTeX).
 186. ✅ **Code highlighting** for Python, Arduino C++, JavaScript and more.
-187. **Run code button:** run Python answers in a safe sandbox and see the output.
+187. ✅ **Run code button:** run Python answers in a safe sandbox and see the output.
 188. ✅ **Styles:** Normal, Concise, Explanatory and Formal, like Claude's styles.
 189. **Your own style:** write how you want it to talk.
 190. ✅ **Response length slider:** short, medium or long.
-191. **Explain like I'm 10 / like a teacher / like an expert** buttons.
+191. ✅ **Explain like I'm 10 / like a teacher / like an expert** buttons.
 192. ✅ **Continue button** when an answer gets cut off.
 193. ✅ **Starred chats** at the top of the list.
-194. **Chat folders.**
+194. ✅ **Chat folders.**
 195. ✅ **Pinned messages** inside a chat.
 196. ✅ **Search inside a chat.**
 197. ✅ **Search all chats by words in messages,** not just titles.
-198. **Share a chat as a read-only link** on your home network.
+198. ✅ **Share a chat as a read-only link** on your home network.
 199. ✅ **Export to PDF,** besides Markdown.
 200. ✅ **Print-friendly view.**
-201. **Message timestamps.**
+201. ✅ **Message timestamps.**
 202. ✅ **Word and token counter.**
 203. ✅ **"Answered in 12 s" speed stat** under each answer.
 204. ✅ **Stop and keep editing:** stop, fix your question and resend.
@@ -298,7 +298,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 224. ✅ **Read-aloud upgrade** with better voices (see Voice).
 225. ✅ **Emoji reactions** on answers.
 226. ✅ **Feedback notes:** say why you liked or disliked an answer.
-227. **Model picker:** ⚡ Fast (small brain) or 🧠 Smart (4B brain).
+227. ✅ **Model picker:** ⚡ Fast (small brain) or 🧠 Smart (4B brain).
 228. ✅ **Temperature control** in settings for advanced users.
 229. ✅ **System prompt editor** for advanced users.
 230. ✅ **Chat templates:** start a chat set up for a task.
@@ -336,7 +336,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 260. **Reasoning score** on the accuracy page.
 
 ## G. 🧰 Tools (261–295)
-261. **Python sandbox:** runs code safely, with time and memory limits.
+261. ✅ **Python sandbox:** runs code safely, with time and memory limits.
 262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
 263. ✅ **Unit converter.**
 264. **Currency converter,** clearly marked with the date of the rate.
@@ -351,7 +351,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 273. ✅ **Stock tracker tie-in:** prices from your stock tracker, with a "not advice" note.
 274. ✅ **Random tools:** dice, coin flip and random number, made fairly.
 275. ✅ **Password generator,** made on the Pi and never saved.
-276. **QR code maker.**
+276. ✅ **QR code maker.**
 277. ✅ **Color converter** (hex, RGB).
 278. ✅ **Binary, hex and decimal converter.**
 279. ✅ **Resistor color code** helper.
@@ -359,7 +359,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 281. ✅ **Battery life calculator** for robots.
 282. ✅ **Servo angle helper.**
 283. ✅ **Pin-out lookup** for Arduino Uno, ESP32 and Pi GPIO.
-284. **Code formatter.**
+284. ✅ **Code formatter.**
 285. ✅ **Regex tester.**
 286. ✅ **JSON checker.**
 287. ✅ **CSV to chart.**
@@ -381,27 +381,27 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 301. **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
 302. ✅ **Search results card:** shows the articles it read.
 303. ✅ **"Read more" links** to each source.
-304. **Article summaries** on request.
+304. ✅ **Article summaries** on request.
 305. ✅ **Compare two things** ("Mars vs Earth") from both articles.
-306. **"On this day"** history facts.
+306. ✅ **"On this day"** history facts.
 307. ✅ **News-free by default:** it doesn't pretend to know breaking news.
 308. **Search filters:** science, history, geography.
 309. **Image search on Wikimedia Commons,** with credits.
 310. **Book info** from Open Library.
 311. **Space data** from NASA open data where available.
-312. **Your project pages** as a knowledge source.
-313. **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
+312. ✅ **Your project pages** as a knowledge source.
+313. ✅ **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
 314. **Your Robotics Decoded scripts** as a knowledge source.
 315. **Knowledge base editor:** add your own facts, checked before they're used.
 316. **Local search index** for fast lookups.
 317. ✅ **Lookup cache** with expiry dates.
-318. **Source previews** on hover.
+318. ✅ **Source previews** on hover.
 319. **Language picker** for lookups.
-320. **Follow-up lookups:** "tell me more" reads the next section.
+320. ✅ **Follow-up lookups:** "tell me more" reads the next section.
 321. **Related topics** suggestions.
 322. **Fact of the day** practice (ties into self-training).
-323. **Search history,** private and deletable.
-324. **Lookup speed stat.**
+323. ✅ **Search history,** private and deletable.
+324. ✅ **Lookup speed stat.**
 325. ✅ **Lookups that fail say so,** instead of making something up.
 
 ## I. 🧠 Memory and personal settings (326–350)
@@ -412,7 +412,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 330. ✅ **Memory on/off switch.**
 331. ✅ **Incognito chat:** nothing remembered or saved.
 332. **Remembers your projects** (with permission) to give better robotics help.
-333. **Remembers your level** in math and coding.
+333. ✅ **Remembers your level** in math and coding.
 334. **Remembers your favorite style** and answer length.
 335. ✅ **Custom instructions** ("always explain with examples").
 336. ✅ **Name and nickname** it calls you.
@@ -420,13 +420,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 338. ✅ **Interests list** for better examples.
 339. ✅ **Memory search.**
 340. ✅ **Memory sources:** shows which chat each memory came from.
-341. **Memory expiry** for old, unused memories.
+341. ✅ **Memory expiry** for old, unused memories.
 342. **Per-project memory** (memories inside a project stay there).
 343. ✅ **Memory export.**
 344. ✅ **Startup greeting** that uses your name.
 345. ✅ **Learning streak:** days in a row you learned something.
 346. **Progress tracker** for topics you study.
-347. **Goals** ("learn Python loops") with check-ins.
+347. ✅ **Goals** ("learn Python loops") with check-ins.
 348. ✅ **Theme memory** (dark or light).
 349. ✅ **Device memory:** remembers settings per device.
 350. **Account switcher** that's faster.
@@ -446,22 +446,22 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 362. ✅ **Mini apps:** small calculators or games it builds that run in the panel.
 363. **Arduino sketch artifacts** with a pin diagram.
 364. ✅ **Slide maker:** simple presentations from an outline.
-365. **Worksheet maker** with an answer key.
+365. ✅ **Worksheet maker** with an answer key.
 366. ✅ **Quiz maker** you can take in the panel.
 367. ✅ **Flashcard deck artifacts.**
 368. ✅ **Lesson plan maker.**
-369. **Story artifacts** with chapters.
+369. ✅ **Story artifacts** with chapters.
 370. ✅ **Script writer** for your YouTube videos, in your style.
 371. ✅ **Video description and tags helper.**
 372. ✅ **Thumbnail text ideas.**
-373. **Artifact gallery.**
+373. ✅ **Artifact gallery.**
 374. ✅ **Export artifacts** as files.
 375. **Share artifacts** on your home network.
 376. **Templates** for common artifacts.
 377. ✅ **Artifact safety:** code in previews can't reach your files.
 378. ✅ **Side-by-side view:** chat on the left, artifact on the right.
 379. ✅ **Full-screen artifact view.**
-380. **Artifact search.**
+380. ✅ **Artifact search.**
 
 ## K. 🎙️ Voice (381–395)
 381. ✅ **Voice typing** with Whisper running on the Pi (your voice never leaves the Pi).
@@ -483,7 +483,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 ## L. ✨ Look and feel (396–430)
 396. ✅ **New design** that looks like a real AI app.
 397. ✅ **Dark mode and light mode.**
-398. **Your own name and logo** for the AI (you pick the name).
+398. ✅ **Your own name and logo** for the AI (you pick the name).
 399. ✅ **Smooth typing animation.**
 400. ✅ **Sidebar that collapses.**
 401. ✅ **Phone-friendly layout,** checked on many screen sizes.
@@ -491,7 +491,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 403. ✅ **Loading skeletons** instead of blank screens.
 404. ✅ **Friendly error messages** that say what to do.
 405. ✅ **Accessibility:** big text option, screen-reader labels and high contrast.
-406. **Keyboard navigation** everywhere.
+406. ✅ **Keyboard navigation** everywhere.
 407. ✅ **Font size setting.**
 408. ✅ **Animations off** setting.
 409. ✅ **Color themes.**
@@ -512,7 +512,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 424. ✅ **Smooth scrolling** that follows new text.
 425. ✅ **"Jump to latest"** button.
 426. ✅ **Responsive images** in chat.
-427. **Right-to-left language support.**
+427. ✅ **Right-to-left language support.**
 428. ✅ **Offline page** when the Pi is unreachable.
 429. ✅ **Sound effects,** off by default.
 430. ✅ **Fun loading messages** while the Pi thinks.
@@ -532,20 +532,20 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 442. **Image API.**
 443. ✅ **API docs page.**
 444. ✅ **Rate limits** so one program can't hog the Pi.
-445. **Status page:** up, busy or training.
-446. **Uptime stats.**
-447. **Error reports page.**
+445. ✅ **Status page:** up, busy or training.
+446. ✅ **Uptime stats.**
+447. ✅ **Error reports page.**
 448. **Version picker:** try an older version.
-449. **Model sizes:** Fast, Smart and Image, each with its own card.
+449. ✅ **Model sizes:** Fast, Smart and Image, each with its own card.
 450. ✅ **Token counter** like big AIs.
 451. ✅ **Context window info.**
 452. ✅ **Speed stats** (tokens per second).
-453. **System requirements page.**
+453. ✅ **System requirements page.**
 454. ✅ **Install script** for another Pi 5.
-455. **Backup and restore** everything.
+455. ✅ **Backup and restore** everything.
 456. **Update button:** pulls the newest version from GitHub.
 457. ✅ **Your other projects can use it** (smart home, LitterBot).
-458. **Demo mode** for showing it in a video.
+458. ✅ **Demo mode** for showing it in a video.
 459. ✅ **Video-friendly mode:** hides private info like emails and coordinates.
 460. ✅ **About page** with your story and the build log.
 
@@ -553,7 +553,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 461. ✅ **Everything stays on the Pi.** It sends only Wikipedia-style lookups and no chat text to companies.
 462. ✅ **No Google or Gemini.**
 463. ✅ **Encrypted chats, files and memories** (it already encrypts chats, and this extends it to everything).
-464. **Kid-safe filter** on answers and pictures.
+464. ✅ **Kid-safe filter** on answers and pictures.
 465. ✅ **Harmful request refusals** that are clear and kind.
 466. ✅ **Image safety checker** (see C).
 467. ✅ **No real-people images.**

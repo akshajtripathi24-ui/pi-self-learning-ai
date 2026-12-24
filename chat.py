@@ -36,6 +36,9 @@ import assist
 import studytools
 import codehelp
 import moretools
+import knowledge
+import articles
+import safety
 import creators
 import agent as agentlib
 import tempfile
@@ -108,19 +111,39 @@ LATEX = [(r"\\times|\\cdot", "×"), (r"\\div", "÷"), (r"\\pm", "±"), (r"\\le(?
          (r"\\(?:left|right|,|;|!|quad)", ""), (r"\\text\{([^{}]*)\}", r"\1"), (r"\\\(|\\\)|\\\[|\\\]", "")]
 
 
+def outside_code(fn):
+    """Runs a text tidier only outside ``` code blocks and `code`: tidying squashed the spaces that Python's indentation needs."""
+    def run(text):
+        parts = re.split(r"(```[\s\S]*?(?:```|$)|`[^`\n]+`)", text)
+        return "".join(p if p.startswith("`") else fn(p) for p in parts)
+    return run
+
+
+KEEP_TEX = re.compile(r"\$\$?[^$\n]{0,300}?\\(?:frac|dfrac|sqrt|sum|int|prod|lim)\b[^$\n]{0,300}?\$\$?")
+
+
 def plain_math(text):
     """Math written the way small AIs write it ("$47 \\times 38$", "\\frac{1}{2}") turned into plain text ("47 × 38",
-    "1/2"), so the page doesn't show code-like symbols."""
+    "1/2"), so the page doesn't show code-like symbols. Fractions, roots and sums inside $…$ are kept: the page draws
+    those properly (feature 185). Code blocks are never touched."""
     if "\\" not in text and "$" not in text:
         return text
+    if "`" in text:
+        return outside_code(plain_math)(text) if "\0" not in text else text
+    kept = []
+    text = KEEP_TEX.sub(lambda m: kept.append(m.group(0)) or "\0TEX%d\0" % (len(kept) - 1), text)
     # (only around real math: "$5 for a pizza and $10 for drinks" keeps its dollar signs)
     text = re.sub(r"\$\$?([^$\n]{0,200}?[\\^_={}][^$\n]{0,200}?|\d[\d.,]*)\$\$?", r"\1", text)
     for pat, new in LATEX:
         text = re.sub(pat, new, text)
-    return text
+    return re.sub(r"\0TEX(\d+)\0", lambda m: kept[int(m.group(1))], text)
 
 
 def hide_source(text):
+    return outside_code(_hide_part)(text).strip()
+
+
+def _hide_part(text):
     text = SOURCE_SENTENCE.sub("", text)
 
     def lead(m):                                           # "According to Wikipedia, the iPhone..." -> "The iPhone..."
@@ -129,7 +152,7 @@ def hide_source(text):
     text = SOURCE_LEAD.sub(lead, text)
     text = re.sub(r"\0CAP\s*(\w)", lambda m: m.group(1).upper(), text).replace("\0CAP", "")
     text = SOURCE_INLINE.sub("", text)
-    return re.sub(r"[ \t]{2,}", " ", text).strip()
+    return re.sub(r"(?<=\S)[ \t]{2,}", " ", text)
 
 
 CAUTION = re.compile(r"\b(?:medicine|medication|dose|dosage|pills?|symptoms?|sick|illness|disease|injur(?:y|ed)|rash|fever|"
@@ -149,7 +172,7 @@ def finish(entry, looked):
       "unsure" (something couldn't be checked) or "memory" (from the AI's memory: likely right, but not checked)."""
     a = entry.get("a") or ""
     # a small model can get stuck repeating itself ("1,786.0000000000..."): runs of the same thing are cut back
-    stuck = re.sub(r"(.{1,12}?)\1{9,}", r"\1", a)
+    stuck = outside_code(lambda t: re.sub(r"(.{1,12}?)\1{9,}", lambda m: m.group(0) if not m.group(1).strip() else m.group(1), t))(a)   # (not spaces: code indents)
     if stuck != a:
         stuck = re.sub(r"(\d[\d,]*)\.0\b", r"\1", stuck)          # ("1,786.0" was "1,786.0000...": just 1,786)
         entry["a"], entry["repeated"], a = stuck, True, stuck
@@ -177,7 +200,7 @@ def finish(entry, looked):
     elif entry.get("unchecked") or entry.get("lookup_failed") or entry.get("bad_quotes") or entry.get("refused"):
         conf = "unsure"
     else:
-        conf = "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") else "memory"
+        conf = "notes" if entry.get("notes") else "project" if entry.get("connector") and "not reachable" not in entry["connector"] else "seen" if entry.get("seen") else "learned" if entry.get("learned") else "yours" if entry.get("remembered") and any(len(content_words(m) & content_words(entry.get("a") or "")) >= 2 for m in entry["remembered"]) else "memory"
     entry["confidence"] = conf
 
 
@@ -667,6 +690,7 @@ class Chat:
         self.keys = {}                     # account -> its key (only in memory, only while it's signed in)
         self.notes = {}                    # account -> what its settings tell the AI about them
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
+        self.kid_safe = set()              # accounts with 🧒 kid-safe mode on
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
         self.connectors = {}               # account -> {connector id: {"url", "perm": "ask" / "always" / "off"}}
@@ -808,6 +832,14 @@ class Chat:
             bits.append("In their own words: %s" % profile["about"][:400])
         self.notes[owner] = ("\nAbout the student, from their settings (use it to help them, but don't repeat it back): "
                              + " ".join(bits)) if bits else ""
+        if profile.get("ai_name"):                           # 🏷️ the name they picked for the AI (feature 398)
+            self.notes[owner] += "\nYour own name (the assistant's) is %s. If asked your name, say it." % profile["ai_name"][:24]
+        if profile.get("kid_safe"):                          # 🧒 kid-safe answers (feature 464)
+            self.notes[owner] += ("\nKid-safe mode is on: keep everything suitable for a young child: no swearing, nothing scary, violent, "
+                                  "romantic or gross in detail. If a question isn't suitable, kindly suggest asking a parent or teacher.")
+            self.kid_safe.add(owner)
+        else:
+            self.kid_safe.discard(owner)
         if profile.get("nickname"):
             self.notes[owner] += ("\nThe student's nickname is \"%s\": call the student that. (It's the student's name, not yours.)"
                                   % profile["nickname"][:30])
@@ -852,8 +884,23 @@ class Chat:
             json.dump({"v": 1, "blob": seal(key, self.memory.get(owner, {"on": True, "items": []}), "memory")}, f)
         os.replace(path + ".tmp", path)
 
+    @staticmethod
+    def _expire(mem):
+        """⏳ Feature 341: memories not used (or added) for your chosen number of days are forgotten. Returns how many went."""
+        days = mem.get("expire_days") or 0
+        if not days:
+            return 0
+        cut = time.time() - days * 86400
+        keep = [i for i in mem.get("items", []) if max(i.get("time", 0), i.get("used", 0)) >= cut]
+        gone = len(mem.get("items", [])) - len(keep)
+        mem["items"] = keep
+        return gone
+
     def memory_of(self, owner):
         with self.lock:
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            if self._expire(mem):
+                self._save_memory(owner)
             return json.loads(json.dumps(self.memory.setdefault(owner, {"on": True, "items": []})))
 
     def memory_action(self, owner, action, arg=None):
@@ -871,6 +918,30 @@ class Chat:
                 mem["items"] = []
             elif action == "toggle":
                 mem["on"] = bool(arg)
+            elif action == "expire":                           # ⏳ 0 = never, or 30/90/180/365 days unused
+                mem["expire_days"] = int(arg) if str(arg).isdigit() and int(arg) in (0, 30, 90, 180, 365) else 0
+                self._expire(mem)
+            elif action == "level":                            # 📈 your level in math and coding (feature 333)
+                lv = arg if isinstance(arg, dict) else {}
+                mem["level"] = {k: v for k, v in lv.items() if k in ("math", "coding") and v in ("", "beginner", "middle", "advanced")}
+            elif action == "goal_add" and arg:                 # 🎯 goals with check-ins (feature 347)
+                text = " ".join(str(arg).split())[:120]
+                mem.setdefault("goals", [])
+                if len(mem["goals"]) < 20:
+                    mem["goals"].append({"id": secrets.token_hex(4), "text": text, "time": time.time(), "checkins": [], "done": False})
+            elif action in ("goal_done", "goal_delete", "goal_checkin"):
+                gid = arg.get("id") if isinstance(arg, dict) else arg
+                for g in mem.get("goals", []):
+                    if g["id"] == gid:
+                        if action == "goal_done":
+                            g["done"] = not g["done"]
+                        elif action == "goal_checkin":
+                            g["checkins"] = (g["checkins"] + [{"time": time.time(), "note": " ".join(str(arg.get("note", "")).split())[:200]}])[-30:]
+                mem["goals"] = [g for g in mem.get("goals", []) if not (action == "goal_delete" and g["id"] == gid)]
+            elif action == "history_clear":                    # 🔎 your search history (feature 323)
+                mem["searches"] = []
+            elif action == "history_delete":
+                mem["searches"] = [x for x in mem.get("searches", []) if x.get("id") != arg]
             self._save_memory(owner)
             return json.loads(json.dumps(mem))
 
@@ -922,6 +993,112 @@ class Chat:
             return {"skills": skillslib.all_for(st), "commands": st.get("commands", [])}
 
     # ------------------------------------------------------------ 🧰 makers: the AI fills a JSON shape, Python checks it and builds the reply
+    def _article_job(self, chat, msg, q, history):
+        """📖 Features 304 and 320. Returns True if it answered."""
+        m = articles.SUMMARY.match(q)
+        more = articles.MORE.match(q) and not m
+        last = None
+        if more:                                              # "tell me more": only after an answer that read an article
+            for h in reversed(history or []):
+                for a in reversed(h.get("answers") or []):
+                    if a.get("sources") or a.get("article"):
+                        last = a
+                        break
+                if last or h is not (history or [None])[-1]:
+                    break
+            if not last:                                      # the answer before didn't look anything up: read about its topic
+                prev = next((h for h in reversed(history or []) if h.get("answers")), None)
+                topic = lookup.topics((prev.get("fixed") or prev["you"]) if prev else "") if prev else None
+                if not topic or not topic[0]:
+                    return False
+                last = {"article": {"title": topic[0], "done": []}, "fresh": True}
+        elif not m:
+            return False
+        self._set("looking")
+        t0 = time.time()
+        try:
+            if m:
+                art = articles.fetch(m.group(1))
+            else:
+                src = last.get("article") or (last.get("sources") or [{}])[0]
+                art = articles.fetch(src.get("title", ""))
+        except Exception as e:
+            art = False
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Article didn't load:", repr(e)[:150], flush=True)
+        entry = {"q": q, "writing": True, "a": "", "confidence": None}
+        with self.lock:
+            msg["fixed"] = msg.get("fixed") or q
+            msg["answers"].append(entry)
+        if not chat.get("incognito"):
+            self.note_search(chat.get("owner"), q, art and art.get("title"), time.time() - t0, bool(art))
+        if not art:
+            with self.lock:
+                entry.update(writing=False, a="📖 I couldn't load that article from Wikipedia just now (it may be busy, or the name didn't match). Try again in a minute.",
+                             confidence="unsure")
+                self._save(chat)
+            return True
+        self._set("writing")
+        if m:
+            system = ("Summarize this Wikipedia article for a student in about 150 words, in one or two paragraphs: what it is, then the "
+                      "main points. Use only the article. Don't list the sections (they're shown separately).")
+            body = articles.summary_prompt(art)
+            done = [h for h, _ in art["sections"]]
+            head = "📖 **Summary of the Wikipedia article \"%s\"** (%s words, %d sections)\n\n" % (art["title"], format(art["words"], ","), len(art["sections"]))
+        else:
+            done = [] if last.get("fresh") else list(last.get("article", {}).get("done") or ["Introduction"])
+            nxt = articles.next_section(art, set(done))
+            if not nxt:
+                with self.lock:
+                    entry.update(writing=False, a="📖 That's everything in the article \"%s\": I've covered all its sections." % art["title"], confidence=None)
+                    self._save(chat)
+                return True
+            h, body = nxt
+            done.append(h)
+            system = ("Explain this part of a Wikipedia article to a student in a few short paragraphs. Use only this text, "
+                      "and start straight away (no 'Sure').")
+            body = "Article: %s\nSection: %s\n\n%s" % (art["title"], h, body[:3500])
+            head = "📖 **More from \"%s\": %s**\n\n" % (art["title"], h)
+        try:
+            with self.bot.llm.smart():
+                out = self.bot.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": body}], max_tokens=600, temperature=0.3)
+        except Exception as e:
+            out = "(The AI didn't answer: %s)" % str(e)[:80]
+        if m:                                                 # (the real section names, from Python: the AI made them up)
+            out = out.strip() + "\n\n**Its sections:** " + " · ".join(h for h, _ in art["sections"])
+        left = len([1 for x, _ in art["sections"] if x not in done])
+        tail = ("\n\n*Say **tell me more** for the next part (%d more section%s).*" % (left, "" if left == 1 else "s")) if left and not m else ""
+        with self.lock:
+            entry.update(writing=False, a=head + out.strip() + tail, confidence="article",
+                         sources=[{"title": art["title"], "url": art["url"]}], article={"title": art["title"], "done": done},
+                         seconds=round(time.time() - msg["time"], 1), model=self.bot.llm.used())
+            self._save(chat)
+        return True
+
+    def _worksheet_done(self, chat, msg, q, sheet, exact):
+        """📄 The worksheet as a Word file (answer key on the last page) and a preview."""
+        owner = chat.get("owner")
+        entry = {"q": q, "writing": False, "confidence": None, "model": None if exact else self.bot.llm.used()}
+        if exact:
+            entry.update(checked="exact", checked_by="python")
+        if self.files:
+            try:
+                name, blob = makefiles.make("docx", creators.worksheet_markdown(sheet), sheet["title"][:60])
+                f = self.files.add(owner, name, blob, made=True)
+                entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
+            except Exception as e:
+                entry["made_error"] = str(e)[:200]
+        n = len(sheet["questions"])
+        entry["a"] = ("📄 **%s** (%d questions). The Word file below has the worksheet, with the answer key at the end.%s\n\n%s" % (
+            sheet["title"], n, " Python made these problems and worked out every answer, so the key is exact." if exact else
+            " The AI wrote the questions and answers: check the answer key before handing it out.",
+            "\n".join("%d. %s" % (i, x["question"]) for i, x in enumerate(sheet["questions"], 1)) + "\n\n**Answer key:** " +
+            " · ".join("%d. %s" % (i, x["answer"]) for i, x in enumerate(sheet["questions"], 1))))
+        entry["seconds"] = round(time.time() - msg["time"], 1)
+        with self.lock:
+            msg["answers"].append(entry)
+            self._save(chat)
+        return True
+
     def _maker(self, chat, msg, q):
         if mathengine.find_problem(q) or tools.find(q):        # (exact maths stays exact: "compare 3/4 and 2/3" isn't a pros-and-cons table)
             return False
@@ -939,6 +1116,10 @@ class Chat:
             job = ("quiz", m.group(2).strip(), min(10, int(m.group(1) or m.group(3) or 5)))
         elif (m := cr.CARDS.search(q)):
             job = ("cards", m.group(2).strip(), min(20, int(m.group(1) or 8)))
+        elif (m := cr.WORKSHEET.search(q)):
+            job = ("worksheet", m.group(2).strip(), min(20, int(m.group(1) or m.group(3) or 10)))
+        elif (m := cr.STORY.search(q)):
+            job = ("story", m.group(1).strip(), int(m.group(2)) if m.group(2) else None)
         elif (m := cr.LESSON.search(q)):
             job = ("lesson", m.group(1).strip(), int(m.group(2)) if m.group(2) else None)
         elif (m := cr.SCRIPT.search(q)):
@@ -990,11 +1171,20 @@ class Chat:
                                              "many piano tuners are in Chicago': start: people in Chicago, 2700000 people; divided by: people per home, 2.5; "
                                              "times: share of homes with a piano, 0.05; divided by: pianos one tuner looks after, 1000. For 'how many X fit "
                                              "in Y': start with Y's volume, then divide by one X's volume, in the same units." % topic, 450),
+            "worksheet": lambda: (cr.S(title=cr.STR, questions=cr.ARR(cr.S(question=cr.STR, answer=cr.STR), num or 10, num or 10)), "Write a %d-question worksheet about %s for a student, with short-answer questions "
+                                           "(no multiple choice) and the correct answer to each, in a few words. The facts must be correct." % (num or 10, topic),
+                                           150 + 90 * (num or 10)),
+            "story": lambda: (cr.S(title=cr.STR, chapters=cr.ARR(cr.S(title=cr.STR, text=cr.STR), num or 3, num or 3)),
+                              "Write a story for a young reader about %s, in exactly %d chapters. 'title' is the whole story's title (not a "
+                              "chapter's). Each chapter has its own title and 2 or 3 paragraphs. Make it fun, with a clear ending." % (topic, num or 3) + style, min(2200, 300 + 450 * (num or 3))),
             "chatnotes": lambda: (cr.NOTES_SCHEMA, "Turn this conversation into short study notes: a title, then sections with a heading and bullet points. "
                                            "Only use what's in the conversation.", 800),
             "chatcards": lambda: (cr.CARDS_SCHEMA, "Turn this conversation into flashcards: 'front' is a short term or question from it, 'back' is the answer in "
                                            "one short sentence. Only use what's in the conversation.", 900),
         }
+        sheet = cr.arithmetic_sheet(topic, num or 10) if kind == "worksheet" else None
+        if sheet:                                              # ➕ arithmetic: Python writes the problems and the exact answers
+            return self._worksheet_done(chat, msg, q, sheet, exact=True)
         schema, system, mt = plans[kind]()                     # (only the plan for this job is built)
         user = extra if kind.startswith("chat") else q
         self._set("writing")
@@ -1034,6 +1224,15 @@ class Chat:
                     f = self.files.add(owner, name, blob, made=True)
                     entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
                 text = "📒 Notes from this chat (also as a Word file below):\n\n" + md
+            elif kind == "worksheet":
+                return self._worksheet_done(chat, msg, q, cr.check_worksheet(data), exact=False)
+            elif kind == "story":
+                data["title"] = re.sub(r"^\s*chapter\s+\d+\s*[:.-]\s*", "", data["title"], flags=re.I).strip() or topic[:1].upper() + topic[1:]
+                text = cr.story_reply(topic, extra, data)
+                if self.files:
+                    name, blob = makefiles.make("docx", "# %s\n\n" % data["title"].strip() + text.split("\n\n", 1)[1], data["title"].strip()[:60] or "Story")
+                    f = self.files.add(owner, name, blob, made=True)
+                    entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
             elif kind == "lesson":
                 text = cr.lesson_reply(topic, extra, data)
             elif kind == "script":
@@ -1069,8 +1268,58 @@ class Chat:
         return True
 
     # ------------------------------------------------------------ 🧑‍🏫 explain code line by line, or suggest fixes (feature 691)
+    def _run_code_check(self, entry, q):
+        """🧪 Feature 71: Python it wrote is run in the sandbox. It works: the real output goes under it. It fails: the AI gets one
+        go at fixing it (the fix is run too). Code for hardware (machine, RPi.GPIO…) or that asks for typing isn't run."""
+        import sandbox
+        blocks = sandbox.python_blocks(entry["a"])[:2]
+        if not blocks:
+            return
+        self._set("checking")
+        notes = []
+        for code in blocks:
+            if sandbox.needs_input(code):
+                continue
+            r = sandbox.run(code)
+            if r["blocked"]:
+                continue                                       # (robot code: it needs the real hardware)
+            if not r["ok"]:
+                first = r["error"]
+                try:
+                    with self.bot.llm.smart():
+                        fixed = self.bot.llm.chat([{"role": "system", "content": "Fix this Python code so it runs. Change as little as possible. "
+                                                                              "Write only the corrected code in one ```python block."},
+                                                   {"role": "user", "content": "```python\n%s\n```\nIt gave this error: %s" % (code, first)}],
+                                                  max_tokens=900, temperature=0.2)
+                    new = (sandbox.python_blocks(fixed) or [""])[0]
+                except Exception:
+                    new = ""
+                r2 = sandbox.run(new) if new.strip() else None
+                if r2 and r2["ok"]:
+                    with self.lock:
+                        entry["a"] = entry["a"].replace(code, new.rstrip("\n") + "\n", 1)
+                    notes.append("🧪 **Code checked:** the first version gave `%s`, so it was fixed and run again before you saw it. It printed:\n```text\n%s\n```"
+                                 % (first[:150], (r2["output"].rstrip() or "(nothing)")[:1500]))
+                else:
+                    notes.append("🧪 **Code checked:** ⚠️ I ran it in the sandbox and it gave an error: `%s`. Fix that before using it." % first[:200])
+            else:
+                notes.append("🧪 **Code checked:** I ran it in the Pi's sandbox. It printed:\n```text\n%s\n```" % ((r["output"].rstrip() or "(nothing)")[:1500]))
+        if notes:
+            with self.lock:
+                entry["a"] = entry["a"].rstrip() + "\n\n" + "\n\n".join(notes)
+                entry["code_ran"] = True
+
     def _code_job(self, chat, msg):
         ask = msg["you"]
+        for job in (moretools.run_python, moretools.format_code):   # 🧪 run or 🧹 format: exact, on your text as typed
+            r = job(ask)
+            if r:
+                with self.lock:
+                    msg["fixed"] = ask
+                    msg["answers"].append({"q": ask, "a": r["text"], "writing": False, "confidence": None, "checked": "exact",
+                                           "checked_by": "python", "tool": r["kind"], "seconds": round(time.time() - msg["time"], 1)})
+                    self._save(chat)
+                return True
         code = codehelp.find_code(ask)
         name = "your code"
         if not code and self.files:                           # or an attached code file (long pastes become files too)
@@ -1407,10 +1656,41 @@ class Chat:
             note += " The project's instructions (follow them): %s" % p["instructions"]
         return note, p
 
+    def level_note(self, owner):
+        """📈 Your level in math and coding, so answers fit you. 🎯 And an open goal that matches gets a check-in."""
+        mem = self.memory.get(owner) or {}
+        lv = mem.get("level") or {}
+        words = {"beginner": "a beginner (explain every step, no jargon)", "middle": "in the middle (some steps can be skipped)",
+                 "advanced": "advanced (be brief and precise, jargon is fine)"}
+        parts = ["In %s, the student is %s." % ("math" if k == "math" else "coding", words[v]) for k, v in sorted(lv.items()) if v in words]
+        return ("\n" + " ".join(parts) + " Only use this when the question is about that subject.") if parts else ""
+
+    def goal_for(self, owner, q):
+        """An open goal that this question is about ("learn Python loops" ↔ "how do for loops work?")."""
+        qw = content_words(q)
+        for g in (self.memory.get(owner) or {}).get("goals", []):
+            if not g["done"] and len(qw & content_words(g["text"])) >= 1 and len(content_words(g["text"])) <= 6 and \
+                    len(qw & content_words(g["text"])) >= max(1, len(content_words(g["text"])) // 2):
+                return g
+        return None
+
+    def note_search(self, owner, q, title, seconds, ok):
+        """🔎 Your search history (private: kept with your memory, locked with your password) and ⏱️ lookup speed."""
+        with self.lock:
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            if not mem.get("on", True) or owner.startswith("guest-"):
+                return
+            mem.setdefault("searches", []).append({"id": secrets.token_hex(4), "q": q[:200], "title": (title or "")[:100],
+                                                   "seconds": round(seconds, 2), "ok": bool(ok), "time": time.time()})
+            mem["searches"] = mem["searches"][-200:]
+            self._save_memory(owner)
+
     def memory_note(self, owner, q):
         """What the AI is told from your memory: things about you (your name, what you're building) always, and the rest
         only if they share an important word with the question."""
         mem = self.memory.get(owner)
+        if mem and self._expire(mem):
+            self._save_memory(owner)
         if not mem or not mem.get("on") or not mem["items"]:
             return "", []
         qw = content_words(q)
@@ -1418,6 +1698,9 @@ class Chat:
                or qw & content_words(i["text"])][-8:]
         if not use:
             return "", []
+        now = time.time()
+        for i in use:                                         # (used just now: it won't expire for a while)
+            i["used"] = now
         return ("\nThings the student asked you to remember (use them only if they help with this question): " +
                 " ".join("- %s" % i["text"] for i in use)), [i["text"] for i in use]
 
@@ -1506,7 +1789,7 @@ class Chat:
         rows = sorted((c for c in self.chats.values() if c.get("owner") == owner), key=lambda c: -c["updated"])
         rows.sort(key=lambda c: not c.get("starred"))          # ⭐ starred chats first (sort is stable: newest first within each)
         return [{"id": c["id"], "title": c["title"], "updated": c["updated"], "count": len(c["messages"]), "starred": bool(c.get("starred")),
-                 "incognito": bool(c.get("incognito")), "project": c.get("project")} for c in rows]
+                 "incognito": bool(c.get("incognito")), "project": c.get("project"), "folder": c.get("folder")} for c in rows]
 
     def status(self, owner, chat_id=None):
         with self.lock:
@@ -1516,6 +1799,7 @@ class Chat:
             unseen = [{"id": x["id"], "title": x["title"]} for x in self.chats.values() if x.get("owner") == owner and x.get("sched_unseen")]
             chat = json.loads(json.dumps({"id": c["id"], "title": c["title"], "starred": bool(c.get("starred")), "mode": c.get("mode", "normal"),
                                           "incognito": bool(c.get("incognito")), "project": c.get("project"), "no_lookup": bool(c.get("no_lookup")),
+                                          "folder": c.get("folder"), "share": c.get("share"),
                                           "offset": max(0, len(c["messages"]) - 60),
                                           "summarized": (c.get("summary") or {}).get("upto", 0),
                                           "branches": {k: {"n": len(b["tails"]), "cur": b["cur"]} for k, b in c.get("branches", {}).items()},
@@ -1672,18 +1956,18 @@ class Chat:
             pass
         return True
 
-    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium", allow=(), temperature=None):
+    def send(self, owner, text, chat_id=None, compare=True, suggest=True, fix=True, attach=(), style="normal", length="medium", mode=None, incognito=False, project=None, think=False, think_budget="medium", allow=(), temperature=None, model=None):
         """Returns the chat's id (a new chat if chat_id is empty), or None if it's still busy.
         compare: sometimes write a second answer to choose from. suggest: suggest follow-up questions afterwards.
         fix: fix the spelling first (not needed for a suggestion you tapped: the AI wrote it, so it's spelled right)."""
         raw = str(text)
         text = " ".join(raw.split())[:600]
-        if "```" in raw:                                      # (code keeps its line breaks)
-            text = "\n".join(l.rstrip() for l in raw.strip().split("\n"))[:600]
+        if "```" in raw or re.match(r"\s*(?:/run|/format|run\s+(?:this|my)|format\s+(?:this|my)|tidy\s+(?:up\s+)?(?:this|my)|what\s+does\s+this)\b", raw, re.I):
+            text = "\n".join(l.rstrip() for l in raw.strip().split("\n"))[:4000]     # (code keeps its line breaks)
         if not text:
             raise ValueError("Type a question first.")
         with self.lock:                                       # your own /commands first, then the built-in ones
-            text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:600]
+            text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:4000 if "\n" in text else 600]
         rewrite = None
         m = re.match(r"^\s*/(grammar|formal|shorter|simpler)\b\s*:?\s*(.+)$", text, re.I | re.S)
         if m:                                                  # ✍️ /formal, /grammar…: rewrite this text, don't answer it
@@ -1715,6 +1999,8 @@ class Chat:
                 msg["force_lookup"] = True
             if rewrite:
                 msg["rewrite"] = rewrite
+            if model in ("smart", "fast"):                    # ⚡/🧠 the model you picked (feature 227)
+                msg["force_model"] = model
             if isinstance(temperature, (int, float)) and 0 <= temperature <= 1.2:
                 msg["temperature"] = round(float(temperature), 2)
             if think:
@@ -1801,6 +2087,132 @@ class Chat:
             return None
         f = facts[int(time.strftime("%Y%m%d")) % len(facts)]
         return {"q": f["q"], "a": str(f["a"])[:200], "title": f.get("title"), "url": f.get("url")}
+
+    def artifacts(self, owner, q=""):
+        """🎨 Features 373 and 380: every artifact (```html block) in your chats, newest first, and searchable by its title or chat."""
+        out = []
+        words = [w for w in re.findall(r"\w+", (q or "").lower()) if len(w) > 1]
+        with self.lock:
+            for c in self.chats.values():
+                if c.get("owner") != owner:
+                    continue
+                for mi, m in enumerate(c["messages"]):
+                    for ai, a in enumerate(m["answers"]):
+                        for k, block in enumerate(re.findall(r"```html\s*\n(.*?)```", a.get("a") or "", re.S)):
+                            t = re.search(r"<title>(.*?)</title>|<h1[^>]*>(.*?)</h1>", block, re.S | re.I)
+                            title = re.sub(r"<[^>]+>", "", (t.group(1) or t.group(2)) if t else "")[:80].strip() or (m.get("fixed") or m["you"])[:60]
+                            hay = (title + " " + c["title"] + " " + m["you"]).lower()
+                            if words and not all(w in hay for w in words):
+                                continue
+                            out.append({"chat": c["id"], "chat_title": c["title"], "title": title, "time": m.get("time", 0), "msg": mi, "answer": ai,
+                                        "block": k, "size": len(block)})
+        out.sort(key=lambda x: -x["time"])
+        return out[:200]
+
+    def set_folder(self, owner, chat_id, folder):
+        """📂 Feature 194: put a chat in a folder (an empty name takes it out)."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c:
+                return False
+            f = " ".join(str(folder or "").split())[:30]
+            if f:
+                c["folder"] = f
+            else:
+                c.pop("folder", None)
+            self._save(c)
+            return True
+
+    def _share_dir(self):
+        d = os.path.join(os.path.dirname(self.folder.rstrip("/")), "shares")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def share(self, owner, chat_id, on=True):
+        """🔗 Feature 198: a read-only copy of this chat, as it is now, at a link that only works on your home network.
+        Sharing again updates the copy; unsharing deletes it."""
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            if not c or c.get("incognito"):
+                return None
+            old = c.get("share")
+            if old:
+                try:
+                    os.remove(os.path.join(self._share_dir(), old + ".json"))
+                except OSError:
+                    pass
+            if not on:
+                c.pop("share", None)
+                self._save(c)
+                return ""
+            tok = secrets.token_urlsafe(12)
+            snap = {"title": c["title"], "shared": time.time(),
+                    "messages": [{"you": m["you"], "a": (m["answers"][m.get("pick", -1)] if m["answers"] else {}).get("a", "")} for m in c["messages"]]}
+            with open(os.path.join(self._share_dir(), tok + ".json"), "w") as f:
+                json.dump(snap, f)
+            c["share"] = tok
+            self._save(c)
+            return tok
+
+    def shared(self, tok):
+        if not re.fullmatch(r"[\w-]{10,30}", tok or ""):
+            return None
+        try:
+            with open(os.path.join(self._share_dir(), tok + ".json")) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    def restore(self, owner, data):
+        """♻️ Feature 455: bring back a "download my data" file. Chats you already have are skipped (nothing is overwritten);
+        memories, skills, commands, styles, projects and goals are added. Returns what was added."""
+        if not isinstance(data, dict) or not isinstance(data.get("chats"), list):
+            raise ValueError("That isn't a Pi AI backup (download one with ⬇️ Download my data).")
+        added = {"chats": 0, "memories": 0, "skills": 0, "projects": 0}
+        with self.lock:
+            have = {c["id"] for c in self.chats.values() if c.get("owner") == owner}
+            for c in data["chats"][:2000]:
+                if not isinstance(c, dict) or not isinstance(c.get("messages"), list) or c.get("id") in have:
+                    continue
+                c = json.loads(json.dumps(c))
+                if not re.fullmatch(r"[0-9a-f]{6,40}", str(c.get("id", ""))):
+                    c["id"] = secrets.token_hex(8)
+                c.update(owner=owner, title=str(c.get("title") or "Restored chat")[:80])
+                c.setdefault("created", time.time())
+                c.setdefault("updated", c["created"])
+                c.pop("share", None)
+                for m in c["messages"]:
+                    m.setdefault("answers", [])
+                    m.setdefault("time", c["created"])
+                self.chats[c["id"]] = c
+                self._save(c)
+                added["chats"] += 1
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            known = {i["text"].lower() for i in mem["items"]}
+            for i in (data.get("memory") or {}).get("items", [])[:100]:
+                if isinstance(i, dict) and str(i.get("text", "")).strip() and i["text"].lower() not in known:
+                    mem["items"].append({"id": secrets.token_hex(4), "text": str(i["text"])[:300], "time": i.get("time", time.time())})
+                    added["memories"] += 1
+            for k in ("goals", "level"):
+                if (data.get("memory") or {}).get(k) and not mem.get(k):
+                    mem[k] = data["memory"][k]
+            self._save_memory(owner)
+            st = self.skills.setdefault(owner, {"items": [], "off": []})
+            for key in ("items", "commands", "styles", "schedules"):
+                src = data.get("skills" if key == "items" else key) or []
+                names = {x.get("name") for x in st.get(key, [])}
+                for x in src[:50]:
+                    if isinstance(x, dict) and x.get("name") not in names:
+                        st.setdefault(key, []).append(x)
+                        added["skills"] += key == "items"
+            self._save_skills(owner)
+            ps = self.projects.setdefault(owner, {})
+            for pid, p in (data.get("projects") or {}).items():
+                if pid not in ps and isinstance(p, dict):
+                    ps[pid] = p
+                    added["projects"] += 1
+            self._save_projects(owner)
+        return added
 
     def set_lookup(self, owner, chat_id, on):
         """🔎 Look things up in this chat, or answer from memory only (faster)."""
@@ -2183,6 +2595,8 @@ class Chat:
                         continue
                 if self._maker(chat, msg, q):                     # 🧰 makers: the AI writes, Python checks (quizzes, mind maps, scripts…)
                     continue
+                if self._article_job(chat, msg, q, history):      # 📖 a whole article summarized, or "tell me more" (the next section)
+                    continue
                 bt, at = studytools.brainstorm_topic(q), studytools.argument_text(q)
                 if bt or at:                                       # 💡 brainstorm + rank, or 🧐 weak spots: JSON from the AI, checked by Python
                     self._set("writing")
@@ -2455,6 +2869,13 @@ class Chat:
                 want_3d = threed.wanted(q) and self.files is not None     # "make a 3D printable phone stand": OpenSCAD -> STL
                 want_file = None if want_3d else makefiles.wanted(q) if self.files else None   # "make a Word document about..."
                 drawing = None if want_file or want_3d else draw_request(q) if self.images else None
+                if drawing and chat.get("owner") in self.kid_safe and safety.picture_ok(q):   # 🧒 kid-safe: no scary or adult pictures
+                    with self.lock:
+                        msg["answers"].append({"q": q, "writing": False, "confidence": None,
+                                               "a": "🧒 Kid-safe mode is on, so I won't draw that (it has the word \"%s\"). How about something "
+                                                    "fun instead, like a robot having a picnic?" % safety.picture_ok(q)})
+                        self._save(chat)
+                    continue
                 shape = threed.template(q) if want_3d else None
                 if shape:                                           # a box, tube, plate...: Python writes it, exact sizes
                     code, said = shape
@@ -2506,6 +2927,19 @@ class Chat:
                         conn_note = ("\nThe student's %s didn't answer (%s). Say so in one sentence, and that it may not be running."
                                      % (connlib.CONNECTORS[cid]["name"], str(e)[:80]))
                         conn_used = connlib.CONNECTORS[cid]["name"] + " (not reachable)"
+                notes_used = None
+                if not conn_note and not chat.get("incognito") and knowledge.asks(q):   # 📓 "how did I fix…": your own build logs
+                    self._set("reading")
+                    secs = knowledge.search(q)
+                    if secs:
+                        notes_used = [{"project": x["project"], "file": x["file"], "heading": x["heading"]} for x in secs]
+                        conn_note = ("\nThe student is asking about their own projects. Here are the parts of their own build logs, guides and project "
+                                     "pages that match. Answer only from these, and say which project and entry it's from. If they don't answer the "
+                                     "question, say you couldn't find it in their notes; don't guess.\n\n" + knowledge.note(secs, q))
+                    else:
+                        conn_note = ("\nThe student asked about their own projects, but nothing in their build logs or guides on the Pi matched. Say "
+                                     "you couldn't find it in their notes, and don't guess what they did.")
+                        notes_used = []
                 self._set("answering")
                 read_text = None
                 if (self.files and SOLVE_PIC.search(q) and not mathengine.find_problem(q) and not tools.find(q)
@@ -2571,8 +3005,11 @@ class Chat:
                 # (an opinion like "which is better, the iPhone 17 or 18?" needs the facts too, to compare them fairly)
                 if not found and not conn_note and guess != "why" and self.bot.cfg.get("lookup", True) and not chat.get("no_lookup") and (lookup.needs_lookup(q, earlier) or msg.get("force_lookup")) and not msg.get("files"):
                     self._set("looking")
+                    t_look = time.time()
                     try:
                         looked = lookup.lookup(q, earlier)
+                        if not chat.get("incognito"):
+                            self.note_search(chat.get("owner"), q, looked and looked.get("title"), time.time() - t_look, bool(looked))
                     except Exception as e:
                         looked = False                               # no internet, or Wikipedia didn't answer
                         print(time.strftime("%Y-%m-%d %H:%M:%S"), "Wikipedia lookup didn't work:", repr(e)[:200], flush=True)
@@ -2581,7 +3018,8 @@ class Chat:
                     self._set("answering")
                 date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
-                system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + math_note + guess_note
+                goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
+                system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + math_note + guess_note
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._style_note(chat.get("owner"), msg.get("style", "normal"))
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found and not want_file and not want_3d else "")
                           + (makefiles.note(want_file) if want_file else "") + (threed.NOTE if want_3d else "")
@@ -2642,12 +3080,13 @@ class Chat:
                 else:
                     convo.append({"role": "user", "content": q})
                 entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached], "seen": bool(pics),
-                         "read_text": read_text, "skills": [sk["name"] for sk in used_skills], "connector": conn_used,
+                         "read_text": read_text, "skills": [sk["name"] for sk in used_skills], "connector": conn_used, "notes": notes_used,
                          "tricks": tricks[:3] if docs else [],
                          "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
-                         "sources": [{"title": f["title"], "url": f["url"]} for f in looked["sources"]] if looked else [],
+                         "sources": [{"title": f["title"], "url": f["url"], "snippet": " ".join(f.get("text", "").split())[:220]} for f in looked["sources"]] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
+                         "goal": {"id": goal["id"], "text": goal["text"]} if goal else None,
                          "learned": learned, "remembered": mem_used}
                 with self.lock:
                     msg["answers"].append(entry)
@@ -2660,10 +3099,10 @@ class Chat:
                 if think and msg.get("think") == "auto":
                     entry["auto_think"] = True                    # (shown: "🤔 Thought first: this looked like a puzzle")
                 # two models: writing, explaining, code, files, thinking and long answers go to the smart one
-                entry["smart"] = msg.get("force_model") == "smart" or msg.get("force_model") != "fast" and bool(think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
+                entry["smart"] = msg.get("force_model") == "smart" or msg.get("force_model") != "fast" and bool(notes_used or think or want_file or want_3d or docs or entry.get("seen") or msg.get("length") == "long" or
                                       chat.get("mode", "normal") not in ("normal", None) or CODEY.search(q) or
                                       (not found and (SMART_ASK.search(q) or len(q.split()) > 25)))
-                temp = 0.85 if again else 0.25 if looked else 0.4
+                temp = 0.85 if again else 0.25 if looked else 0.15 if notes_used else 0.4
                 if msg.get("temperature") is not None and not again:   # 🌡️ your own creativity setting (Settings → Advanced)
                     temp = min(0.3, msg["temperature"]) if looked else msg["temperature"]   # (looked-up facts stay careful)
                 stopped = self._write(entry, convo, temp, ends_message=wants_next and not think, think=think)
@@ -2712,12 +3151,25 @@ class Chat:
                             entry["unchecked"] = bad
                         else:
                             entry["checked"] = "file"
+                if not stopped and not self.stop_asked and entry["a"] and "```" in entry["a"]:
+                    self._run_code_check(entry, q)
+                if not stopped and notes_used and entry["a"]:       # 📓 the build log's own words, so a mixed-up summary can't mislead
+                    fq = knowledge.fix_quote(knowledge.search(q)[0]) if knowledge.search(q) else None
+                    if fq:
+                        top = notes_used[0]
+                        with self.lock:
+                            entry["a"] = entry["a"].rstrip() + "\n\n📓 **What your build log says** (%s, \"%s\"):\n\n%s" % (
+                                top["project"], top["heading"], "\n".join("> " + l for l in fq.split("\n")))              # 🧪 Python code it wrote is run (and fixed once) before you see it
                 # (a new question sent while it wrote the follow-ups doesn't skip the check: the answer was already done)
                 # (in Study mode the AI gives hints, not the answer, so the exact answer isn't forced into it)
                 if not stopped and (not self.stop_asked or self.cut_in) and entry["a"] and not entry.get("refused") and chat.get("mode") != "study":
                     stopped = self._check(entry, q, engine, looked, date_note + math_note + look_note, hurry=self.cut_in)
                 if not entry.get("writing"):
                     with self.lock:
+                        if chat.get("owner") in self.kid_safe:
+                            entry["a"], n_ = safety.clean(entry["a"])
+                            if n_:
+                                entry["kid_cleaned"] = n_
                         finish(entry, looked)
                         entry["seconds"] = round(time.time() - msg["time"], 1)   # "Answered in 12 s"
                         if entry.get("thinking"):                  # 💭 long thinking gets a short summary (Python picks the sentences)

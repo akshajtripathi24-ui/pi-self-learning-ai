@@ -386,3 +386,76 @@ def lesson_reply(topic, minutes, data):
     return ("🧑‍🏫 **Lesson plan: %s** (%d minutes)\n\n**By the end, students can:**\n%s\n\n| Time | Part | What happens |\n|---|---|---|\n%s\n\n"
             "**You'll need:** %s%s") % (data["title"].strip() or topic, total, "\n".join("- " + o.strip() for o in data["objectives"]), "\n".join(rows),
                                          ", ".join(m.strip() for m in data["materials"]), note)
+
+
+# ---------------------------------------------------------------- 📄 worksheets with an answer key (feature 365)
+WORKSHEET = re.compile(r"\b(?:make|create|give)\s+(?:me\s+)?(?:a\s+)?(?:(\d{1,2})[- ]question\s+)?worksheet\s+(?:about|on|for|with)\s+(.{2,100}?)"
+                       r"(?:\s+with\s+(\d{1,2})\s+(?:questions|problems))?(?:\s+(?:with|and)\s+(?:an\s+)?answer\s+key)?\s*[.!?]?$", re.I)
+WORKSHEET_SCHEMA = S(title=STR, questions=ARR(S(question=STR, answer=STR), 3, 20))
+ARITH = {"addition": "+", "adding": "+", "subtraction": "-", "subtracting": "-", "multiplication": "×", "times tables": "×",
+         "multiplying": "×", "division": "÷", "dividing": "÷"}
+
+
+def arithmetic_sheet(topic, n, seed=None):
+    """Arithmetic worksheets need no AI: Python makes the problems and the exact answers."""
+    import random
+    t = topic.lower()
+    op = next((v for k, v in ARITH.items() if k in t), None)
+    if not op:
+        return None
+    rnd = random.Random(seed)
+    big = bool(re.search(r"\b(?:hard|big|two[- ]digit|2[- ]digit|large)\b", t))
+    qs = []
+    while len(qs) < n:
+        a, b = (rnd.randint(10, 99), rnd.randint(10, 99)) if big else (rnd.randint(2, 12), rnd.randint(2, 12))
+        if op == "+":
+            q, ans = "%d + %d" % (a, b), a + b
+        elif op == "-":
+            a, b = max(a, b), min(a, b)
+            q, ans = "%d − %d" % (a, b), a - b
+        elif op == "×":
+            q, ans = "%d × %d" % (a, b), a * b
+        else:
+            q, ans = "%d ÷ %d" % (a * b, b), a                 # (always divides exactly)
+        if q not in [x["question"] for x in qs]:
+            qs.append({"question": q + " = ____", "answer": str(ans)})
+    return {"title": topic[:1].upper() + topic[1:] + " worksheet", "questions": qs}
+
+
+def worksheet_markdown(data, with_key=True):
+    out = ["# %s" % data["title"], "", "Name: ______________________   Date: ____________", ""]
+    out += ["%d. %s" % (i, q["question"]) + ("" if "____" in q["question"] else "\n\n   ______________________________") for i, q in enumerate(data["questions"], 1)]
+    if with_key:
+        out += ["", "## Answer key", ""] + ["%d. %s" % (i, q["answer"]) for i, q in enumerate(data["questions"], 1)]
+    return "\n".join(out)
+
+
+def check_worksheet(data):
+    qs = [q for q in data["questions"] if q["question"].strip() and q["answer"].strip()]
+    seen, out = set(), []
+    for q in qs:
+        k = q["question"].strip().lower()
+        if k not in seen:
+            seen.add(k)
+            out.append({"question": " ".join(q["question"].split()), "answer": " ".join(q["answer"].split())})
+    if len(out) < 3:
+        raise ValueError("too few questions")
+    return dict(data, questions=out)
+
+
+# ---------------------------------------------------------------- 📚 stories with chapters (feature 369)
+STORY = re.compile(r"\b(?:write|make|create|tell)\s+(?:me\s+)?an?\s+(?:short\s+|long\s+)?story\s+(?:about|on|where|with)\s+(.{3,160}?)"
+                   r"(?:\s+(?:in|with)\s+(\d)\s+chapters)?\s*[.!?]?$", re.I)
+STORY_SCHEMA = S(title=STR, chapters=ARR(S(title=STR, text=STR), 2, 6))
+
+
+def story_reply(topic, wanted, data):
+    chs = [c for c in data["chapters"] if c["text"].strip()]
+    if len(chs) < 2:
+        raise ValueError("too few chapters")
+    words = sum(len(c["text"].split()) for c in chs)
+    toc = "\n".join("%d. %s" % (i, c["title"].strip()) for i, c in enumerate(chs, 1))
+    body = "\n\n".join("## Chapter %d: %s\n\n%s" % (i, c["title"].strip(), c["text"].strip()) for i, c in enumerate(chs, 1))
+    note = ("" if not wanted or wanted == len(chs) else "\n\n*(You asked for %d chapters; it wrote %d.)*" % (wanted, len(chs)))
+    return "📚 **%s**: %d chapters, %s words (about %d minutes to read)\n\n**Chapters:**\n%s\n\n%s%s" % (
+        data["title"].strip(), len(chs), format(words, ","), max(1, round(words / 200)), toc, body, note)

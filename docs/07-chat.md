@@ -144,3 +144,53 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 - Settings → **📱 Signed-in devices**: sign out the others, and **sign out after time away**.
 - The 🩺 health card shows how much the model can read at once (its context).
 - **❓ Help** on the About page, and a short **tour** the first time.
+
+## Run code, your notes, articles and more (build log #123)
+**Code:**
+- **🧪 Python sandbox.** Code runs in a separate Python with a 3-second time limit and a 256 MB memory limit. It has no files, network or system access, and only safe modules (math, random, statistics…). It's checked before it runs, so `import os` or tricks like `random._os` are refused. It isn't a perfect sandbox (that needs containers), but it stops the usual ways out.
+- **▶ Run** on any Python code block shows its real output. Code that asks you to type (input) can't run there.
+- **Code the AI writes gets run before you see it.** If it fails, the AI gets one try at fixing it, and the answer says what happened.
+- `run this code: …` and `format this code: …` work as messages too.
+
+**Your own projects:**
+- **📓 Your notes as a source.** "How did I fix the servo stutter?" searches the build logs, guides and project pages of your project folders on the Pi. It answers from them and quotes the build log's own "Fix:" part underneath, so a mixed-up summary can't mislead you. Choose the folders with `KNOWLEDGE_DIRS` (separated by `:`). By default it uses this app's folder and the project folders next to it.
+
+**Articles:**
+- **📖 "Summarize the Wikipedia article on volcanoes"** reads the whole article. The section list underneath comes from Python, not the AI.
+- **"Tell me more"** reads the next section of the same article (or looks up the last topic) instead of guessing.
+
+**Makers:**
+- **🔳 QR codes:** "make a QR code for https://…".
+- **📅 "On this day in history"**, from Wikipedia's list.
+- **📄 Worksheets with an answer key** (a Word file). For addition, subtraction, multiplication and division, Python writes the problems and works out every answer.
+- **📚 Stories with chapters**, also as a Word file.
+
+**Answers:**
+- **Maths shows properly:** real fractions, powers and square roots.
+- **🎚️ Explain again** like I'm 10, like a teacher or like an expert.
+- **Hover a source** to preview what it says.
+- Hover a message's time to see the full date.
+- Right-to-left languages (like Arabic and Hebrew) show the right way round.
+
+**Organising and sharing:**
+- **⚡/🧠 Model picker** in the message box: Auto, Fast or Smart.
+- **📂 Folders** for chats, and **🔗 share a chat** as a read-only copy. The link only opens on your home network, and unsharing deletes the copy.
+
+**Settings → Memory:**
+- **⏳ Forget memories** that haven't been used for 30 days to a year.
+- **📈 Your level** in math and coding.
+- **🎯 Goals** with check-ins.
+- **🔎 Your search history**, with lookup speeds. Only you can see it, and you can delete it.
+
+**More settings:**
+- **🏷️ A name and an emoji logo for your AI.**
+- **🧒 Kid-safe mode:** gentler answers, masked swear words, and no scary or adult pictures. A word list can't catch everything.
+- **🎬 Demo mode** for videos: it hides your chats, name and email, and new chats aren't saved.
+- **🎨 Your artifacts:** every quiz, flashcard set and web page, searchable.
+- **♻️ Restore** from a "download my data" file. It adds what's missing and never overwrites anything.
+
+**About page:**
+- **🟢 Status** (also at `/status`, for anyone on your Wi-Fi): ready, busy or practising, and how long it has run each day.
+- **🃏 Model cards** and **🐞 error reports** (what broke and where, never your questions).
+- **System requirements.**
+- **⌨️ Keyboard shortcuts:** press `?`. Alt + ↑/↓ moves between chats, Alt + N starts a new one, and Esc closes panels.

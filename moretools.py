@@ -496,5 +496,109 @@ def timeline(q):
     return {"kind": "timeline", "text": "🗓️ Timeline (%d to %d, sorted by Python):\n%s" % (items[0][0], items[-1][0], "\n".join(lines)), "steps": []}
 
 
-HELPERS = [sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
-DIRECT = {"sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}
+
+# ---------------------------------------------------------------- 🔳 QR codes (feature 276)
+def qr(q):
+    m = re.search(r"\b(?:make|create|generate|give\s+me)\s+(?:me\s+)?an?\s+qr\s*code\s+(?:for|of|to|with|that\s+(?:says|opens|goes\s+to))\s*:?\s*(.{1,800})$|"
+                  r"^\s*qr\s*code\s*(?:for|of)?\s*:\s*(.{1,800})$", q.strip(), re.I | re.S)
+    if not m:
+        return None
+    text = (m.group(1) or m.group(2)).strip().strip('"\'“”')
+    if re.fullmatch(r"(?:this|it|that)", text, re.I):
+        return None
+    try:
+        import segno
+    except ImportError:
+        return {"kind": "qr", "text": "🔳 I can't make QR codes yet: the Pi needs the `segno` package (`pip install segno`, or run setup-all.sh again).", "steps": []}
+    code = segno.make(text, error="m")
+    buf = io.BytesIO()
+    code.save(buf, kind="png", scale=8, border=3)
+    what = "web address" if re.match(r"https?://|www\.", text, re.I) else "Wi-Fi login" if text.upper().startswith("WIFI:") else "text"
+    return {"kind": "qr", "png": buf.getvalue(), "steps": [],
+            "text": "🔳 QR code for this %s (version %d, %d×%d squares). Python made it with a QR library, so it scans exactly:\n\n`%s`" % (
+                what, code.version, *code.symbol_size(border=0), text[:200] + ("…" if len(text) > 200 else ""))}
+
+
+# ---------------------------------------------------------------- 🧪 run Python (features 261, 187)
+def run_python(q):
+    m = re.search(r"^\s*(?:/run\b|run\s+(?:this|my)\s+(?:python\s+)?code|what\s+does\s+this\s+(?:python\s+)?code\s+(?:print|output)|"
+                  r"what(?:'s| is)\s+the\s+output\s+of\s+this(?:\s+python)?(?:\s+code)?)\s*:?\s*(.+)$", q, re.I | re.S)
+    if not m:
+        return None
+    code = m.group(1).strip()
+    fence = re.search(r"```(?:python|py)?\s*\n?(.*?)```", code, re.S)
+    code = (fence.group(1) if fence else code).strip("\n")
+    if not code.strip():
+        return None
+    import sandbox
+    r = sandbox.run(code)
+    if r["blocked"]:
+        return {"kind": "runcode", "steps": [], "text": "🧪 " + r["error"] + " The sandbox only runs safe code (no files, network or system access)."}
+    out = r["output"].rstrip() or "(it printed nothing)"
+    text = "🧪 **I ran it** in the Pi's sandbox (%.2f s):\n```text\n%s\n```" % (r["seconds"], out)
+    if not r["ok"]:
+        text += "\n❌ **Error:** `%s`" % r["error"]
+    return {"kind": "runcode", "text": text, "steps": []}
+
+
+# ---------------------------------------------------------------- 🧹 code formatter (feature 284)
+def format_code(q):
+    m = re.search(r"^\s*(?:/format\b|format\s+(?:this|my)\s+(?:python\s+)?code|tidy\s+(?:up\s+)?(?:this|my)\s+(?:python\s+)?code)\s*:?\s*(.+)$", q, re.I | re.S)
+    if not m:
+        return None
+    code = m.group(1)
+    fence = re.search(r"```(?:python|py)?\s*\n?(.*?)```", code, re.S)
+    code = (fence.group(1) if fence else code).strip("\n")
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return {"kind": "format", "steps": [], "text": "🧹 I can't format it: there's a syntax error on line %s (%s). Fix that first." % (e.lineno, e.msg)}
+    comments = len(re.findall(r"(?m)^\s*#|\s#\s", code))
+    try:
+        import black
+        out = black.format_str(code, mode=black.Mode(line_length=100))
+        how = "with Black (the standard Python formatter)"
+    except ImportError:
+        if comments:
+            return {"kind": "format", "steps": [], "text": "🧹 Your code has comments, and without the `black` package (`pip install black`) formatting "
+                                                         "would lose them, so I left it alone. The code itself is valid Python."}
+        out, how = ast.unparse(tree) + "\n", "by Python rebuilding it from its syntax tree"
+    same = out.strip() == code.strip()
+    return {"kind": "format", "steps": [], "text": ("🧹 It's already tidy." if same else "🧹 Formatted %s. It does exactly the same thing:" % how) +
+            ("" if same else "\n```python\n%s```" % out)}
+
+
+# ---------------------------------------------------------------- 📅 on this day (feature 306)
+def on_this_day(q, now=None):
+    m = re.search(r"\b(?:what\s+happened\s+on\s+this\s+day|on\s+this\s+day(?:\s+in\s+history)?|this\s+day\s+in\s+history|"
+                  r"what\s+happened\s+(?:today|on\s+(\w+\s+\d{1,2}))\s+in\s+history)\b", q, re.I)
+    if not m:
+        return None
+    import datetime as dt
+    day = (now or dt.datetime.now())
+    if m.group(1):
+        for fmt in ("%B %d", "%b %d"):
+            try:
+                d = dt.datetime.strptime(m.group(1).title(), fmt)
+                day = day.replace(month=d.month, day=d.day)
+                break
+            except ValueError:
+                pass
+    import json as _j
+    import urllib.request as _u
+    try:
+        req = _u.Request("https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/%02d/%02d" % (day.month, day.day),
+                         headers={"User-Agent": "PiSelfLearningAI/2.0 (a student's home project)"})
+        with _u.urlopen(req, timeout=8) as r:
+            events = _j.load(r).get("selected", [])
+    except Exception:
+        return {"kind": "onthisday", "steps": [], "text": "📅 I couldn't reach Wikipedia's \"on this day\" list just now. Try again in a minute."}
+    events = sorted((e for e in events if e.get("year") and e.get("text")), key=lambda e: -e["year"])[:6]
+    if not events:
+        return None
+    lines = "\n".join("- **%s:** %s" % (e["year"] if e["year"] > 0 else "%d BC" % -e["year"], e["text"].strip()) for e in events)
+    return {"kind": "onthisday", "steps": [], "text": "📅 **On this day, %s %d** (from Wikipedia's \"selected anniversaries\"):\n\n%s" % (day.strftime("%B"), day.day, lines)}
+
+
+HELPERS = [run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
+DIRECT = {"runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}
