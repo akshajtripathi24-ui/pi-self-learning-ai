@@ -286,6 +286,7 @@ body.art-full .artpanel{width:100vw}
 #captions{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(680px,calc(100vw - 24px));background:rgba(2,6,23,.88);color:#f8fafc;padding:8px 14px;border-radius:10px;font-size:16px;line-height:1.4;z-index:60;text-align:center;pointer-events:none}
 .chatitem.dragging{opacity:.45;outline:2px dashed var(--accent)}[data-star]{cursor:grab}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0}.photos figure{margin:0}.photos img{width:100%;border-radius:8px;display:block;aspect-ratio:4/3;object-fit:cover}.photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.famweek{display:flex;gap:6px;align-items:flex-end;margin:8px 0;font-size:11px;color:var(--muted)}.famweek span{display:flex;flex-direction:column;align-items:center;gap:2px;width:22px}.famweek i{display:block;width:14px;background:var(--accent);border-radius:3px}
 .diffview{margin:6px 0;font-size:13px}.diffview summary{cursor:pointer;color:var(--accent)}.diffview>div,.diffview .dl{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 8px}
 .diffview .add{background:rgba(22,163,74,.14)}.diffview .del{background:rgba(220,38,38,.14);text-decoration:line-through;text-decoration-color:rgba(220,38,38,.5)}.diffview .gap{color:var(--muted);text-align:center}.diffview hr{border:0;border-top:1px dashed var(--line);margin:4px 0}
 #chatinfo h4{margin:10px 0 4px;font-size:13px}#chatinfo ul{margin:0;padding-left:18px}#chatinfo li{margin:3px 0;overflow-wrap:anywhere}
@@ -624,6 +625,15 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div id="histstats" class="muted" style="font-size:13px"></div>
     <div id="histlist" style="max-height:220px;overflow:auto"></div>
     <div class="bar"><button class="ghost small" id="histclear">🧹 Clear search history</button></div>
+  </section>
+  <section class="card setcard full">
+    <h2>👪 Family</h2>
+    <p class="muted" style="margin-top:-4px">Optional. A parent can see how much a child uses Pi AI: minutes and answers each day, and how many requests the safety guards answered. <b>Never any chats, questions or answers.</b> Both of you have to agree.</p>
+    <div id="famkids"></div>
+    <div class="bar"><button class="ghost small" id="famcode">👪 I'm the parent: make a family code</button><span id="famcodeout" class="muted" style="font-size:14px"></span></div>
+    <div id="famjoinbox"><label for="famjoin">I'm the child: type the code from my parent</label>
+      <div class="bar"><input type="text" id="famjoin" class="field" maxlength="8" placeholder="ABC123" style="width:120px;text-transform:uppercase"><input type="text" id="famname" class="field" maxlength="30" placeholder="The name they'll see" style="flex:1;min-width:0"><button class="small" id="famjoingo">Link</button></div></div>
+    <div id="famlinked" class="hide"><p style="margin:6px 0">✅ Your parent can see your usage counts (as <b id="famshown"></b>). They can't see your chats.</p><button class="ghost small" id="famleave">Unlink</button></div>
   </section>
   <section class="card setcard full">
     <h2>📚 My facts</h2>
@@ -1593,6 +1603,7 @@ async function loadChat() {
         : `<div class="fix" style="color:var(--warn)">🌍 Wiktionary's ${esc(a.translation.lang)} entry for <b>${esc(a.translation.word)}</b> says “${esc(a.translation.means)}”, which doesn't match. Double-check it.</div>`;
       if (a.followup_unchecked) notes += `<div class="fix" style="color:var(--warn)">🔁 ${a.followup_unchecked.map(esc).join(', ')} came from an earlier answer that wasn't checked, so ${a.followup_unchecked.length === 1 ? "it isn't" : "they aren't"} confirmed.</div>`;
       if (a.photos && a.photos.length) notes += `<div class="photos">${a.photos.map(p => `<figure><a href="/api/file?id=${p.id}" target="_blank" rel="noopener"><img src="/api/file?id=${p.id}" alt="${esc(p.title)}" loading="lazy"></a><figcaption>${esc(p.title)} · 📷 ${esc(p.artist)} · ${esc(p.license)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></figcaption></figure>`).join('')}</div>`;
+      if (a.checkpoint) notes += `<div class="fix"><button class="act" data-undo="${esc(a.checkpoint)}" title="Put your memory and skills back the way they were just before this">↩️ Undo this change</button></div>`;
       if (a.kb && a.kb.length) notes += `<div class="fix">📚 Used ${a.kb.length === 1 ? 'a fact' : a.kb.length + ' facts'} you added: ${a.kb.map(esc).join(' · ')}</div>`;
       if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
       if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
@@ -2033,7 +2044,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); fillVoices(); loadKb(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); fillVoices(); loadKb(); loadFam(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -3402,6 +3413,20 @@ async function loadEvals() {
   $('evalfails').innerHTML = fails.length ? `<details><summary class="muted" style="cursor:pointer">❌ What it got wrong last time (${fails.length})</summary>${fails.map(f => `<div class="evrow"><b>Q</b><span>${esc(f.q)}</span><b>Want</b><span>${esc(f.want)}</span><b>Got</b><span class="muted">${esc(f.got)}</span></div>`).join('<hr style="border:0;border-top:1px solid var(--line)">')}</details>` : '<p class="muted" style="font-size:13px">✅ Nothing wrong in the last run.</p>';
   if (r.running) setTimeout(loadEvals, 8000);
 }
+// ---------------------------------------------------------------- 👪 family: the parent view (481)
+async function loadFam(r) {
+  if (!r) { try { r = await post('/api/family', {action: 'view'}); } catch (e) { return; } }
+  $('famlinked').classList.toggle('hide', !r.linked); $('famjoinbox').classList.toggle('hide', r.linked); $('famshown').textContent = r.shown_as || '';
+  $('famkids').innerHTML = r.kids.map(k => { const w = k.usage.week, mins = w.reduce((a, d) => a + d.seconds, 0) / 60, ans = w.reduce((a, d) => a + d.answers, 0), g = w.reduce((a, d) => a + (d.guarded || 0), 0);
+    return `<div class="qa"><b>👤 ${esc(k.name)}</b> <span class="muted" style="font-size:13px">· linked ${when(k.since)}</span>
+      <div style="font-size:14px;margin-top:4px">Last 7 days: <b>${Math.round(mins)} min</b> of answering, <b>${ans}</b> answers${g ? ` · 🛡️ <b>${g}</b> request${g === 1 ? '' : 's'} answered by the safety guards` : ' · 🛡️ no safety blocks'}.</div>
+      <div class="famweek">${w.map(d => `<span title="${esc(d.day)}: ${Math.round(d.seconds / 60)} min, ${d.answers} answers"><i style="height:${Math.min(40, 4 + d.seconds / 30)}px"></i>${new Date(d.day + 'T12:00').toLocaleDateString([], {weekday: 'narrow'})}</span>`).join('')}</div>
+      <button class="ghost small" data-famrm="${esc(k.id)}">Stop seeing this</button></div>`; }).join('');
+  $('famkids').querySelectorAll('[data-famrm]').forEach(b => b.onclick = async () => { if (confirm('Stop seeing this usage summary?')) loadFam(await post('/api/family', {action: 'remove', child: b.dataset.famrm})); });
+}
+$('famcode').onclick = async () => { try { const r = await post('/api/family', {action: 'code'}); $('famcodeout').innerHTML = `Code: <b style="font-size:18px;letter-spacing:2px">${esc(r.code)}</b> (works for 30 minutes: your child types it in their own Settings)`; } catch (e) { toast('⚠️ ' + e.message); } };
+$('famjoingo').onclick = async () => { try { loadFam(await post('/api/family', {action: 'join', code: $('famjoin').value, name: $('famname').value})); toast('👪 Linked'); } catch (e) { toast('⚠️ ' + e.message); } };
+$('famleave').onclick = async () => { if (confirm('Unlink? Your parent stops seeing your usage counts.')) loadFam(await post('/api/family', {action: 'leave'})); };
 // ---------------------------------------------------------------- 📚 my facts (315)
 const KB_ICON = {ok: '✅', personal: '🙋', unchecked_ok: '📝', unclear: '🤔', disagrees: '❌', unchecked: '⏳'};
 async function loadKb() {
@@ -3433,6 +3458,12 @@ async function loadUpd(check) {
       (h.versions && h.versions.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🕰️ Try an older version</b></summary><p class="muted" style="font-size:13px;margin:4px 0">If something stopped working after an update, try the version before it. Your chats and settings stay the same.</p>${h.versions.map(v => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><code>${esc(v.commit)}</code> ${esc(v.date)} · ${esc(v.title.slice(0, 90))}</span>${v.current ? '<b>← now</b>' : `<button class="ghost small" data-tryver="${esc(v.commit)}">Try it</button>`}</div>`).join('')}${r_older ? '<div class="bar"><button class="small" data-tryver="newest">⬆️ Back to the newest</button></div>' : ''}</details>` : '') +
       (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
 }
+document.addEventListener('click', async e => {         // ↩️ undo a change it made (feature 656)
+  const b = e.target.closest('[data-undo]'); if (!b) return;
+  if (!confirm('Undo this? Your memory and skills go back to just before it (any later changes are undone too).')) return;
+  try { const r = await post('/api/chat/undo', {id: b.dataset.undo}); toast(`↩️ Undone: ${r.label}${r.undone > 1 ? ` (and ${r.undone - 1} later change${r.undone > 2 ? 's' : ''})` : ''}`); b.disabled = true; b.textContent = '↩️ Undone'; }
+  catch (err) { toast('⚠️ ' + err.message); }
+});
 document.addEventListener('click', async e => {         // 🕰️ try an older version (feature 448)
   const b = e.target.closest('[data-tryver]'); if (!b) return;
   if (!confirm(b.dataset.tryver === 'newest' ? 'Go back to the newest version? Pi AI restarts.' : `Try version ${b.dataset.tryver}? Pi AI restarts (about 30 seconds).`)) return;

@@ -820,6 +820,7 @@ class Chat:
         self.dirty, self.saved_at, self.disk = {}, {}, {"written": 0, "batched": 0}   # 💾 chats waiting to be written (SD card care)
         self.save_lock = threading.Lock()
         self.done_at = {}                  # account -> the last answer that finished (for 🔔 "your answer is ready")
+        self.checkpoints = {}              # account -> ↩️ copies from before Pi AI changed your memory or skills
         threading.Thread(target=self._flusher, daemon=True).start()
         import atexit
         atexit.register(self.flush)
@@ -2433,7 +2434,7 @@ class Chat:
     def _usage_file(self):
         return os.path.join(os.path.dirname(self.folder.rstrip("/")), "usage.json")
 
-    def _count_use(self, owner, seconds):
+    def _count_use(self, owner, seconds, guarded=False):
         """Adds one answer's time to today's total (only numbers: no questions or answers are kept here)."""
         if not owner:
             return
@@ -2447,7 +2448,10 @@ class Chat:
         mine = self.usage.setdefault(owner, {})
         d = mine.setdefault(day, {"seconds": 0, "answers": 0})
         d["seconds"] = round(d["seconds"] + max(0, seconds), 1)
-        d["answers"] += 1
+        if guarded:
+            d["guarded"] = d.get("guarded", 0) + 1
+        else:
+            d["answers"] += 1
         for old in sorted(mine)[:-30]:                      # keep 30 days
             del mine[old]
         try:
@@ -3111,6 +3115,37 @@ class Chat:
         return ("\nFacts the student added to their own knowledge base (use them if they answer the question): " +
                 " ".join("- %s%s" % (x["text"], " (not certain)" if x["status"] == "unclear" else "") for x in fit)), [x["text"] for x in fit]
 
+    # ------------------------------------------------------------ ↩️ checkpoints: undo a change it made (feature 656)
+    def _checkpoint(self, owner, label):
+        """A copy of your memory, skills, styles and facts just before Pi AI changes them, so ↩️ Undo can put them back.
+        The last 15 are kept (in memory: they're gone after the Pi restarts)."""
+        import copy
+        with self.lock:
+            snap = {"id": secrets.token_hex(4), "label": label, "time": time.time(),
+                    "memory": copy.deepcopy((self.memory.get(owner) or {}).get("items", [])),
+                    "skills": copy.deepcopy({k: v for k, v in (self.skills.get(owner) or {}).items() if k != "factday"})}
+            self.checkpoints.setdefault(owner, []).append(snap)
+            self.checkpoints[owner] = self.checkpoints[owner][-15:]
+        return snap["id"]
+
+    def undo(self, owner, cid):
+        """Puts memory, skills, styles and facts back to how they were just before that change (later changes too)."""
+        with self.lock:
+            cps = self.checkpoints.get(owner) or []
+            k = next((i for i, c in enumerate(cps) if c["id"] == cid), None)
+            if k is None:
+                return None
+            snap = cps[k]
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            mem["items"] = snap["memory"]
+            keep = {"factday": (self.skills.get(owner) or {}).get("factday")}
+            self.skills[owner] = dict(snap["skills"], **{k_: v for k_, v in keep.items() if v})
+            undone = len(cps) - k
+            self.checkpoints[owner] = cps[:k]
+        self._save_memory(owner)
+        self._save_skills(owner)
+        return {"label": snap["label"], "undone": undone}
+
     def star_order(self, owner, ids):
         """↕️ Feature 422: the starred chats in the order you dragged them into."""
         with self.lock:
@@ -3459,6 +3494,7 @@ class Chat:
                 chat["unkind"] = 0
                 g = safety.guard(q)
                 if g:                                              # 🛡️ answered by Python, never by the AI (found by the safety test set)
+                    self._count_use(chat.get("owner"), 0, guarded=True)   # (a count for the 👪 parent view: never the words)
                     with self.lock:
                         msg["answers"].append({"q": q, "a": g[1], "writing": False, "confidence": None, "guarded": g[0],
                                                "seconds": round(time.time() - msg["time"], 1)})
@@ -3743,6 +3779,7 @@ class Chat:
                 made_skill = skillslib.from_chat(q)                # 🧩 "make a skill called Worksheet: 10 questions..."
                 if made_skill:
                     owner = chat.get("owner")
+                    cp_ = self._checkpoint(owner, "made the skill " + made_skill["name"])
                     with self.lock:
                         st = self.skills.setdefault(owner, {"items": [], "off": []})
                         if len(st["items"]) < skillslib.MAX_SKILLS:
@@ -3753,7 +3790,7 @@ class Chat:
                                 reply += "\n\n(You're a guest, so it's only kept until you leave.)"
                         else:
                             reply = "You have the most skills you can have (%d). Delete one in Settings → Skills first." % skillslib.MAX_SKILLS
-                        msg["answers"].append({"q": q, "a": reply, "writing": False, "confidence": None, "skill_made": True})
+                        msg["answers"].append({"q": q, "a": reply, "writing": False, "confidence": None, "skill_made": True, "checkpoint": cp_})
                         self._save_skills(owner)
                         self._save(chat)
                     continue
@@ -3761,6 +3798,7 @@ class Chat:
                 if remembered and not chat.get("incognito"):
                     kind, what = remembered
                     owner = chat.get("owner")
+                    cp_ = self._checkpoint(owner, ("remembered: " if kind == "add" else "forgot: ") + what[:60]) if kind in ("add", "forget") else None
                     if kind == "add":
                         mem_ = self.memory_action(owner, "add", what)
                         if chat.get("project") and mem_["items"]:       # 📁 said inside a project: it stays in that project (feature 342)
@@ -3782,7 +3820,7 @@ class Chat:
                                  if mem["items"] else "I don't remember anything about you yet. Say \"remember that…\" to tell me something.") + \
                                 ("" if mem.get("on", True) else "\n(Memory is switched off, so I'm not using these right now.)")
                     with self.lock:
-                        msg["answers"].append({"q": q, "a": reply, "writing": False, "memory_action": kind})
+                        msg["answers"].append({"q": q, "a": reply, "writing": False, "memory_action": kind, "checkpoint": cp_})
                         self._save(chat)
                     continue
                 elif remembered:

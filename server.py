@@ -38,6 +38,7 @@ from chatbot import KINDS, Chatbot, compare
 import selftrain
 import images
 import evals
+import family
 import updater
 import workbench
 import safety
@@ -138,7 +139,8 @@ class Lab:
         self.evals = evals.Evals(self.chat, DATA)
         self.batches = apifiles.Batches(self)              # 📦 message batches for the API
         self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)
-        self.workbench = workbench.Workbench(self)         # 🧪 prompt workbench and evaluations          # 📈 the trap and safety test sets (run every night)
+        self.workbench = workbench.Workbench(self)         # 🧪 prompt workbench and evaluations
+        self.family = family.Family(os.path.join(DATA, "family.json"))   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -1607,6 +1609,25 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/chat/factday":                   # 🎯 fact of the day practice: did you know it?
                 st = lab.chat.fact_answer(me, body.get("id"), bool(body.get("knew")))
                 return self._send(200, {"score": [st["knew"], st["seen"]]})
+            if path == "/api/family":                         # 👪 parent view (feature 481): only counts, never chats
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                me_, act = s_["aid"], str(body.get("action", "view"))
+                try:
+                    if act == "code":
+                        return self._send(200, {"code": lab.family.make_code(me_)})
+                    if act == "join":
+                        lab.family.join(me_, body.get("code"), body.get("name"))
+                    elif act == "leave":
+                        lab.family.leave(child=me_)
+                    elif act == "remove":
+                        lab.family.leave(parent=me_, which=str(body.get("child", "")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                mine, kids = lab.family.of(me_)
+                return self._send(200, {"linked": bool(mine), "shown_as": mine and mine["name"],
+                                        "kids": [dict(k, usage=lab.chat.usage_of(k["id"])) for k in kids]})
             if path == "/api/kb":                             # 📚 your own facts (feature 315)
                 s_ = self._who()
                 if not s_:
@@ -1615,6 +1636,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"result": lab.chat.kb(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/chat/undo":                      # ↩️ undo a change Pi AI made (feature 656)
+                r = lab.chat.undo(me, str(body.get("id", "")))
+                return self._send(200 if r else 404, r or {"error": "That change can't be undone any more (the Pi restarted, or it's too old)."})
             if path == "/api/chat/starorder":
                 return self._send(200, {"ok": lab.chat.star_order(me, body.get("ids") if isinstance(body.get("ids"), list) else [])})
             if path == "/api/chat/option":
