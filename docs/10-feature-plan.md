@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 593 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 625 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -62,8 +62,8 @@ It trains itself, and something always checks its work.
 10. ✅ **Test before keeping:** a new helper brain is kept only if it beats the old one on a test it never practiced on.
 11. ✅ **Automatic undo:** if a new brain does worse, it goes back to the old one by itself.
 12. ✅ **Brain versions:** every saved brain gets a version number (v1, v2, v3…) and a date.
-13. **Collapse guard:** at least half of every training set is real text (Wikipedia), never only its own writing. This uses the lesson from the collapse experiment.
-14. **No-repeat filter:** near-duplicate practice questions are thrown out so it doesn't memorize the same thing.
+13. ✅ **Collapse guard:** at least half of every training set is real text (Wikipedia), never only its own writing. This uses the lesson from the collapse experiment.
+14. ✅ **No-repeat filter:** near-duplicate practice questions are thrown out so it doesn't memorize the same thing.
 15. ✅ **Fact freshness:** facts learned from Wikipedia are re-checked after 30 days, in case the article changed.
 
 **Learning from you**
@@ -87,9 +87,9 @@ It trains itself, and something always checks its work.
 29. ✅ **"What I learned today" report:** each morning, a list of new facts it checked and mistakes it fixed.
 30. **Optional email digest** of that report.
 31. ✅ **Training dashboard:** live charts of score, topics, brain versions and temperature.
-32. **Learning curve chart:** score over days for each topic.
-33. **Brain comparison:** ask the same question to v1 and the newest brain side by side.
-34. **Practice replay:** scroll back through any night's practice questions and checks.
+32. ✅ **Learning curve chart:** score over days for each topic.
+33. ✅ **Brain comparison:** ask the same question to v1 and the newest brain side by side.
+34. ✅ **Practice replay:** scroll back through any night's practice questions and checks.
 
 **Keeping the Pi safe while it trains**
 35. ✅ **Heat-safe training:** it pauses at 78 °C and slows down at 72 °C.
@@ -98,7 +98,7 @@ It trains itself, and something always checks its work.
 38. ✅ **Training queue:** chat always gets the Pi first, and training waits.
 
 **Smarter practice**
-39. **Confidence learning:** it learns when it's usually right or wrong, so "I'm not sure" shows up at the right times.
+39. ✅ **Confidence learning:** it learns when it's usually right or wrong, so "I'm not sure" shows up at the right times.
 40. ✅ **Question variety:** practice covers who, what, when, where, why, how-many and compare questions.
 41. ✅ **Trick questions:** it practices on known AI traps (letter counts, 9.11 vs 9.9, dates).
 42. ✅ **Topic packs:** robotics, space, AI, biology, geography and history packs you can switch on.
@@ -108,10 +108,10 @@ It trains itself, and something always checks its work.
 46. ✅ **Forgetting test:** it checks that old skills didn't get worse after new training.
 
 **Housekeeping**
-47. **Training log in the build log style:** every problem it runs into is written down.
+47. ✅ **Training log in the build log style:** every problem it runs into is written down.
 48. ✅ **Export and import brains:** copy all its learning to another Pi.
-49. **Reset button:** go back to any earlier brain version.
-50. **Training settings page:** choose topics, hours, heat limit and how strict the checker is.
+49. ✅ **Reset button:** go back to any earlier brain version.
+50. ✅ **Training settings page:** choose topics, hours, heat limit and how strict the checker is.
 
 ## B. ✅ Accuracy and honesty (51–110)
 51. ✅ **Source-first answers:** facts come from a lookup first, then the AI writes the answer from them.
@@ -120,7 +120,7 @@ It trains itself, and something always checks its work.
 54. ✅ **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
 55. ✅ **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
 56. **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
-57. **Vote of 3:** for hard questions it answers 3 times and keeps the answer that agrees most.
+57. ✅ **Vote of 3:** for hard questions it answers 3 times and keeps the answer that agrees most.
 58. ✅ **Number guard:** every number in an answer must come from a source, the math engine or Python.
 59. ✅ **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
 60. ✅ **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
@@ -171,7 +171,7 @@ It trains itself, and something always checks its work.
 105. ✅ **Self-consistency across chats:** if it said something different before, it notices and checks.
 106. ✅ **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
 107. ✅ **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
-108. **Reading the whole section,** not just the first sentence, for numbers.
+108. ✅ **Reading the whole section,** not just the first sentence, for numbers.
 109. ✅ **Error bars on estimates,** like "about 8 to 9 billion people".
 110. ✅ **Honest model card note:** exactly which checks ran for each answer.
 
@@ -315,7 +315,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 239. ✅ **Auto-think:** it thinks only for hard questions.
 240. ✅ **Plan first:** for big tasks it writes a plan, then does each step.
 241. ✅ **Step checker:** each step of a plan is checked before the next.
-242. **Break down hard problems** into smaller questions.
+242. ✅ **Break down hard problems** into smaller questions.
 243. ✅ **Compare options** in a table with pros and cons.
 244. ✅ **Logic puzzles helper** with a Python solver for exact answers.
 245. ✅ **Chess and checkers move checker** with a real game engine for exactness.
@@ -332,7 +332,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 256. ✅ **Counterexample finder** for "is this always true?".
 257. ✅ **Units through every step.**
 258. **Reasoning practice** at night, part of self-training.
-259. **Thinking summary:** one line on how it got the answer.
+259. ✅ **Thinking summary:** one line on how it got the answer.
 260. ✅ **Reasoning score** on the accuracy page.
 
 ## G. 🧰 Tools (261–295)
@@ -392,14 +392,14 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 312. ✅ **Your project pages** as a knowledge source.
 313. ✅ **Your build logs** as a knowledge source ("how did I fix the servo stutter?").
 314. ✅ **Your Robotics Decoded scripts** as a knowledge source.
-315. **Knowledge base editor:** add your own facts, checked before they're used.
+315. ✅ **Knowledge base editor:** add your own facts, checked before they're used.
 316. ✅ **Local search index** for fast lookups.
 317. ✅ **Lookup cache** with expiry dates.
 318. ✅ **Source previews** on hover.
 319. **Language picker** for lookups.
 320. ✅ **Follow-up lookups:** "tell me more" reads the next section.
 321. ✅ **Related topics** suggestions.
-322. **Fact of the day** practice (ties into self-training).
+322. ✅ **Fact of the day** practice (ties into self-training).
 323. ✅ **Search history,** private and deletable.
 324. ✅ **Lookup speed stat.**
 325. ✅ **Lookups that fail say so,** instead of making something up.
@@ -437,14 +437,14 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 353. ✅ **Project instructions:** custom instructions per project.
 354. ✅ **Artifacts panel:** code, documents and pages open in a side panel, like Claude's.
 355. ✅ **Live HTML preview:** web pages it writes run in the panel.
-356. **Document artifacts:** essays and reports with versions.
+356. ✅ **Document artifacts:** essays and reports with versions.
 357. ✅ **Code artifacts** with run, copy and download.
 358. ✅ **Chart artifacts.**
 359. ✅ **Diagram artifacts.**
 360. ✅ **Artifact versions:** see and restore earlier versions.
 361. ✅ **Edit artifacts by asking** ("make the title bigger").
 362. ✅ **Mini apps:** small calculators or games it builds that run in the panel.
-363. **Arduino sketch artifacts** with a pin diagram.
+363. ✅ **Arduino sketch artifacts** with a pin diagram.
 364. ✅ **Slide maker:** simple presentations from an outline.
 365. ✅ **Worksheet maker** with an answer key.
 366. ✅ **Quiz maker** you can take in the panel.
@@ -467,17 +467,17 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 381. ✅ **Voice typing** with Whisper running on the Pi (your voice never leaves the Pi).
 382. ✅ **Push-to-talk button.**
 383. ✅ **Natural read-aloud voices** with Piper, running on the Pi.
-384. **Voice choices:** several voices and speeds.
+384. ✅ **Voice choices:** several voices and speeds.
 385. **Voice conversation mode:** talk back and forth hands-free.
 386. **Wake word** ("Hey Pi"), off by default.
 387. **Interrupt** by talking while it speaks.
 388. ✅ **Read math aloud properly.**
 389. **Voice notes:** record and get a summary.
-390. **Pronunciation helper.**
+390. ✅ **Pronunciation helper.**
 391. **Language practice by voice.**
-392. **Voice settings page.**
-393. **Captions** while it speaks.
-394. **Voice speed stat.**
+392. ✅ **Voice settings page.**
+393. ✅ **Captions** while it speaks.
+394. ✅ **Voice speed stat.**
 395. **Smart speaker mode** with a USB mic and speaker on the Pi.
 
 ## L. ✨ Look and feel (396–430)
@@ -507,7 +507,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 419. **Better account page.**
 420. **Profile cards.**
 421. ✅ **Chat list grouped by date** (Today, Yesterday, Last week).
-422. **Drag to reorder** starred chats.
+422. ✅ **Drag to reorder** starred chats.
 423. ✅ **Multi-select** to delete or move chats.
 424. ✅ **Smooth scrolling** that follows new text.
 425. ✅ **"Jump to latest"** button.
@@ -543,7 +543,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 453. ✅ **System requirements page.**
 454. ✅ **Install script** for another Pi 5.
 455. ✅ **Backup and restore** everything.
-456. **Update button:** pulls the newest version from GitHub.
+456. ✅ **Update button:** pulls the newest version from GitHub.
 457. ✅ **Your other projects can use it** (smart home, LitterBot).
 458. ✅ **Demo mode** for showing it in a video.
 459. ✅ **Video-friendly mode:** hides private info like emails and coordinates.
@@ -587,7 +587,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 493. **Parallel checks** when the Pi has room.
 494. ✅ **Image model only loaded when needed,** to save memory.
 495. ✅ **Memory watchdog** that frees memory before the Pi runs out.
-496. **SD card wear care:** fewer writes, saved in batches.
+496. ✅ **SD card wear care:** fewer writes, saved in batches.
 497. **Optional SSD support** for speed.
 498. ✅ **Speed dashboard.**
 499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
@@ -686,8 +686,8 @@ Everything in this part copies something the real Claude can do (in the Claude a
 578. ✅ **A person checks before paying:** even when every check passes, it reminds you to have someone who knows electronics look at the board before ordering it.
 
 **Every other common file type** (added at your request)
-579. **Videos (MP4):** slideshows and simple animations made with FFmpeg.
-580. **Audio (MP3 and OGG),** besides WAV.
+579. ✅ **Videos (MP4):** slideshows and simple animations made with FFmpeg.
+580. ✅ **Audio (MP3 and OGG),** besides WAV.
 581. ✅ **E-books (EPUB).**
 582. ✅ **OpenDocument files (ODT, ODS, ODP)** for LibreOffice.
 583. ✅ **Rich text (RTF) and LaTeX (.tex).**
@@ -724,7 +724,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 **Research, like Claude's Research mode**
 609. ✅ **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
 610. ✅ **Live research view**: see each search and each source as it works.
-611. **Research reports as a document artifact** with a table of contents.
+611. ✅ **Research reports as a document artifact** with a table of contents.
 612. ✅ **Hover a citation to see the exact quoted sentence**.
 613. ✅ **Search on/off switch per chat** (answer from memory only, or look things up).
 614. ✅ **"Sources" panel listing everything it read for a chat**.
@@ -786,9 +786,9 @@ Everything in this part copies something the real Claude can do (in the Claude a
 656. **Checkpoints**: undo any change it made.
 657. ✅ **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
 658. ✅ **Your own slash commands**.
-659. **Hooks**: run your own script when something happens (a chat ends, a file changes).
+659. ✅ **Hooks**: run your own script when something happens (a chat ends, a file changes).
 660. ✅ **Helpers (subagents)**: a big job is split into smaller jobs that run one after another.
-661. **Background tasks** with a notification when they're done.
+661. ✅ **Background tasks** with a notification when they're done.
 662. ✅ **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
 
 **Apps, like Claude's apps**
@@ -797,7 +797,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 665. ✅ **Screenshot button on laptops**: capture your screen and ask about it.
 666. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
 667. ✅ **App shortcuts on the home screen**: New chat, Voice and Picture.
-668. **Same chats on every device**, live.
+668. ✅ **Same chats on every device**, live.
 
 **Honesty and safety, like Claude's rules**
 669. ✅ **Its own rules page**: what it will and won't do, and why, in plain English.
@@ -816,7 +816,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **The API, like the Claude API**
 680. ✅ **Messages API in the same style as the Claude API**.
-681. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
+681. ✅ **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
 682. ✅ **Batch requests** that run overnight.
 683. ✅ **Structured outputs**: answers that always match a JSON shape you give.
 684. ✅ **Count-tokens endpoint**.

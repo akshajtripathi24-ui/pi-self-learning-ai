@@ -56,6 +56,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 11 | [Self-training](docs/11-self-training.md) | How it quizzes itself on Wikipedia, what the checks are, and what it can and can't learn |
 | 12 | [Pictures and files](docs/12-images-and-files.md) | Making pictures on the Pi (with safety checks), and asking about your PDFs, documents, spreadsheets and pictures |
 | 13 | [Tests, 3D parts, diagrams and the API](docs/13-tests-tools-and-api.md) | Nightly trick-question and safety tests, robot parts and laser files, Mermaid diagrams, apps that ask Pi AI and save data, the workbench, and the API's files, citations and batches |
+| 14 | [Training tools, voice, video and upkeep](docs/14-training-voice-and-upkeep.md) | Practice replay, the problems log and brain comparison, vote of 3 and small steps, My facts, documents and Arduino pin diagrams, voice settings, MP3/MP4, prompt caching, SD card care, the Update button and hooks |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
@@ -130,6 +131,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `evals.py` | The 200 trick questions and 20 safety tests, run every night, with the score history |
 | `apifiles.py` | The API's Files, document citations and message batches |
 | `workbench.py` | The prompt workbench and evaluations |
+| `updater.py` | The ⬆️ Update button (git pull, keeping your own edits) and 🪝 hooks (your own scripts for events) |
 | `safety.py` | Kid-safe mode |
 | `creators.py` | Makers the AI writes and Python checks: quizzes, flashcards, mind maps, flowcharts, lesson plans, scripts, estimates, comparisons |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |

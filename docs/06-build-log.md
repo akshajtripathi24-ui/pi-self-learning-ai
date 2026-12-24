@@ -1784,3 +1784,87 @@ This round added test sets that run by themselves every night. The very first ru
   - the diff view after "make the heading blue"
 
   No console errors and no sideways scrolling.
+
+### 128. Big batch: 32 features (self-training tools, checking hard problems, voice, video and keeping the Pi healthy)
+
+**New** (in [14-training-voice-and-upkeep.md](14-training-voice-and-upkeep.md)):
+- **Self-training:**
+  - **Practice replay for any day:** every question is saved by day, for 60 days.
+  - **A problems log in the build log's style:** each problem, how often it happened, and what it did about it.
+  - **A heat limit setting:** 70 to 85 °C.
+  - **A collapse guard:** at least half its facts must come from real Wikipedia text.
+  - **Brain comparison:** its first memory and its newest one, side by side.
+  - **Also ticked** (they already worked): the no-repeat filter, the learning curve chart and going back to an earlier memory.
+- **Checking hard answers:**
+  - **Vote of 3:** a hard number question Python can't solve is answered 3 more times, and the final numbers are compared.
+  - **Breaking a problem into small steps:** Python works out each step's arithmetic.
+  - **Confidence learning:** for each kind of question, it learns how often its first answer passed Python's check. Where it's usually wrong, it says "I'm not sure".
+  - **Also ticked** (they already worked): reading the whole article (every section) for numbers, and the thinking summary.
+- **Knowledge:**
+  - **My facts:** facts about the world are checked against Wikipedia before they're used. Facts about you are kept as your notes.
+  - **A fact-of-the-day quiz:** a fact you didn't know comes back in 3 days.
+- **Artifacts:**
+  - **📑 Documents:** long reports open as a document with a table of contents, versions and a .md download.
+  - **🔌 Arduino pin diagrams:** an Uno drawing that marks the pins a sketch uses, and warns about PWM on the wrong pin, pins 0/1 with Serial, and a missing pinMode.
+- **Voice:**
+  - a voice and speed choice
+  - 💬 captions while it reads
+  - a speed stat
+  - a pronunciation helper (syllables, letters, and 🐢 say it slowly)
+- **Files:**
+  - MP3 and OGG sounds
+  - MP4 videos made with FFmpeg: countdowns, a bouncing ball and text slideshows
+- **Keeping the Pi healthy:**
+  - **Prompt caching**, with the steady parts of the prompt moved first so more of it is reused.
+  - **SD card care:** a chat that changes often is written at most once every 2 seconds.
+  - **⬆️ Update button:** git pull, for the Pi's owner only, and it never overwrites your own edits.
+  - **🪝 Hooks:** your own scripts that run when a chat finishes, a file is uploaded, a picture is made or a memory version is tested.
+  - **Notifications** when pictures, test runs and evaluations finish.
+  - **Reordering starred chats** by dragging, or with Alt + ↑/↓.
+  - **Also checked:** chats on another device update within half a second.
+
+**Problems found while testing (all fixed):**
+1. **A deadlock I wrote: the training page and the training itself would have frozen.**
+   - The training status asked for the "share of real facts" while holding the lock that the share also needed.
+   - That lock can't be taken twice, so it waited forever. It showed up as a brain comparison stuck on "⏳ Asking both…" and an empty collapse-guard line.
+   - Fixed, and I checked every other new call for the same mistake.
+2. **The same kind of trap in the SD card saver, caught before it ran.** Chats are saved while the chat lock is held, so the saver got its own lock, always taken after the chat lock.
+3. **"My facts" crashed** (a 500 error): it used a variable that only exists for /api/chat/ addresses.
+4. **The brain comparison failed twice:**
+   - I paused the AI "for chat" at the same moment the comparison asked it, so it stopped itself straight away.
+   - Before the first chat, it didn't know llama.cpp was running (the same old start-up quirk as #126).
+5. **The first broken-down steps were useless:** "How many kids get on at the first stop? 6". Now each step must combine numbers, and steps that only repeat a number don't count.
+6. **The pronunciation helper split "table" as "tab·le" and "Arduino" as "Ar·dui·no".**
+   - A rule for consonant + "le" endings, and for vowel pairs like "ui" and "io", fixed both ("ta·ble", "Ar·du·i·no").
+   - My first try at the vowel pairs was too clever and crashed. I rewrote it simply.
+7. **The 3-slide video was 12 seconds long, not 9,** with a blank slide at the end. It now repeats the last slide and stops at exactly slides × seconds.
+8. **The update checker said "hat.py" for chat.py:** trimming git's output removed the space at the start of its first line.
+9. **I'd added a second "answer ready" notification**, but one already existed (features 223 and 429), and the two would have clashed. I removed mine and reused it, and added background pictures and test runs to it.
+10. **The Update card would have contacted GitHub every time the About page opened.** It now only checks when you press 🔍.
+
+**Measured:**
+- **Prompt caching on this test computer:** reading a 744-token prompt took 5.4 s fresh, and 0.5 s with the reused part.
+  - Honest note: newer llama.cpp versions already did this by default. The change makes it explicit for older ones, and puts the steady parts of the prompt first.
+- **Vote of 3:** on the marbles word problem, all 4 answers said 43 (right). The steps Python worked out included 14 × 3 − 9 + 2 × 5 = 43.
+
+**Honest notes:**
+- The syllable splitter is rule-based, so "queue" and "quiet" come out as one piece. It's labelled approximate.
+- The pin diagram reads the code itself, so pins set in unusual ways (arrays, maths) can be missed.
+- The update button only works on a Pi installed with `git clone`. It was tested on a scratch copy, 2 changes behind.
+- Confidence learning needs 10 checked answers of a kind before it says anything.
+
+**Tested:**
+- **Through the chat, with the real AI:**
+  - a hard bus word problem: 28, right, with the vote 4 of 4
+  - "how do you pronounce photosynthesis"
+  - a countdown video
+  - a 300-word volcano report that opened as a document with 4 contents links
+- **In the browser (phone, tablet and computer):**
+  - the pin diagram found all 3 planted mistakes
+  - My facts: one matched Wikipedia's Volcano page, and one was kept as a personal note
+  - the training page: heat limit, collapse guard and brain comparison
+  - Alt + ↑ and dragging both saved the starred order
+  - another device saw a new message in 0.5 s
+
+  No console errors and no sideways scrolling.
+- **Saving:** after a restart, a chat had all 3 messages, including the last one written through the batch.
