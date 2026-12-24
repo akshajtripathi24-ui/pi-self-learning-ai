@@ -894,6 +894,18 @@ class Handler(BaseHTTPRequestHandler):
                 if act not in ("add", "delete", "clear", "toggle"):
                     return self._send(400, {"error": "Unknown memory action."})
                 return self._send(200, lab.chat.memory_action(me, act, body.get("arg")))
+            if path == "/api/skills":
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                me = s_["aid"]
+                act = str(body.get("action", "list"))
+                if act not in ("list", "add", "edit", "delete", "toggle"):
+                    return self._send(400, {"error": "Unknown skills action."})
+                try:
+                    return self._send(200, lab.chat.skill_action(me, act, body.get("arg")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
             if path == "/api/chat/mode":
                 return self._send(200, {"ok": lab.chat.set_mode(me, str(body.get("chat", "")), str(body.get("mode", "")))})
             if path == "/api/chat/search":

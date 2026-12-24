@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 332 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 336 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -771,10 +771,10 @@ Everything in this part copies something the real Claude can do (in the Claude a
 645. **Connectors page to turn each one on or off**.
 
 **Skills, like Claude's Skills**
-646. **Skills**: saved instruction packs (like "make a worksheet my way") that load only when needed.
-647. **Skill creator**: make a new skill by chatting.
-648. **Built-in skills for Word**, Excel, slides and PDF.
-649. **Skills page to switch them on and off**.
+646. ✅ **Skills**: saved instruction packs (like "make a worksheet my way") that load only when needed.
+647. ✅ **Skill creator**: make a new skill by chatting.
+648. ✅ **Built-in skills for Word**, Excel, slides and PDF.
+649. ✅ **Skills page to switch them on and off**.
 
 **Agents, like Claude Code**
 650. **Agent mode**: it works through a multi-step task by itself.

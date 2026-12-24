@@ -1069,3 +1069,15 @@ Guide: [19-thinking.md](19-thinking.md).
 - The button cycles Off → Auto → Always on a phone and a computer, with no errors.
 - In Auto, "What is the capital of Peru?" was answered straight away, without thinking.
 - In Auto with the long budget, the "5 machines, 5 minutes, 5 widgets" puzzle was spotted as a puzzle. It thought for 84 seconds and answered **5 minutes** (right). With the medium budget in #100, it had said 100 minutes (wrong).
+
+### 102. Skills, like Claude's
+**New:** 🧩 Skills are saved instruction packs that are used only when a question needs them: each one has "when" words. There are 8 built in (Word, spreadsheets, slides, PDF, worksheets, flashcards, lesson plans, emails), and you can make your own by chatting ("make a skill called Worksheet: …") or in Settings, where each one can be switched on or off. Answers say which skill they used. Up to 50 skills, kept locked with your account's encryption. Guide: [20-skills.md](20-skills.md).
+
+**Problem 1:** the Skills card in Settings stayed empty, because the server crashed on it ("cannot access local variable 'me'"). The code that works out who's signed in only runs for `/api/chat/…` addresses. **Fix:** the Skills address checks who's signed in itself.
+
+**Problem 2:** after making a "Robot jokes" skill, a worksheet asked for in the same chat came out as a robot *jokes* worksheet, because the model read the "make a skill" message as part of the conversation. **Fix:** skill-making messages are left out of the conversation the model sees.
+
+**Tested:**
+- With a real test account (signed in with the code from the server log), on a phone and a computer, with no errors.
+- Making a skill by chatting worked, and "Write a worksheet about robots for kids" used the Worksheet maker skill (a name line, a date, numbered questions).
+- Switching a skill off in Settings worked.

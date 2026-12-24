@@ -62,6 +62,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 17 | [Research mode](docs/17-research.md) | "Research …": several searches, several articles, a report with numbered, checked sources |
 | 18 | [Exact tools](docs/18-exact-tools.md) | Dice, passwords, colours, resistors, Ohm's law, LED resistors, batteries, geometry, probability and chemistry, worked out by Python |
 | 19 | [Thinking mode](docs/19-thinking.md) | 🤔 Off, Auto (only for puzzles) or Always, with a short, medium or long thinking budget |
+| 20 | [Skills](docs/20-skills.md) | 🧩 Saved instruction packs used only when a question needs them; make them by chatting or in Settings |
 
 ## What you need
 No wiring: just a Raspberry Pi 5 and its extras.
@@ -112,6 +113,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `setup-images.sh` | Builds the picture engine on a Pi 5 and downloads the picture model and checker |
 | `apikeys.py` | API keys for the local API (only a fingerprint of each key is saved) and the rate limit |
 | `makefiles.py` | Making Word, PDF, Excel, PowerPoint, CSV and text files from what the AI writes |
+| `skills.py` | Skills: built-in and your own instruction packs, and which ones a question needs |
 | `maketools.py` | More exact tools: dice, passwords, colours, resistor bands, Ohm's law, LED resistors, battery life, geometry, probability, balancing equations |
 | `research.py` | Research mode: plans searches, reads articles, and checks the report's sources and numbers |
 | `convert.py` | Turns a file you attach into another format (pandoc, LibreOffice, Pillow, pandas, SQLite) |

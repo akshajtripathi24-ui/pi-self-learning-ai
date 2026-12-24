@@ -512,6 +512,16 @@ body.art-full .artpanel{width:100vw}
       <button id="memaddbtn" class="small">＋ Add</button><button class="ghost small" id="memclear">🧹 Forget everything</button></div>
   </section>
   <section class="card setcard full">
+    <h2>🧩 Skills</h2>
+    <p class="muted" style="margin-top:-4px">Saved instructions Pi AI follows only when a question needs them, like Claude's Skills. Each skill has "when" words: if your question has one, the skill is used, and the answer says so. You can also make one by chatting: <i>make a skill called Worksheet: 10 questions, answer key at the end</i>.</p>
+    <div id="skilllist"></div>
+    <details class="codefold" id="skilladd"><summary>＋ Make a new skill</summary>
+      <label for="skname">Name</label><input type="text" id="skname" class="field" maxlength="40" placeholder="Worksheet my way">
+      <label for="skwhen">When to use it (words in your question, separated by commas)</label><input type="text" id="skwhen" class="field" maxlength="200" placeholder="worksheet, practice sheet">
+      <label for="skinstr">What it should do</label><textarea id="skinstr" class="field" rows="3" maxlength="1500" placeholder="10 questions from easy to hard, a line for my name, and the answer key at the end"></textarea>
+      <div class="bar"><button id="skaddbtn" class="small">Save the skill</button></div></details>
+  </section>
+  <section class="card setcard full">
     <h2>🔑 API keys</h2>
     <p class="muted" style="margin-top:-4px">Let your own programs ask Pi AI questions (like the smart home or a Python script), with an API shaped like the Claude API. Each key can make 20 requests a minute. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/13-api.md" target="_blank" rel="noopener">How to use it</a></p>
     <div id="keylist"></div>
@@ -1164,6 +1174,7 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a><a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span></div></div>`; }
+      if (a.skills && a.skills.length && !a.writing) notes += `<div class="fix">🧩 Used: ${a.skills.map(esc).join(', ')}</div>`;
       if (a.auto_think && !a.writing) notes += `<div class="fix">🤔 It thought first by itself: this looked like a puzzle (Thinking: Auto)</div>`;
       if (a.read_text) notes += `<div class="fix">📷 Read from your picture: "${esc(a.read_text.replace(/\n/g, ' ').slice(0, 160))}", then worked out exactly by Python</div>`;
       if (a.analysis) {
@@ -2108,7 +2119,23 @@ function cites(html, sources) {
   return html.replace(/\[(\d{1,2})\]/g, (m, n) => { const s = sources[+n - 1];
     return s ? `<a class="cite" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">[${n}]</a>` : m; });
 }
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+// ---------------------------------------------------------------- 🧩 skills (Settings)
+async function loadSkills() {
+  let r; try { r = await post('/api/skills', {action: 'list'}); } catch (e) { return; }
+  $('skilllist').innerHTML = r.skills.map(k => `<div class="qa" style="display:flex;gap:10px;align-items:flex-start">
+      <input type="checkbox" data-skon="${esc(k.id)}" ${k.on ? 'checked' : ''} aria-label="Use the skill ${esc(k.name)}" style="margin-top:4px">
+      <span class="p" style="flex:1"><b>${esc(k.name)}</b>${k.builtin ? ' <span class="muted" style="font-size:12px">· built in</span>' : ''}<br>
+      <span class="muted" style="font-size:13px">When: ${esc(k.when)}</span><br><span style="font-size:13px">${esc(k.instructions)}</span></span>
+      ${k.builtin ? '' : `<button class="ghost small" data-skdel="${esc(k.id)}" aria-label="Delete the skill ${esc(k.name)}">🗑️</button>`}</div>`).join('');
+  $('skilllist').querySelectorAll('[data-skon]').forEach(c => c.onchange = async () => { await post('/api/skills', {action: 'toggle', arg: {id: c.dataset.skon, on: c.checked}}); loadSkills(); });
+  $('skilllist').querySelectorAll('[data-skdel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this skill?')) return; await post('/api/skills', {action: 'delete', arg: {id: b.dataset.skdel}}); loadSkills(); });
+}
+$('skaddbtn').onclick = async () => {
+  try { await post('/api/skills', {action: 'add', arg: {name: $('skname').value, when: $('skwhen').value, instructions: $('skinstr').value}});
+    ['skname', 'skwhen', 'skinstr'].forEach(i => $(i).value = ''); $('skilladd').open = false; toast('🧩 Skill saved'); loadSkills(); } catch (e) { toast('⚠️ ' + e.message); }
+};
+
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);

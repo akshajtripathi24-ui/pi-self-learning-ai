@@ -30,6 +30,7 @@ import analyze
 import convert
 import pcb
 import research
+import skills as skillslib
 import tempfile
 import threed
 import mathengine
@@ -651,6 +652,7 @@ class Chat:
         self.notes = {}                    # account -> what its settings tell the AI about them
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
+        self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
         self.leaving = set()               # accounts that signed out while their answer was still being written
         self.busy, self.busy_chat = False, None
         self.stage, self.stage_since = None, 0
@@ -715,9 +717,18 @@ class Chat:
                     projects = unseal(key, json.load(f)["blob"], "projects")
             except Exception:
                 pass
+        sk = {"items": [], "off": []}
+        path = os.path.join(folder, "skills.mem")
+        if not owner.startswith("guest-") and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    sk = unseal(key, json.load(f)["blob"], "skills")
+            except Exception:
+                pass
         with self.lock:
             self.memory[owner] = mem
             self.projects[owner] = projects
+            self.skills[owner] = sk
         if profile is not None:
             self.set_profile(owner, profile)
 
@@ -824,6 +835,45 @@ class Chat:
                 mem["on"] = bool(arg)
             self._save_memory(owner)
             return json.loads(json.dumps(mem))
+
+    # ------------------------------------------------------------ skills (like Claude's Skills)
+    def _save_skills(self, owner):
+        key = self.keys.get(owner)
+        if not key or owner.startswith("guest-"):
+            return
+        folder = os.path.join(self.folder, owner)
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "skills.mem")
+        with open(path + ".tmp", "w") as f:
+            json.dump({"v": 1, "blob": seal(key, self.skills.get(owner, {"items": [], "off": []}), "skills")}, f)
+        os.replace(path + ".tmp", path)
+
+    def skill_action(self, owner, action, arg=None):
+        """The Skills card: list, add, edit, delete one, or switch one on or off."""
+        arg = arg if isinstance(arg, dict) else {}
+        with self.lock:
+            st = self.skills.setdefault(owner, {"items": [], "off": []})
+            if action == "add":
+                if len(st["items"]) >= skillslib.MAX_SKILLS:
+                    raise ValueError("You have the most skills you can have (%d). Delete one first." % skillslib.MAX_SKILLS)
+                st["items"].append(skillslib.new_skill(arg.get("name", ""), arg.get("instructions", ""), arg.get("when", "")))
+            elif action == "edit":
+                for i, sk in enumerate(st["items"]):
+                    if sk["id"] == arg.get("id"):
+                        new = skillslib.new_skill(arg.get("name", sk["name"]), arg.get("instructions", sk["instructions"]), arg.get("when", sk["when"]))
+                        st["items"][i] = dict(new, id=sk["id"], on=sk.get("on", True))
+            elif action == "delete":
+                st["items"] = [sk for sk in st["items"] if sk["id"] != arg.get("id")]
+            elif action == "toggle":
+                sid, on = str(arg.get("id", "")), bool(arg.get("on"))
+                if sid.startswith("b-"):
+                    st["off"] = [x for x in st["off"] if x != sid] + ([] if on else [sid])
+                for sk in st["items"]:
+                    if sk["id"] == sid:
+                        sk["on"] = on
+            if action != "list":
+                self._save_skills(owner)
+            return {"skills": skillslib.all_for(st)}
 
     # ------------------------------------------------------------ projects (like Claude Projects)
     def _save_projects(self, owner):
@@ -1327,6 +1377,23 @@ class Chat:
             for q in questions:
                 if self.stop_asked:
                     break
+                made_skill = skillslib.from_chat(q)                # 🧩 "make a skill called Worksheet: 10 questions..."
+                if made_skill:
+                    owner = chat.get("owner")
+                    with self.lock:
+                        st = self.skills.setdefault(owner, {"items": [], "off": []})
+                        if len(st["items"]) < skillslib.MAX_SKILLS:
+                            st["items"].append(made_skill)
+                            reply = ("🧩 Saved the skill **%s**. I'll follow it whenever you ask about: %s.\n\n> %s\n\nChange it or switch it "
+                                     "off in Settings → Skills." % (made_skill["name"], made_skill["when"], made_skill["instructions"]))
+                            if owner.startswith("guest-"):
+                                reply += "\n\n(You're a guest, so it's only kept until you leave.)"
+                        else:
+                            reply = "You have the most skills you can have (%d). Delete one in Settings → Skills first." % skillslib.MAX_SKILLS
+                        msg["answers"].append({"q": q, "a": reply, "writing": False, "confidence": None, "skill_made": True})
+                        self._save_skills(owner)
+                        self._save(chat)
+                    continue
                 remembered = memory_command(q)                   # "remember that...", "forget...", "what do you remember about me?"
                 if remembered and not chat.get("incognito"):
                     kind, what = remembered
@@ -1599,6 +1666,8 @@ class Chat:
                     attached += self._attached(chat.get("owner"), {"files": [{"id": i} for i in proj["files"] if i not in have],
                                                                    "you": msg.get("fixed") or msg["you"]})
                 system += proj_note
+                used_skills = skillslib.matching(self.skills.get(chat.get("owner"), {}), q)   # 🧩 only the skills this question needs
+                system += skillslib.note(used_skills)
                 docs = [f for f in attached if f["kind"] != "image"]
                 pics = [f for f in attached if f["kind"] == "image"]
                 if docs:
@@ -1623,6 +1692,8 @@ class Chat:
                         '- In the chat "%s", they asked: %s You answered: %s' % (t, mq, ma[:200]) for _, _, _, t, mq, ma in memories)
                 convo = [{"role": "system", "content": system}]
                 for m in history:
+                    if m["answers"] and all(a.get("skill_made") for a in m["answers"]):
+                        continue                                  # ("make a skill…" isn't part of the conversation)
                     convo.append({"role": "user", "content": (m["fixed"] or m["you"])[:300]})
                     convo.append({"role": "assistant", "content": " ".join(a["a"] for a in m["answers"])[:400]})
                 with self.lock:
@@ -1637,7 +1708,7 @@ class Chat:
                 else:
                     convo.append({"role": "user", "content": q})
                 entry = {"files": [{"id": f["id"], "name": f["name"], "read": f.get("read")} for f in attached], "seen": bool(pics),
-                         "read_text": read_text,
+                         "read_text": read_text, "skills": [sk["name"] for sk in used_skills],
                          "tricks": tricks[:3] if docs else [],
                          "q": q, "a": "", "engine": engine, "tutor": tutor, "examples": len(examples), "writing": True, "guess": guess,
                          "source": {"title": looked["title"], "url": looked["url"]} if looked else None, "lookup_failed": looked is False,
