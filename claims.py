@@ -81,3 +81,20 @@ def number_notes(answer, source):
                 out.append({"said": raw, "source": m.group(0).strip() + " " + hits[0][1], "kind": "about"})
                 seen.add(raw)
     return out[:5]
+
+
+def cite_quotes(answer, sources, most=2):
+    """💬 Feature 612: for each source a report cites as [n], the source's own sentences that best match the sentences
+    citing it, so hovering [n] shows what it really says."""
+    out = {}
+    for sent in re.split(r"(?<=[.!?])\s+", answer or ""):
+        nums = {int(n) for n in re.findall(r"\[(\d{1,2})\]", sent)}
+        want = _words(re.sub(r"\[\d+\]", "", sent))
+        for n in nums:
+            if not 1 <= n <= len(sources) or not want:
+                continue
+            best = max(((len(want & _words(x)), x.strip()) for x in re.split(r"(?<=[.!?])\s+", sources[n - 1].get("text", "")) if len(x) > 20),
+                       default=(0, ""))
+            if best[0] >= 2 and best[1] not in out.setdefault(n, []):
+                out[n].append(best[1][:300])
+    return {n: q[:most] for n, q in out.items()}

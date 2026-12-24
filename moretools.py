@@ -713,5 +713,103 @@ def chart(q):
             "text": "📊 **%s chart%s** (%d numbers), drawn by Python exactly as you gave them:\n\n%s" % (kind.title(), (": " + title) if title else "", len(data), table)}
 
 
-HELPERS = [chess_check, chart, run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
-DIRECT = {"chess", "chart", "runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}
+# ---------------------------------------------------------------- 📅 calendar files (.ics) (feature 548)
+ICS = re.compile(r"\b(?:make|create|give\s+me)\s+(?:me\s+)?an?\s+(?:calendar|ics|\.ics)\s*(?:file|event|invite|entry)?\s+(?:for|of)\s+(.{3,120}?)\s+on\s+(.{3,40}?)"
+                 r"(?:\s+(?:at|from)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?:\s*(?:-|to|until)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?)?)?"
+                 r"(?:\s+(?:at|in)\s+(?!\d)(.{2,60}?))?\s*[.!?]?$", re.I)
+
+
+def ics_file(q, now=None):
+    m = ICS.search(q.strip())
+    if not m:
+        return None
+    import tools
+    today = (now or datetime.datetime.now()).date()
+    day = tools._parse_date(m.group(2), today, future=True)
+    if not day:
+        return None
+    what = m.group(1).strip().rstrip(",")
+    what = re.sub(r"^(?:my|the|our)\s+", lambda x: x.group(0), what)
+
+    def hour(h, ap):
+        h = int(h)
+        ap = (ap or "").lower().replace(".", "")
+        if ap == "pm" and h < 12:
+            h += 12
+        if ap == "am" and h == 12:
+            h = 0
+        return h
+    if m.group(3):
+        start = datetime.datetime.combine(day, datetime.time(hour(m.group(3), m.group(5) or m.group(8)), int(m.group(4) or 0)))
+        end = (datetime.datetime.combine(day, datetime.time(hour(m.group(6), m.group(8) or m.group(5)), int(m.group(7) or 0)))
+               if m.group(6) else start + datetime.timedelta(hours=1))
+        if end <= start:
+            end = start + datetime.timedelta(hours=1)
+        when = "DTSTART:%s\r\nDTEND:%s" % (start.strftime("%Y%m%dT%H%M%S"), end.strftime("%Y%m%dT%H%M%S"))
+        said = "%s, %s to %s" % (start.strftime("%A %d %B %Y"), start.strftime("%I:%M %p").lstrip("0"), end.strftime("%I:%M %p").lstrip("0"))
+    else:
+        when = "DTSTART;VALUE=DATE:%s\r\nDTEND;VALUE=DATE:%s" % (day.strftime("%Y%m%d"), (day + datetime.timedelta(days=1)).strftime("%Y%m%d"))
+        said = "%s (all day)" % day.strftime("%A %d %B %Y")
+    where = (m.group(9) or "").strip()
+    esc = lambda t: t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    import uuid
+    body = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pi AI//EN\r\nBEGIN:VEVENT\r\nUID:%s@pi-ai\r\nDTSTAMP:%s\r\n%s\r\nSUMMARY:%s\r\n%s"
+            "BEGIN:VALARM\r\nTRIGGER:-PT30M\r\nACTION:DISPLAY\r\nDESCRIPTION:%s\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" % (
+                uuid.uuid4(), datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ"), when, esc(what[:1].upper() + what[1:]),
+                ("LOCATION:%s\r\n" % esc(where)) if where else "", esc(what)))
+    name = re.sub(r"[^\w -]", "", what)[:40].strip() or "event"
+    return {"kind": "ics", "steps": [], "file": (name + ".ics", body.encode()),
+            "text": "📅 A calendar file for **%s**: %s%s, with a reminder 30 minutes before. Open the file below to add it to your calendar "
+                    "(Google Calendar, Apple Calendar or Outlook)." % (what, said, (" at " + where) if where else "")}
+
+
+# ---------------------------------------------------------------- 🔊 sound files (.wav): tones and beeps (feature 549)
+TONE = re.compile(r"\b(?:make|create|generate)\s+(?:me\s+)?an?\s+(?:[\d.]+\s*(?:hz|hertz)\s+)?(beep|tone|sound|note|buzz|chime|metronome)\b", re.I)
+NOTES = {"C": -9, "C#": -8, "Db": -8, "D": -7, "D#": -6, "Eb": -6, "E": -5, "F": -4, "F#": -3, "Gb": -3, "G": -2, "G#": -1, "Ab": -1, "A": 0, "A#": 1, "Bb": 1, "B": 2}
+
+
+def tone(q):
+    m = TONE.search(q)
+    if not m:
+        return None
+    kind = m.group(1).lower()
+    fq = re.search(r"(\d+(?:\.\d+)?)\s*(?:hz|hertz)\b", q, re.I)
+    sec = re.search(r"(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b", q, re.I)
+    bp = re.search(r"(\d+)\s*(?:bpm|beats\s+(?:a|per)\s+minute)\b", q, re.I)
+    nt = re.search(r"\bnote\s+(?:of\s+)?([A-G][#b]?\d?)\b|\b(?:an?|the)\s+([A-G][#b]?\d)\s+(?:note|tone)\b", q)
+    if kind in ("note", "sound") and not (fq or nt):          # ("make a note that…" means remember it)
+        return None
+    import struct
+    secs = min(30.0, float(sec.group(1)) if sec else (10 if kind == "metronome" else 1))
+    freq = float(fq.group(1)) if fq else 0
+    note = (nt.group(1) or nt.group(2)) if nt else None
+    if note:
+        nm, octv = re.match(r"([A-G][#b]?)(\d?)", note[:1].upper() + note[1:]).groups()
+        freq = 440 * 2 ** ((NOTES[nm] + 12 * ((int(octv) if octv else 4) - 4)) / 12)
+    freq = freq or (1000 if kind in ("beep", "metronome") else 440)
+    if not 20 <= freq <= 20000:
+        return {"kind": "tone", "steps": [], "text": "🔊 People can hear about 20 Hz to 20,000 Hz, so I'll only make tones in that range."}
+    bpm = int(bp.group(1)) if bp else (100 if kind == "metronome" else 0)
+    if bpm and not 20 <= bpm <= 300:
+        return {"kind": "tone", "steps": [], "text": "🔊 A metronome from 20 to 300 beats a minute, please."}
+    rate = 22050
+    n = int(rate * secs)
+    samples = []
+    for i in range(n):
+        t = i / rate
+        if bpm:
+            beat = 60 / bpm
+            on = (t % beat) < 0.05
+            a = 0.6 if on else 0
+        else:
+            a = 0.5 * min(1, t / 0.01, (secs - t) / 0.01)            # (a 10 ms fade at each end, so it doesn't click)
+        samples.append(int(32767 * a * math.sin(2 * math.pi * freq * t)))
+    data = struct.pack("<%dh" % n, *samples)
+    hdr = b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16) + b"data" + struct.pack("<I", len(data))
+    what = ("a metronome at %d beats a minute" % bpm) if bpm else "a %g Hz %s%s" % (round(freq, 2), kind, (" (the note %s)" % note) if note else "")
+    return {"kind": "tone", "steps": [], "file": ("%s.wav" % re.sub(r"[^\w]+", "-", what).strip("-")[:40], hdr + data),
+            "text": "🔊 Python made %s, %g second%s long, as a sound file (22,050 samples a second). Play it below." % (what, secs, "" if secs == 1 else "s")}
+
+
+HELPERS = [ics_file, tone, chess_check, chart, run_python, format_code, qr, on_this_day, sudoku, servo, pinout, regex, json_check, cite, timeline, graph, counterexample, sigfigs, physics]
+DIRECT = {"ics", "tone", "chess", "chart", "runcode", "format", "qr", "onthisday", "sudoku", "pinout", "regex", "json", "cite", "timeline", "graph", "counterexample", "sigfigs", "physics", "servo"}

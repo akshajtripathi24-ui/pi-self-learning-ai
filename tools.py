@@ -399,6 +399,14 @@ def _parse_date(text, today, future=False):
     (if future) the next time it comes round."""
     t = text.lower().strip().rstrip("?.!")
     y = None
+    wd = re.fullmatch(r"(?:(?:this|next|on)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow", t)
+    if wd:                                                   # "Friday", "next Tuesday", "tomorrow": the next one coming
+        if t == "today":
+            return today
+        if t == "tomorrow":
+            return today + datetime.timedelta(days=1)
+        ahead = (list(calendar.day_name).index(wd.group(1).title()) - today.weekday()) % 7 or 7
+        return today + datetime.timedelta(days=ahead)
     if t in HOLIDAYS or t.replace("the ", "", 1) in HOLIDAYS:
         mo, d = HOLIDAYS.get(t) or HOLIDAYS[t.replace("the ", "", 1)]
     elif t == "thanksgiving":

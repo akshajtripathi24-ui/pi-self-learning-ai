@@ -303,7 +303,7 @@ Q.forEach((x,i)=>{const d=document.createElement('div');d.className='q';const b=
 x.c.forEach((c,k)=>{const btn=document.createElement('button');btn.className='c';btn.textContent=String.fromCharCode(65+k)+') '+c;
 btn.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;done++;if(k===x.a){right++;btn.classList.add('right')}else{btn.classList.add('wrong');d.querySelectorAll('button')[x.a].classList.add('right')}
 const w=document.createElement('div');w.className='why';w.textContent=(k===x.a?'✅ ':'❌ ')+x.w;d.appendChild(w);
-document.getElementById('score').textContent=done===Q.length?'🏁 You got '+right+' out of '+Q.length+'!':'Score so far: '+right+' / '+done;};d.appendChild(btn);});box.appendChild(d);});
+document.getElementById('score').textContent=done===Q.length?'🏁 You got '+right+' out of '+Q.length+'!':'Score so far: '+right+' / '+done;if(done===Q.length){try{parent.postMessage({piQuiz:document.title,score:right,of:Q.length},'*')}catch(e){}}};d.appendChild(btn);});box.appendChild(d);});
 </script></body></html>""" % (html.escape(title), html.escape(title), data.replace("</", "<\\/"))
 
 
@@ -596,3 +596,44 @@ def parse_logic(q):
         elif sent.strip():
             return None                                         # (a clue it can't read: the AI tries instead)
     return {"people": people, "categories": cats, "rules": rules} if rules else None
+
+
+
+# ---------------------------------------------------------------- ✉️ emails and letters in your tone (feature 694)
+EMAIL = re.compile(r"\b(?:write|draft|compose)\s+(?:me\s+)?an?\s+(?:short\s+|quick\s+|polite\s+|formal\s+|friendly\s+)?(?:email|e-mail|letter|note)\s+(?:to|for)\s+(.{3,200}?)\s*[.!?]?$", re.I)
+EMAIL_SCHEMA = S(subject=STR, greeting=STR, paragraphs=ARR(STR, 1, 4), sign_off=STR)
+
+
+def email_reply(to, data, letter=False):
+    paras = [" ".join(p.split()) for p in data["paragraphs"] if p.strip()]
+    if not paras:
+        raise ValueError("empty")
+    subj = " ".join(data["subject"].split())
+    notes = []
+    if len(subj) > 70:
+        subj = _cut(subj, 70)
+        notes.append("the subject was cut to 70 characters (long ones get cut off in inboxes)")
+    blanks = sorted(set(re.findall(r"\[[^\]]{2,30}\]", " ".join(paras + [data["sign_off"], data["greeting"]]))))
+    if blanks:
+        notes.append("fill in %s before sending" % ", ".join(blanks))
+    words = sum(len(p.split()) for p in paras)
+    body = "%s\n\n%s\n\n%s" % (data["greeting"].strip(), "\n\n".join(paras), data["sign_off"].strip())
+    to = re.split(r"\s+(?:asking|about|to\s+(?:ask|say|tell|thank)|saying|telling|thanking|for\s+(?:a|an|the|my))\b", to, 1, flags=re.I)[0]
+    return ("✉️ **%s to %s** (%d words)%s\n\n%s```text\n%s\n```%s" % (
+        "Letter" if letter else "Email", to, words, "" if letter else "", "" if letter else "**Subject:** %s\n\n" % subj, body,
+        ("\n\n⚠️ Python noticed: " + "; ".join(notes) + ".") if notes else ""))
+
+
+# ---------------------------------------------------------------- 🗂️ notes into an essay outline (feature 696)
+OUTLINE = re.compile(r"\b(?:turn|make|organi[sz]e)\s+(?:these|my|this|the)\s+notes?\s+into\s+(?:an?\s+)?(?:essay\s+)?outline\b|\bessay\s+outline\s+(?:for|from|about|on)\b", re.I)
+OUTLINE_SCHEMA = S(title=STR, thesis=STR, sections=ARR(S(heading=STR, points=ARR(STR, 1, 5)), 2, 6), conclusion=STR)
+
+
+def outline_markdown(data):
+    out = ["# %s" % data["title"].strip(), "", "**Thesis:** %s" % data["thesis"].strip(), ""]
+    for i, sec in enumerate(data["sections"], 1):
+        out.append("## %s. %s" % (["I", "II", "III", "IV", "V", "VI"][i - 1], sec["heading"].strip()))
+        out += ["- %s" % p.strip() for p in sec["points"] if p.strip()]
+        out.append("")
+    out += ["## Conclusion", data["conclusion"].strip()]
+    return "\n".join(out)

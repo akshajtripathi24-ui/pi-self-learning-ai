@@ -224,3 +224,39 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 
 **API:**
 - **🌊 Streaming:** `"stream": true` sends the answer piece by piece, in the same events as the Claude API, so the official client's `messages.stream()` works.
+
+## Files, safety and handy extras (build log #125)
+**Files:**
+- **📄 File** under any answer saves it as a Word, PDF or Markdown file. **⬇️** on a code block saves the code (`.py`, `.ino`…).
+- **✍️ Edit or 🌍 translate a file and get it back:** attach a Word or text file and say "fix the spelling and grammar in this file" or "translate this file to Spanish". The AI rewrites the words, and Python puts each paragraph back in its place, so the layout stays. (Bold on part of a paragraph becomes the whole paragraph's.)
+- **🧾 Fill in a template:** a Word or text file with blanks like `{{name}}`, `<<date>>` or `[Place]`. Say "fill in this template: name = Sam, date: Friday". Python fills them exactly and lists any still blank.
+- **🖼️ Pictures:** attach one and say "resize to 400 wide", "convert to jpg", "rotate 90 degrees", "black and white" or "crop it square". Done exactly by Python's picture library.
+- **📅 Calendar files:** "make a calendar file for my science exam on March 14 at 9am" makes an `.ics` file with a 30-minute reminder. "On Friday" and "tomorrow" work too.
+- **🔊 Sounds:** "make a 440 Hz tone for 2 seconds", "make a metronome at 120 bpm" or "a tone of the note C5". You get a `.wav` you can play right there.
+- **👁️ Preview** any file in Settings → Your files.
+
+**Writing:**
+- **✉️ Emails and letters** ("write an email to my teacher asking for…") in your ✍️ style. It leaves blanks like `[Teacher's name]` instead of making names up.
+- **🗂️ Notes into an essay outline**, with a Word file.
+
+**Honesty:**
+- **No flattery:** "Great question!" is cut from the start of answers.
+- **"That's wrong":** if the answer was checked, it doesn't give in. It shows what checked it and asks where you saw something different. If it wasn't checked, the AI is told to decide carefully, without just agreeing (a small AI still sometimes gets this wrong).
+- **🚩 Report** any answer. Your reports are listed in Settings.
+
+**Safety and your account:**
+- **⏰ Daily time limit** (Settings → Signed-in devices). It counts Pi AI's answering time on every device, and after the limit it says it's time for a break.
+- **📜 Account activity:** sign-ins, wrong passwords, password changes, downloads and restores. **🔔 A sign-in on a new device** shows a notice and, if the Pi's email is set up, sends an email.
+- **🧾 What Pi AI knows about you:** everything in one place.
+- **📈 Quiz progress:** finish a quiz and your score is saved, with your best and latest.
+
+**The Pi:**
+- **🐕 Memory watchdog:** if less than 350 MB of memory is free, the practice pauses for a minute so the chat doesn't run out.
+- **⏱️ Speed chart:** the speed of the last answers, on the health card.
+
+**Shortcuts:**
+- **⚡ Quick ask:** Ctrl/⌘ + J, from any page.
+- **📤 Share to Pi AI:** after installing the app on a phone, share text or a link to it from another app.
+- **🖥️ Screenshot button** on computers.
+- **🛠️ Try fixing:** shows when an artifact's page has an error.
+- **💡 Things to try** on the About page.

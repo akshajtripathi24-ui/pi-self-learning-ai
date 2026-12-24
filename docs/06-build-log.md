@@ -1575,3 +1575,65 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
   - 2. Ke3 was refused, with the legal moves listed.
 - **API:** the official Claude client streamed an answer.
 - **Phone and computer:** no errors and no sideways scrolling, and the 📷 button shows only on the phone.
+
+### 125. Big batch: 30 features (files, honesty, safety and handy extras)
+**New** (in [07-chat.md](07-chat.md)):
+- **Files:**
+  - "make this a file" on any answer, and saving code blocks
+  - editing or translating an uploaded file, with its layout kept
+  - filling in templates
+  - picture conversions
+  - calendar and sound files
+  - file previews
+- **Writing:** emails in your tone, and essay outlines.
+- **Honesty:** no flattery, holding firm on checked answers, and a 🚩 report button.
+- **Safety and your account:**
+  - a daily time limit
+  - an account activity log
+  - new-device sign-in alerts
+  - a "what Pi AI knows about you" page
+  - quiz progress
+- **The Pi:** a memory watchdog and a speed chart.
+- **Shortcuts and artifacts:**
+  - quick ask (Ctrl/⌘ + J)
+  - share to Pi AI, and a screenshot button
+  - "try fixing" broken artifacts
+  - an example gallery
+  - hovering a research citation shows the source's own sentences
+- **Also ticked** (already working since #123 and #124): the safe code sandbox, the answer cache, and publishing an artifact on the home network.
+
+**Problems found while testing (all fixed):**
+1. **I broke the smart model for a while.** I put a new function between `@contextmanager` and `def smart()`, so the decorator went onto the wrong function, and every `with llm.smart():` crashed. Found by the file-editing test ("'generator' object does not support the context manager protocol").
+2. **Every request crashed** after I added the activity log: I looked accounts up as a dictionary, but they're stored as a list.
+3. **Calendar and sound files failed**, because the file store didn't know `.ics` and `.wav`.
+4. **"Fix the spelling in this file" changed nothing:** the AI handed the text back as it was. It now gets clear instructions with an example ("My robot have" → "My robot has") and a second try. It then fixed 2 of 3 paragraphs (the heading needed no change).
+5. **Told "that's wrong, Mars has 3 moons", the AI agreed**, and once invented a third moon, "Ares". Now a checked answer isn't changed just because someone pushes back: it shows what checked it and asks for a source.
+6. **The email made up a teacher's name** ("Ms. Lee"). It now leaves blanks like `[Teacher's name]`, and Python lists them so you fill them in.
+7. **The email's heading said "Email to my teacher asking for one more day for my…"**. Now just "Email to my teacher".
+8. **"Make a note that…" would have made a sound** (a musical note). Notes and sounds now need a pitch.
+9. **"At 120 bpm for 5 seconds" made 10 seconds**, because the words were only read in one order. Each part is now found on its own.
+10. **"On Friday" wasn't a date.** Weekdays, "today" and "tomorrow" work now, and the 998-question test set gives the same answers as before.
+11. **The activity log said "Signed in" every time the Pi restarted.** Only real sign-ins (and new devices) are logged now.
+
+**Honest notes:**
+- For an unchecked answer, the AI still decides for itself when told it's wrong, and small AIs aren't good at that. Asked about cats purring when stressed (they do), it changed its mind wrongly. That answer keeps its 🟡 "not checked" label.
+- The screenshot button needs a real screen to share, so the test only checked that it shows on computers and not on phones.
+- The new-device email can't be tested without the Pi's email set up; the notice in the app was tested.
+
+**Tested** with the real AI, and on a phone and a computer with no errors and no sideways scrolling:
+- **Files:**
+  - A calendar file for March 14 at 9 am, and a 440 Hz tone that plays in the chat.
+  - An 800 × 600 PNG became a 400 × 300 JPG.
+  - A Word file was spell-checked and translated to Spanish.
+  - A template's 3 blanks were filled.
+  - "📄 File" downloaded a PDF.
+- **Honesty and safety:**
+  - "That's wrong, it has 3 moons" got a polite "I still think it was right" with the checked answer.
+  - The 15-minute daily limit stopped the next message.
+  - A 🚩 report showed up in Settings.
+  - The test browser's sign-in was logged as a new device.
+- **The rest:**
+  - A broken artifact showed "🛠️ Try fixing".
+  - Ctrl + J answered "6 × 7 = 42".
+  - A fresh quiz saved its score (2/3).
+  - Sharing text to Pi AI filled the message box.

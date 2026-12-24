@@ -173,6 +173,10 @@ def finish(entry, looked):
     - The label: "checked" (Python or the sources checked it), "opinion" (reasons or opinions, not one fact),
       "unsure" (something couldn't be checked) or "memory" (from the AI's memory: likely right, but not checked)."""
     a = entry.get("a") or ""
+    if FLATTERY.match(a):                                    # 🙅 no flattery: "Great question!" is cut (feature 673)
+        a = FLATTERY.sub("", a, count=1)
+        a = a[:1].upper() + a[1:]
+        entry["a"] = a
     # a small model can get stuck repeating itself ("1,786.0000000000..."): runs of the same thing are cut back
     stuck = outside_code(lambda t: re.sub(r"(.{1,12}?)\1{9,}", lambda m: m.group(0) if not m.group(1).strip() else m.group(1), t))(a)   # (not spaces: code indents)
     if stuck != a:
@@ -332,6 +336,14 @@ SLASH = {"/wiki": "Look it up and answer: ", "/math": "", "/quiz": None, "/image
          "/summarize": "Summarize this: ", "/translate": "Translate this: ",
 }
 # ✍️ rewrite tools for your own text (feature 206): they only rewrite it, they never answer it (handled before everything else)
+MISTAKE = re.compile(r"\b(?:that'?s|that\s+is|you'?re|you\s+are|it'?s|this\s+is)\s+(?:wrong|incorrect|not\s+(?:right|true|correct))|\byou\s+(?:made|have)\s+a\s+mistake|"
+                     r"\b(?:that|this)\s+(?:doesn'?t|does\s+not)\s+(?:look|seem|sound)\s+right|\bare\s+you\s+sure\b|\bi\s+think\s+you'?re\s+wrong\b", re.I)
+MISTAKE_NOTE = ("\nThe student says your last answer is wrong. Your last answer was: \"%s\". First decide, using real facts, whether it was "
+                "right. If it WAS right, start with \"Actually, I think my answer was right:\" and explain why, kindly; never say \"you're "
+                "right\" then. Only if it was really wrong, start with \"You're right, I made a mistake:\" and give the correct answer. "
+                "Don't just agree to be nice, and apologize at most once.")
+FLATTERY = re.compile(r"^\s*(?:(?:what\s+an?\s+|that'?s\s+an?\s+|such\s+an?\s+)?(?:great|excellent|good|fantastic|wonderful|awesome|amazing|interesting|fascinating|"
+                      r"brilliant|lovely|super)\s+(?:question|idea|thinking|point|one)\s*[!.,]+\s*)+", re.I)
 SHOW_WORK = re.compile(r"\b(?:show\s+(?:your|the|all)\s+(?:work|working|steps)|step\s+by\s+step|explain\s+(?:each|every)\s+step|work\s+it\s+out)\b", re.I)
 REWRITE = {"grammar": "Fix only the spelling, grammar and punctuation (including 'me and him went' → 'he and I went'). Keep the writer's own words, voice and meaning.",
            "formal": "Make it formal and polite, as if for a teacher or a company. Keep the meaning.",
@@ -702,6 +714,7 @@ class Chat:
         self.notes = {}                    # account -> what its settings tell the AI about them
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
         self.kid_safe = set()              # accounts with 🧒 kid-safe mode on
+        self.time_limit = {}               # account -> ⏰ minutes a day (0 = no limit)
         self.projects = {}                 # account -> {project id: {"name", "instructions", "files", "time"}}
         self.skills = {}                   # account -> {"items": [your skills], "off": [built-in skills you switched off]}
         self.connectors = {}               # account -> {connector id: {"url", "perm": "ask" / "always" / "off"}}
@@ -845,6 +858,7 @@ class Chat:
                              + " ".join(bits)) if bits else ""
         if profile.get("ai_name"):                           # 🏷️ the name they picked for the AI (feature 398)
             self.notes[owner] += "\nYour own name (the assistant's) is %s. If asked your name, say it." % profile["ai_name"][:24]
+        self.time_limit[owner] = int(profile.get("time_limit") or 0)
         if profile.get("kid_safe"):                          # 🧒 kid-safe answers (feature 464)
             self.notes[owner] += ("\nKid-safe mode is on: keep everything suitable for a young child: no swearing, nothing scary, violent, "
                                   "romantic or gross in detail. If a question isn't suitable, kindly suggest asking a parent or teacher.")
@@ -1189,6 +1203,10 @@ class Chat:
             job = ("quiz", m.group(2).strip(), min(10, int(m.group(1) or m.group(3) or 5)))
         elif (m := cr.CARDS.search(q)):
             job = ("cards", m.group(2).strip(), min(20, int(m.group(1) or 8)))
+        elif (m := cr.EMAIL.search(q)):
+            job = ("email", m.group(1).strip(), "letter" if re.search(r"\bletter\b", q, re.I) else None)
+        elif cr.OUTLINE.search(q) and len(q) > 80:
+            job = ("outline", q, None)
         elif cr.LOGIC.search(q) and len(q) > 60:
             job = ("logic", q, None)
         elif (m := cr.WORKSHEET.search(q)):
@@ -1246,6 +1264,13 @@ class Chat:
                                              "many piano tuners are in Chicago': start: people in Chicago, 2700000 people; divided by: people per home, 2.5; "
                                              "times: share of homes with a piano, 0.05; divided by: pianos one tuner looks after, 1000. For 'how many X fit "
                                              "in Y': start with Y's volume, then divide by one X's volume, in the same units." % topic, 450),
+            "email": lambda: (cr.EMAIL_SCHEMA, "Write %s to %s for a student. 'paragraphs' are the body (1 to 3 short paragraphs), 'greeting' "
+                                       "is like 'Dear [Teacher's name],' and 'sign_off' is like 'Thank you,' then the student's name. Never "
+                                       "make up names or dates: write a blank in square brackets instead, like [Teacher's name] or [Your name]. "
+                                       "Be clear and polite, and say exactly what's needed." % ("a letter" if extra else "an email", topic) + style, 600),
+            "outline": lambda: (cr.OUTLINE_SCHEMA, "Turn the student's notes into an essay outline: a title, a one-sentence thesis, 3 to 5 "
+                                         "sections each with a heading and 2 to 4 points, and a one-sentence conclusion. Use only ideas from "
+                                         "their notes; don't add new facts.", 900),
             "logic": lambda: (cr.LOGIC_SCHEMA, "Turn this logic puzzle into data for a solver. 'people': the names. 'categories': each kind of thing "
                                        "they have (like pet or color), with exactly one value per person. 'rules': one Python condition per clue, "
                                        "using category(name), like: pet('Ann') != 'cat'   or   color('Ben') == 'red'   or   (pet('Cal') == 'dog') == "
@@ -1316,6 +1341,15 @@ class Chat:
                     f = self.files.add(owner, name, blob, made=True)
                     entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
                 text = "📒 Notes from this chat (also as a Word file below):\n\n" + md
+            elif kind == "email":
+                text = cr.email_reply(topic, data, letter=bool(extra))
+            elif kind == "outline":
+                md = cr.outline_markdown(data)
+                if self.files:
+                    name, blob = makefiles.make("docx", md, data["title"].strip()[:60] or "Essay outline")
+                    f = self.files.add(owner, name, blob, made=True)
+                    entry["made"] = {"id": f["id"], "name": f["name"], "kind": "docx", "size": f["size"]}
+                text = "🗂️ **Essay outline** (%d sections, also as a Word file below):\n\n%s" % (len(data["sections"]), md)
             elif kind == "logic":
                 try:
                     sols, bad, tried = cr.solve_logic(data)
@@ -1369,6 +1403,71 @@ class Chat:
         return True
 
     # ------------------------------------------------------------ 🧑‍🏫 explain code line by line, or suggest fixes (feature 691)
+    def _file_edit(self, chat, msg, q, f):
+        """🧾 Fill in a template's blanks (exact, from your message), or ✍️ edit or translate a Word or text file paragraph by
+        paragraph. The AI only rewrites the words; Python puts them back in the same places, so the layout stays."""
+        owner = chat.get("owner")
+        raw_ = self.files.raw(owner, f["id"]) or b""
+        entry = {"q": q, "writing": False, "confidence": None}
+        base, ext = re.sub(r"\.\w+$", "", f["name"])[:40], f["name"].rsplit(".", 1)[-1].lower()
+        try:
+            paras = filetools.paragraphs(f["name"], raw_)
+            if filetools.FILL.search(q):
+                keys = filetools.holes(" ".join(t for _, t in paras))
+                if not keys:
+                    raise ValueError("I couldn't find any blanks in it. Mark them like {{name}}, <<date>> or [Place]")
+                vals = filetools.given_values(q, keys)
+                data, n = filetools.fill(f["name"], raw_, vals)
+                missing = [k for k in keys if k not in vals]
+                info = self.files.add(owner, "%s (filled in).%s" % (base, ext), data, made=True)
+                entry.update(made={"id": info["id"], "name": info["name"], "kind": ext, "size": info["size"]}, checked="exact", checked_by="python",
+                             confidence="checked",
+                             a="🧾 Filled in **%d of %d** blanks in **%s** (Python put your words in exactly)%s%s" % (
+                                 len(vals), len(keys), f["name"], ": " + ", ".join("%s → %s" % (k, v) for k, v in vals.items()) if vals else "",
+                                 ("\n\n⚠️ Still blank: %s. Add them like `%s = …` and ask again." % (", ".join(missing), missing[0])) if missing else ""))
+            else:
+                m = filetools.EDIT_FILE.search(q)
+                lang = m.group(1) if m and m.group(1) else None
+                paras = paras[:80]
+                if not paras:
+                    raise ValueError("there's no text in it")
+                kind_ = next((k for k, pat in (("grammar", r"spell|grammar|proofread|correct|mistake|typo"), ("formal", r"formal|polite|professional"),
+                                               ("shorter", r"short|concise|trim|cut"), ("simpler", r"simpl|easier|easy")) if re.search(pat, q, re.I)), None)
+                job = ("Translate each paragraph into %s. Keep names, numbers and formatting marks as they are." % lang) if lang else (
+                    "You are a careful editor. For each paragraph: %s Keep names and numbers exactly. Return every paragraph, changed or not." % (
+                        REWRITE[kind_] + (" For example 'My robot have two wheel' becomes 'My robot has two wheels', and 'I goed' becomes 'I went'."
+                                          if kind_ == "grammar" else "") if kind_ else "do this: %s. Keep each paragraph's meaning." % q))
+                new = {}
+                self._set("writing")
+                for group in filetools.batches(paras):
+                    for temp_ in (0.2, 0.5):                       # (a small AI sometimes hands it back unchanged: one more try)
+                        sch = {"type": "object", "properties": {"paragraphs": {"type": "array", "items": {"type": "string"}, "minItems": len(group), "maxItems": len(group)}},
+                               "required": ["paragraphs"]}
+                        with self.bot.llm.smart():
+                            out = json.loads(self.bot.llm.chat([{"role": "system", "content": job + " Return the paragraphs in the same order, one for each."},
+                                                                {"role": "user", "content": json.dumps([t for _, t in group], ensure_ascii=False)}],
+                                                               max_tokens=min(3000, sum(len(t) for _, t in group) // 2 + 300), temperature=temp_, schema=sch))
+                        if lang or any(t.strip() != o.strip() for (_, o), t in zip(group, out["paragraphs"])) or kind_ != "grammar":
+                            break
+                    for (where, old), t in zip(group, out["paragraphs"]):
+                        if t.strip() and t.strip() != old.strip():
+                            new[where] = t.strip()
+                data = filetools.rebuild(f["name"], raw_, new)
+                info = self.files.add(owner, "%s (%s).%s" % (base, lang or "edited", ext), data, made=True)
+                old_of = dict(paras)
+                show = list(new.items())[:3]
+                entry.update(made={"id": info["id"], "name": info["name"], "kind": ext, "size": info["size"]}, model=self.bot.llm.used(), smart=True,
+                             a="%s **%s**: Python counted **%d of %d paragraphs changed**, and put them back in the same places, so the layout "
+                               "stays.%s\n\n%s" % ("🌍 Translated" if lang else "✍️ Edited", f["name"], len(new), len(paras),
+                                                    " (Only the first 80 paragraphs were done.)" if len(filetools.paragraphs(f["name"], raw_)) > 80 else "",
+                                                    "\n\n".join("~~%s~~\n→ %s" % (old_of[w][:200], t[:200]) for w, t in show)))
+        except Exception as e:
+            entry.update(a="📎 I couldn't do that with **%s**: %s." % (f["name"], str(e)[:200]), confidence="unsure")
+        entry["seconds"] = round(time.time() - msg["time"], 1)
+        with self.lock:
+            msg["answers"].append(entry)
+            self._save(chat)
+
     def _step_check(self, entry, q):
         """🔎 Feature 255: a second pass reads the steps, looking for a mistake. It can't prove the steps right, so it only
         says what it found."""
@@ -2110,6 +2209,10 @@ class Chat:
             text = "\n".join(l.rstrip() for l in raw.strip().split("\n"))[:4000]     # (code keeps its line breaks)
         if not text:
             raise ValueError("Type a question first.")
+        lim = self.time_limit.get(owner) or 0
+        if lim and self.usage_of(owner)["today"]["seconds"] >= lim * 60:     # ⏰ today's time limit (feature 482)
+            raise ValueError("⏰ That's your %d minutes of Pi AI for today (you set this limit in Settings). Time for a break! "
+                             "It starts again tomorrow." % lim)
         with self.lock:                                       # your own /commands first, then the built-in ones
             text = skillslib.expand(self.skills.get(owner, {}).get("commands"), text)[:4000 if "\n" in text else 600]
         rewrite = None
@@ -2211,6 +2314,59 @@ class Chat:
             r = m["answers"][index].setdefault("reactions", [])
             r.remove(emoji) if emoji in r else r.append(emoji)
             self._save(c)
+            return True
+
+    def make_file(self, owner, chat_id, msg_time, index, kind):
+        """📄 Feature 535: any answer as a Word, PDF or Markdown file (opened again by Python to check it isn't broken)."""
+        if kind not in ("docx", "pdf", "md"):
+            raise ValueError("Pick Word, PDF or Markdown.")
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m or not 0 <= index < len(m["answers"]) or not m["answers"][index].get("a"):
+                raise ValueError("That answer isn't there any more.")
+            text, title = m["answers"][index]["a"], (m.get("fixed") or m["you"])[:60]
+        title = re.sub(r"[^\w ,'-]", "", title).strip() or "Pi AI answer"
+        if kind == "md":
+            name, data = re.sub(r"[^\w -]", "", title)[:40].strip() + ".md", ("# %s\n\n%s\n" % (title, text)).encode()
+        else:
+            name, data = makefiles.make(kind, text, title[:1].upper() + title[1:])
+            makefiles.verify(kind, data)
+        info = self.files.add(owner, name, data, made=True)
+        return {"id": info["id"], "name": info["name"], "size": info["size"]}
+
+    def note_quiz(self, owner, title, score, of):
+        """📈 Feature 346: a quiz you finished (the quiz page tells Pi AI your score), for the progress tracker in Settings."""
+        try:
+            score, of = int(score), int(of)
+        except (TypeError, ValueError):
+            return False
+        if not 0 <= score <= of <= 50:
+            return False
+        with self.lock:
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            mem.setdefault("progress", []).append({"time": time.time(), "title": " ".join(str(title or "Quiz").split())[:80], "score": score, "of": of})
+            mem["progress"] = mem["progress"][-300:]
+            self._save_memory(owner)
+        return True
+
+    def report(self, owner, chat_id, msg_time, index, reason):
+        """🚩 Feature 483: report an answer (wrong, unsafe, rude…). It's marked in the chat and listed in Settings, so you (or a
+        parent) can look at it later. It stays on this Pi."""
+        reason = " ".join(str(reason or "").split())[:200] or "No reason given"
+        with self.lock:
+            c = self._mine(owner, chat_id)
+            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(msg_time)) < 1e-3), None)
+            if not m or not 0 <= index < len(m["answers"]):
+                return False
+            a = m["answers"][index]
+            a["reported"] = reason
+            self._save(c)
+            mem = self.memory.setdefault(owner, {"on": True, "items": []})
+            mem.setdefault("reports", []).append({"time": time.time(), "chat": c["id"], "title": c["title"], "q": m["you"][:200],
+                                                  "a": (a.get("a") or "")[:400], "reason": reason})
+            mem["reports"] = mem["reports"][-100:]
+            self._save_memory(owner)
             return True
 
     def pin(self, owner, chat_id, msg_time):
@@ -2685,6 +2841,32 @@ class Chat:
                     self._run_plan(chat, msg, q)
                     continue
                 docs2 = [f for f in (msg.get("files") or []) if f.get("kind") != "image"]
+                imgs2 = [f for f in (msg.get("files") or []) if f.get("kind") == "image"]
+                if imgs2 and self.files and filetools.PIC_JOB.search(q):    # 🖼️ convert, resize, rotate…: Pillow, exactly
+                    f = imgs2[0]
+                    try:
+                        got_ = filetools.picture_job(f["name"], self.files.raw(chat.get("owner"), f["id"]) or b"", q)
+                    except Exception as e:
+                        got_ = e
+                    if got_ is not None:
+                        entry = {"q": q, "writing": False, "seconds": round(time.time() - msg["time"], 1)}
+                        if isinstance(got_, Exception):
+                            entry.update(a="🖼️ I couldn't change that picture: %s." % str(got_)[:150], confidence="unsure")
+                        else:
+                            name_, data_, done_, (w0, h0) = got_
+                            info = self.files.add(chat.get("owner"), name_, data_, made=True)
+                            entry.update(graph=info["id"], checked="exact", checked_by="python", confidence="checked",
+                                         made={"id": info["id"], "name": info["name"], "kind": name_.rsplit(".", 1)[-1], "size": info["size"]},
+                                         a="🖼️ Done, exactly, with Python's picture library: %s. It was %d × %d pixels; the new file is %s KB." % (
+                                             ", ".join(done_), w0, h0, format(round(len(data_) / 1024, 1), "g")))
+                        with self.lock:
+                            msg["answers"].append(entry)
+                            self._save(chat)
+                        continue
+                if docs2 and self.files and (filetools.FILL.search(q) or filetools.EDIT_FILE.search(q)) and \
+                        docs2[0]["name"].lower().endswith((".docx",) + filetools.TEXT_FILES):
+                    self._file_edit(chat, msg, q, docs2[0])               # 🧾 fill in a template / ✍️ edit or translate the file itself
+                    continue
                 if docs2 and self.files and (filetools.QUOTE.search(q) or filetools.TABLES.search(q)):   # 🔍 quotes / 📋 tables: exact, no AI
                     self._set("reading")
                     owner_ = chat.get("owner")
@@ -2794,6 +2976,19 @@ class Chat:
                 if self._article_job(chat, msg, q, history):      # 📖 a whole article summarized, or "tell me more" (the next section)
                     continue
                 if self._artifact_edit(chat, msg, q, history):    # ✏️ "make the title bigger": change the last artifact
+                    continue
+                prev_ = history[-1]["answers"][-1] if history and history[-1].get("answers") else None
+                if MISTAKE.search(q) and prev_ and prev_.get("confidence") == "checked" and prev_.get("a"):
+                    # 🙋 "that's wrong": a checked answer isn't changed just because someone pushes back (small AIs give in and
+                    # make things up: one agreed Mars has a third moon, "Ares"). It says what checked it, and asks for a source.
+                    how = ("Python worked it out exactly" if prev_.get("checked_by") in ("python", "math engine") else
+                           "it matched %s" % ", ".join(x["title"] for x in prev_.get("sources", [])[:2]) if prev_.get("sources") else "it was checked")
+                    with self.lock:
+                        msg["answers"].append({"q": q, "writing": False, "confidence": None, "seconds": round(time.time() - msg["time"], 1),
+                                               "a": "🙋 Thanks for checking! I looked again, and I still think my answer was right, because %s:\n\n> %s\n\n"
+                                                    "If you've seen something different, tell me where (a book, a website, your teacher), and I'll look into it. "
+                                                    "If I'm wrong, I want to fix it." % (how, prev_["a"].split("\n\n")[0][:400])})
+                        self._save(chat)
                     continue
                 bt, at = studytools.brainstorm_topic(q), studytools.argument_text(q)
                 if bt or at:                                       # 💡 brainstorm + rank, or 🧐 weak spots: JSON from the AI, checked by Python
@@ -3010,8 +3205,11 @@ class Chat:
                     with self.lock:
                         entry["a"] = research.tidy(entry["a"])
                     problems, cited = research.check(entry["a"], sources)
+                    quotes = claims.cite_quotes(entry["a"], sources)
                     with self.lock:
                         entry["research_problems"], entry["cited"] = problems, cited
+                        for n, qs_ in quotes.items():                 # 💬 hover [n]: the source's own sentences
+                            entry["sources"][n - 1]["quotes"] = qs_
                         entry["confidence"] = None if problems else "checked"
                         entry["seconds"] = round(time.time() - msg["time"], 1)
                         chat["updated"] = time.time()
@@ -3184,6 +3382,9 @@ class Chat:
                              "confidence": "checked", "checked_by": "python", "seconds": round(time.time() - msg["time"], 1)}
                     if tool.get("png") and self.files:              # 📈 a graph Python drew
                         entry["graph"] = self.files.add(chat.get("owner"), "graph.png", tool["png"], made=True)["id"]
+                    if tool.get("file") and self.files:             # 📅 a calendar file, 🔊 a sound…: a real file Python made
+                        info = self.files.add(chat.get("owner"), tool["file"][0], tool["file"][1], made=True)
+                        entry["made"] = {"id": info["id"], "name": info["name"], "kind": tool["file"][0].rsplit(".", 1)[-1], "size": info["size"]}
                     with self.lock:
                         msg["answers"].append(entry)
                         chat["updated"] = time.time()
@@ -3234,6 +3435,7 @@ class Chat:
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
                 system = (ANSWER_SYSTEM + date_note + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + math_note + guess_note
+                          + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._style_note(chat.get("owner"), msg.get("style", "normal"))
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE if CODEY.search(q) and not found and not want_file and not want_3d else "")
                           + (makefiles.note(want_file) if want_file else "") + (threed.NOTE if want_3d else "")

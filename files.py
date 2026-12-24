@@ -303,7 +303,7 @@ class Files:
             ".epub": "application/epub+zip", ".rtf": "application/rtf", ".tex": "application/x-tex", ".html": "text/html",
             ".md": "text/markdown", ".txt": "text/plain", ".json": "application/json", ".db": "application/vnd.sqlite3",
             ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp",
-            ".tiff": "image/tiff", ".ico": "image/x-icon"}
+            ".tiff": "image/tiff", ".ico": "image/x-icon", ".ics": "text/calendar", ".wav": "audio/wav"}
 
     def add(self, owner, name, data, made=False):
         """made=True: a file the AI made (like a circuit board's ZIP), kept for download but not read."""

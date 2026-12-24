@@ -135,6 +135,16 @@ class Sender:
     def email_ready(self):
         return all(self.cfg.get(k) for k in ("smtp_host", "smtp_user", "smtp_password"))
 
+    def notice(self, to, subject, text):
+        """A plain email (sign-in alerts). Only when email sending is set up."""
+        msg = EmailMessage()
+        msg["Subject"], msg["From"], msg["To"] = subject, self.cfg.get("smtp_from") or self.cfg["smtp_user"], to
+        msg.set_content(text)
+        with smtplib.SMTP(self.cfg["smtp_host"], int(self.cfg.get("smtp_port", 587)), timeout=20) as s:
+            s.starttls(context=ssl.create_default_context())
+            s.login(self.cfg["smtp_user"], self.cfg["smtp_password"])
+            s.send_message(msg)
+
     def email(self, to, code, why):
         if not self.email_ready():
             print("[TEST MODE] %s code for %s: %s  (set up email sending: docs/08-accounts.md)" % (why, mask_email(to), code),
@@ -239,6 +249,9 @@ class Accounts:
             raise AuthError("Too many codes for this email. Try again in an hour.")
         self.sent[eid] = times + [now]
 
+    def _find(self, aid):
+        return next((a for a in self.accounts if a["id"] == aid), None)
+
     def _account(self, aid):
         a = next((a for a in self.accounts if a["id"] == aid), None)
         if not a:
@@ -333,6 +346,8 @@ class Accounts:
                     self._save()
                     raise AuthError("Too many wrong passwords. The account is locked for %d minutes." % LOCK_MINUTES)
                 self._save()
+                a.setdefault("audit", []).append({"time": time.time(), "what": "⚠️ A wrong password was tried", "device": None, "alert": True, "seen": False})
+                a["audit"] = a["audit"][-100:]
                 raise AuthError("Wrong password. %d tries left before the account locks for a few minutes." % (LOCK_AFTER - a["fails"]))
             if a["fails"]:
                 a["fails"] = 0
@@ -416,6 +431,31 @@ class Accounts:
                 self.on_logout(aid)
         return s if s and s["expires"] > time.time() else None
 
+    def audit(self, aid, what, device=None, alert=False):
+        """📜 Feature 480: the account's own activity log (sign-ins, password changes, downloads…), last 100 events."""
+        with self.lock:
+            a = self._find(aid)
+            if not a:
+                return
+            log = a.setdefault("audit", [])
+            log.append({"time": time.time(), "what": what, "device": device, "alert": alert, "seen": not alert})
+            a["audit"] = log[-100:]
+            self._save()
+
+    def audit_list(self, s, mark_seen=True):
+        with self.lock:
+            a = self._find(s["aid"]) or {}
+            out = [dict(x) for x in a.get("audit", [])][::-1]
+            if mark_seen:
+                for x in a.get("audit", []):
+                    x["seen"] = True
+                self._save()
+            return out
+
+    def unseen_alerts(self, s):
+        a = self._find(s["aid"]) or {}
+        return [x for x in a.get("audit", []) if x.get("alert") and not x.get("seen")]
+
     def seen(self, sid, user_agent):
         """Notes which device a session is (from the browser's name) and when it was last used."""
         s = self.sessions.get(str(sid or ""))
@@ -427,6 +467,25 @@ class Accounts:
                                            ("CrOS", "Chromebook"), ("Linux", "Linux")) if k in ua), "a device")
                 br = next((n for k, n in (("Edg/", "Edge"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari")) if k in ua), "a browser")
                 s["device"], s["since"] = "%s on %s" % (br, os_), time.time()
+                if not s.get("guest"):                       # 🔔 feature 471: a device this account hasn't used lately
+                    a = self._find(s["aid"]) or {}
+                    known = a.setdefault("devices_seen", {})
+                    new = s["device"] not in known or time.time() - known[s["device"]] > 60 * 86400
+                    first = not known
+                    known[s["device"]] = time.time()
+                    fresh = time.time() - (s.get("expires", 0) - SESSION_DAYS * 86400) < 600     # (a real sign-in, not the Pi restarting)
+                    if fresh or (new and not first):
+                        threading.Thread(target=self._new_device, args=(s["aid"], s.get("email"), s["device"], new and not first), daemon=True).start()
+
+    def _new_device(self, aid, email, device, alert):
+        self.audit(aid, ("🔔 Signed in on a new device: " if alert else "Signed in: ") + device, device, alert=alert)
+        if alert and email and self.send.email_ready():
+            try:
+                self.send.notice(email, "New sign-in to your Pi AI account", "Your Pi AI account was just signed in on %s.\n\nIf that was you, "
+                                 "you don't need to do anything. If it wasn't, open Pi AI, go to Settings → Signed-in devices, sign that "
+                                 "device out and change your password.\n\nPi Self-Learning AI" % device)
+            except Exception as e:
+                print("sign-in alert email didn't send:", e, flush=True)
 
     def devices(self, sid):
         """📱 This account's signed-in devices (no session ids are shown, just a short tag)."""
@@ -448,7 +507,9 @@ class Accounts:
                     (tag == "others" or hashlib.sha256(k.encode()).hexdigest()[:8] == tag)]
             for k in gone:
                 self.sessions.pop(k)
-            return len(gone)
+        if gone:
+            self.audit(me["aid"], "Signed out %d other device%s" % (len(gone), "" if len(gone) == 1 else "s"))
+        return len(gone)
 
     def logout(self, sid):
         with self.lock:
@@ -475,6 +536,7 @@ class Accounts:
         twofa = p["twofa"]["method"]
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
                 "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""), "ai_name": p.get("ai_name", ""), "ai_logo": p.get("ai_logo", ""), "kid_safe": bool(p.get("kid_safe")),
+                "time_limit": p.get("time_limit", 0), "alerts": [dict(x) for x in self.unseen_alerts(s)],
                 "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
 
     def update(self, s, changes):
@@ -495,6 +557,9 @@ class Accounts:
         if "ai_logo" in changes:
             lg = str(changes["ai_logo"] or "").strip()
             p["ai_logo"] = lg if len(lg) <= 8 else ""            # (one emoji)
+        if "time_limit" in changes:                          # ⏰ a daily time limit, in minutes of answering (feature 482)
+            v = changes["time_limit"]
+            p["time_limit"] = int(v) if str(v).isdigit() and int(v) in (0, 15, 30, 45, 60, 90, 120, 180) else 0
         if "kid_safe" in changes:                            # 🧒 kid-safe mode (feature 464)
             p["kid_safe"] = bool(changes["kid_safe"])
         if "extra_system" in changes:                        # ⚙️ advanced: extra instructions for every answer
@@ -522,6 +587,7 @@ class Accounts:
         with self.lock:                                   # the same key, locked with the new password: nothing to re-lock
             a.update(salt=b64(salt), check=b64(derived[:32]), key=seal(derived[32:], {"k": b64(s["key"])}, s["aid"]))
             self._save()
+        self.audit(s["aid"], "🔑 Password changed")
         return {"ok": True}
 
     def start_email_change(self, s, new_email):

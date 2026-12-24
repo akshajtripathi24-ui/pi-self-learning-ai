@@ -120,3 +120,170 @@ def tables_reply(name, tables):
     return ("📋 **%d table%s** from **%s**, copied by Python into the spreadsheet below (one sheet each): %s.\n\n**The first one** (%s):\n\n%s%s" % (
         len(tables), "" if len(tables) == 1 else "s", name, ", ".join("%d rows on %s" % (len(r), w) for w, r in tables[:8]),
         first_where, md, "\n\n*(…more rows in the spreadsheet)*" if len(tables[0][1]) > 9 else ""))
+
+
+# ---------------------------------------------------------------- 🖼️ picture files: convert, resize, rotate, black and white (feature 547)
+PIC_JOB = re.compile(r"\b(?:convert|change|turn|save|make|resize|shrink|scale|rotate|flip|crop|compress)\b.*\b(?:png|jpe?g|webp|gif|bmp|"
+                     r"pixels?|px|wide|tall|smaller|bigger|degrees?|black\s+and\s+white|gr[ae]y(?:scale)?|square|horizontal(?:ly)?|vertical(?:ly)?|mirror|"
+                     r"small(?:er)?\s+file|\d+\s*%)", re.I)
+
+
+def picture_job(name, data, q):
+    """Does what was asked to a picture, exactly, with Pillow. Returns (new name, bytes, what was done)."""
+    from PIL import Image, ImageOps
+    im = Image.open(io.BytesIO(data))
+    im = ImageOps.exif_transpose(im)
+    done = []
+    w0, h0 = im.size
+    m = re.search(r"(\d{2,5})\s*(?:x|×|by)\s*(\d{2,5})", q)
+    if m:
+        im = im.resize((int(m.group(1)), int(m.group(2))), Image.LANCZOS)
+        done.append("resized to %d × %d pixels" % im.size)
+    else:
+        m = re.search(r"(\d{2,5})\s*(?:pixels?|px)?\s*(wide|width|tall|high|height)", q, re.I) or re.search(r"(?:width|wide)\s*(?:of|to)?\s*(\d{2,5})", q, re.I)
+        pc = re.search(r"(\d{1,3})\s*%", q)
+        if m:
+            n = int(m.group(1))
+            tall = m.lastindex and m.lastindex >= 2 and m.group(2).lower() in ("tall", "high", "height")
+            size = (round(w0 * n / h0), n) if tall else (n, round(h0 * n / w0))
+            im = im.resize(size, Image.LANCZOS)
+            done.append("resized to %d × %d pixels (same shape)" % im.size)
+        elif pc and re.search(r"\b(?:resize|shrink|scale|smaller|bigger)\b", q, re.I):
+            f = int(pc.group(1)) / 100
+            im = im.resize((max(1, round(w0 * f)), max(1, round(h0 * f))), Image.LANCZOS)
+            done.append("scaled to %d%% (%d × %d pixels)" % (int(pc.group(1)), *im.size))
+    r = re.search(r"rotate\w*\s+(?:it\s+)?(?:by\s+)?(-?\d{1,3})", q, re.I)
+    if r:
+        deg = int(r.group(1))
+        im = im.rotate(-deg if not re.search(r"anti|counter", q, re.I) else deg, expand=True)
+        done.append("rotated %d° %s" % (abs(deg), "anticlockwise" if re.search(r"anti|counter", q, re.I) else "clockwise"))
+    if re.search(r"\bflip\w*\b.*\bvertical|\bupside\s+down", q, re.I):
+        im = ImageOps.flip(im)
+        done.append("flipped upside down")
+    elif re.search(r"\b(?:flip|mirror)\w*\b", q, re.I):
+        im = ImageOps.mirror(im)
+        done.append("mirrored left to right")
+    if re.search(r"black\s+and\s+white|gr[ae]y", q, re.I):
+        im = ImageOps.grayscale(im)
+        done.append("made black and white")
+    if re.search(r"\bsquare\b", q, re.I) and re.search(r"\bcrop", q, re.I):
+        side = min(im.size)
+        im = ImageOps.fit(im, (side, side))
+        done.append("cropped to a %d × %d square from the middle" % (side, side))
+    fmt = re.search(r"\b(png|jpe?g|webp|gif|bmp)\b", q, re.I)
+    ext = (fmt.group(1).lower().replace("jpeg", "jpg") if fmt else (name.rsplit(".", 1)[-1].lower() if "." in name else "png"))
+    if ext not in ("png", "jpg", "webp", "gif", "bmp"):
+        ext = "png"
+    if fmt:
+        done.append("saved as %s" % ext.upper())
+    small = bool(re.search(r"\b(?:compress|small(?:er)?\s+file)\b", q, re.I))
+    if small and ext == "png":
+        ext = "jpg"
+        done.append("saved as JPG to make the file smaller")
+    out = io.BytesIO()
+    save = im.convert("RGB") if ext in ("jpg", "bmp") and im.mode not in ("RGB", "L") else im
+    kw = {"quality": 70 if small else 90, "optimize": True} if ext == "jpg" else {}
+    save.save(out, {"jpg": "JPEG", "png": "PNG", "webp": "WEBP", "gif": "GIF", "bmp": "BMP"}[ext], **kw)
+    if not done:
+        return None
+    base = re.sub(r"\.\w+$", "", name)[:40]
+    return "%s-edited.%s" % (base, ext), out.getvalue(), done, (w0, h0)
+
+
+# ---------------------------------------------------------------- ✍️ edit or translate a file, and get it back (features 532, 692)
+EDIT_FILE = re.compile(r"\b(?:fix|correct|proofread|improve|rewrite|edit|polish|simplify|shorten)\b.{0,40}\b(?:this|the|my|attached)\s+"
+                       r"(?:file|document|essay|doc|text|story|report|letter|paper)\b|\btranslate\s+(?:this|it|the|my)(?:\s+(?:file|document|essay|text|doc|story|letter))?\s+(?:in)?to\s+([A-Za-z]+)", re.I)
+TEXT_FILES = (".txt", ".md")
+
+
+def paragraphs(name, data):
+    """The paragraphs to edit: [(where, text)] where "where" lets Python put the new text back in the same place."""
+    if name.lower().endswith(".docx"):
+        import docx
+        d = docx.Document(io.BytesIO(data))
+        out = [(("p", i), p.text) for i, p in enumerate(d.paragraphs) if p.text.strip()]
+        for ti, t in enumerate(d.tables):
+            for ri, row in enumerate(t.rows):
+                for ci, cell in enumerate(row.cells):
+                    for pi, p in enumerate(cell.paragraphs):
+                        if p.text.strip():
+                            out.append((("t", ti, ri, ci, pi), p.text))
+        return out
+    text = data.decode("utf-8", "replace")
+    return [(("x", i), p) for i, p in enumerate(re.split(r"\n\s*\n", text)) if p.strip()]
+
+
+def rebuild(name, data, new):
+    """The same file with the new paragraph texts put back. In Word files each paragraph keeps its style, and the text
+    goes into its first run (so bold or colour on part of a paragraph becomes the whole paragraph's)."""
+    if name.lower().endswith(".docx"):
+        import docx
+        d = docx.Document(io.BytesIO(data))
+        for where, text in new.items():
+            if where[0] == "p":
+                p = d.paragraphs[where[1]]
+            else:
+                p = d.tables[where[1]].rows[where[2]].cells[where[3]].paragraphs[where[4]]
+            if p.runs:
+                p.runs[0].text = text
+                for r in p.runs[1:]:
+                    r.text = ""
+            else:
+                p.add_run(text)
+        out = io.BytesIO()
+        d.save(out)
+        return out.getvalue()
+    parts = re.split(r"(\n\s*\n)", data.decode("utf-8", "replace"))
+    k = 0
+    for i in range(0, len(parts), 2):
+        if parts[i].strip():
+            if ("x", k) in new:
+                parts[i] = new[("x", k)]
+            k += 1
+    return "".join(parts).encode()
+
+
+def batches(paras, most=1400):
+    out, cur, n = [], [], 0
+    for p in paras:
+        if cur and n + len(p[1]) > most:
+            out.append(cur)
+            cur, n = [], 0
+        cur.append(p)
+        n += len(p[1])
+    if cur:
+        out.append(cur)
+    return out
+
+
+# ---------------------------------------------------------------- 🧾 fill in a template (feature 533)
+FILL = re.compile(r"\bfill\s+(?:in|out)\s+(?:this|the|my)\s+(?:template|form|document|file)\b", re.I)
+HOLE = re.compile(r"\{\{\s*([\w ]{1,30}?)\s*\}\}|<<\s*([\w ]{1,30}?)\s*>>|\[\s*([A-Z][\w ]{0,29}?)\s*\]")
+
+
+def holes(text):
+    seen = []
+    for m in HOLE.finditer(text):
+        k = next(g for g in m.groups() if g).strip()
+        if k.lower() not in [s.lower() for s in seen]:
+            seen.append(k)
+    return seen
+
+
+def given_values(q, keys):
+    """Values written in the message: "name = Akshaj, date: March 3" (matched to the blanks, ignoring case and spaces)."""
+    out = {}
+    for k in keys:
+        m = re.search(r"\b%s\s*(?:=|:|is)\s*([^,;\n]+)" % re.escape(k).replace("\\ ", r"[\s_]*"), q, re.I)
+        if m:
+            out[k] = m.group(1).strip().rstrip(".")
+    return out
+
+
+def fill(name, data, values):
+    def sub(t):
+        return HOLE.sub(lambda m: values.get(next(k for k in values if k.lower() == next(g for g in m.groups() if g).strip().lower()), m.group(0))
+                        if any(k.lower() == next(g for g in m.groups() if g).strip().lower() for k in values) else m.group(0), t)
+    paras = paragraphs(name, data)
+    new = {w: sub(t) for w, t in paras if sub(t) != t}
+    return rebuild(name, data, new), len(new)

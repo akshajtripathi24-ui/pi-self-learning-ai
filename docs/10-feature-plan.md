@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 506 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 536 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -425,7 +425,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 343. ✅ **Memory export.**
 344. ✅ **Startup greeting** that uses your name.
 345. ✅ **Learning streak:** days in a row you learned something.
-346. **Progress tracker** for topics you study.
+346. ✅ **Progress tracker** for topics you study.
 347. ✅ **Goals** ("learn Python loops") with check-ins.
 348. ✅ **Theme memory** (dark or light).
 349. ✅ **Device memory:** remembers settings per device.
@@ -560,36 +560,36 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 468. ✅ **Private info guard:** warns before you type addresses or phone numbers.
 469. ✅ **Guest mode** stays (nothing saved).
 470. ✅ **Auto-lock** after time away.
-471. **Login alerts** for new devices.
+471. ✅ **Login alerts** for new devices.
 472. ✅ **Session list:** see and sign out other devices.
 473. ✅ **Two-step verification** stays and improves.
 474. ✅ **Password strength meter.**
 475. ✅ **Delete my account and data** button.
 476. ✅ **Download my data** button.
 477. ✅ **Home-network only** by default, not open to the internet.
-478. **Safe code sandbox** with no network or file access.
+478. ✅ **Safe code sandbox** with no network or file access.
 479. ✅ **Prompt-injection guard:** text inside files or pages can't give it orders.
-480. **Audit log** of admin actions.
+480. ✅ **Audit log** of admin actions.
 481. **Parent view,** optional: usage summary without reading chats.
-482. **Time limits,** optional.
-483. **Content report button.**
+482. ✅ **Time limits,** optional.
+483. ✅ **Content report button.**
 484. **Safety test set,** run nightly.
 485. ✅ **Privacy page** explaining all of this simply.
 
 ## O. ⚡ Speed on the Pi (486–500)
 486. ✅ **Faster model settings** for llama.cpp on the Pi 5.
 487. ✅ **Keep the model loaded** so first answers are quick.
-488. **Answer cache** for repeated questions.
+488. ✅ **Answer cache** for repeated questions.
 489. ✅ **Small brain first:** easy questions go to the fast helper brain.
 490. ✅ **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
 491. **Shorter prompts** where possible.
 492. **Background lookups** that start while it fixes your spelling.
 493. **Parallel checks** when the Pi has room.
 494. ✅ **Image model only loaded when needed,** to save memory.
-495. **Memory watchdog** that frees memory before the Pi runs out.
+495. ✅ **Memory watchdog** that frees memory before the Pi runs out.
 496. **SD card wear care:** fewer writes, saved in batches.
 497. **Optional SSD support** for speed.
-498. **Speed dashboard.**
+498. ✅ **Speed dashboard.**
 499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
 500. ✅ **Heat-aware speed:** it slows down gently instead of crashing when hot.
 
@@ -631,10 +631,10 @@ Everything in this part copies something the real Claude can do (in the Claude a
 529. ✅ **PDF files**, made from any answer or artifact.
 530. ✅ **Markdown**, text and CSV files.
 531. ✅ **File cards in the chat** with Download and Open buttons.
-532. **Edit a file you uploaded and get the changed version back**.
-533. **Fill in a template** (your own .docx or .xlsx) with new content.
+532. ✅ **Edit a file you uploaded and get the changed version back**.
+533. ✅ **Fill in a template** (your own .docx or .xlsx) with new content.
 534. ✅ **Convert files** (CSV to Excel, Markdown to Word, Word to PDF).
-535. **"Make this a file" on any answer**.
+535. ✅ **"Make this a file" on any answer**.
 
 **3D files and more file types** (added at your request)
 536. ✅ **3D models (STL)** you can 3D print: the AI writes OpenSCAD code, and OpenSCAD on the Pi turns it into a real STL file.
@@ -646,13 +646,13 @@ Everything in this part copies something the real Claude can do (in the Claude a
 542. **Ready-made robot parts:** boxes with lids, servo mounts, brackets, wheels, gears and sensor holders, sized to your numbers.
 543. **Edit a 3D model by asking:** "make the walls 3 mm thick" or "add 4 screw holes".
 544. **Laser-cutter and CNC files:** SVG and DXF outlines.
-545. **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
+545. ✅ **Code files:** .py, .ino (Arduino), .html, .js and .css, ready to download and run.
 546. ✅ **Data files:** JSON, CSV, XML and YAML.
-547. **Picture files:** PNG and SVG from its drawings and charts.
-548. **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
-549. **Audio files (.wav)** of any answer read aloud by the Pi's voice.
+547. ✅ **Picture files:** PNG and SVG from its drawings and charts.
+548. ✅ **Calendar files (.ics)** for study plans and reminders you can add to your calendar.
+549. ✅ **Audio files (.wav)** of any answer read aloud by the Pi's voice.
 550. ✅ **ZIP files** when it makes several files at once (like a whole Arduino project).
-551. **File preview** before you download: see the text, picture, table or 3D model first.
+551. ✅ **File preview** before you download: see the text, picture, table or 3D model first.
 552. ✅ **Every file is checked before you get it:** code is test-run, data files are checked that they open, and 3D files are measured.
 
 **Circuit boards (PCBs) and electronics files** (added at your request)
@@ -714,18 +714,18 @@ Everything in this part copies something the real Claude can do (in the Claude a
 600. **Mermaid diagrams**: flowcharts, sequence diagrams, timelines and mind maps.
 601. **AI-powered artifacts**: mini apps that can ask Pi AI questions themselves (a quiz app that writes new questions).
 602. **Artifacts** that save their data between visits.
-603. **Publish an artifact as its own page on your home network**.
+603. ✅ **Publish an artifact as its own page on your home network**.
 604. **Remix**: start a new chat from someone's shared artifact.
-605. **"Try fixing" button when an artifact's preview shows an error**.
+605. ✅ **"Try fixing" button when an artifact's preview shows an error**.
 606. ✅ **Copy the artifact's code or text in one tap**.
-607. **Example gallery**: ready-made artifacts to start from.
+607. ✅ **Example gallery**: ready-made artifacts to start from.
 608. **Multi-file code artifacts** (HTML, CSS and JS together).
 
 **Research, like Claude's Research mode**
 609. ✅ **Research mode**: it plans several searches, reads many articles and writes a report with citations (Wikipedia, Wikidata and Open Library only).
 610. ✅ **Live research view**: see each search and each source as it works.
 611. **Research reports as a document artifact** with a table of contents.
-612. **Hover a citation to see the exact quoted sentence**.
+612. ✅ **Hover a citation to see the exact quoted sentence**.
 613. ✅ **Search on/off switch per chat** (answer from memory only, or look things up).
 614. ✅ **"Sources" panel listing everything it read for a chat**.
 
@@ -759,7 +759,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Memory, like Claude's memory**
 637. ✅ **"Search my past chats"**: ask "what did we talk about last week?" and it finds and uses them.
-638. **Memory summary page** that it keeps up to date, which you can edit.
+638. ✅ **Memory summary page** that it keeps up to date, which you can edit.
 639. ✅ **Import memory** from another AI (paste it in, checked before saving).
 640. ✅ **Memory used in an answer is shown under it**, with a link to the chat it came from.
 
@@ -792,9 +792,9 @@ Everything in this part copies something the real Claude can do (in the Claude a
 662. ✅ **Scheduled tasks**: "every morning at 7, quiz me on 5 spelling words".
 
 **Apps, like Claude's apps**
-663. **Quick-ask popup**: a tiny window for fast questions.
-664. **Share to Pi AI** from other phone apps (text, links and photos).
-665. **Screenshot button on laptops**: capture your screen and ask about it.
+663. ✅ **Quick-ask popup**: a tiny window for fast questions.
+664. ✅ **Share to Pi AI** from other phone apps (text, links and photos).
+665. ✅ **Screenshot button on laptops**: capture your screen and ask about it.
 666. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
 667. ✅ **App shortcuts on the home screen**: New chat, Voice and Picture.
 668. **Same chats on every device**, live.
@@ -803,8 +803,8 @@ Everything in this part copies something the real Claude can do (in the Claude a
 669. ✅ **Its own rules page**: what it will and won't do, and why, in plain English.
 670. ✅ **When it says no**, it explains why and offers a safe alternative.
 671. ✅ **Never pretends to be a person**.
-672. **Admits mistakes when you point them out**, and politely holds firm when it was right.
-673. **No flattery**: honest feedback on your work, even when it isn't what you hoped.
+672. ✅ **Admits mistakes when you point them out**, and politely holds firm when it was right.
+673. ✅ **No flattery**: honest feedback on your work, even when it isn't what you hoped.
 674. ✅ **Break reminder after a very long session**.
 675. **It can end a chat** that stays abusive.
 676. ✅ **Warning banner when a file or page tries to give it orders** (prompt injection).
@@ -829,11 +829,11 @@ Everything in this part copies something the real Claude can do (in the Claude a
 
 **Everyday helpers Claude is known for**
 691. ✅ **Explain code line by line**, and suggest fixes as a diff.
-692. **Translate a whole document and keep its layout**.
+692. ✅ **Translate a whole document and keep its layout**.
 693. ✅ **Compare two documents and list the differences**.
-694. **Write emails and letters in your tone**, as a document you can copy.
+694. ✅ **Write emails and letters in your tone**, as a document you can copy.
 695. ✅ **Summarize a long document into bullet points**, with page numbers.
-696. **Turn notes into a polished essay outline**.
+696. ✅ **Turn notes into a polished essay outline**.
 697. ✅ **Brainstorm**, then rank the ideas in a table.
 698. ✅ **Rewrite for a reading level** (age 8, age 12 or adult).
 699. ✅ **Check your argument for weak spots**.

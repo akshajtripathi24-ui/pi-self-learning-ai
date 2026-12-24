@@ -312,6 +312,9 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderchips,body.demo #mebox b,body.demo #setemail,body.demo .chathead #chattitle{visibility:hidden}
 #howbox{position:fixed;z-index:85;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 20px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 #howbox .t td,#howbox .t th{font-size:13px;vertical-align:top;padding:6px 8px}.vernav{margin-left:6px;white-space:nowrap}.vernav .act[disabled]{opacity:.35}
+.pbar{display:inline-block;width:80px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);vertical-align:middle;margin-left:6px;overflow:hidden}.pbar>span{display:block;height:100%;background:var(--good)}
+#quickask{position:fixed;z-index:95;top:12%;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 14px 50px rgba(0,0,0,.4)}
+#mkmenu{display:inline-flex;gap:2px;margin-left:2px}
 .thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -431,6 +434,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <button class="iconbtn" id="artdown" title="Download" aria-label="Download">⬇️</button>
     <button class="iconbtn" id="artfull" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="iconbtn" id="artclose" title="Close" aria-label="Close">✕</button></div>
+  <div id="arterr" class="hide fix" style="margin:6px 10px"></div>
   <iframe id="artframe" title="Artifact preview" sandbox="allow-scripts allow-modals"></iframe>
   <pre id="artcode" class="hide"></pre>
   <p class="artnote">🔒 Runs locked away from your account, files and the internet.</p>
@@ -598,6 +602,24 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div class="bar"><button class="ghost small" id="histclear">🧹 Clear search history</button></div>
   </section>
   <section class="card setcard full">
+    <h2>🧾 What Pi AI knows about you</h2>
+    <div id="knowsbox" class="muted">…</div>
+  </section>
+  <section class="card setcard">
+    <h2>📈 Your quiz progress</h2>
+    <div id="progresslist"></div>
+  </section>
+  <section class="card setcard">
+    <h2>🚩 Your reports</h2>
+    <p class="muted" style="margin-top:-4px">Answers you reported with 🚩. They stay on this Pi.</p>
+    <div id="reportlist" style="max-height:240px;overflow:auto"></div>
+  </section>
+  <section class="card setcard">
+    <h2>📜 Account activity</h2>
+    <p class="muted" style="margin-top:-4px">Sign-ins, wrong passwords, password changes, downloads and restores. A sign-in on a new device also sends an email (if the Pi's email is set up).</p>
+    <div id="auditlist" style="max-height:240px;overflow:auto"></div>
+  </section>
+  <section class="card setcard full">
     <h2>📎 Your files</h2>
     <p class="muted" style="margin-top:-4px">Files you attached and files Pi AI made for you (🛠️). They're locked with your account.</p>
     <div id="filelib" style="max-height:300px;overflow:auto"></div>
@@ -672,6 +694,8 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <p class="muted" style="margin-top:-4px">Where you're signed in right now. Sign out any you don't recognise, then change your password.</p>
     <div id="devlist" class="muted">…</div>
     <div class="bar"><button class="ghost small hide" id="devothers">Sign out all other devices</button></div>
+    <label for="settimelimit" style="margin-top:12px">⏰ Daily time limit (Pi AI's answering time, for every device)</label>
+    <select id="settimelimit"><option value="0">No limit</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select>
     <label for="apidle" style="margin-top:12px">🔒 Sign out after time away (on this device)</label>
     <select id="apidle"><option value="">Never</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
   </section>
@@ -726,6 +750,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
       <li><b>Raspberry Pi OS 64-bit</b> (Bookworm or newer) and <b>Python 3.11+</b>. setup-all.sh installs the rest.</li>
       <li><b>Home Wi-Fi</b> for lookups and sign-in emails. Phones, tablets and computers on the same Wi-Fi open it in a browser.</li></ul></details>
     <details class="codefold"><summary>⌨️ Keyboard shortcuts</summary><div id="keyhelp"></div></details>
+    <details class="codefold" open><summary>💡 Things to try (press one)</summary><div id="examplelist"></div></details>
     <p class="muted">More: the <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/tree/main/docs" target="_blank" rel="noopener">guides on GitHub</a>. <a href="#" id="tourstart">Show the tour again</a></p>
   </section>
   <section class="card full">
@@ -957,7 +982,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div id="slashmenu" class="hide" role="listbox" aria-label="Commands"></div>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
     <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
-    <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><button class="iconbtn" id="chatcam" type="button" title="Take a photo" aria-label="Take a photo">📷</button><input type="file" id="chatcamfile" accept="image/*" capture="environment" hidden><input type="file" id="chatfile" multiple hidden
+    <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><button class="iconbtn" id="chatcam" type="button" title="Take a photo" aria-label="Take a photo">📷</button><button class="iconbtn hide" id="chatshot" type="button" title="Attach a screenshot" aria-label="Attach a screenshot">🖥️</button><input type="file" id="chatcamfile" accept="image/*" capture="environment" hidden><input type="file" id="chatfile" multiple hidden
       accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
@@ -1028,7 +1053,7 @@ function md(text) {
     copies.push(code.replace(/\n$/, ''));
     const runnable = /^(html|svg|xml)$/i.test(lang) || (!lang && /^\s*(<!doctype html|<html|<svg)/i.test(code));
     const py = /^(python|py)$/i.test(lang);
-    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}${py ? `<button class="act" data-run="${copies.length - 1}" title="Run it in the Pi's safe sandbox">▶ Run</button>` : ''}<button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
+    blocks.push(`<div class="code"><div class="codebar"><span>${esc(lang || 'code')}</span><span>${runnable ? `<button class="act" data-art="${copies.length - 1}" data-lang="${esc(lang || 'html')}">▶ Open</button>` : ''}${py ? `<button class="act" data-run="${copies.length - 1}" title="Run it in the Pi's safe sandbox">▶ Run</button>` : ''}<button class="act" data-save="${copies.length - 1}" data-lang="${esc(lang || 'txt')}" title="Save as a file">⬇️</button><button class="act" data-copy="${copies.length - 1}">📋 Copy</button></span></div><pre><code>${highlight(esc(code.replace(/\n$/, '')))}</code></pre></div>`);
     return `\u0000${blocks.length - 1}\u0000`;
   });
   t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$(?=[^\s$])([^$\n]*?[\\^_{}=a-zA-Z][^$\n]*?)(?<=[^\s$])\$(?!\d)/g, (m, a, b, c, d) => {
@@ -1397,7 +1422,7 @@ async function loadChat() {
       if (readParts.length) notes += `<div class="fix">📎 Read ${readParts.map(f => `${esc(f.name)} (${esc(f.read.join(', '))})`).join('; ')}</div>`;
       if (a.tricks && a.tricks.length) notes += `<div class="fix" style="color:var(--warn)">⚠️ Your file tried to give the AI orders, so this part was hidden from it: "${esc(a.tricks[0].slice(0, 160))}"</div>`;
       if (a.checked === 'file') notes += `<div class="fix">✅ Checked: every number in it is in your file</div>`;
-      if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>`;
+      if (a.made) notes += `<div class="filecard">${FILE_ICON(a.made.kind === 'md' || a.made.kind === 'txt' ? 'text' : a.made.kind)} <span><b>${esc(a.made.name)}</b><small>${(a.made.size / 1024).toFixed(a.made.size < 10240 ? 1 : 0)} KB · opened again to check it works</small></span><a class="act" href="/api/file?id=${a.made.id}">⬇️ Download</a></div>${a.made.kind === 'wav' ? `<audio controls preload="none" src="/api/file?id=${a.made.id}" style="width:100%;max-width:360px;margin-top:6px"></audio>` : ''}`;
       if (a.made3d) { const m = a.made3d;
         notes += `<div class="model3d"><canvas class="stlview" data-stl="${m.stl}" width="400" height="300" aria-label="3D view of the model: drag to turn it"></canvas>
           <div class="m3info"><b>🧊 ${esc(m.name)}.stl</b><span>${m.size.map(x => +x.toFixed(1)).join(' × ')} mm · ${m.triangles.toLocaleString()} triangles</span>
@@ -1455,9 +1480,10 @@ async function loadChat() {
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
-      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}${took}</div>`;
+      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       if (a.goal) notes += `<div class="fix">🎯 This helps with your goal: <b>${esc(a.goal.text)}</b> <button class="act" data-goalcheck="${esc(a.goal.id)}">✅ Check in</button></div>`;
+      if (a.reported) notes += `<div class="fix">🚩 You reported this answer: ${esc(a.reported)}</div>`;
       if (a.kid_cleaned) notes += `<div class="fix">🧒 Kid-safe mode hid ${a.kid_cleaned} word${a.kid_cleaned === 1 ? '' : 's'}.</div>`;
       if (a.a && !a.writing && a.a.length > 140 && !a.skill_made) notes += `<div class="elibar">🎚️ Explain again: <button class="act" data-eli="kid">🧒 Like I'm 10</button><button class="act" data-eli="teacher">🧑‍🏫 Like a teacher</button><button class="act" data-eli="expert">🎓 Like an expert</button><button class="act" data-eli="work">🧮 Show your work</button></div>`;
       if (a.a && !a.writing) notes += `<div class="elibar"><button class="act" data-how="${mi}:${i}">❓ How do you know?</button>${m.versions > 1 && i === m.answers.length - 1 ? ` <span class="vernav"><button class="act" data-ver="${m.time}|${(m.vi || 0) - 1}" ${(m.vi || 0) <= 0 ? 'disabled' : ''} aria-label="Older answer">◀</button> ${(m.vi || 0) + 1} / ${m.versions} <button class="act" data-ver="${m.time}|${(m.vi || 0) + 1}" ${(m.vi || 0) >= m.versions - 1 ? 'disabled' : ''} aria-label="Newer answer">▶</button></span>` : ''}</div>`;
@@ -1727,7 +1753,7 @@ function avatarHtml(av, size, name) {
 }
 async function loadMe() { try { me = await api('/api/me'); } catch (e) { me = {signed_in: false}; } showMe(); }
 function showMe() {
-  applyAiName();
+  applyAiName(); showAlerts();
   $('mebox').innerHTML = me && me.signed_in && me.guest
     ? `<span class="avatar" style="width:30px;height:30px;font-size:17px;background:linear-gradient(135deg,#334155,#64748b)">👻</span><b style="font-size:14px">Guest</b><button class="ghost small" id="melogout">Leave</button>`
     : me && me.signed_in
@@ -1839,7 +1865,7 @@ function loadSettings() {
   $('setname').value = me.name; $('setuser').textContent = 'Username: ' + me.username;
   $('setemail').textContent = me.email;
   $('setuses').innerHTML = me.use_options.map(u => `<label><input type="checkbox" value="${esc(u)}"${me.uses.includes(u) ? ' checked' : ''}>${esc(u)}</label>`).join('');
-  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; loadHealth(); loadDevices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
+  $('setabout').value = me.about; $('setaboutn').textContent = me.about.length + ' / 400'; $('setprefs').value = me.prefs || ''; $('setnick').value = me.nickname || ''; $('setpron').value = me.pronouns || ''; $('setint').value = (me.interests || []).join(', '); $('setextra').value = me.extra_system || ''; $('setainame').value = me.ai_name || ''; $('setailogo').value = me.ai_logo || ''; $('setkid').checked = !!me.kid_safe; $('settimelimit').value = String(me.time_limit || 0); loadKnows(); loadAudit(); loadHealth(); loadDevices(); api('/api/chat').then(c => showUsage(c.usage)).catch(() => {});
   $('avemojis').innerHTML = EMOJIS.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
   $('avemojis').querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => { draftAvatar = {kind: 'emoji', emoji: b.dataset.emoji, c1: $('avc1').value, c2: $('avc2').value}; showDraft(); });
   showDraft(); show2fa();
@@ -2246,13 +2272,14 @@ $('chatnew').addEventListener('click', () => { projectNext = null; });
 // ---------------------------------------------------------------- artifacts: web pages, games and drawings run in a side panel
 let artList = [], artNow = -1, artShowCode = false;
 const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">`;
+const CATCH = `<script>window.addEventListener('error',e=>{try{parent.postMessage({piArtError:String(e.message||'error')+(e.lineno?' (line '+e.lineno+')':'')},'*')}catch(x){}})<\/script>`;
 function artDoc(a) {                                   // the page, locked: no internet, no access to Pi AI (sandbox has no same-origin)
   const body = a.lang === 'svg' || /^\s*<svg/i.test(a.code) ? `<!doctype html><html><head>${LOCK}<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}svg{max-width:100%;height:auto}</style></head><body>${a.code}</body></html>`
-    : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK) : `<!doctype html><html><head>${LOCK}</head><body>${a.code}</body></html>`;
+    : /<head[^>]*>/i.test(a.code) ? a.code.replace(/<head[^>]*>/i, m => m + LOCK + CATCH) : `<!doctype html><html><head>${LOCK}${CATCH}</head><body>${a.code}</body></html>`;
   return body;
 }
 function showArt(k) {
-  artNow = k; const a = artList[k];
+  artNow = k; const a = artList[k]; $('arterr').classList.add('hide');
   $('arttitle').textContent = a.title; $('artframe').srcdoc = artDoc(a); $('artcode').textContent = a.code;
   $('artver').innerHTML = artList.map((x, i) => `<option value="${i}">v${i + 1}</option>`).join(''); $('artver').value = k;
   $('artver').classList.toggle('hide', artList.length < 2);
@@ -2362,6 +2389,7 @@ const saveLevel = () => post('/api/chat/memory', {action: 'level', arg: {math: $
 $('lvmath').onchange = saveLevel; $('lvcode').onchange = saveLevel;
 $('goaladdbtn').onclick = async () => { const t = $('goaladd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'goal_add', arg: t}); $('goaladd').value = ''; loadMemory(); };
 $('histclear').onclick = async () => { if (!confirm('Clear your whole search history?')) return; await post('/api/chat/memory', {action: 'history_clear'}); loadMemory(); };
+$('settimelimit').onchange = async () => { const r = await post('/api/me/update', {time_limit: +$('settimelimit').value}); me = Object.assign(me, r); toast(+$('settimelimit').value ? '⏰ Daily limit: ' + $('settimelimit').selectedOptions[0].text : '⏰ No daily limit'); };
 $('setextrasave').onclick = async () => { const r = await act('setextramsg', () => post('/api/me/update', {extra_system: $('setextra').value}), '✅ Saved. It applies from your next question.'); if (r) me = Object.assign(me, r); };
 ['apcontrast', 'apvideo'].forEach(k => { $(k).checked = store.get(k) === '1'; $(k).onchange = () => { store.set(k, $(k).checked ? '1' : '0'); applyLook(); chatHtml = ''; if (tab === 'chat') loadChat(); }; });
 applyLook();
@@ -2469,7 +2497,8 @@ document.addEventListener('click', e => {
 // research reports: [2] becomes a link to source 2 (only real sources; a made-up [9] stays plain text)
 function cites(html, sources) {
   return html.replace(/\[(\d{1,2})\]/g, (m, n) => { const s = sources[+n - 1];
-    return s ? `<a class="cite" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">[${n}]</a>` : m; });
+    const qt = s && s.quotes && s.quotes.length ? s.title + ': “' + s.quotes.join('” “') + '”' : s && s.title;
+    return s ? `<a class="cite srcprev" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(qt)}" data-prev="${esc(qt)}">[${n}]</a>` : m; });
 }
 // ---------------------------------------------------------------- 🧩 skills (Settings)
 async function loadSkills() {
@@ -2745,7 +2774,15 @@ async function loadHealth() {
   if (h.uptime_h != null) rows.push(['⏱️ On for', h.uptime_h >= 24 ? `${Math.floor(h.uptime_h / 24)} days ${Math.round(h.uptime_h % 24)} h` : `${h.uptime_h} h`]);
   rows.push(['🤖 AI model', `${h.model || 'not running'}${h.speed ? ` · ${h.speed} words a second (last answer)` : ''}`]);
   if (h.context) rows.push(['📏 Reads at once', `${h.context.toLocaleString()} tokens (about ${Math.round(h.context * 0.75).toLocaleString()} words: the question, the chat so far and any file parts all have to fit)`]);
+  if (h.watchdog && h.watchdog.free_mb != null) rows.push(['🐕 Memory watchdog', h.watchdog.low ? `⚠️ only ${h.watchdog.free_mb} MB free: practice is paused` : `✅ ${h.watchdog.free_mb.toLocaleString()} MB free${h.watchdog.events.length ? ` (it last paused practice ${when(h.watchdog.events.slice(-1)[0].time)})` : ''}`]);
   $('healthbox').innerHTML = `<table class="healthtab">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</table>`;
+  const sp = (h.speeds || []).filter(x => x.speed);
+  if (sp.length > 1) {                                           // ⏱️ speed dashboard (feature 498)
+    const mx = Math.max(...sp.map(x => x.speed)), W = 300, H = 60;
+    const pts = sp.map((x, k) => `${(k / (sp.length - 1) * W).toFixed(1)},${(H - x.speed / mx * (H - 6) - 3).toFixed(1)}`).join(' ');
+    const avg = sp.reduce((t, x) => t + x.speed, 0) / sp.length;
+    $('healthbox').innerHTML += `<p class="muted" style="margin:10px 0 4px;font-size:13px">⏱️ Speed of the last ${sp.length} answers (words a second): average ${avg.toFixed(1)}, best ${mx}</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;height:60px" role="img" aria-label="Answer speed chart"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>`;
+  }
 }
 $('healthgo').onclick = loadHealth;
 
@@ -3011,7 +3048,7 @@ async function loadFileLib() {
   let r; try { r = await api('/api/files'); } catch (e) { return; }
   const fs = r.files || [];
   const total = fs.reduce((t, f) => t + (f.size || 0), 0);
-  $('filelib').innerHTML = fs.length ? `<p class="muted" style="font-size:13px;margin:0 0 6px">${fs.length} file${fs.length === 1 ? '' : 's'}, ${(total / 1e6).toFixed(1)} MB</p>` + fs.map(f => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.kind === 'made' ? '🛠️' : '📄'} <a href="/api/file?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.name)}</a></span><span class="muted" style="white-space:nowrap">${(f.size / 1024).toFixed(0)} KB · ${when(f.time)}</span><button class="ghost small" data-filedel="${esc(f.id)}" aria-label="Delete ${esc(f.name)}">🗑️</button></div>`).join('')
+  $('filelib').innerHTML = fs.length ? `<p class="muted" style="font-size:13px;margin:0 0 6px">${fs.length} file${fs.length === 1 ? '' : 's'}, ${(total / 1e6).toFixed(1)} MB</p>` + fs.map(f => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.kind === 'made' ? '🛠️' : '📄'} <a href="/api/file?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">${esc(f.name)}</a></span><span class="muted" style="white-space:nowrap">${(f.size / 1024).toFixed(0)} KB · ${when(f.time)}</span><button class="ghost small" data-fileprev="${esc(f.id)}" aria-label="Preview ${esc(f.name)}">👁️</button><button class="ghost small" data-filedel="${esc(f.id)}" aria-label="Delete ${esc(f.name)}">🗑️</button></div>`).join('')
     : '<p class="muted">No files yet. Attach one in a chat with 📎.</p>';
   $('filelib').querySelectorAll('[data-filedel]').forEach(b => b.onclick = async () => { if (!confirm('Delete this file for good?')) return; await post('/api/files/delete', {id: b.dataset.filedel}); loadFileLib(); });
 }
@@ -3025,6 +3062,109 @@ $('artshare').onclick = async () => {
   try { const r = await post('/api/artifact/share', {html: a.lang === 'svg' ? a.code : artDoc(a), title: a.title}); const url = location.origin + r.path;
     try { await navigator.clipboard.writeText(url); toast('🔗 Link copied: ' + url); } catch (e) { prompt('The link (copy it):', url); } } catch (e) { toast('⚠️ ' + e.message); }
 };
+
+// ---------------------------------------------------------------- 🚩 report (483), 📄 make a file (535), ⬇️ save code (545)
+document.addEventListener('click', async e => {
+  const rp = e.target.closest('[data-report]'), mf = e.target.closest('[data-mkfile]'), sv = e.target.closest('[data-save]'), pk = e.target.closest('[data-mkkind]');
+  if (rp) { const reason = prompt('🚩 What\'s wrong with this answer? (like: it\'s wrong, it\'s unsafe, it\'s rude)'); if (reason === null) return;
+    const [t, i] = rp.dataset.report.split('|'); await post('/api/chat/report', {chat: chatId, time: +t, index: +i, reason}); toast('🚩 Reported. You can see your reports in Settings.'); chatHtml = ''; loadChat(); }
+  if (mf) { const old = $('mkmenu'); if (old) old.remove();
+    const d = document.createElement('span'); d.id = 'mkmenu'; d.innerHTML = ['docx|Word', 'pdf|PDF', 'md|Markdown'].map(x => `<button class="act" data-mkkind="${mf.dataset.mkfile}|${x.split('|')[0]}">${x.split('|')[1]}</button>`).join('');
+    mf.after(d); }
+  if (pk) { const [t, i, kind] = pk.dataset.mkkind.split('|'); pk.disabled = true;
+    try { const r = await post('/api/chat/makefile', {chat: chatId, time: +t, index: +i, kind}); const l = document.createElement('a'); l.href = '/api/file?id=' + encodeURIComponent(r.id); l.download = r.name; l.click(); toast('📄 ' + r.name + ' (also in Settings → Your files)'); }
+    catch (err) { toast('⚠️ ' + err.message); } const mm = $('mkmenu'); if (mm) mm.remove(); }
+  if (sv) { const ext = {python: 'py', py: 'py', javascript: 'js', js: 'js', html: 'html', css: 'css', json: 'json', cpp: 'cpp', c: 'c', arduino: 'ino', ino: 'ino', bash: 'sh', sh: 'sh', openscad: 'scad', text: 'txt', markdown: 'md', csv: 'csv', svg: 'svg', java: 'java', rust: 'rs', go: 'go'}[sv.dataset.lang.toLowerCase()] || 'txt';
+    const blob = new Blob([copies[+sv.dataset.save]], {type: 'text/plain'}); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = (ext === 'ino' ? 'sketch' : 'code') + '.' + ext; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); }
+});
+// ---------------------------------------------------------------- messages from artifacts: 🛠️ try fixing (605), 📈 quiz scores (346)
+window.addEventListener('message', async e => {
+  const d = e.data || {};
+  if (d.piArtError && document.body.classList.contains('art-open')) {
+    $('arterr').innerHTML = `⚠️ This page has an error: <code>${esc(String(d.piArtError).slice(0, 160))}</code> <button class="act" id="artfix">🛠️ Try fixing</button>`;
+    $('arterr').classList.remove('hide');
+    $('artfix').onclick = () => { $('arterr').classList.add('hide'); if (chat && chat.busy) return; $('chatin').value = 'Fix this error in the page: ' + d.piArtError; sendChat(false); };
+  }
+  if (d.piQuiz && typeof d.score === 'number') { try { await post('/api/chat/quizscore', {title: d.piQuiz, score: d.score, of: d.of}); toast(`📈 Saved your score: ${d.score} / ${d.of}`); } catch (err) {} }
+});
+// ---------------------------------------------------------------- 👁️ file previews (551)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fileprev]'); if (!b) return;
+  try { const r = await api('/api/file?preview=1&id=' + encodeURIComponent(b.dataset.fileprev)); infoBox('👁️ ' + esc(r.name), r.text ? `<pre style="white-space:pre-wrap;font-size:13px">${esc(r.text)}</pre>` : '<p class="muted">No text to show for this file (it may be a picture or a 3D model). Open it instead.</p>'); }
+  catch (err) { toast('⚠️ ' + err.message); }
+});
+// ---------------------------------------------------------------- 💡 example gallery (607)
+const EXAMPLE_GROUPS = [['✅ Exact answers', ['Solve 2x + 7 = 31', 'How many days until July 4?', 'chess: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#', 'make a bar chart of apples 5, pears 3, plums 8']],
+  ['📚 Study', ['make a 5 question quiz about volcanoes', 'make 8 flashcards about the water cycle', 'make a worksheet on multiplication with 10 problems', 'make a study plan for my math test on Friday']],
+  ['🤖 Robotics and code', ['how did I fix the servo stutter?', 'write a python function that checks if a number is prime', 'pinout of the Arduino Uno', 'what servo angle for a pulse of 1.5 ms']],
+  ['🎨 Make things', ['make a mind map about the solar system', 'write a story about a robot who learns to paint in 3 chapters', 'make a QR code for https://example.com', 'make a 440 Hz tone for 2 seconds']]];
+$('examplelist').innerHTML = EXAMPLE_GROUPS.map(([g, xs]) => `<p class="muted" style="margin:10px 0 4px"><b>${g}</b></p>` + xs.map(x => `<button class="chip" data-example="${esc(x)}">${esc(x)}</button>`).join(' ')).join('');
+document.addEventListener('click', e => { const b = e.target.closest('[data-example]'); if (!b) return; setTab('chat'); $('chatnew').click(); setTimeout(() => { $('chatin').value = b.dataset.example; growBox(); $('chatin').focus(); }, 150); });
+// ---------------------------------------------------------------- 🧾 what Pi AI knows about you (638)
+async function loadKnows() {
+  let m; try { m = await post('/api/chat/memory', {action: 'list'}); } catch (e) { return; }
+  const rows = [];
+  if (me.name) rows.push(['Your name', esc(me.name)]); if (me.nickname) rows.push(['It calls you', esc(me.nickname)]); if (me.pronouns) rows.push(['Pronouns', esc(me.pronouns)]);
+  if ((me.interests || []).length) rows.push(['Interests', esc(me.interests.join(', '))]); if (me.about) rows.push(['About you', esc(me.about)]);
+  if (me.prefs) rows.push(['How to answer', esc(me.prefs)]); if (me.extra_system) rows.push(['Extra instructions', esc(me.extra_system)]);
+  const lv = m.level || {}; if (lv.math || lv.coding) rows.push(['Your level', [lv.math && 'math: ' + lv.math, lv.coding && 'coding: ' + lv.coding].filter(Boolean).join(', ')]);
+  if ((m.goals || []).length) rows.push(['Goals', m.goals.map(g => (g.done ? '✅ ' : '🎯 ') + esc(g.text)).join('<br>')]);
+  rows.push(['Memories', m.items.length ? m.items.map(i => '• ' + esc(i.text) + (i.project ? ' <span class="muted">(one project only)</span>' : '')).join('<br>') : 'none']);
+  rows.push(['Memory is', m.on ? 'on' : 'off'] , ['Forgets unused memories after', m.expire_days ? m.expire_days + ' days' : 'never']);
+  rows.push(['Also kept', `${(m.searches || []).length} lookups in your search history, ${Object.keys(m.cache || {}).length} cached answers, ${(m.progress || []).length} quiz scores, ${(m.reports || []).length} reports`]);
+  $('knowsbox').innerHTML = `<table class="t">${rows.map(([k, v]) => `<tr><th style="text-align:left;white-space:nowrap;vertical-align:top">${k}</th><td>${v}</td></tr>`).join('')}</table><p class="muted" style="font-size:12px">All of it stays on your Pi, locked with your password. Change it above, or in Memory.</p>`;
+  // 📈 progress (346) and 🚩 reports (483)
+  const pr = m.progress || [], by = {};
+  pr.forEach(x => { (by[x.title] = by[x.title] || []).push(x); });
+  $('progresslist').innerHTML = Object.keys(by).length ? Object.entries(by).map(([t, xs]) => { const best = Math.max(...xs.map(x => x.score / x.of)); const last = xs[xs.length - 1];
+    return `<div class="qa" style="font-size:13px"><b>${esc(t)}</b>: last ${last.score}/${last.of} · best ${Math.round(best * 100)}% · ${xs.length} tr${xs.length === 1 ? 'y' : 'ies'} <span class="pbar"><span style="width:${Math.round(100 * last.score / last.of)}%"></span></span></div>`; }).join('')
+    : '<p class="muted">Take a quiz (ask "make a quiz about…" and press ▶ Open). Your scores show up here.</p>';
+  $('reportlist').innerHTML = (m.reports || []).length ? m.reports.slice().reverse().map(r => `<div class="qa" style="font-size:13px">🚩 <b>${esc(r.reason)}</b> <span class="muted">· ${when(r.time)} · in “${esc(r.title)}”</span><br>Q: ${esc(r.q)}<br><span class="muted">A: ${esc(r.a.slice(0, 160))}…</span></div>`).join('') : '<p class="muted">No reports.</p>';
+}
+// ---------------------------------------------------------------- 📜 activity log (480) and 🔔 sign-in alerts (471)
+async function loadAudit() {
+  let r; try { r = await post('/api/audit', {}); } catch (e) { return; }
+  $('auditlist').innerHTML = r.log.length ? r.log.slice(0, 50).map(x => `<div class="qa" style="font-size:13px">${x.alert ? '<b>' : ''}${esc(x.what)}${x.alert ? '</b>' : ''} <span class="muted">· ${when(x.time)}</span></div>`).join('') : '<p class="muted">Nothing yet.</p>';
+}
+function showAlerts() {
+  const al = (me && me.alerts) || []; if (!al.length || store.get('alertseen') === String(al[al.length - 1].time)) return;
+  store.set('alertseen', String(al[al.length - 1].time));
+  toast('🔔 ' + al[al.length - 1].what + '. Not you? Settings → 📱 Signed-in devices.');
+}
+// ---------------------------------------------------------------- ⚡ quick ask popup (663): Ctrl/⌘ + J
+document.addEventListener('keydown', e => {
+  if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j')) return; e.preventDefault();
+  if (!me || !me.signed_in) return;
+  let d = $('quickask'); if (d) { d.remove(); return; }
+  d = document.createElement('div'); d.id = 'quickask'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Quick ask');
+  d.innerHTML = '<b>⚡ Quick ask</b> <span class="muted" style="font-size:12px">(Enter to ask, Esc to close)</span><input class="field" id="qain" placeholder="Ask anything…" style="margin:8px 0"><div id="qaout" class="muted" style="max-height:40vh;overflow:auto"></div>';
+  document.body.appendChild(d); $('qain').focus();
+  $('qain').onkeydown = async ev => {
+    if (ev.key === 'Escape') d.remove();
+    if (ev.key !== 'Enter' || !$('qain').value.trim()) return;
+    const q = $('qain').value.trim(); $('qaout').textContent = '⏳ Thinking…';
+    try { const r = await post('/api/chat/send', {text: q, compare: false, suggest: false}); const id = r.chat.id;
+      for (let k = 0; k < 600; k++) { await new Promise(z => setTimeout(z, 1000)); const c = await api('/api/chat?id=' + id); const a = c.chat.messages.slice(-1)[0].answers.slice(-1)[0];
+        if (a && a.a) $('qaout').innerHTML = md(a.a); if (!c.busy && a && !a.writing) break; }
+      $('qaout').innerHTML += `<p><a href="#" id="qaopen">Open in the chat →</a></p>`; $('qaopen').onclick = ev2 => { ev2.preventDefault(); d.remove(); chatId = id; store.set('chat', id); setTab('chat'); chatHtml = ''; loadChat(); };
+    } catch (err) { $('qaout').textContent = '⚠️ ' + err.message; }
+  };
+});
+// ---------------------------------------------------------------- 🖥️ screenshot button on laptops and computers (665)
+if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !matchMedia('(pointer: coarse)').matches) $('chatshot').classList.remove('hide');
+$('chatshot').onclick = async () => {
+  try {
+    const st = await navigator.mediaDevices.getDisplayMedia({video: true}); const v = document.createElement('video'); v.srcObject = st; await v.play();
+    await new Promise(z => setTimeout(z, 300)); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    st.getTracks().forEach(t => t.stop());
+    c.toBlob(b => upload(new File([b], 'screenshot.png', {type: 'image/png'})), 'image/png');
+  } catch (err) { toast('Screenshot cancelled'); }
+};
+// ---------------------------------------------------------------- 📤 share to Pi AI (664): text shared from another app
+if (startQ.get('share_text') || startQ.get('share_url') || startQ.get('share_title')) {
+  const shared = [startQ.get('share_title'), startQ.get('share_text'), startQ.get('share_url')].filter(Boolean).join('\n');
+  setTimeout(() => { setTab('chat'); chatId = null; store.set('chat', ''); $('chatin').value = shared.slice(0, 600); growBox(); history.replaceState(null, '', '/'); }, 800);
+}
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

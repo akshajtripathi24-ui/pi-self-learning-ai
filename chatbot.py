@@ -13,6 +13,7 @@ This doesn't change the AI's brain (training a real chatbot needs far more compu
 It's like a student who keeps a notebook of solved problems and reads it before a test.
 """
 import ast
+import collections
 import json
 import contextlib
 import math
@@ -382,6 +383,7 @@ class LLM:
     def __init__(self, cfg):
         self.cfg = cfg
         self.speed = None          # how fast it writes, in tokens per second (a token is a piece of a word)
+        self.speeds = collections.deque(maxlen=60)   # ⏱️ the last answers' speeds, for the speed chart
         self.model_name = None
         self.fast_name = None      # the fast model, if there's one on port 8098
         self.local = threading.local()
@@ -435,6 +437,10 @@ class LLM:
             except Exception:
                 self._fast_up = False
         return self._fast_up
+
+    def _note_speed(self):
+        if self.speed:
+            self.speeds.append({"time": time.time(), "speed": self.speed, "model": self.used() if hasattr(self, "used") else None})
 
     @contextlib.contextmanager
     def smart(self, on=True):
@@ -520,6 +526,7 @@ class LLM:
                         **({"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}} if schema else {})})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
+            self._note_speed()
         return r["choices"][0]["message"]["content"]
 
     def chat_stream(self, messages, on_text, stop=None, max_tokens=220, temperature=0.4, think=False, on_think=None):
@@ -561,6 +568,7 @@ class LLM:
                     on_text(piece)
         if pieces > 3:
             self.speed = round((pieces - 1) / max(0.1, time.time() - first), 1)
+            self._note_speed()
         return False
 
     def count_tokens(self, text):
@@ -590,11 +598,13 @@ class LLM:
                             "options": {"temperature": temperature, "num_predict": max_tokens}})
             if r.get("eval_count") and r.get("eval_duration"):
                 self.speed = round(r["eval_count"] / (r["eval_duration"] / 1e9), 1)
+                self._note_speed()
             return r.get("response", "")
         r = self._post(self.url() + "/v1/chat/completions",       # (uses the model's chat format)
                        {"messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick()})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
+            self._note_speed()
         return r["choices"][0]["message"]["content"]
 
 

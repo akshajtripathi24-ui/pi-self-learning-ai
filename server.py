@@ -506,6 +506,30 @@ def _home_network(ip):
         return False
 
 
+WATCH = {"events": collections.deque(maxlen=20), "low": False}
+
+
+def memory_watchdog(lab, floor_mb=350):
+    """🧠 Feature 495: every 10 seconds, how much memory is free. Below 350 MB, the practice (self-training, the math AIs and the
+    chatbot practice) pauses for a minute, so the chat and the Pi itself don't run out. It's noted on the health card."""
+    while True:
+        time.sleep(10)
+        try:
+            with open("/proc/meminfo") as f:
+                info = {l.split(":")[0]: int(l.split()[1]) for l in f if ":" in l}
+            free = info.get("MemAvailable", 0) // 1024
+        except (OSError, ValueError, IndexError):
+            continue
+        low = free < floor_mb
+        if low:
+            lab.bot.hold_until = max(lab.bot.hold_until, time.time() + 60)
+            if not WATCH["low"]:
+                WATCH["events"].append({"time": time.time(), "free_mb": free, "what": "Practice paused: only %d MB of memory was free" % free})
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "Memory watchdog: only %d MB free, practice paused" % free, flush=True)
+        WATCH["low"] = low
+        WATCH["free_mb"] = free
+
+
 def uptime_tick(folder):
     """⏱️ Feature 446: every 5 minutes, adds 5 minutes to today's "up" time (in data/uptime.json), so the status page can show
     how much of each day the Pi AI was running."""
@@ -643,6 +667,8 @@ def pi_health(lab):
         except Exception:
             pass
     out["model"], out["speed"] = lab.bot.llm.model_name, lab.bot.llm.speed
+    out["watchdog"] = {"free_mb": WATCH.get("free_mb"), "low": WATCH["low"], "events": list(WATCH["events"])[-5:]}
+    out["speeds"] = list(getattr(lab.bot.llm, "speeds", []))[-40:]       # ⏱️ the last answers' speeds (feature 498)
     try:                                                     # 📏 how much the model can read at once (llama.cpp tells us)
         if getattr(lab.bot.llm, "backend", "") == "llamacpp":
             with urllib.request.urlopen(lab.bot.llm.url() + "/props" + ("?model=fast" if getattr(lab.bot.llm, "router", None) else ""), timeout=3) as r:
@@ -703,6 +729,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not s_ or s_.get("guest"):
                     return self._send(401, {"error": "Sign in with an account to download its data."})
                 data = dict(lab.chat.export(s_["aid"]), account=lab.accounts.me(s_))
+                lab.accounts.audit(s_["aid"], "⬇️ Downloaded all your data")
                 body_ = json.dumps(data, indent=1, ensure_ascii=False).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -791,6 +818,13 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/files":
                     return self._send(200, {"files": lab.files.list(s["aid"]), "kinds": sorted(files.KINDS), "max_mb": files.MAX_BYTES // 1048576})
                 fid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
+                if parse_qs(urlparse(self.path).query).get("preview"):     # 👁️ a text preview of any file (feature 551)
+                    got = lab.files.get(s["aid"], fid)
+                    if not got:
+                        return self._send(404, {"error": "not found"})
+                    info, parts = got
+                    return self._send(200, {"name": info["name"], "kind": info["kind"], "pages": info.get("pages"),
+                                            "text": "\n\n".join(("— %s —\n" % lb if len(parts) > 1 else "") + t for lb, t in parts)[:6000]})
                 data = lab.files.raw(s["aid"], fid)
                 info = next((f for f in lab.files.list(s["aid"]) if f["id"] == fid), None)
                 if data is None or not info:
@@ -1200,9 +1234,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, sandbox.run(code))
             if path == "/api/chat/restore":                     # ♻️ restore a "download my data" backup
                 try:
-                    return self._send(200, {"added": lab.chat.restore(me, body.get("data"))})
+                    added = lab.chat.restore(me, body.get("data"))
+                    lab.accounts.audit(me, "♻️ Restored a backup (%d chats added)" % added["chats"])
+                    return self._send(200, {"added": added})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/chat/makefile":                  # 📄 any answer as a file
+                try:
+                    return self._send(200, lab.chat.make_file(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("index", -1)),
+                                                              str(body.get("kind", ""))))
+                except (TypeError, ValueError) as e:
+                    return self._send(400, {"error": str(e)})
+            if path == "/api/chat/quizscore":                 # 📈 a finished quiz's score, for the progress tracker
+                return self._send(200, {"ok": lab.chat.note_quiz(me, body.get("title"), body.get("score"), body.get("of"))})
+            if path == "/api/chat/report":                    # 🚩 report an answer
+                try:
+                    ok = lab.chat.report(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("index", -1)), body.get("reason"))
+                except (TypeError, ValueError):
+                    ok = False
+                return self._send(200 if ok else 400, {"ok": ok})
             if path == "/api/chat/react":                     # 😀 an emoji reaction on an answer
                 try:
                     ok = lab.chat.react(me, str(body.get("chat", "")), float(body.get("time", 0)), int(body.get("index", -1)), str(body.get("emoji", "")))
@@ -1322,6 +1372,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"styles": lab.chat.style_action(s_["aid"], str(body.get("action", "list")), body.get("arg"))})
                 except (ValueError, RuntimeError) as e:
                     return self._send(400, {"error": str(e)})
+            if path == "/api/audit":                          # 📜 your account's activity log
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                return self._send(200, {"log": lab.accounts.audit_list(s_)})
             if path == "/api/devices":                        # 📱 signed-in devices, and signing out the others
                 s_ = self._who()
                 if not s_:
@@ -1431,6 +1486,7 @@ def main():
                 print("cleanup error:", e, flush=True)
     threading.Thread(target=tidy_accounts, daemon=True).start()
     threading.Thread(target=uptime_tick, args=(DATA,), daemon=True).start()
+    threading.Thread(target=memory_watchdog, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()
