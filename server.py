@@ -41,6 +41,7 @@ import mathengine
 import tools
 from chat import describe
 import mcpserver as mcp
+import apitools
 from urllib.parse import unquote
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
@@ -219,12 +220,10 @@ class Lab:
         if not isinstance(msgs, list) or not msgs or not isinstance(msgs[-1], dict) or msgs[-1].get("role") != "user":
             raise ValueError("messages must be a list ending with a user message.")
 
-        def text_of(c):
-            if isinstance(c, str):
-                return c
-            if isinstance(c, list):
-                return " ".join(str(b.get("text", "")) for b in c if isinstance(b, dict) and b.get("type") == "text")
-            return ""
+        text_of = apitools.blocks_to_text                     # (text, and tool calls and tool results, as text)
+        schema = apitools.schema_of(body)                     # 🧱 structured outputs: JSON matching your schema
+        tools = apitools.tools_of(body)                       # 🔧 tool use: your own tools
+        kind, only = apitools.choice_of(body, tools) if tools else ("none", None)
         convo = []
         system = body.get("system")
         if isinstance(system, list):
@@ -238,6 +237,8 @@ class Lab:
         if not q:
             raise ValueError("The last message is empty.")
         checked, text = None, None
+        if schema is not None or (tools and kind != "none"):
+            return self._api_structured(body, convo, schema, tools, kind, only)
         found = mathengine.find_problem(q)
         if found:
             checked, text = "math engine", describe(*found)
@@ -257,6 +258,63 @@ class Lab:
                 "content": [{"type": "text", "text": text.strip()}], "stop_reason": "end_turn", "stop_sequence": None,
                 "usage": {"input_tokens": round(words_in * 1.3), "output_tokens": round(len(text.split()) * 1.3)},
                 "pi_ai": {"checked_by": checked, "model": self.bot.llm.model_name}}
+
+    def _api_structured(self, body, convo, schema, tools, kind, only):
+        """Answers that must be JSON: your output schema, or a tool call (or a plain answer when no tool is needed)."""
+        ok, why = self.bot.llm.check()
+        if not ok:
+            raise RuntimeError("The AI model isn't running: %s" % why)
+        self.bot.hold_until = time.time() + 60
+        mt = max(1, min(int(body.get("max_tokens") or 600), 1500))
+        msgs = body.get("messages") or []
+        last = msgs[-1].get("content") if msgs and isinstance(msgs[-1], dict) else None
+        has_result = isinstance(last, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in last)
+        done_calls = {(b.get("name"), json.dumps(b.get("input", {}), sort_keys=True)) for m in msgs if isinstance(m, dict) and isinstance(m.get("content"), list)
+                      for b in m["content"] if isinstance(b, dict) and b.get("type") == "tool_use"}
+        if tools and kind != "none":
+            grammar = apitools.tool_grammar(tools, kind, only)
+            prompt = apitools.tool_prompt(tools, kind)
+            if has_result and kind == "auto":                 # (it has the tool's result: now it should answer with it)
+                prompt += ("\nYou already have the tool result in the last message. Use it to answer the user now, with "
+                           '{"tool": "none", "answer": "..."}, unless you truly need a different tool.')
+            convo = [{"role": "system", "content": prompt}] + convo
+        else:
+            grammar = schema
+            convo = [{"role": "system", "content": "Answer only with JSON that matches this schema: " + json.dumps(schema)[:3000]}] + convo
+        problem, out = None, None
+        for temp in (float(body.get("temperature", 0.2)), 0.6):     # (one more try if the JSON didn't check out)
+            raw = self.bot.llm.chat(convo, max_tokens=mt, temperature=temp, schema=grammar)
+            try:
+                out = json.loads(raw)
+            except ValueError:
+                problem = "the model's answer wasn't complete JSON (max_tokens may be too small)"
+                continue
+            problem = apitools.check(out, grammar)
+            if not problem and tools and kind == "auto" and out.get("tool") != "none" and \
+                    (out.get("tool"), json.dumps(out.get("input", {}), sort_keys=True)) in done_calls:
+                # it asked for the very same call again (a small model can loop): it already has that result, so answer
+                grammar = {"type": "object", "properties": {"tool": {"const": "none"}, "answer": {"type": "string"}}, "required": ["tool", "answer"]}
+                problem = "it asked for the same tool call again"
+                continue
+            if not problem:
+                break
+        if problem:
+            raise RuntimeError("The answer didn't match: %s." % problem)
+        words_in = sum(len(m["content"].split()) for m in convo)
+        base = {"id": "msg_" + secrets.token_hex(12), "type": "message", "role": "assistant", "model": "pi-ai-2", "stop_sequence": None,
+                "pi_ai": {"checked_by": "json schema", "model": self.bot.llm.model_name}}
+        if tools and kind != "none":
+            if out.get("tool") == "none":
+                text = str(out.get("answer", "")).strip()
+                content, stop = [{"type": "text", "text": text}], "end_turn"
+            else:
+                text = json.dumps(out.get("input", {}))
+                content, stop = [{"type": "tool_use", "id": "toolu_" + secrets.token_hex(12), "name": out["tool"], "input": out.get("input", {})}], "tool_use"
+        else:
+            text = json.dumps(out, ensure_ascii=False)
+            content, stop = [{"type": "text", "text": text}], "end_turn"
+        return dict(base, content=content, stop_reason=stop,
+                    usage={"input_tokens": round(words_in * 1.3), "output_tokens": round(len(text.split()) * 1.3)})
 
     # ------------------------------------------------------------ voice (Piper reads aloud, Whisper listens)
     VOICE_PY = os.environ.get("VOICE_PYTHON", sys.executable)

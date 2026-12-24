@@ -1223,3 +1223,19 @@ None of these use the AI model, so they answer straight away.
 - The one-off reminder deleted itself afterwards, and the daily one was marked "last ran today".
 - Simulated times: daily, weekdays (yes on Friday, no on Saturday), Fridays only, too early, 4½ hours late (skipped and counted as missed), signed out (doesn't run) and busy (waits) all did the right thing.
 - On a phone and a computer, the "⏰ … is ready" pop-up came at the right minute, with no errors.
+
+### 112. The API: structured outputs, tool use and examples
+**New:** the local API (shaped like the Claude API) can now:
+- answer with **JSON that matches your schema** (`output_format`). llama.cpp's grammar means the model can only write matching JSON, and Python checks it again.
+- use **your own tools** (`tools`, `tool_choice`, `tool_use` and `tool_result` blocks).
+
+The guide has Python examples using the official Anthropic library, and a JavaScript example. Guide: [13-api.md](13-api.md).
+
+**Problem:** after getting the weather tool's result, it asked for the same tool again instead of answering. A program could have looped forever. **Fix:** when the last message has a tool result, it's told to answer with it. If it still asks for the very same call, it has to answer in words.
+
+**Tested** with the official Anthropic Python library (2.25) pointed at Pi AI:
+- "15% of 240" gave 36 from Python, instantly.
+- The structured answer was valid JSON with the right shape: Mercury, Venus, Earth, and 2 moons for Mars.
+- Weather in Paris called `get_weather` with Paris, and after the result it answered "14°C, with light rain and wind at 20 km/h".
+- AAPL called `get_stock_price`. "Capital of Japan" used no tool (Tokyo). A forced tool turned "How is Microsoft doing?" into MSFT.
+- A bad tool name, an unknown forced tool and a wrong output format were refused with clear messages.

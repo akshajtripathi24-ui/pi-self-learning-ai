@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 366 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 369 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -818,14 +818,14 @@ Everything in this part copies something the real Claude can do (in the Claude a
 680. ✅ **Messages API in the same style as the Claude API**.
 681. **Prompt caching**: a long system prompt that repeats is reused, so answers start faster.
 682. **Batch requests** that run overnight.
-683. **Structured outputs**: answers that always match a JSON shape you give.
+683. ✅ **Structured outputs**: answers that always match a JSON shape you give.
 684. ✅ **Count-tokens endpoint**.
 685. **Citations in API answers**.
 686. **Files API**: upload a file once and use it in many requests.
-687. **Tool use** (function calling) with your own tools.
+687. ✅ **Tool use** (function calling) with your own tools.
 688. **Prompt workbench page to test prompts and settings**.
 689. **Evaluations**: test one prompt on many examples and get a score.
-690. **Python and JavaScript client examples**.
+690. ✅ **Python and JavaScript client examples**.
 
 **Everyday helpers Claude is known for**
 691. **Explain code line by line**, and suggest fixes as a diff.

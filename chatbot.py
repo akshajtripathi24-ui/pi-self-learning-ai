@@ -507,15 +507,17 @@ class LLM:
         except Exception:
             return False, "No language model found. Start Ollama or the llama.cpp server (see docs/03-chatbot.md)."
 
-    def chat(self, messages, max_tokens=200, temperature=0.4):
-        """A whole conversation: [{"role": "system" / "user" / "assistant", "content": ...}, ...]."""
+    def chat(self, messages, max_tokens=200, temperature=0.4, schema=None):
+        """A whole conversation: [{"role": "system" / "user" / "assistant", "content": ...}, ...].
+        schema: a JSON schema the answer must match (the model can only write matching JSON)."""
         if getattr(self, "backend", "ollama") == "ollama":
             r = self._post(self.cfg["ollama_url"].rstrip("/") + "/api/chat",
                            {"model": self.cfg["model"], "messages": messages, "stream": False,
-                            "options": {"temperature": temperature, "num_predict": max_tokens}})
+                            "options": {"temperature": temperature, "num_predict": max_tokens}, **({"format": schema} if schema else {})})
             return r.get("message", {}).get("content", "")
         r = self._post(self.url() + "/v1/chat/completions",
-                       {"messages": tidy_roles(messages), "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick()})
+                       {"messages": tidy_roles(messages), "max_tokens": max_tokens, "temperature": temperature, **NO_THINK, **self.pick(),
+                        **({"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}} if schema else {})})
         if r.get("timings", {}).get("predicted_per_second"):
             self.speed = round(r["timings"]["predicted_per_second"], 1)
         return r["choices"][0]["message"]["content"]
