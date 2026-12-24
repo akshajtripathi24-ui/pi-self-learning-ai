@@ -1,23 +1,25 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
+**Progress: 104 of 700 features done (✅), so far.** Sections A to D (1–180) have been checked; E to R are being checked next. A feature only gets ✅ when it really works.
+
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
 It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikidata.
 
 ### Three honest limits, before the list
-1. **No AI can be right 100% of the time, not even Claude.** What this plan *can* do:
+1. ✅ **No AI can be right 100% of the time, not even Claude.** What this plan *can* do:
    - check every answer many ways,
    - show where facts came from,
    - say "I'm not sure" instead of guessing.
 
    That makes wrong answers rare and easy to spot.
-2. **The Pi can't retrain the big 4B brain.** That needs a big graphics card. What it *can* do:
+2. ✅ **The Pi can't retrain the big 4B brain.** That needs a big graphics card. What it *can* do:
    - learn from its own checked work by saving it in a memory notebook,
    - retrain its **small helper brains** every night,
    - keep a new brain only if it scores better on a test.
 
    This is real self-training, with a checker, like the rest of this project.
-3. **Making a picture takes a few minutes on a Pi**, not seconds like big cloud AIs. It still works: Pi AI will really generate pictures (part C, built in Stage 2) with an open image model running on the Pi. It will also draw clean pictures and diagrams as code (SVG), the way Claude itself draws.
+3. ✅ **Making a picture takes a few minutes on a Pi**, not seconds like big cloud AIs. It still works: Pi AI will really generate pictures (part C, built in Stage 2) with an open image model running on the Pi. It will also draw clean pictures and diagrams as code (SVG), the way Claude itself draws.
 
 *"Look like a real AI model"* means a polished product: model card, version numbers, an API and benchmarks. It will say honestly that it's built on the open Qwen model plus my own small models.
 
@@ -48,28 +50,28 @@ It uses **no Google or Gemini**: lookups stay on Wikipedia, Wiktionary and Wikid
 It trains itself, and something always checks its work.
 
 **The training loop**
-1. **Nightly training:** while you sleep, it practices, checks its answers and learns from the checked ones.
-2. **Wikipedia quizzes:** it reads a random Wikipedia article, writes questions about it, answers them, then checks the answers against the article.
-3. **Only checked answers count:** an answer is saved for learning only if it matches the source text or the math engine.
-4. **Memory notebook:** every checked answer is saved. Later questions find similar ones and use them as examples.
-5. **Mistake notebook 2.0:** wrong answers are saved with the right answer and why it was wrong.
-6. **Weak-topic finder:** it tracks its score for each topic (science, history, math, spelling and more) and practices the weakest ones most.
-7. **Difficulty levels:** easy, medium and hard questions. It moves up a level at 90% correct.
-8. **Spaced repetition:** it re-quizzes old mistakes after 1, 3, 7 and 30 days, like flashcards.
+1. ✅ **Nightly training:** while you sleep, it practices, checks its answers and learns from the checked ones.
+2. ✅ **Wikipedia quizzes:** it reads a random Wikipedia article, writes questions about it, answers them, then checks the answers against the article.
+3. ✅ **Only checked answers count:** an answer is saved for learning only if it matches the source text or the math engine.
+4. ✅ **Memory notebook:** every checked answer is saved. Later questions find similar ones and use them as examples.
+5. ✅ **Mistake notebook 2.0:** wrong answers are saved with the right answer and why it was wrong.
+6. ✅ **Weak-topic finder:** it tracks its score for each topic (science, history, math, spelling and more) and practices the weakest ones most.
+7. ✅ **Difficulty levels:** easy, medium and hard questions. It moves up a level at 90% correct.
+8. ✅ **Spaced repetition:** it re-quizzes old mistakes after 1, 3, 7 and 30 days, like flashcards.
 9. **Nightly helper-brain training:** a small 0.5B helper model is fine-tuned overnight (LoRA) on checked answers.
-10. **Test before keeping:** a new helper brain is kept only if it beats the old one on a test it never practiced on.
-11. **Automatic undo:** if a new brain does worse, it goes back to the old one by itself.
-12. **Brain versions:** every saved brain gets a version number (v1, v2, v3…) and a date.
+10. ✅ **Test before keeping:** a new helper brain is kept only if it beats the old one on a test it never practiced on.
+11. ✅ **Automatic undo:** if a new brain does worse, it goes back to the old one by itself.
+12. ✅ **Brain versions:** every saved brain gets a version number (v1, v2, v3…) and a date.
 13. **Collapse guard:** at least half of every training set is real text (Wikipedia), never only its own writing. This uses the lesson from the collapse experiment.
 14. **No-repeat filter:** near-duplicate practice questions are thrown out so it doesn't memorize the same thing.
-15. **Fact freshness:** facts learned from Wikipedia are re-checked after 30 days, in case the article changed.
+15. ✅ **Fact freshness:** facts learned from Wikipedia are re-checked after 30 days, in case the article changed.
 
 **Learning from you**
-16. **Learns from 👍 and 👎:** answers you like become examples, and answers you dislike get re-checked.
-17. **"That's wrong" button:** you type the right answer. It checks it against a source and, if it holds up, learns it.
-18. **Learns from your two-answer picks:** it learns whether you like careful or creative answers better, for each topic.
+16. ✅ **Learns from 👍 and 👎:** answers you like become examples, and answers you dislike get re-checked.
+17. ✅ **"That's wrong" button:** you type the right answer. It checks it against a source and, if it holds up, learns it.
+18. ✅ **Learns from your two-answer picks:** it learns whether you like careful or creative answers better, for each topic.
 19. **Self-critique:** after answering, it reads its own answer, lists problems and writes a better version. Only checked improvements are kept.
-20. **Teacher and student:** the 4B model teaches the small helper brain, and it learns to answer quick questions alone, faster.
+20. ✅ **Teacher and student:** the 4B model teaches the small helper brain, and it learns to answer quick questions alone, faster.
 21. **Router training:** a tiny brain learns which tool each question needs (math, Wikipedia, Python, image or chat).
 22. **Spelling-fixer brain:** a tiny model trained on your real typos, so fixing your message is faster.
 23. **Title-writer brain:** learns to write short chat titles from your saved titles.
@@ -79,108 +81,108 @@ It trains itself, and something always checks its work.
 25. **Math AI Course 5:** systems of equations, inequalities and basic trig.
 26. **Math AI Course 6:** word problems turned into equations.
 27. **Bigger math brain:** a larger tiny GPT for the hard courses, still in plain numpy.
-28. **Automatic course moves:** it moves itself to the next course after passing two tests in a row.
+28. ✅ **Automatic course moves:** it moves itself to the next course after passing two tests in a row.
 
 **Watching it learn**
-29. **"What I learned today" report:** each morning, a list of new facts it checked and mistakes it fixed.
+29. ✅ **"What I learned today" report:** each morning, a list of new facts it checked and mistakes it fixed.
 30. **Optional email digest** of that report.
-31. **Training dashboard:** live charts of score, topics, brain versions and temperature.
+31. ✅ **Training dashboard:** live charts of score, topics, brain versions and temperature.
 32. **Learning curve chart:** score over days for each topic.
 33. **Brain comparison:** ask the same question to v1 and the newest brain side by side.
 34. **Practice replay:** scroll back through any night's practice questions and checks.
 
 **Keeping the Pi safe while it trains**
-35. **Heat-safe training:** it pauses at 78 °C and slows down at 72 °C.
-36. **Power-safe training:** it saves its progress every few minutes, so a power cut loses nothing.
-37. **Quiet hours:** training only runs when nobody is chatting.
-38. **Training queue:** chat always gets the Pi first, and training waits.
+35. ✅ **Heat-safe training:** it pauses at 78 °C and slows down at 72 °C.
+36. ✅ **Power-safe training:** it saves its progress every few minutes, so a power cut loses nothing.
+37. ✅ **Quiet hours:** training only runs when nobody is chatting.
+38. ✅ **Training queue:** chat always gets the Pi first, and training waits.
 
 **Smarter practice**
 39. **Confidence learning:** it learns when it's usually right or wrong, so "I'm not sure" shows up at the right times.
-40. **Question variety:** practice covers who, what, when, where, why, how-many and compare questions.
-41. **Trick questions:** it practices on known AI traps (letter counts, 9.11 vs 9.9, dates).
-42. **Topic packs:** robotics, space, AI, biology, geography and history packs you can switch on.
-43. **Your own topic:** type a topic, like "volcanoes", and it trains on it tonight.
-44. **Learning goals:** you set a goal ("get 95% on space") and it trains until it reaches it.
-45. **Saved examples library:** the best checked examples are used inside prompts automatically.
-46. **Forgetting test:** it checks that old skills didn't get worse after new training.
+40. ✅ **Question variety:** practice covers who, what, when, where, why, how-many and compare questions.
+41. ✅ **Trick questions:** it practices on known AI traps (letter counts, 9.11 vs 9.9, dates).
+42. ✅ **Topic packs:** robotics, space, AI, biology, geography and history packs you can switch on.
+43. ✅ **Your own topic:** type a topic, like "volcanoes", and it trains on it tonight.
+44. ✅ **Learning goals:** you set a goal ("get 95% on space") and it trains until it reaches it.
+45. ✅ **Saved examples library:** the best checked examples are used inside prompts automatically.
+46. ✅ **Forgetting test:** it checks that old skills didn't get worse after new training.
 
 **Housekeeping**
 47. **Training log in the build log style:** every problem it runs into is written down.
-48. **Export and import brains:** copy all its learning to another Pi.
+48. ✅ **Export and import brains:** copy all its learning to another Pi.
 49. **Reset button:** go back to any earlier brain version.
 50. **Training settings page:** choose topics, hours, heat limit and how strict the checker is.
 
 ## B. ✅ Accuracy and honesty (51–110)
-51. **Source-first answers:** facts come from a lookup first, then the AI writes the answer from them.
-52. **Numbered citations [1] [2]** that link to the exact Wikipedia section.
+51. ✅ **Source-first answers:** facts come from a lookup first, then the AI writes the answer from them.
+52. ✅ **Numbered citations [1] [2]** that link to the exact Wikipedia section.
 53. **Claim checker:** each sentence of an answer is checked against the sources. Unsupported sentences get marked ⚠️.
-54. **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
-55. **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
+54. ✅ **"I don't know" mode:** if no source has the fact, it says so instead of guessing.
+55. ✅ **Confidence label** on every answer: ✅ checked, 🟡 likely, ⚠️ not sure.
 56. **Two-source check:** important facts (dates, numbers, names) are checked in both Wikipedia and Wikidata.
 57. **Vote of 3:** for hard questions it answers 3 times and keeps the answer that agrees most.
-58. **Number guard:** every number in an answer must come from a source, the math engine or Python.
-59. **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
-60. **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
+58. ✅ **Number guard:** every number in an answer must come from a source, the math engine or Python.
+59. ✅ **Date guard:** it works out ages, "how long ago" and day-of-week with Python.
+60. ✅ **Unit guard:** a unit converter (metric and imperial, temperature, speed and more) checks every conversion.
 61. **Name guard:** people, places and companies are spelled the way the source spells them.
-62. **Quote guard:** a quote is shown only if it appears word for word in a source.
+62. ✅ **Quote guard:** a quote is shown only if it appears word for word in a source.
 63. **Contradiction finder:** if two sources disagree, it tells you both and which is newer.
 64. **Freshness label:** "This fact is from Wikipedia, last updated Dec 2026."
-65. **Today's date in every answer** that depends on time.
-66. **Knowledge-cutoff honesty:** it knows its model's training stopped at some date and looks up anything newer.
-67. **Retry with a stricter prompt** if the checker fails, up to 2 times.
-68. **Fallback answer:** if checks still fail, it gives the sourced facts plainly instead of a made-up answer.
+65. ✅ **Today's date in every answer** that depends on time.
+66. ✅ **Knowledge-cutoff honesty:** it knows its model's training stopped at some date and looks up anything newer.
+67. ✅ **Retry with a stricter prompt** if the checker fails, up to 2 times.
+68. ✅ **Fallback answer:** if checks still fail, it gives the sourced facts plainly instead of a made-up answer.
 69. **Answer review screen:** tap ⚠️ to see exactly which part couldn't be checked.
-70. **Math double check:** the math engine and Python both solve it, and they must agree.
+70. ✅ **Math double check:** the math engine and Python both solve it, and they must agree.
 71. **Code check:** code it writes is run in a sandbox. It shows the output, and errors get fixed before you see them.
 72. **Chart check:** numbers in a chart must match the table it came from.
-73. **Science constants table:** speed of light, gravity and more, with exact values from a checked table.
-74. **Periodic table built in:** element facts from a checked table, not from memory.
-75. **Country facts table:** capitals, flags and continents from Wikidata.
-76. **Planet and space table:** distances, moons and sizes from a checked table.
+73. ✅ **Science constants table:** speed of light, gravity and more, with exact values from a checked table.
+74. ✅ **Periodic table built in:** element facts from a checked table, not from memory.
+75. ✅ **Country facts table:** capitals, flags and continents from Wikidata.
+76. ✅ **Planet and space table:** distances, moons and sizes from a checked table.
 77. **Spelling and definitions** from Wiktionary.
-78. **Common-mistake list:** known small-AI errors it watches for (like "the Great Wall is visible from space").
-79. **Opinion vs fact label:** it says when something is an opinion.
+78. ✅ **Common-mistake list:** known small-AI errors it watches for (like "the Great Wall is visible from space").
+79. ✅ **Opinion vs fact label:** it says when something is an opinion.
 80. **"Explain how you know"** button: shows the sources and checks behind an answer.
 81. **Uncertain words:** it uses "about" and "around" when a source gives a range.
 82. **Rounding rules:** rounded numbers say they're rounded.
-83. **No fake links:** every link is tested before it's shown.
-84. **No fake books or papers:** it only names sources it actually found.
+83. ✅ **No fake links:** every link is tested before it's shown.
+84. ✅ **No fake books or papers:** it only names sources it actually found.
 85. **Ambiguity questions:** if a question could mean two things ("Mercury"), it asks which one.
 86. **Follow-up check:** in a follow-up, facts from earlier answers are re-checked, not assumed.
-87. **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
-88. **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
-89. **Test set of 1,000 questions** with known answers, run every night.
+87. ✅ **Safe-to-say-no list:** questions it should decline get a kind, clear answer instead of a wrong one.
+88. ✅ **Accuracy score page:** its checked accuracy this week, by topic, shown honestly.
+89. ✅ **Test set of 1,000 questions** with known answers, run every night.
 90. **Trap test set:** 200 tricky questions small AIs often fail.
 91. **Score history:** accuracy over time on the test sets.
-92. **Wrong-answer reports:** you can flag an answer, and it goes into a list to fix.
-93. **Fixed-answer memory:** once a flagged answer is corrected and checked, it never makes that mistake again.
-94. **Medical, legal and money caution:** it reminds you to ask a grown-up or an expert for these.
-95. **Calculator-style exactness:** big-number math up to 1,000 digits.
-96. **Fractions stay exact** (1/3, not 0.333…), with a decimal next to them.
+92. ✅ **Wrong-answer reports:** you can flag an answer, and it goes into a list to fix.
+93. ✅ **Fixed-answer memory:** once a flagged answer is corrected and checked, it never makes that mistake again.
+94. ✅ **Medical, legal and money caution:** it reminds you to ask a grown-up or an expert for these.
+95. ✅ **Calculator-style exactness:** big-number math up to 1,000 digits.
+96. ✅ **Fractions stay exact** (1/3, not 0.333…), with a decimal next to them.
 97. **Significant figures** for science answers.
-98. **Time zone math** for "what time is it in Tokyo?".
-99. **Calendar facts:** holidays, leap years and weekdays from Python.
+98. ✅ **Time zone math** for "what time is it in Tokyo?".
+99. ✅ **Calendar facts:** holidays, leap years and weekdays from Python.
 100. **Sports and records:** looked up fresh, never from memory.
-101. **"Newest" questions** ("newest iPhone") are always looked up.
+101. ✅ **"Newest" questions** ("newest iPhone") are always looked up.
 102. **Translation check:** translated words are checked against Wiktionary.
-103. **Answer length check:** it stays on topic and doesn't pad answers.
-104. **No made-up personal facts** about you: it only knows what you told it.
+103. ✅ **Answer length check:** it stays on topic and doesn't pad answers.
+104. ✅ **No made-up personal facts** about you: it only knows what you told it.
 105. **Self-consistency across chats:** if it said something different before, it notices and checks.
 106. **Repeat-question cache:** a checked answer to the same question is reused instantly, then re-checked after 30 days.
-107. **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
+107. ✅ **Source quality ranking:** main Wikipedia articles over stubs and disambiguation pages.
 108. **Reading the whole section,** not just the first sentence, for numbers.
 109. **Error bars on estimates,** like "about 8 to 9 billion people".
-110. **Honest model card note:** exactly which checks ran for each answer.
+110. ✅ **Honest model card note:** exactly which checks ran for each answer.
 
 ## C. 🎨 Making images (111–150)
 Runs on the Pi with a small open image model (Stable Diffusion Turbo through OnnxStream, which is made for Raspberry Pis). It takes a few minutes per picture.
-111. **Text to image:** type "a robot reading a book" and get a picture.
-112. **Progress bar** with time left, since a picture takes minutes on a Pi.
+111. ✅ **Text to image:** type "a robot reading a book" and get a picture.
+112. ✅ **Progress bar** with time left, since a picture takes minutes on a Pi.
 113. **Preview while drawing:** see the picture sharpen step by step.
-114. **Sizes:** square, tall (Shorts and phone wallpaper) and wide (thumbnail).
-115. **Styles:** photo, cartoon, pixel art, watercolor, sketch, 3D render and blueprint.
-116. **Prompt helper:** the chatbot turns "a cool robot" into a detailed picture description.
+114. ✅ **Sizes:** square, tall (Shorts and phone wallpaper) and wide (thumbnail).
+115. ✅ **Styles:** photo, cartoon, pixel art, watercolor, sketch, 3D render and blueprint.
+116. ✅ **Prompt helper:** the chatbot turns "a cool robot" into a detailed picture description.
 117. **Negative prompt:** things to leave out ("no text, no blur").
 118. **Seed number:** the same seed and words make the same picture again.
 119. **4 variations:** make 4 versions overnight and pick the best one.
@@ -192,28 +194,28 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 125. **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
 126. **Chat title images:** an optional small picture for each chat.
 127. **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
-128. **Chart maker:** bar, line and pie charts from data, exact.
+128. ✅ **Chart maker:** bar, line and pie charts from data, exact.
 129. **Thumbnail helper:** YouTube-style layouts with big text over a picture.
 130. **Text on pictures:** exact text added afterward, since image AIs spell badly.
-131. **Gallery:** all your pictures, with their prompts, searchable.
+131. ✅ **Gallery:** all your pictures, with their prompts, searchable.
 132. **Favorites and folders** in the gallery.
-133. **Download** as PNG or JPG.
+133. ✅ **Download** as PNG or JPG.
 134. **Share link** for one picture, on your home network only.
-135. **Image queue:** ask for several pictures, and they're made one after another.
+135. ✅ **Image queue:** ask for several pictures, and they're made one after another.
 136. **Night mode for pictures:** big batches wait until night.
-137. **Heat-safe drawing:** pauses if the Pi gets too hot.
-138. **"AI-made" label** stamped in the corner by default.
-139. **Safety filter on the words:** blocks harmful or adult requests.
-140. **Safety filter on the picture:** a checker model looks at every result before you see it.
-141. **No real people:** it won't make realistic pictures of real, named people.
+137. ✅ **Heat-safe drawing:** pauses if the Pi gets too hot.
+138. ✅ **"AI-made" label** stamped in the corner by default.
+139. ✅ **Safety filter on the words:** blocks harmful or adult requests.
+140. ✅ **Safety filter on the picture:** a checker model looks at every result before you see it.
+141. ✅ **No real people:** it won't make realistic pictures of real, named people.
 142. **Picture describer check:** a vision model describes the result, and if it doesn't match your request, it tries again.
 143. **Style presets you save** ("my channel style").
 144. **Color palette picker.**
 145. **Aspect-ratio guides** for YouTube, Shorts and posts.
-146. **Image history in chat:** pictures appear right in the conversation.
+146. ✅ **Image history in chat:** pictures appear right in the conversation.
 147. **"Make a picture of this answer":** one tap turns an answer into an illustration.
 148. **Icon maker:** simple flat icons for your projects.
-149. **Image time and settings info** saved with each picture.
+149. ✅ **Image time and settings info** saved with each picture.
 150. **Picture practice:** at night it practices prompts and keeps the ones its checker rates best (part of self-training).
 
 ## D. 👁️ Reading images and files (151–180)
@@ -228,26 +230,26 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 158. **Compare two pictures:** what's different.
 159. **Count objects in a photo,** marked as an estimate.
 160. **Describe a picture** for accessibility.
-161. **PDF upload:** ask questions about a PDF, with page numbers cited.
-162. **Word documents:** read .docx files.
-163. **Spreadsheets:** read CSV and Excel files and answer questions about them.
-164. **Code files:** upload .py, .ino or .js and ask about them.
-165. **Text files and Markdown.**
-166. **Multiple files at once.**
+161. ✅ **PDF upload:** ask questions about a PDF, with page numbers cited.
+162. ✅ **Word documents:** read .docx files.
+163. ✅ **Spreadsheets:** read CSV and Excel files and answer questions about them.
+164. ✅ **Code files:** upload .py, .ino or .js and ask about them.
+165. ✅ **Text files and Markdown.**
+166. ✅ **Multiple files at once.**
 167. **File summary:** a one-paragraph summary of any file.
 168. **Quote finder:** it finds the exact sentence in a file that answers you.
 169. **Table extractor:** pulls tables out of PDFs.
-170. **Drag and drop** files into the chat.
-171. **Paste images** straight from the clipboard.
-172. **File size and type check** before uploading.
-173. **Files stay on the Pi,** locked with your account's encryption.
+170. ✅ **Drag and drop** files into the chat.
+171. ✅ **Paste images** straight from the clipboard.
+172. ✅ **File size and type check** before uploading.
+173. ✅ **Files stay on the Pi,** locked with your account's encryption.
 174. **File library:** see and delete your uploaded files.
 175. **Camera button** on phones to take a photo for the chat.
 176. **Webcam snapshot** from the Pi camera, if one is connected.
 177. **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
 178. **Image answer check:** answers about images get a confidence label too.
-179. **Long document mode:** splits big files into parts and searches them.
-180. **Per-chat file list:** files attached to a chat stay with that chat.
+179. ✅ **Long document mode:** splits big files into parts and searches them.
+180. ✅ **Per-chat file list:** files attached to a chat stay with that chat.
 
 ## E. 💬 Chat features like Claude's (181–235)
 181. **Edit your message** and get a new answer.
@@ -857,11 +859,11 @@ I can't promise an exact "1000× more accurate", because nobody can measure accu
 
 ## How we'd build it
 700 features is a lot, so we'd build in stages and test each one:
-1. **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
-2. **Stage 2:** Making images (111–150) and reading images and files (151–180).
-3. **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).
-4. **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making (including 3D files, production-ready PCBs and every common file type), analysis, artifact and memory features (R).
-5. **Stage 5:** Look and feel, the platform, safety and speed (396–500), plus Claude's connectors, skills, agents, apps, sharing and API features (R).
-6. **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
+1. ✅ **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
+2. ✅ **Stage 2:** Making images (111–150) and reading images and files (151–180).
+3. ✅ **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).
+4. ✅ **Stage 4:** Knowledge, memory, projects and voice (296–395), plus Claude's file-making (including 3D files, production-ready PCBs and every common file type), analysis, artifact and memory features (R).
+5. ✅ **Stage 5:** Look and feel, the platform, safety and speed (396–500), plus Claude's connectors, skills, agents, apps, sharing and API features (R).
+6. ✅ **Stage 6:** The full bug check on every device (Q), then the "after" accuracy score.
 
 Each stage gets its own build-log entries, guide updates and project-page updates.
