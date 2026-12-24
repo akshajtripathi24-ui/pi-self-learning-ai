@@ -2011,6 +2011,7 @@ class Chat:
         def show(extra=""):
             with self.lock:
                 entry["a"] = "🤖 **Working on:** %s\n\n%s%s" % (job, agentlib.show(steps), extra)
+        thoughts = []                                         # 💭 the one-line thoughts between steps (feature 618)
         for k, st in enumerate(steps):
             if self.stop_asked:
                 st["status"], st["note"] = "fail", "stopped"
@@ -2042,7 +2043,8 @@ class Chat:
                                   job, st["what"],
                                   ("\nUse ONLY these facts, and put the source number like [2] after facts from them:\n" + facts) if facts else "",
                                   ("\nExact results Python worked out (use them as they are): " + "; ".join(results)) if results else "",
-                                  ("\nWhat was written in an earlier step (build on it, don't repeat it):\n" + written[:1500]) if written else ""))
+                                  ("\nWhat was written in an earlier step (build on it, don't repeat it):\n" + written[:1500]) if written else "")) + (
+                                  ("\nYour notes from the steps so far: " + " ".join(thoughts[-3:])) if thoughts else "")
                     why, tries = "", 0
                     for tries in (1, 2):                     # ✅ step checker (feature 241): checked before the next step, one retry
                         with self.bot.llm.smart():
@@ -2068,6 +2070,22 @@ class Chat:
                         entry["made"] = {"id": info["id"], "name": info["name"], "kind": kind, "size": info["size"]}
                     st["note"] = name
                 st["status"] = "done"
+                if k < len(steps) - 1 and st["tool"] in ("RESEARCH", "MATH", "WRITE") and not self.stop_asked:
+                    # 💭 feature 618: a one-line thought between steps (what this result means for the next one), shown in the plan
+                    # and given to the next step
+                    got_ = (", ".join(x["title"] for x in sources[-3:]) if st["tool"] == "RESEARCH" else results[-1] if st["tool"] == "MATH" and results
+                            else written[-600:])
+                    try:
+                        thought = self.bot.llm.chat([{"role": "system", "content": "You're working through a plan for a student. In ONE short sentence "
+                                                                                  "(under 25 words), say what the result of this step means for the next step."},
+                                                     {"role": "user", "content": "Job: %s\nThis step: %s %s\nResult: %s\nNext step: %s %s" % (
+                                                         job, st["tool"], st["what"], got_[:600], steps[k + 1]["tool"], steps[k + 1]["what"])}],
+                                                    max_tokens=60, temperature=0.2).strip().split("\n")[0][:200]
+                    except Exception:
+                        thought = ""
+                    if thought:
+                        st["thought"] = thought
+                        thoughts.append(thought)
             except Exception as e:
                 st["status"], st["note"] = "fail", str(e)[:80]
         ok = all(st["status"] == "done" for st in steps)
@@ -2230,6 +2248,62 @@ class Chat:
             return say("🖼️ **Real photos of %s**, from Wikimedia Commons (free to use if you credit them):" % m.group(1),
                        photos=[{"id": g["id"], "title": g["title"], "artist": g["artist"], "license": g["license"], "page": g["page"]} for g in got],
                        sources=[{"title": "Commons: " + g["title"], "url": g["page"]} for g in got])
+        m = opensrc.CURRENCY_Q.search(q) or opensrc.DOLLAR_Q.search(q)      # 💱 currency (feature 264)
+        if m and re.search(r"\d", q):
+            g = m.groups()
+            amount, frm, to = (float(g[0].replace(",", "")), opensrc.CURRENCIES[g[1].lower()], opensrc.CURRENCIES[g[2].lower()]) if len(g) == 3 else \
+                              (float(g[0].replace(",", "")), "USD", opensrc.CURRENCIES[g[1].lower()])
+            if frm != to:
+                self._set("looking")
+                try:
+                    r = opensrc.currency(amount, frm, to)
+                except ValueError:
+                    return say("💱 The European Central Bank doesn't publish a rate between %s and %s, so I can't convert it exactly." % (
+                        opensrc.NAMES.get(frm, frm), opensrc.NAMES.get(to, to)), confidence="unsure", checked=None)
+                except Exception:
+                    return say("💱 I couldn't get today's exchange rate (the Pi may be offline), and rates change every day, so I won't guess.",
+                               confidence="unsure", checked=None)
+                return say("💱 **%s %s ≈ %s %s**\n\nRate: 1 %s = %.4f %s, from the European Central Bank, dated **%s**. Rates change every working day, "
+                           "and banks and shops add their own fees, so the amount you'd really get is a bit less." % (
+                               "{:,.2f}".format(amount).rstrip("0").rstrip("."), opensrc.NAMES.get(frm, frm), "{:,.2f}".format(r["result"]), opensrc.NAMES.get(to, to),
+                               frm, r["rate"], to, r["date"]), sources=[{"title": "European Central Bank rates (Frankfurter)", "url": "https://www.frankfurter.app/"}])
+        if re.search(r"\b(?:nasa|astronomy)\s+(?:picture|photo|image)\s+of\s+the\s+day\b|\bapod\b", q, re.I) and self.files:   # 🚀 (311)
+            self._set("looking")
+            try:
+                ap = opensrc.apod()
+                pic = self.files.add(chat.get("owner"), "nasa-apod.jpg", opensrc._http_bytes(ap["image"]), made=True)["id"] if ap.get("image") else None
+            except Exception:
+                return False
+            return say("🚀 **%s** (%s)\n\n%s\n\nCredit: %s. From NASA's Astronomy Picture of the Day." % (ap["title"], ap["date"], ap["text"][:900], ap["credit"]),
+                       graph=pic, sources=[{"title": "NASA APOD", "url": "https://apod.nasa.gov/apod/astropix.html"}])
+        if re.search(r"\b(?:who\s+is|who's|how\s+many\s+people\s+are|how\s+many\s+astronauts\s+are)\s+(?:in|on)\s+(?:space|the\s+(?:iss|space\s+station))\b", q, re.I):
+            self._set("looking")
+            try:
+                sp = opensrc.in_space()
+            except Exception:
+                return say("🚀 I couldn't check who's in space right now (the Pi may be offline), and it changes, so I won't guess.", confidence="unsure", checked=None)
+            crafts = {}
+            for name, craft in sp["people"]:
+                crafts.setdefault(craft, []).append(name)
+            return say("🚀 **%d people are in space right now:**\n\n%s\n\nFrom Open Notify (it updates when crews change)." % (
+                sp["number"], "\n".join("- **%s:** %s" % (c, ", ".join(n)) for c, n in crafts.items())),
+                       sources=[{"title": "Open Notify: people in space", "url": "http://open-notify.org/Open-Notify-API/People-In-Space/"}])
+        m = re.search(r"^\s*(?:show\s+(?:me\s+)?(.{2,60}?)\s+on\s+a\s+map|(?:a\s+)?map\s+of\s+(.{2,60}?)|where\s+is\s+(.{2,60}?)\s+on\s+(?:a|the)\s+map)\s*[?.!]?\s*$", q, re.I)
+        if m and self.files:                                    # 🗺️ map pins (feature 293): OpenStreetMap, no Google
+            place = next(g for g in m.groups() if g)
+            self._set("looking")
+            try:
+                got = opensrc.geocode(place)
+                if not got:
+                    return say("🗺️ OpenStreetMap couldn't find **%s**. Try the full name, like \"Paris, France\"." % place, confidence="unsure", checked=None)
+                lat, lon, full = got
+                png = opensrc.map_png(lat, lon, 12 if "," in full and full.count(",") >= 2 else 6, label=place.title())
+                pid = self.files.add(chat.get("owner"), "map.png", png, made=True)["id"]
+            except Exception:
+                return False
+            osm = "https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=12/%.5f/%.5f" % (lat, lon, lat, lon)
+            return say("🗺️ **%s**\n\n%s\n\nLatitude %.4f, longitude %.4f. [Open it on OpenStreetMap](%s) to zoom and look around." % (place.title(), full, lat, lon, osm),
+                       graph=pid, sources=[{"title": "OpenStreetMap", "url": osm}])
         m = self.BOOK.match(q)
         if m and (re.search(r"\bbook\b", q, re.I) or q.lower().startswith("who wrote")):
             self._set("looking")

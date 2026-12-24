@@ -85,8 +85,9 @@ def title_of(job):
 def show(steps):
     """The plan as a checklist (Markdown)."""
     mark = {"todo": "☐", "run": "⏳", "done": "✅", "fail": "⚠️"}
-    return "\n".join("%s %d. %s **%s**: %s%s" % (mark.get(s.get("status", "todo"), "☐"), i + 1, TOOLS[s["tool"]], s["tool"].title(), s["what"],
-                                                 (" (%s)" % s["note"]) if s.get("note") else "") for i, s in enumerate(steps))
+    return "\n".join("%s %d. %s **%s**: %s%s%s" % (mark.get(s.get("status", "todo"), "☐"), i + 1, TOOLS[s["tool"]], s["tool"].title(), s["what"],
+                                                   (" (%s)" % s["note"]) if s.get("note") else "",
+                                                   ("\n   💭 *%s*" % s["thought"]) if s.get("thought") else "") for i, s in enumerate(steps))
 
 
 REFUSAL = re.compile(r"\b(?:i\s+(?:can(?:'|’)?t|cannot|am\s+unable\s+to)|as\s+an\s+ai|i\s+don(?:'|’)?t\s+have\s+(?:access|the\s+newest))\b", re.I)

@@ -235,3 +235,93 @@ def book(query):
     return {"title": d["title"], "author": ", ".join(d.get("author_name", [])[:3]) or "unknown", "year": d.get("first_publish_year"),
             "pages": d.get("number_of_pages_median"), "subjects": d.get("subject", [])[:5], "editions": d.get("edition_count"),
             "url": "https://openlibrary.org" + d.get("key", "")}
+
+
+# ---------------------------------------------------------------- 💱 currency (feature 264): the European Central Bank's rates, via Frankfurter
+CURRENCIES = {"usd": "USD", "dollar": "USD", "dollars": "USD", "us dollars": "USD", "eur": "EUR", "euro": "EUR", "euros": "EUR", "gbp": "GBP",
+              "pound": "GBP", "pounds": "GBP", "jpy": "JPY", "yen": "JPY", "inr": "INR", "rupee": "INR", "rupees": "INR", "cad": "CAD",
+              "canadian dollars": "CAD", "aud": "AUD", "australian dollars": "AUD", "cny": "CNY", "yuan": "CNY", "chf": "CHF", "swiss francs": "CHF",
+              "mxn": "MXN", "pesos": "MXN", "mexican pesos": "MXN", "krw": "KRW", "won": "KRW", "brl": "BRL", "reais": "BRL", "sek": "SEK", "nzd": "NZD",
+              "sgd": "SGD", "hkd": "HKD", "zar": "ZAR", "rand": "ZAR", "try": "TRY", "lira": "TRY", "pln": "PLN", "zloty": "PLN"}
+NAMES = {"USD": "US dollars", "EUR": "euros", "GBP": "British pounds", "JPY": "Japanese yen", "INR": "Indian rupees", "CAD": "Canadian dollars",
+         "AUD": "Australian dollars", "CNY": "Chinese yuan", "CHF": "Swiss francs", "MXN": "Mexican pesos", "KRW": "South Korean won",
+         "BRL": "Brazilian reais", "SEK": "Swedish kronor", "NZD": "New Zealand dollars", "SGD": "Singapore dollars", "HKD": "Hong Kong dollars",
+         "ZAR": "South African rand", "TRY": "Turkish lira", "PLN": "Polish złoty"}
+_CUR = "|".join(sorted((re.escape(k) for k in CURRENCIES), key=len, reverse=True))
+DOLLAR_Q = re.compile(r"\$(\d[\d,]*(?:\.\d+)?)\s+(?:to|in|into)\s+(%s)\b" % _CUR, re.I)      # "$15 to pounds"
+CURRENCY_Q = re.compile(r"\b(?:convert|change|exchange|how\s+much\s+is|what\s+is|what's)?\s*\$?(\d[\d,]*(?:\.\d+)?)\s*(%s)\s+(?:to|in|into)\s+(%s)\b" % (_CUR, _CUR), re.I)
+
+
+def currency(amount, frm, to):
+    """{"amount", "result", "rate", "date", "from", "to"} using the newest daily rate (Frankfurter: free, no key)."""
+    r = _http_json("https://api.frankfurter.app/latest?" + urllib.parse.urlencode({"amount": amount, "from": frm, "to": to}))
+    if to not in (r.get("rates") or {}):
+        raise ValueError("no rate for %s → %s" % (frm, to))
+    res = float(r["rates"][to])
+    return {"amount": amount, "result": res, "rate": res / amount if amount else None, "date": r.get("date"), "from": frm, "to": to}
+
+
+# ---------------------------------------------------------------- 🚀 space data (feature 311): NASA's picture of the day, and who is in space
+def apod(key="DEMO_KEY"):
+    """NASA's Astronomy Picture of the Day: {"title", "date", "text", "image", "credit", "media"}."""
+    r = _http_json("https://api.nasa.gov/planetary/apod?" + urllib.parse.urlencode({"api_key": key, "thumbs": "true"}))
+    return {"title": r.get("title"), "date": r.get("date"), "text": r.get("explanation", ""), "media": r.get("media_type"),
+            "image": r.get("url") if r.get("media_type") == "image" else r.get("thumbnail_url"), "credit": (r.get("copyright") or "NASA").strip()}
+
+
+def in_space():
+    """Who's in space right now (Open Notify, the same service the Space Station Tracker uses)."""
+    r = _http_json("http://api.open-notify.org/astros.json")
+    people = [(p.get("name"), p.get("craft")) for p in r.get("people", [])]
+    return {"number": r.get("number", len(people)), "people": people}
+
+
+# ---------------------------------------------------------------- 🗺️ map pins (feature 293): OpenStreetMap, no Google
+def geocode(place):
+    """(lat, lon, full name) for a place, from OpenStreetMap's Nominatim (it asks for at most 1 search a second)."""
+    r = _http_json("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"q": place, "format": "jsonv2", "limit": 1}))
+    if not r:
+        return None
+    return float(r[0]["lat"]), float(r[0]["lon"]), r[0].get("display_name", place)
+
+
+def map_png(lat, lon, zoom=12, size=(640, 400), label=None):
+    """A map picture: OpenStreetMap tiles stitched together by Python, with a pin and the credit OpenStreetMap asks for."""
+    import io
+    import math as m
+    from PIL import Image, ImageDraw, ImageFont
+    n = 2 ** zoom
+    xt = (lon + 180) / 360 * n
+    yt = (1 - m.log(m.tan(m.radians(lat)) + 1 / m.cos(m.radians(lat))) / m.pi) / 2 * n
+    W, H = size
+    left, top = xt * 256 - W / 2, yt * 256 - H / 2
+    img = Image.new("RGB", (W, H), "#dfe6ee")
+    for tx in range(int(left // 256), int((left + W) // 256) + 1):
+        for ty in range(int(top // 256), int((top + H) // 256) + 1):
+            if not 0 <= ty < n:
+                continue
+            try:
+                tile = Image.open(io.BytesIO(_http_bytes("https://tile.openstreetmap.org/%d/%d/%d.png" % (zoom, tx % n, ty)))).convert("RGB")
+            except Exception:
+                continue
+            img.paste(tile, (int(tx * 256 - left), int(ty * 256 - top)))
+    d = ImageDraw.Draw(img)
+    cx, cy = W // 2, H // 2
+    d.ellipse([cx - 11, cy - 34, cx + 11, cy - 12], fill="#dc2626", outline="white", width=2)
+    d.polygon([(cx - 8, cy - 18), (cx + 8, cy - 18), (cx, cy)], fill="#dc2626")
+    d.ellipse([cx - 4, cy - 27, cx + 4, cy - 19], fill="white")
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
+    except OSError:
+        font = ImageFont.load_default()
+    credit = "© OpenStreetMap contributors"
+    tw = d.textlength(credit, font=font)
+    d.rectangle([W - tw - 10, H - 20, W, H], fill=(255, 255, 255))
+    d.text((W - tw - 5, H - 17), credit, fill="#333", font=font)
+    if label:
+        lw = d.textlength(label[:40], font=font)
+        d.rectangle([cx - lw / 2 - 6, cy + 4, cx + lw / 2 + 6, cy + 22], fill=(255, 255, 255))
+        d.text((cx - lw / 2, cy + 6), label[:40], fill="#111", font=font)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
