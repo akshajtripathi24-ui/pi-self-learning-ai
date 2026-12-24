@@ -87,3 +87,42 @@ Why does my code give this error?   (a screenshot)
 **Set it up:** the vision part is an extra file for the model (about 0.7 GB). `bash setup-llamacpp.sh 2b` (or `4b`) and `bash setup-two-models.sh` download it now. Without it, Pi AI says it can't see pictures yet.
 
 **Speed** on the 4-core test computer with the 2B: 5 to 20 seconds per picture question.
+
+## More picture tools (build log #126)
+Everything here was tested with the real picture AI (SD-Turbo, through stable-diffusion.cpp).
+
+**While making a picture:**
+- **👀 A live preview** while it draws: a rough picture after each step (with Better and Best).
+- **Leave out:** things you don't want, like "text, people, blur".
+- **🎲 4 versions** of the same idea, each with a different seed, to pick from.
+- **🌙 Make it tonight:** it waits until after 10 pm. Other pictures can go ahead of it.
+- **🎨 Colours:** pick up to 3. Python turns them into colour names ("red, yellow"), because the picture AI doesn't understand colour codes.
+- **💾 Presets:** save a style, shape, "leave out" words, colours and extra words as "My channel style". Presets are kept with your account.
+
+**Starting from a picture:**
+- **📷 A photo:** it keeps the shapes and changes it to match your words.
+- **✏️ A sketch:** draw on the sketch pad with a finger or the mouse. The "how much to change it" slider goes to 85%, because a bare sketch needs a big change to become a picture. At 60% it came back as just a tidier line drawing.
+- **🔁 Remix:** change one thing ("make it blue"). It starts from your picture, so the rest stays about the same.
+
+**Checking the picture:**
+- **👁️ Does it show what you asked?** The vision AI describes the finished picture, and Python checks the main words you asked for are in its description. If none are, it draws once more with a new seed, then shows what it saw either way. It catches pictures that are clearly wrong, not small mistakes.
+
+**🖌️ Exact changes in the gallery** (made by Python, not the picture AI):
+- **⬆️ Bigger:** 2×, a careful resize with a little sharpening. It isn't an AI upscaler, so it can't add detail.
+- **🔤 Text:** your words drawn exactly as typed, with an outline. Picture AIs spell badly, so text always goes on afterwards.
+- **🖼️ Thumbnail:** 1280 × 720, with your big words on the left over a dark fade.
+- **✂️ Cut out a plain background**, and **🔷 icons** (512 × 512, see-through). These only work on pictures with a plain background ("on a white background"). They can't cut a person out of a busy photo.
+- Edited pictures get the "AI-made" label back if a crop removed it.
+
+**The gallery:**
+- **⭐ Favourites** and **📁 folders**, with filters.
+- **🔗 Share** a picture on your home network.
+- **👤 Use as my profile picture.**
+
+**🎨 A picture of an answer:** the 🎨 button under any answer turns the answer into a picture description and draws it.
+
+**📷 Photos in the chat:**
+- **🌿 "What kind of plant (bug, rock…) is this?"** gives a guess, 2 other possibilities and how to tell them apart. It never says something is safe to eat or touch.
+- **🆚 Two pictures:** "what's different?"
+- **🔢 "How many…"** gives an estimate (in testing it said 2 plants where there were about 3).
+- **🔌 Breadboard photos:** it names the parts and points out anything that looks wrong. It says to check resistor colours and pin numbers yourself.

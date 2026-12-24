@@ -166,6 +166,7 @@ class Images:
         self.hot = False
         self.speed = None                                 # seconds per step, measured, for the time estimate
         self.helper = None                                # turns "a cool robot" into a detailed description (set by the server)
+        self.describer = None                             # describes a picture with the vision model (set by the server)
 
     # ---------------------------------------------------------------- is it installed?
     def engine(self):
@@ -191,14 +192,30 @@ class Images:
         return True, ""
 
     # ---------------------------------------------------------------- asking for a picture
-    def add(self, owner, prompt, style="none", size="square", quality="better", seed=None, original=None, chat=None, improve=False):
+    def add(self, owner, prompt, style="none", size="square", quality="better", seed=None, original=None, chat=None, improve=False,
+            negative="", init=None, strength=0.6, group=None, night=False, palette=None, kind=None):
+        """negative: things to leave out (feature 117). init: a picture to start from (PNG bytes): a remix, a photo or a sketch
+        (features 120, 123, 124), with strength 0 (keep it) to 1 (ignore it). night: wait until 10 pm (feature 136).
+        palette: colours as hex codes (feature 144). group: the 4 variations of one prompt (feature 119)."""
         prompt = " ".join(str(prompt).split())[:400]
+        negative = " ".join(str(negative or "").split())[:200]
+        if palette:
+            import picedit
+            prompt = (prompt + picedit.palette_words([str(x) for x in palette]))[:450]
         if len(prompt) < 3:
             raise ValueError("Describe the picture first.")
         style = style if style in STYLES else "none"
         size = size if size in SIZES else "square"
         quality = quality if quality in QUALITY else "better"
         why = blocked(prompt, style) or (blocked(original, style) if original else None)
+        if init is not None:
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(init)).convert("RGB")
+                if im.width * im.height > 40_000_000:
+                    raise ValueError
+            except Exception:
+                raise ValueError("That starting picture couldn't be read. Use a PNG or JPG.")
         if why:
             raise ValueError(why)
         ok, why = self.ready()
@@ -206,14 +223,16 @@ class Images:
             raise ValueError(why)
         with self.lock:
             waiting = sum(1 for j in self.queue if j["owner"] == owner)
-            if waiting >= 3:
-                raise ValueError("You already have 3 pictures waiting. Wait for one to finish first.")
-            if len(self.queue) >= MAX_QUEUE:
+            if waiting >= (8 if group else 3):
+                raise ValueError("You already have %d pictures waiting. Wait for one to finish first." % waiting)
+            if len(self.queue) >= MAX_QUEUE + (4 if group or night else 0):
                 raise ValueError("The picture queue is full. Try again in a few minutes.")
             job = {"id": secrets.token_hex(8), "owner": owner, "prompt": prompt, "asked": original or prompt, "style": style,
                    "size": size, "quality": quality, "steps": QUALITY[quality],
                    "seed": int(seed) if str(seed or "").isdigit() else random.randrange(1, 2 ** 31),
-                   "status": "waiting", "step": 0, "time": time.time(), "chat": chat, "improve": improve}
+                   "status": "waiting", "step": 0, "time": time.time(), "chat": chat, "improve": improve, "negative": negative,
+                   "init": init, "strength": max(0.1, min(0.95, float(strength or 0.6))), "group": group, "night": bool(night), "kind": kind,
+                   "from_picture": init is not None}
             self.queue.append(job)
             self.jobs[job["id"]] = job
             if len(self.jobs) > 200:
@@ -225,7 +244,9 @@ class Images:
     def public(self, job):
         """What the web page sees (with a time estimate)."""
         j = {k: job.get(k) for k in ("id", "prompt", "asked", "style", "size", "quality", "steps", "seed", "status", "step", "error", "time",
-                                      "seconds", "adult", "paused_for")}
+                                      "seconds", "adult", "paused_for", "negative", "group", "night", "kind", "check")}
+        j["from_picture"] = bool(job.get("from_picture"))
+        j["preview"] = bool(job.get("preview_at"))
         w, h = SIZES[job["size"]]
         per = self.speed or 40.0
         left = (job["steps"] - job["step"]) * per + 25 * (w * h / 512 / 512)      # (+ reading the words and decoding)
@@ -264,7 +285,8 @@ class Images:
         return d
 
     def save(self, owner, job, png):
-        info = {k: job[k] for k in ("id", "prompt", "asked", "style", "size", "quality", "steps", "seed", "time", "seconds")}
+        info = {k: job.get(k) for k in ("id", "prompt", "asked", "style", "size", "quality", "steps", "seed", "time", "seconds", "negative", "group", "kind", "check")}
+        info["from_picture"] = bool(job.get("from_picture"))
         if owner.startswith("guest-") or owner not in self.keys:
             with self.lock:
                 self.memory.setdefault(owner, {})[job["id"]] = (info, png)
@@ -346,12 +368,27 @@ class Images:
         w, h = SIZES[job["size"]]
         out = os.path.join(self.folder, "drawing-%s.png" % job["id"])
         cmd = [self.engine(), "-m", self.model(), "-p", job["prompt"] + STYLES[job["style"]],
-               "-n", "blurry, low quality, distorted, text, watermark, nsfw, nude",
+               "-n", "blurry, low quality, distorted, text, watermark, nsfw, nude" + (", " + job["negative"] if job.get("negative") else ""),
                "--steps", str(job["steps"]), "--cfg-scale", "1.0", "-W", str(w), "-H", str(h),
                "--seed", str(job["seed"]), "-o", out, "-t", str(max(1, (os.cpu_count() or 4) - 1))]
         taesd = os.path.join(SD_DIR, "taesd.safetensors")
         if job["quality"] != "best" and os.path.exists(taesd):   # the tiny decoder: 5 s instead of 43 s, almost the same picture
             cmd += ["--taesd", taesd]
+        init_path = None
+        if job.get("init") is not None:                        # 🔁 start from a picture: fitted to the size first
+            from PIL import Image, ImageOps
+            init_path = os.path.join(self.folder, "init-%s.png" % job["id"])
+            ImageOps.fit(Image.open(io.BytesIO(job["init"])).convert("RGB"), (w, h), Image.LANCZOS).save(init_path)
+            cmd += ["-i", init_path, "--strength", "%.2f" % job["strength"]]
+            if job["steps"] < 4:
+                cmd[cmd.index("--steps") + 1] = "4"            # (starting from a picture skips some steps, so it needs a few more)
+                job["steps"] = 4
+        prev = os.path.join(self.folder, "preview-%s.png" % job["id"])
+        if os.path.exists(taesd) and job["steps"] > 1:          # 👀 a rough preview after each step (feature 113)
+            cmd += ["--preview", "tae", "--preview-path", prev, "--preview-interval", "1"]
+            if "--taesd" not in cmd:
+                cmd += ["--taesd", taesd, "--taesd-preview-only"]
+        job["preview_path"] = prev
         job["status"], job["running"], job["started"] = "drawing", True, time.time()
         t0 = time.time()
         last_step = t0
@@ -364,6 +401,8 @@ class Images:
             for part in line.replace("\r", "\n").split("\n"):
                 log.append(part)
                 m = re.search(r"\|\s*(\d+)/(\d+)\s*-", part) or re.search(r"\bstep\s+(\d+)\s*/\s*(\d+)", part, re.I)
+                if os.path.exists(prev):
+                    job["preview_at"] = os.path.getmtime(prev)
                 if m and int(m.group(2)) == job["steps"]:
                     k = int(m.group(1))
                     if k > job["step"]:
@@ -375,6 +414,10 @@ class Images:
         code = self.proc.wait()
         job["running"] = False
         self.proc = None
+        for p_ in (init_path, prev):
+            if p_ and os.path.exists(p_):
+                os.remove(p_)
+        job["preview_at"] = None
         if job["status"] == "cancelled":
             return None
         if code != 0 or not os.path.exists(out):
@@ -384,6 +427,71 @@ class Images:
         os.remove(out)
         job["seconds"] = round(time.time() - t0)
         return png
+
+    MATCH_STOP = set("a an the of in on with and or at by for to from is are very small big little cute cool beautiful realistic detailed "
+                     "picture photo image drawing style colour color palette background bright dark light sunset sunny scene "
+                     "high quality sharp focus natural lighting how what why when where who does did can answer question short long make "
+                     "draw show showing illustration soft glowing vibrant clear each".split())
+
+    def match_check(self, job, png):
+        """The vision model describes the picture, and Python checks the main things asked for are in the description."""
+        try:
+            said = (self.describer(png) or "").lower()
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Picture check didn't work:", repr(e)[:200], flush=True)
+            return None
+        if not said:
+            return None
+        asked = job["prompt"] if job.get("kind") == "answer" else (job.get("asked") or job["prompt"])   # (a picture of an answer: check the description)
+        want = [w for w in re.findall(r"[a-z]{3,}", asked.lower()) if w not in self.MATCH_STOP][:6]
+        stem = lambda w: re.sub(r"(?:es|s)$", "", w)
+        found = [w for w in want if stem(w) in said]
+        ok = not want or len(found) >= max(1, len(want) // 4)          # (it catches pictures that are clearly wrong, not small misses)
+        return {"ok": ok, "said": said[:300], "found": found, "missing": [w for w in want if w not in found]}
+
+    def preview(self, owner, job_id):
+        job = self.jobs.get(job_id)
+        if not job or job["owner"] != owner or not job.get("preview_at"):
+            return None
+        try:
+            with open(job["preview_path"], "rb") as f:
+                return f.read()
+        except OSError:
+            return None
+
+    def set_meta(self, owner, pid, fav=None, folder=None):
+        """⭐ favourites and 📁 folders in the gallery (feature 132)."""
+        if not re.fullmatch(r"[0-9a-f]{16}", pid or ""):
+            return False
+        if owner in self.memory and pid in self.memory[owner]:
+            info, png = self.memory[owner][pid]
+        elif owner in self.keys:
+            path = os.path.join(self.folder, owner, pid + ".json")
+            if not os.path.exists(path):
+                return False
+            with open(path) as f:
+                info = json.loads(unlock(self.keys[owner], base64.b64decode(json.load(f)["blob"]), pid + "/info"))
+        else:
+            return False
+        if fav is not None:
+            info["fav"] = bool(fav)
+        if folder is not None:
+            info["folder"] = " ".join(str(folder).split())[:30] or None
+        if owner in self.memory and pid in self.memory[owner]:
+            self.memory[owner][pid] = (info, png)
+        else:
+            with open(path, "w") as f:
+                json.dump({"blob": base64.b64encode(lock(self.keys[owner], json.dumps(info).encode(), pid + "/info")).decode()}, f)
+        return True
+
+    def keep(self, owner, png, prompt, kind):
+        """A picture made from another one (bigger, with text, an icon…), saved in the gallery like a new picture."""
+        job = {"id": secrets.token_hex(8), "prompt": prompt, "asked": prompt, "style": "none", "size": "square", "quality": "better", "steps": 0,
+               "seed": 0, "time": time.time(), "seconds": 0, "kind": kind}
+        if kind in ("bigger", "text", "thumbnail"):          # (cropping or resizing can lose the "AI-made" label: it goes back on)
+            png = stamp(png)
+        self.save(owner, job, png)
+        return job["id"]
 
     def _pauser(self, proc, job):
         """Freezes the engine (SIGSTOP) while someone chats or the Pi is hot, then lets it carry on (SIGCONT)."""
@@ -403,7 +511,8 @@ class Images:
     def run(self):
         while True:
             with self.lock:
-                job = self.queue[0] if self.queue else None
+                day = 7 <= time.localtime().tm_hour < 22
+                job = next((j for j in self.queue if not (j.get("night") and day)), None)   # 🌙 night jobs wait until 10 pm
             if not job:
                 time.sleep(1)
                 continue
@@ -426,12 +535,24 @@ class Images:
                     if chance >= 0.5:                      # never saved, never shown
                         job["status"], job["error"] = "blocked", "The picture checker found it wasn't OK to show, so it was deleted."
                     else:
+                        if self.describer and job.get("init") is None:       # 👁️ does it show what was asked? (feature 142)
+                            job["status"] = "checking what it shows"
+                            check = self.match_check(job, png)
+                            if check and not check["ok"] and not job.get("retried"):
+                                job["retried"], job["seed"], job["step"] = True, random.randrange(1, 2 ** 31), 0
+                                job["first_check"] = check
+                                png2 = self.draw(job)
+                                if png2 is not None and self.checker.adult_chance(png2) < 0.5:
+                                    png = png2
+                                    check = self.match_check(job, png) or check
+                                    check["retried"] = True
+                            job["check"] = check
                         self.save(job["owner"], job, stamp(png))
                         job["status"] = "done"
             except Exception as e:
                 job["status"], job["error"] = "error", str(e)[:300]
             finally:
                 job["running"] = False
+                job["init"] = None                                # (the starting picture isn't kept in memory)
                 with self.lock:
-                    if self.queue and self.queue[0] is job:
-                        self.queue.popleft()
+                    self.queue = deque(x for x in self.queue if x is not job)

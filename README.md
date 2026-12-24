@@ -124,6 +124,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `articles.py` | Whole Wikipedia articles: summaries and "tell me more" |
 | `claims.py` | Each sentence of an answer checked against the sources, and rounded numbers |
 | `filetools.py` | The quote finder and the table extractor (exact, no AI) |
+| `picedit.py` | Exact picture changes: bigger, text, thumbnails, cut-outs, icons, colour names |
 | `safety.py` | Kid-safe mode |
 | `creators.py` | Makers the AI writes and Python checks: quizzes, flashcards, mind maps, flowcharts, lesson plans, scripts, estimates, comparisons |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |

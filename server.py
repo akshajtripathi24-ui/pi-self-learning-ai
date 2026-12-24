@@ -15,6 +15,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import glob
 import json
+import base64
 import collections
 import urllib.request
 import traceback
@@ -128,6 +129,7 @@ class Lab:
         self.apikeys = apikeys.Keys(DATA)                                                    # the local API
         self.chat.files = self.files
         self.images.helper = self.improve_prompt
+        self.images.describer = self.describe_picture
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -353,8 +355,24 @@ class Lab:
             raise RuntimeError(r.stderr.decode("utf-8", "ignore").strip().splitlines()[-1][:200] if r.stderr else "the voice program stopped")
         return r.stdout.decode("utf-8", "ignore").strip()
 
+    def describe_picture(self, png):
+        """👁️ The vision model says what's in a finished picture (only if the model can see)."""
+        if not getattr(self.bot.llm, "backend", None):        # (right after starting, it doesn't know yet which AI server is running)
+            self.bot.llm.check()
+        if not self.chat.can_see():
+            return None
+        import chat as chatlib
+        url = chatlib.small_picture(png, "image/png")
+        if not url:
+            return None
+        with self.bot.llm.smart():
+            return self.bot.llm.chat([{"role": "user", "content": [{"type": "text", "text": "List the main things in this picture in one short sentence."},
+                                                                   {"type": "image_url", "image_url": {"url": url}}]}], max_tokens=60, temperature=0)
+
     def improve_prompt(self, idea):
         """Feature 116: a short idea ("a cool robot") becomes a detailed picture description, in under 40 words."""
+        if not getattr(self.bot.llm, "backend", None):        # (right after starting it didn't know which AI server runs, so this failed)
+            self.bot.llm.check()
         try:
             out = self.bot.llm.ask(images.HELPER.format(idea=idea), max_tokens=70, temperature=0.7)
         except Exception:
@@ -845,12 +863,12 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/image":                   # one picture (only your own)
                     q = parse_qs(urlparse(self.path).query)
                     pid = q.get("id", [""])[0]
-                    png = lab.images.picture(me, pid)
+                    png = lab.images.preview(me, q["preview"][0]) if q.get("preview") else lab.images.picture(me, pid)   # 👀 a preview while it draws
                     if png is None:
                         return self._send(404, {"error": "That picture isn't here."})
                     self.send_response(200)
                     self.send_header("Content-Type", "image/png")
-                    self.send_header("Cache-Control", "private, max-age=86400")
+                    self.send_header("Cache-Control", "no-store" if q.get("preview") else "private, max-age=86400")
                     if q.get("download"):
                         self.send_header("Content-Disposition", 'attachment; filename="pi-ai-%s.png"' % pid)
                     self.send_header("Content-Length", str(len(png)))
@@ -1160,9 +1178,76 @@ class Handler(BaseHTTPRequestHandler):
                     return self._need_login()
                 me = s["aid"]
                 try:
+                    init = None
+                    if body.get("init"):                        # a picture to start from: a data: URL (a photo or a sketch), or a gallery picture
+                        src = str(body["init"])
+                        if src.startswith("data:image/"):
+                            init = base64.b64decode(src.split(",", 1)[1][:8_000_000])
+                        else:
+                            init = lab.images.picture(me, src)
+                            if init is None:
+                                raise ValueError("That picture isn't in your gallery.")
                     if path == "/api/images/make":
-                        return self._send(200, lab.images.add(me, body.get("prompt", ""), body.get("style", "none"), body.get("size", "square"),
-                                                               body.get("quality", "better"), body.get("seed"), improve=bool(body.get("improve"))))
+                        n = 4 if body.get("variations") else 1     # 🎲 4 versions with different seeds (feature 119)
+                        group = secrets.token_hex(4) if n > 1 else None
+                        jobs = [lab.images.add(me, body.get("prompt", ""), body.get("style", "none"), body.get("size", "square"),
+                                               body.get("quality", "better"), None if n > 1 else body.get("seed"), improve=bool(body.get("improve")) and k == 0,
+                                               negative=body.get("negative", ""), init=init, strength=body.get("strength", 0.6), group=group,
+                                               night=bool(body.get("night")), palette=body.get("palette") if isinstance(body.get("palette"), list) else None,
+                                               kind=str(body.get("kind"))[:20] if body.get("kind") else None) for k in range(n)]
+                        return self._send(200, jobs[0] if n == 1 else {"group": group, "jobs": jobs})
+                    if path == "/api/images/fromanswer":         # 🎨 a picture of an answer (feature 147)
+                        with lab.chat.lock:
+                            c = lab.chat._mine(me, str(body.get("chat", "")))
+                            m = next((m for m in (c["messages"] if c else []) if abs(m.get("time", 0) - float(body.get("time", 0))) < 1e-3), None)
+                            a_ = m["answers"][int(body.get("index", 0))] if m and 0 <= int(body.get("index", 0)) < len(m["answers"]) else None
+                        if not a_ or not a_.get("a"):
+                            raise ValueError("That answer isn't there any more.")
+                        text_ = re.sub(r"```.*?```|[*#`>|]", " ", a_["a"], flags=re.S)
+                        idea = lab.improve_prompt("a clear, friendly illustration explaining this: " + " ".join(text_.split())[:500]) or " ".join(text_.split())[:200]
+                        return self._send(200, lab.images.add(me, idea, "cartoon", "wide", "better", None, original="Picture of the answer to: " + (m.get("fixed") or m["you"])[:150],
+                                                              kind="answer"))
+                    if path == "/api/images/meta":               # ⭐ favourite / 📁 folder
+                        return self._send(200, {"ok": lab.images.set_meta(me, str(body.get("id", "")), body.get("fav"), body.get("folder"))})
+                    if path == "/api/images/edit":               # 🖌️ bigger, text, thumbnail, cut-out, icon: exact, by Python
+                        import picedit
+                        src = lab.images.picture(me, str(body.get("id", "")))
+                        if src is None:
+                            raise ValueError("That picture isn't in your gallery.")
+                        op, text = str(body.get("op", "")), " ".join(str(body.get("text", "")).split())[:80]
+                        if op in ("text", "thumbnail") and not text:
+                            raise ValueError("Type the words first.")
+                        if op == "bigger":
+                            out, note = picedit.bigger(src), "2× bigger (a careful resize, not an AI upscale)"
+                        elif op == "text":
+                            out, note = picedit.add_text(src, text, str(body.get("where", "bottom"))), "with the text \"%s\"" % text
+                        elif op == "thumbnail":
+                            out, note = picedit.thumbnail(src, text), "as a 1280 × 720 thumbnail"
+                        elif op == "cutout":
+                            out, share = picedit.remove_background(src)
+                            note = "background removed (%d%% of it)" % round(share * 100)
+                            if share < 0.05:
+                                raise ValueError("I couldn't find a plain background to remove. This works best on pictures with a plain background.")
+                        elif op == "icon":
+                            out, small, share = picedit.icon(src)
+                            if share < 0.05:
+                                raise ValueError("An icon needs a picture with a plain background (try asking for one \"on a white background\").")
+                            note = "as a 512 × 512 icon with a see-through background"
+                        else:
+                            raise ValueError("Unknown change.")
+                        pid = lab.images.keep(me, out, "%s (%s)" % (str(body.get("prompt") or "picture")[:80], note), op)
+                        return self._send(200, {"id": pid, "note": note})
+                    if path == "/api/images/share":              # 🔗 one picture, on your home network
+                        src = lab.images.picture(me, str(body.get("id", "")))
+                        if src is None:
+                            raise ValueError("That picture isn't in your gallery.")
+                        html_ = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A picture '
+                                 'from Pi AI</title><style>body{margin:0;background:#111;display:grid;place-items:center;min-height:100vh}img{max-width:100%%;max-height:100vh}'
+                                 '</style></head><body><img alt="A picture made with Pi AI" src="data:image/png;base64,%s"></body></html>' % base64.b64encode(src).decode())
+                        tok = lab.chat.share_artifact(me, html_, "A picture from Pi AI")
+                        if not tok:
+                            raise ValueError("That picture is too big to share.")
+                        return self._send(200, {"path": "/share/" + tok})
                     if path == "/api/images/cancel":
                         return self._send(200, {"ok": lab.images.cancel(me, str(body.get("id", "")))})
                     if path == "/api/images/delete":
@@ -1341,7 +1426,7 @@ class Handler(BaseHTTPRequestHandler):
                 if act == "list":
                     return self._send(200, lab.chat.memory_of(me))
                 if act not in ("add", "delete", "clear", "toggle", "expire", "level", "goal_add", "goal_done", "goal_delete", "goal_checkin",
-                               "history_clear", "history_delete"):
+                               "history_clear", "history_delete", "picstyle_add", "picstyle_delete"):
                     return self._send(400, {"error": "Unknown memory action."})
                 return self._send(200, lab.chat.memory_action(me, act, body.get("arg")))
             if path == "/api/connectors":

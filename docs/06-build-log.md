@@ -1637,3 +1637,58 @@ For a long document, each page is shortened evenly to fit the Pi's AI, and the a
   - Ctrl + J answered "6 × 7 = 42".
   - A fresh quiz saved its score (2/3).
   - Sharing text to Pi AI filled the message box.
+
+### 126. Big batch: 25 picture features (Stage 2, with the real picture AI)
+The picture AI (SD-Turbo with stable-diffusion.cpp) was finally built and downloaded on my test computer, so this round is all pictures, tested for real. A 512 × 512 picture took 18 s on Fast (1 step) and 46 s on Better (2 steps), on 3 of 4 cores.
+
+**New** (in [12-images-and-files.md](12-images-and-files.md)):
+- **While making a picture:**
+  - a live preview while it draws
+  - "leave out" words
+  - 4 versions to pick from
+  - night-only pictures
+  - colour palettes
+  - saved style presets
+- **Starting from a picture:** a photo, a sketch pad, or a remix of one of yours.
+- **Checking:** the vision AI checks the picture shows what you asked.
+- **Exact changes by Python:**
+  - bigger
+  - text on pictures
+  - YouTube thumbnails
+  - cutting out plain backgrounds
+  - icons
+- **The gallery:** favourites and folders, share links, and using a picture as your profile picture.
+- **From the chat:**
+  - a picture of any answer
+  - photo guesses (plants, bugs, rocks)
+  - comparing two pictures
+  - counting
+  - a breadboard circuit helper
+- **Also ticked** (they already worked): seeds, and the Tall and Wide shapes for Shorts and thumbnails.
+
+**Problems found while testing (all fixed):**
+1. **An older bug: "✨ Improve my description" quietly didn't work right after the Pi started.** Until someone chatted, the AI connection didn't know llama.cpp was running and asked Ollama's address instead ("connection refused"). The new picture check found it. Both now find the AI server first.
+2. **A sketch came back as just a tidier sketch** at the usual 60% change: no colours, no "cozy house". Tested 80% and 90%: 90% made a real picture that still followed the sketch's layout. Drawing on the pad now sets 85%. Photos and remixes stay at 60%.
+3. **Edited pictures lost the "AI-made" label** (the thumbnail crop cut it off). It's added back to bigger, text and thumbnail pictures.
+4. **Sharing a picture crashed**, because the share size limit (400 KB) was smaller than a picture. Now 4 MB, with a clear message if it's still too big.
+5. **The icon maker went ahead on a busy picture** with nothing to cut out. It now says it needs a plain background, like "cut out" does.
+6. **"A picture of this answer" was checked against the question**, so "answer", "how", "does" and "short" all counted as missing, and it drew the picture twice for nothing. It's checked against the picture description now, and question words are ignored.
+7. **The match check was too strict for abstract descriptions.** It now only redraws when the picture shows almost none of what was asked.
+
+**Honest notes:**
+- SD-Turbo is small and fast, so it struggles with ideas like "sunlight refracting in raindrops". It drew abstract swirls twice, and the check said so ("it didn't see: raindrop, sunlight").
+- "Bigger" is a careful resize, not an AI upscaler.
+- The background cutter only works on plain backgrounds.
+- The count from a photo said 2 plants where there were about 3; it's labelled as an estimate.
+- Still not done: chat title pictures, and practising picture prompts at night.
+
+**Tested:**
+- **Pictures:**
+  - A red robot watering plants (the vision AI saw "a red robotic arm watering a potted plant": 4 of 4 words).
+  - Remixed blue, keeping the layout.
+  - 4 versions of an owl (18 to 22 s each).
+  - A night picture waited in the daytime while another went ahead.
+  - A palette became "colour palette of red, yellow".
+- **Edits:** bigger, text, a thumbnail and an icon all made new gallery pictures. Cut-out refused a busy picture.
+- **Phone and computer:** a sketch drawn with the mouse became a picture, a preset was saved, favourites and folders filtered, and the profile picture changed. No errors and no sideways scrolling.
+- **Vision in the chat:** a plant guess with 2 other possibilities, and a count marked as an estimate.

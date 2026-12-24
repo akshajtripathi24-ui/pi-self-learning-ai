@@ -344,6 +344,31 @@ MISTAKE_NOTE = ("\nThe student says your last answer is wrong. Your last answer 
                 "Don't just agree to be nice, and apologize at most once.")
 FLATTERY = re.compile(r"^\s*(?:(?:what\s+an?\s+|that'?s\s+an?\s+|such\s+an?\s+)?(?:great|excellent|good|fantastic|wonderful|awesome|amazing|interesting|fascinating|"
                       r"brilliant|lovely|super)\s+(?:question|idea|thinking|point|one)\s*[!.,]+\s*)+", re.I)
+VISION_NOTES = {
+    "guess": ("\nThey want to know what living thing or rock this is. Give your best guess and say clearly it's a guess, then 2 other "
+              "things it could be, and what would tell them apart. Never say a plant, mushroom, berry or animal is safe to eat or touch."),
+    "compare": "\nThere are two pictures. List what's different between them first (one short line each), then what's the same.",
+    "count": ("\nCount the things they asked about carefully, one by one. Give the number as an estimate ('about 12'), and say if some are "
+              "hidden or hard to tell apart."),
+    "circuit": ("\nIt's a photo of an electronics circuit. Name the parts you can see (board, breadboard, LEDs, resistors, wires, sensors…) "
+                "and roughly where they are. Point out anything that looks wrong, like an LED without a resistor or a wire in the wrong "
+                "row. Say that resistor colour bands and pin numbers are hard to read in photos, so they should check those."),
+}
+
+
+def vision_kind(q, n_pics):
+    if n_pics >= 2 and re.search(r"\b(?:differen\w*|compare|what\s+changed|spot\s+the|same|which\s+(?:one|is)\s+better)\b", q, re.I):
+        return "compare"
+    if re.search(r"\b(?:how\s+many|count)\b", q, re.I):
+        return "count"
+    if re.search(r"\b(?:breadboard|circuit|wiring|wired|arduino|esp32|resistor|led|jumper|soldering|pcb)\b", q, re.I):
+        return "circuit"
+    if re.search(r"\b(?:plant|flower|tree|leaf|mushroom|fungus|rock|stone|mineral|crystal|bug|insect|spider|beetle|butterfly|bird|snake|"
+                 r"what\s+(?:kind|type|species)\s+of|what\s+is\s+this\s+(?:animal|creature))\b", q, re.I):
+        return "guess"
+    return None
+
+
 SHOW_WORK = re.compile(r"\b(?:show\s+(?:your|the|all)\s+(?:work|working|steps)|step\s+by\s+step|explain\s+(?:each|every)\s+step|work\s+it\s+out)\b", re.I)
 REWRITE = {"grammar": "Fix only the spelling, grammar and punctuation (including 'me and him went' → 'he and I went'). Keep the writer's own words, voice and meaning.",
            "formal": "Make it formal and polite, as if for a teacher or a company. Keep the meaning.",
@@ -963,6 +988,18 @@ class Chat:
                         elif action == "goal_checkin":
                             g["checkins"] = (g["checkins"] + [{"time": time.time(), "note": " ".join(str(arg.get("note", "")).split())[:200]}])[-30:]
                 mem["goals"] = [g for g in mem.get("goals", []) if not (action == "goal_delete" and g["id"] == gid)]
+            elif action == "picstyle_add" and isinstance(arg, dict):   # 🎨 picture style presets (feature 143)
+                ps = mem.setdefault("picstyles", [])
+                pal = arg.get("palette")
+                ps.append({"name": " ".join(str(arg.get("name", "")).split())[:40] or "Preset", "style": str(arg.get("style", "none"))[:20],
+                           "size": str(arg.get("size", "square"))[:10], "negative": str(arg.get("negative", ""))[:200], "extra": str(arg.get("extra", ""))[:120],
+                           "palette": [str(c)[:7] for c in pal][:3] if isinstance(pal, list) else None})
+                mem["picstyles"] = ps[-20:]
+            elif action == "picstyle_delete":
+                try:
+                    mem.get("picstyles", []).pop(int(arg))
+                except (TypeError, ValueError, IndexError):
+                    pass
             elif action == "history_clear":                    # 🔎 your search history (feature 323)
                 mem["searches"] = []
             elif action == "history_delete":
@@ -1073,7 +1110,7 @@ class Chat:
 
     def share_artifact(self, owner, html_, title):
         """🔗 Feature 375: a copy of one artifact at a link that only opens on your home network."""
-        if not html_ or len(html_) > 400000:
+        if not html_ or len(html_) > 4_000_000:                # (a shared picture is about 0.5 MB)
             return None
         tok = "a" + secrets.token_urlsafe(12)
         with open(os.path.join(self._share_dir(), tok + ".json"), "w") as f:
@@ -3455,6 +3492,7 @@ class Chat:
                 system += skillslib.note(used_skills)
                 docs = [f for f in attached if f["kind"] != "image"]
                 pics = [f for f in attached if f["kind"] == "image"]
+                vision_used = None
                 if docs:
                     system += filelib.note(docs, q)
                     tricks = [h for f in docs for _, t in filelib.best_parts(f["parts"], q) for h in filelib.guard(t)[1]]
@@ -3464,6 +3502,10 @@ class Chat:
                 elif pics:                                            # 👁️ it can see: honest about what it can and can't tell
                     system += ("\nThe student attached a picture. Describe only what you can really see in it. If you guess what "
                                "something is or what it's for, say it's a guess. Don't make up words or numbers you can't read.")
+                    vk = vision_kind(q, len(pics))                    # 🌿 guesses, 🆚 comparing, 🔢 counting, 🔌 circuits (features 153, 157-159)
+                    if vk:
+                        system += VISION_NOTES[vk]
+                        vision_used = vk
                 if self.trainer and not found and not docs:                # facts it checked in self-training
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
@@ -3503,7 +3545,7 @@ class Chat:
                          "sources": [{"title": f["title"], "url": f["url"], "snippet": " ".join(f.get("text", "").split())[:220], "updated": f.get("updated")} for f in looked["sources"]] if looked else [],
                          "related": [t for f in looked["sources"] for t in f.get("related", [])][:4] if looked else [],
                          "memories": list({cid: {"chat": cid, "title": t} for _, _, cid, t, _, _ in memories}.values()),
-                         "goal": {"id": goal["id"], "text": goal["text"]} if goal else None,
+                         "goal": {"id": goal["id"], "text": goal["text"]} if goal else None, "vision": vision_used,
                          "learned": learned, "remembered": mem_used}
                 with self.lock:
                     msg["answers"].append(entry)

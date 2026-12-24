@@ -315,6 +315,8 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
 .pbar{display:inline-block;width:80px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);vertical-align:middle;margin-left:6px;overflow:hidden}.pbar>span{display:block;height:100%;background:var(--good)}
 #quickask{position:fixed;z-index:95;top:12%;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 14px 50px rgba(0,0,0,.4)}
 #mkmenu{display:inline-flex;gap:2px;margin-left:2px}
+#sketch{display:block;width:min(100%,384px);aspect-ratio:1;border:1px solid var(--line);border-radius:10px;touch-action:none;background:#fff;margin:6px 0}
+.thumb.preview{filter:blur(1px);opacity:.85}
 .thinksum{font-size:13px;color:var(--muted);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .branchnav a{cursor:pointer;padding:0 6px;font-weight:700}.branchnav a.off{opacity:.3;cursor:default}
 #askabout{position:fixed;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -831,7 +833,22 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
       <div><label for="imgquality">Quality</label><select id="imgquality"><option value="fast">Fast (1 step)</option><option value="better" selected>Better (2 steps)</option><option value="best">Best (4 steps)</option></select></div>
       <div><label for="imgseed">Seed (optional)</label><input type="number" id="imgseed" min="1" placeholder="random"></div>
     </div>
+    <label for="imgneg">Leave out (optional)</label>
+    <input type="text" id="imgneg" class="field" maxlength="200" placeholder="like: text, people, blur">
+    <details class="codefold"><summary>🎨 Colours, presets and starting from a picture</summary>
+      <div class="check"><input type="checkbox" id="imgpaluse"><label for="imgpaluse" style="margin:0">Use these colours:</label>
+        <input type="color" id="imgpal1" value="#2563eb" aria-label="Colour 1"><input type="color" id="imgpal2" value="#facc15" aria-label="Colour 2"><input type="color" id="imgpal3" value="#ffffff" aria-label="Colour 3"></div>
+      <div class="bar" style="margin:8px 0"><select id="imgpreset" aria-label="Your saved style presets"><option value="">My presets…</option></select><button class="ghost small" id="imgpresetsave">💾 Save these settings as a preset</button><button class="ghost small hide" id="imgpresetdel">🗑️</button></div>
+      <p class="muted" style="margin:8px 0 4px;font-size:13px"><b>Start from a picture</b> (a photo, or a sketch you draw below). The picture AI keeps its shapes and colours, and changes it to match your words.</p>
+      <div class="bar"><button class="ghost small" id="imginitbtn">📷 Choose a picture</button><input type="file" id="imginitfile" accept="image/*" hidden>
+        <button class="ghost small" id="sketchclear">🧽 Clear the sketch</button><input type="color" id="sketchcolor" value="#111111" aria-label="Pen colour"></div>
+      <canvas id="sketch" width="384" height="384" aria-label="Sketch pad: draw with your finger or mouse"></canvas>
+      <label for="imgstrength">How much to change it: <b id="imgstrengthv">60%</b></label><input type="range" id="imgstrength" min="20" max="90" value="60">
+      <div class="muted" id="imginitnote" style="font-size:12px"></div>
+    </details>
     <div class="check"><input type="checkbox" id="imgimprove" checked><label for="imgimprove" style="margin:0">✨ Improve my description (the chat AI adds details)</label></div>
+    <div class="check"><input type="checkbox" id="imgvar"><label for="imgvar" style="margin:0">🎲 Make 4 versions to pick from (4 × the time)</label></div>
+    <div class="check"><input type="checkbox" id="imgnight"><label for="imgnight" style="margin:0">🌙 Make it tonight (after 10 pm, when nobody is chatting)</label></div>
     <div class="bar"><button id="imgmake">🎨 Make it</button><span class="msg" id="imgmsg"></span></div>
     <p class="muted" style="font-size:12px;margin-top:12px">Pictures are made on the Pi with SD-Turbo. <b>Powered by Stability AI.</b> Every picture is checked before it's shown and gets a small "AI-made" label.
       No adult, violent or hateful pictures, and no realistic pictures of real people. Your pictures are private to your account.</p>
@@ -843,6 +860,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
   <section class="card full">
     <h2>🖼️ Your gallery <span class="muted" id="imgcount" style="font-weight:500;font-size:13px"></span></h2>
     <input type="text" id="imgsearch" class="field" placeholder="Search your pictures" style="max-width:360px;margin:0 0 12px">
+    <div id="imgfilters" style="margin:0 0 10px"></div>
     <div class="gallery" id="imggallery"></div>
   </section>
 </main>
@@ -1480,9 +1498,10 @@ async function loadChat() {
       const copyBtn = a.a ? `<button class="act" data-copy="${copies.length - 2}" data-label="📋 Copy" title="Copy this answer (with its formatting, as Markdown)">📋 Copy</button><button class="act" data-copy="${copies.length - 1}" data-label="📝 Plain" title="Copy as plain text (no ** or #)">📝 Plain</button>` : '';
       const mname = a.model ? (a.model.match(/(\d+(?:\.\d+)?b)\b/i) || [])[1] : null;     // "qwen3.5-4b-q4_0" -> "4b"
       const took = a.seconds ? `<span class="took" title="How long it took on the Pi${a.model ? ', written by ' + esc(a.model) + (a.smart ? ' (the smart model: this needed writing or explaining)' : '') : ''}">⏱️ ${a.seconds < 60 ? Math.round(a.seconds) + ' s' : Math.round(a.seconds / 60) + ' min'}${mname ? ` · ${a.smart ? '🧠' : '⚡'} ${esc(mname.toUpperCase())}` : ''}</span>` : '';
-      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
+      const acts = a.writing ? '' : `${rated}<div class="acts">${copyBtn}<button class="act" data-say="${mi}:${i}">🔊 Read aloud</button>${rate}${reacts}${regen}<button class="act" data-mkfile="${m.time}|${i}" title="Save this answer as a Word, PDF or Markdown file">📄 File</button><button class="act" data-picans="${m.time}|${i}" title="Make a picture of this answer">🎨</button><button class="act" data-report="${m.time}|${i}" title="Report this answer">🚩</button>${took}</div>`;
       if (a.picture) return `<div class="bubble ai">${many ? `<b>${i + 1}. ${esc(a.q)}</b>\n` : ''}${esc(a.a)}${a.image ? `<div class="imgjob" data-job="${a.image}"></div>` : ''}</div>`;
       if (a.goal) notes += `<div class="fix">🎯 This helps with your goal: <b>${esc(a.goal.text)}</b> <button class="act" data-goalcheck="${esc(a.goal.id)}">✅ Check in</button></div>`;
+      if (a.vision) notes += `<div class="fix">${{guess: '🌿 This is a guess from a photo: never eat or touch a plant, mushroom or animal because an AI said it was safe.', compare: '🆚 Comparing two pictures: small AIs miss small differences.', count: '🔢 A count from a photo is an estimate: things can hide behind each other.', circuit: '🔌 Read from a photo: check resistor colours and pin numbers yourself.'}[a.vision] || ''}</div>`;
       if (a.reported) notes += `<div class="fix">🚩 You reported this answer: ${esc(a.reported)}</div>`;
       if (a.kid_cleaned) notes += `<div class="fix">🧒 Kid-safe mode hid ${a.kid_cleaned} word${a.kid_cleaned === 1 ? '' : 's'}.</div>`;
       if (a.a && !a.writing && a.a.length > 140 && !a.skill_made) notes += `<div class="elibar">🎚️ Explain again: <button class="act" data-eli="kid">🧒 Like I'm 10</button><button class="act" data-eli="teacher">🧑‍🏫 Like a teacher</button><button class="act" data-eli="expert">🎓 Like an expert</button><button class="act" data-eli="work">🧮 Show your work</button></div>`;
@@ -2052,7 +2071,9 @@ function jobHtml(j) {
     <div class="muted" style="font-size:13px">${esc(j.prompt)}</div>
     ${['waiting', 'improving', 'drawing', 'checking'].includes(j.status) ? `<div class="progress"><div style="width:${pct}%"></div></div><div class="muted" style="font-size:12px">${j.status === 'drawing' ? `Step ${j.step} of ${j.steps} · ` : ''}${j.position ? `${j.position} ahead of you · ` : ''}${mins(j.eta)}</div>
       <div class="bar"><button class="ghost small" data-cancel="${j.id}">⏹️ Cancel</button></div>` : ''}
-    ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}${j.status === 'done' ? `<img class="thumb" src="/api/image?id=${j.id}" alt="${esc(j.prompt)}" loading="lazy">` : ''}</div>`;
+    ${j.preview && j.status === 'drawing' ? `<img class="thumb preview" src="/api/image?preview=${j.id}&t=${j.step}" alt="A rough preview while it draws">` : ''}
+    ${j.night && j.status === 'waiting' ? '<div class="muted" style="font-size:12px">🌙 Waiting for the night (after 10 pm)</div>' : ''}
+    ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}${j.status === 'done' ? `<img class="thumb" src="/api/image?id=${j.id}" alt="${esc(j.prompt)}" loading="lazy">` : ''}${checkNote(j.check)}</div>`;
 }
 async function loadImages() {
   try { imgs = await api('/api/images'); } catch (e) { return; }
@@ -2062,17 +2083,36 @@ async function loadImages() {
   $('imgjobs').innerHTML = active.map(jobHtml).join('') || '<p class="muted">Nothing being drawn. A picture takes a minute or two on a Raspberry Pi.</p>';
   bindCancel($('imgjobs'));
   const q = $('imgsearch').value.trim().toLowerCase();
-  const list = imgs.gallery.filter(g => !q || (g.prompt + ' ' + g.asked).toLowerCase().includes(q));
-  const sig = list.map(g => g.id).join(',');
+  const folders = [...new Set(imgs.gallery.map(g => g.folder).filter(Boolean))].sort();
+  $('imgfilters').innerHTML = ['', '⭐', ...folders].map(f => `<button class="chip${f === imgFilter ? ' on' : ''}" data-imgfilter="${esc(f)}">${f === '' ? 'All' : f === '⭐' ? '⭐ Favourites' : '📁 ' + esc(f)}</button>`).join(' ');
+  $('imgfilters').querySelectorAll('[data-imgfilter]').forEach(b => b.onclick = () => { imgFilter = b.dataset.imgfilter; gallerySig = ''; loadImages(); });
+  const list = imgs.gallery.filter(g => (!q || (g.prompt + ' ' + g.asked).toLowerCase().includes(q)) && (imgFilter === '' || (imgFilter === '⭐' ? g.fav : g.folder === imgFilter)));
+  const sig = list.map(g => g.id + (g.fav ? '*' : '') + (g.folder || '')).join(',') + imgFilter;
   $('imgcount').textContent = imgs.gallery.length ? `· ${imgs.gallery.length} picture${imgs.gallery.length > 1 ? 's' : ''}` : '';
   if (sig !== gallerySig) {
     gallerySig = sig;
     $('imggallery').innerHTML = list.map(g => `<figure><img src="/api/image?id=${g.id}" alt="${esc(g.prompt)}" loading="lazy">
-      <figcaption>${esc(g.asked || g.prompt)}<span class="muted">${esc(g.style)} · seed ${g.seed}${g.seconds ? ` · ${g.seconds} s` : ''}</span>
-      <span class="bar" style="margin-top:6px"><a class="act" href="/api/image?id=${g.id}&download=1">⬇️ Download</a><button class="act" data-remix="${g.id}">🔁 Remix</button><button class="act" data-del="${g.id}">🗑️</button></span></figcaption></figure>`).join('')
+      <figcaption>${g.fav ? '⭐ ' : ''}${esc(g.asked || g.prompt)}<span class="muted">${g.kind && !['profile', 'answer'].includes(g.kind) ? '🖌️ ' + esc(g.kind) + ' · ' : g.kind === 'answer' ? '💬 from an answer · ' : ''}${esc(g.style)}${g.seed ? ` · seed ${g.seed}` : ''}${g.seconds ? ` · ${g.seconds} s` : ''}${g.folder ? ` · 📁 ${esc(g.folder)}` : ''}${g.from_picture ? ' · from a picture' : ''}</span>${checkNote(g.check)}
+      <span class="bar" style="margin-top:6px"><a class="act" href="/api/image?id=${g.id}&download=1">⬇️</a><button class="act" data-fav="${g.id}" title="Favourite">${g.fav ? '⭐' : '☆'}</button><button class="act" data-folder="${g.id}" title="Put in a folder">📁</button><button class="act" data-remix="${g.id}" title="Make it again with changes">🔁 Remix</button>
+        <button class="act" data-pedit="${g.id}|bigger" title="2× bigger">⬆️ Bigger</button><button class="act" data-pedit="${g.id}|text" title="Add text">🔤 Text</button><button class="act" data-pedit="${g.id}|thumbnail" title="YouTube thumbnail">🖼️ Thumbnail</button>
+        <button class="act" data-pedit="${g.id}|cutout" title="Remove a plain background">✂️</button><button class="act" data-pedit="${g.id}|icon" title="Make an icon">🔷</button><button class="act" data-pshare="${g.id}" title="Share on your home network">🔗</button><button class="act" data-avatar="${g.id}" title="Use as my profile picture">👤</button><button class="act" data-del="${g.id}">🗑️</button></span></figcaption></figure>`).join('')
       || '<p class="muted">Your pictures will show up here.</p>';
     document.querySelectorAll('[data-remix]').forEach(b => b.onclick = () => { const g = imgs.gallery.find(x => x.id === b.dataset.remix);
-      $('imgprompt').value = g.asked || g.prompt; $('imgstyle').value = g.style; $('imgsize').value = g.size; $('imgseed').value = g.seed; $('imgprompt').focus(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+      $('imgprompt').value = g.asked || g.prompt; $('imgstyle').value = g.style; $('imgsize').value = g.size; $('imgseed').value = g.seed || '';
+      imgInit = g.id; $('imginitnote').textContent = '🔁 Starting from your picture. Change the words (like "make it blue"), then press Make it.';
+      document.querySelector('#page-img details').open = true; $('imgprompt').focus(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+    document.querySelectorAll('[data-fav]').forEach(b => b.onclick = async () => { const g = imgs.gallery.find(x => x.id === b.dataset.fav); await post('/api/images/meta', {id: g.id, fav: !g.fav}); gallerySig = ''; loadImages(); });
+    document.querySelectorAll('[data-folder]').forEach(b => b.onclick = async () => { const g = imgs.gallery.find(x => x.id === b.dataset.folder); const f = prompt('📁 Which folder? (empty to take it out)', g.folder || ''); if (f === null) return; await post('/api/images/meta', {id: g.id, folder: f}); gallerySig = ''; loadImages(); });
+    document.querySelectorAll('[data-pedit]').forEach(b => b.onclick = async () => { const [id, op] = b.dataset.pedit.split('|'); const g = imgs.gallery.find(x => x.id === id);
+      let text = ''; if (op === 'text' || op === 'thumbnail') { text = prompt(op === 'text' ? '🔤 What should it say? (drawn exactly as you type it)' : '🖼️ The thumbnail\'s big words (3 to 6 words work best)'); if (!text) return; }
+      b.disabled = true; try { const r = await post('/api/images/edit', {id, op, text, prompt: g.asked || g.prompt}); toast('🖌️ Done: ' + r.note); gallerySig = ''; loadImages(); } catch (e) { toast('⚠️ ' + e.message); } b.disabled = false; });
+    document.querySelectorAll('[data-pshare]').forEach(b => b.onclick = async () => { if (!confirm('🔗 Share this picture at a link that opens on your home Wi-Fi?')) return;
+      try { const r = await post('/api/images/share', {id: b.dataset.pshare}); const url = location.origin + r.path; try { await navigator.clipboard.writeText(url); toast('🔗 Link copied: ' + url); } catch (e) { prompt('The link:', url); } } catch (e) { toast('⚠️ ' + e.message); } });
+    document.querySelectorAll('[data-avatar]').forEach(b => b.onclick = async () => {        // 👤 an AI picture as your profile picture
+      const im = new Image(); im.src = '/api/image?id=' + b.dataset.avatar; await im.decode();
+      const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); const side = Math.min(im.width, im.height);
+      x.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 192, 192);
+      try { const r = await post('/api/me/update', {avatar: {kind: 'image', data: c.toDataURL('image/jpeg', 0.85)}}); me = Object.assign(me, r); showMe(); toast('👤 That\'s your profile picture now'); } catch (e) { toast('⚠️ ' + e.message); } });
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this picture?')) return;
       await post('/api/images/delete', {id: b.dataset.del}); gallerySig = ''; loadImages(); });
   }
@@ -2082,8 +2122,12 @@ $('imgsearch').oninput = () => { gallerySig = ''; loadImages(); };
 $('imgmake').onclick = async () => {
   $('imgmsg').textContent = '';
   try {
-    await post('/api/images/make', {prompt: $('imgprompt').value, style: $('imgstyle').value, size: $('imgsize').value, quality: $('imgquality').value,
-      seed: $('imgseed').value || null, improve: $('imgimprove').checked});
+    const sketched = sketchUsed ? $('sketch').toDataURL('image/png') : null;
+    const r = await post('/api/images/make', {prompt: $('imgprompt').value, style: $('imgstyle').value, size: $('imgsize').value, quality: $('imgquality').value,
+      seed: $('imgseed').value || null, improve: $('imgimprove').checked && !imgInit && !sketched, negative: $('imgneg').value, variations: $('imgvar').checked,
+      night: $('imgnight').checked, palette: $('imgpaluse').checked ? [$('imgpal1').value, $('imgpal2').value, $('imgpal3').value] : null,
+      init: sketched || imgInit || null, strength: +$('imgstrength').value / 100});
+    if (r.jobs) toast('🎲 4 versions are in the queue');
     $('imgmsg').innerHTML = '<span class="ok">✅ Added to the queue</span>'; loadImages();
   } catch (e) { $('imgmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
 };
@@ -3165,6 +3209,58 @@ if (startQ.get('share_text') || startQ.get('share_url') || startQ.get('share_tit
   const shared = [startQ.get('share_title'), startQ.get('share_text'), startQ.get('share_url')].filter(Boolean).join('\n');
   setTimeout(() => { setTab('chat'); chatId = null; store.set('chat', ''); $('chatin').value = shared.slice(0, 600); growBox(); history.replaceState(null, '', '/'); }, 800);
 }
+
+// ---------------------------------------------------------------- 🎨 pictures: checks, presets, sketch pad, starting picture (features 123, 124, 142, 143)
+let imgFilter = '', imgInit = null, sketchUsed = false;
+function checkNote(c) {
+  if (!c) return '';
+  return `<div class="muted" style="font-size:12px;margin-top:4px">👁️ ${c.ok ? '✅' : '⚠️'} The vision AI saw: “${esc(c.said)}”${c.ok ? '' : ` · it didn't see: ${esc(c.missing.join(', '))}`}${c.retried ? ' (it tried a second time)' : ''}</div>`;
+}
+(() => {
+  const cv = $('sketch'), x = cv.getContext('2d'); let down = false;
+  const clear = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); sketchUsed = false; };
+  clear();
+  const at = e => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * cv.width / r.width, (t.clientY - r.top) * cv.height / r.height]; };
+  const start = e => { down = true; x.beginPath(); x.moveTo(...at(e)); e.preventDefault(); };
+  const move = e => { if (!down) return; if (!sketchUsed) { $('imgstrength').value = 85; $('imgstrengthv').textContent = '85%'; }   // (a bare sketch needs a big change to become a picture)
+    x.lineTo(...at(e)); x.strokeStyle = $('sketchcolor').value; x.lineWidth = 6; x.lineCap = 'round'; x.stroke(); sketchUsed = true; imgInit = null;
+    $('imginitnote').textContent = '✏️ Starting from your sketch.'; e.preventDefault(); };
+  cv.addEventListener('mousedown', start); cv.addEventListener('mousemove', move); addEventListener('mouseup', () => down = false);
+  cv.addEventListener('touchstart', start, {passive: false}); cv.addEventListener('touchmove', move, {passive: false}); cv.addEventListener('touchend', () => down = false);
+  $('sketchclear').onclick = () => { clear(); $('imginitnote').textContent = imgInit ? $('imginitnote').textContent : ''; };
+})();
+$('imgstrength').oninput = () => { $('imgstrengthv').textContent = $('imgstrength').value + '%'; };
+$('imginitbtn').onclick = () => $('imginitfile').click();
+$('imginitfile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  const im = new Image(); im.src = URL.createObjectURL(f); await im.decode();
+  const c = document.createElement('canvas'), sc = Math.min(1, 768 / Math.max(im.width, im.height)); c.width = im.width * sc; c.height = im.height * sc;
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); imgInit = c.toDataURL('image/jpeg', 0.9); sketchUsed = false;
+  $('imgstrength').value = 60; $('imgstrengthv').textContent = '60%';
+  $('imginitnote').textContent = '📷 Starting from ' + f.name + '.';
+};
+async function loadPresets() {
+  let m; try { m = await post('/api/chat/memory', {action: 'list'}); } catch (e) { return; }
+  const ps = m.picstyles || [];
+  $('imgpreset').innerHTML = '<option value="">My presets…</option>' + ps.map((p, k) => `<option value="${k}">${esc(p.name)}</option>`).join('');
+  $('imgpreset').onchange = () => { const p = ps[+$('imgpreset').value]; $('imgpresetdel').classList.toggle('hide', !p); if (!p) return;
+    $('imgstyle').value = p.style; $('imgsize').value = p.size; $('imgneg').value = p.negative || ''; $('imgpaluse').checked = !!p.palette;
+    if (p.palette) [$('imgpal1').value, $('imgpal2').value, $('imgpal3').value] = p.palette; if (p.extra && !$('imgprompt').value.includes(p.extra)) $('imgprompt').value = ($('imgprompt').value + ' ' + p.extra).trim(); };
+  $('imgpresetdel').onclick = async () => { await post('/api/chat/memory', {action: 'picstyle_delete', arg: +$('imgpreset').value}); loadPresets(); $('imgpresetdel').classList.add('hide'); };
+}
+$('imgpresetsave').onclick = async () => {
+  const name = prompt('💾 Name this preset (like "My channel style"):'); if (!name) return;
+  const extra = prompt('Words to add to every picture with this preset (optional, like "bright, bold outlines"):', '') || '';
+  await post('/api/chat/memory', {action: 'picstyle_add', arg: {name, style: $('imgstyle').value, size: $('imgsize').value, negative: $('imgneg').value, extra,
+    palette: $('imgpaluse').checked ? [$('imgpal1').value, $('imgpal2').value, $('imgpal3').value] : null}}); toast('💾 Saved'); loadPresets();
+};
+loadPresets();
+// ---------------------------------------------------------------- 🎨 a picture of an answer (feature 147)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-picans]'); if (!b) return; const [t, i] = b.dataset.picans.split('|'); b.disabled = true;
+  try { await post('/api/images/fromanswer', {chat: chatId, time: +t, index: +i}); toast('🎨 Making a picture of this answer: it will be in the 🎨 Images tab in a minute or two'); }
+  catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
+});
 
 function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));

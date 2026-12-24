@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 536 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 561 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -179,42 +179,42 @@ It trains itself, and something always checks its work.
 Runs on the Pi with a small open image model (Stable Diffusion Turbo through OnnxStream, which is made for Raspberry Pis). It takes a few minutes per picture.
 111. ✅ **Text to image:** type "a robot reading a book" and get a picture.
 112. ✅ **Progress bar** with time left, since a picture takes minutes on a Pi.
-113. **Preview while drawing:** see the picture sharpen step by step.
+113. ✅ **Preview while drawing:** see the picture sharpen step by step.
 114. ✅ **Sizes:** square, tall (Shorts and phone wallpaper) and wide (thumbnail).
 115. ✅ **Styles:** photo, cartoon, pixel art, watercolor, sketch, 3D render and blueprint.
 116. ✅ **Prompt helper:** the chatbot turns "a cool robot" into a detailed picture description.
-117. **Negative prompt:** things to leave out ("no text, no blur").
-118. **Seed number:** the same seed and words make the same picture again.
-119. **4 variations:** make 4 versions overnight and pick the best one.
-120. **Remix:** change one thing in a picture you made ("make it blue").
-121. **Upscale:** make a picture bigger and sharper.
-122. **Background remover:** cut out the subject (like my thumbnail cut-outs).
-123. **Image to image:** start from your sketch or photo.
-124. **Sketch pad:** draw a rough shape in the browser, and it turns it into a picture.
-125. **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
+117. ✅ **Negative prompt:** things to leave out ("no text, no blur").
+118. ✅ **Seed number:** the same seed and words make the same picture again.
+119. ✅ **4 variations:** make 4 versions overnight and pick the best one.
+120. ✅ **Remix:** change one thing in a picture you made ("make it blue").
+121. ✅ **Upscale:** make a picture bigger and sharper.
+122. ✅ **Background remover:** cut out the subject (like my thumbnail cut-outs).
+123. ✅ **Image to image:** start from your sketch or photo.
+124. ✅ **Sketch pad:** draw a rough shape in the browser, and it turns it into a picture.
+125. ✅ **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
 126. **Chat title images:** an optional small picture for each chat.
 127. ✅ **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
 128. ✅ **Chart maker:** bar, line and pie charts from data, exact.
-129. **Thumbnail helper:** YouTube-style layouts with big text over a picture.
-130. **Text on pictures:** exact text added afterward, since image AIs spell badly.
+129. ✅ **Thumbnail helper:** YouTube-style layouts with big text over a picture.
+130. ✅ **Text on pictures:** exact text added afterward, since image AIs spell badly.
 131. ✅ **Gallery:** all your pictures, with their prompts, searchable.
-132. **Favorites and folders** in the gallery.
+132. ✅ **Favorites and folders** in the gallery.
 133. ✅ **Download** as PNG or JPG.
-134. **Share link** for one picture, on your home network only.
+134. ✅ **Share link** for one picture, on your home network only.
 135. ✅ **Image queue:** ask for several pictures, and they're made one after another.
-136. **Night mode for pictures:** big batches wait until night.
+136. ✅ **Night mode for pictures:** big batches wait until night.
 137. ✅ **Heat-safe drawing:** pauses if the Pi gets too hot.
 138. ✅ **"AI-made" label** stamped in the corner by default.
 139. ✅ **Safety filter on the words:** blocks harmful or adult requests.
 140. ✅ **Safety filter on the picture:** a checker model looks at every result before you see it.
 141. ✅ **No real people:** it won't make realistic pictures of real, named people.
-142. **Picture describer check:** a vision model describes the result, and if it doesn't match your request, it tries again.
-143. **Style presets you save** ("my channel style").
-144. **Color palette picker.**
-145. **Aspect-ratio guides** for YouTube, Shorts and posts.
+142. ✅ **Picture describer check:** a vision model describes the result, and if it doesn't match your request, it tries again.
+143. ✅ **Style presets you save** ("my channel style").
+144. ✅ **Color palette picker.**
+145. ✅ **Aspect-ratio guides** for YouTube, Shorts and posts.
 146. ✅ **Image history in chat:** pictures appear right in the conversation.
-147. **"Make a picture of this answer":** one tap turns an answer into an illustration.
-148. **Icon maker:** simple flat icons for your projects.
+147. ✅ **"Make a picture of this answer":** one tap turns an answer into an illustration.
+148. ✅ **Icon maker:** simple flat icons for your projects.
 149. ✅ **Image time and settings info** saved with each picture.
 150. **Picture practice:** at night it practices prompts and keeps the ones its checker rates best (part of self-training).
 
@@ -222,13 +222,13 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 Uses a small vision model on the Pi (like Moondream or a small Qwen vision model).
 151. ✅ **Upload a photo and ask about it** ("what is this part?").
 152. ✅ **Read text in images (OCR):** signs, worksheets and screenshots.
-153. **Circuit photo helper:** points out parts on a breadboard photo.
+153. ✅ **Circuit photo helper:** points out parts on a breadboard photo.
 154. ✅ **Error screenshot helper:** reads the error and suggests fixes.
 155. ✅ **Math photo solver:** reads a written problem, then the math engine solves it exactly.
 156. ✅ **Diagram explainer:** explains charts and diagrams in photos.
-157. **Plant, rock and bug guesses,** marked as guesses.
-158. **Compare two pictures:** what's different.
-159. **Count objects in a photo,** marked as an estimate.
+157. ✅ **Plant, rock and bug guesses,** marked as guesses.
+158. ✅ **Compare two pictures:** what's different.
+159. ✅ **Count objects in a photo,** marked as an estimate.
 160. ✅ **Describe a picture** for accessibility.
 161. ✅ **PDF upload:** ask questions about a PDF, with page numbers cited.
 162. ✅ **Word documents:** read .docx files.
