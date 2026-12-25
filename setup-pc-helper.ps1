@@ -4,7 +4,8 @@
 #   powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/akshajtripathi24-ui/pi-self-learning-ai/main/setup-pc-helper.ps1 | iex"
 #
 # It installs into its own folder (%USERPROFILE%\pi-ai-helper, nothing else on the PC changes), downloads the speech model
-# (small.en, about 480 MB), starts the helper, and makes it start whenever you log in. The Pi finds it by itself.
+# (small.en, about 480 MB) and the helper-brain training tools (about 1 GB), starts the helper, and makes it start whenever
+# you log in. The Pi finds it by itself. At 1 am the Pi asks it to train its helper brain (about 10 minutes): leave it on.
 # The first time, Windows may ask whether Python can use the network: tick "Private networks" and press Allow.
 # Safe to run again. To remove it: delete the folder and the "Pi AI helper" shortcut in your Startup folder.
 $ErrorActionPreference = "Stop"
@@ -20,9 +21,16 @@ Write-Host "════════ The speech engine ════════"
 # (av below 16: the newest av dropped an option faster-whisper 1.2 uses: "unexpected keyword argument 'metadata_errors'")
 & $vpy -m pip install --quiet --disable-pip-version-check faster-whisper "av<16"
 Write-Host "✅ installed"
+Write-Host "════════ The helper-brain training tools (about 1 GB, once) ════════"
+# (the nightly helper-brain training, feature 9: PyTorch for the processor, Transformers and PEFT for LoRA, gguf to convert)
+& $vpy -m pip install --quiet --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
+& $vpy -m pip install --quiet --disable-pip-version-check transformers peft gguf sentencepiece safetensors
+Write-Host "✅ installed"
 Write-Host "════════ The helper ════════"
-Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/akshajtripathi24-ui/pi-self-learning-ai/main/pc_helper.py" -OutFile "$d\pc_helper.py"
-Write-Host "✅ $d\pc_helper.py"
+foreach ($f in "pc_helper.py", "pc_trainer.py") {
+  Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/akshajtripathi24-ui/pi-self-learning-ai/main/$f" -OutFile "$d\$f"
+  Write-Host "✅ $d\$f"
+}
 Write-Host "════════ The speech model (about 480 MB, once) ════════"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_PROGRESS_BARS = "1"
 & $vpy -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root=r'$d\models'); print('ready')"

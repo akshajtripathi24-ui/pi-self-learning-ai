@@ -36,6 +36,7 @@ import selfmath
 from chat import Chat
 from chatbot import KINDS, Chatbot, compare
 import selftrain
+import helperbrain
 import images
 import evals
 import family
@@ -140,6 +141,7 @@ class Lab:
         self.bot.running = cfg["chatbot_running"]           # keep practicing after the Pi restarts
         self.chat = Chat(self.bot, os.path.join(DATA, "chats"), tutor=self.math_ai_try)   # part 4: talk to the AI
         self.train = selftrain.SelfTrainer(DATA, self.bot, self.chat)                       # part 6: self-training
+        self.brain = helperbrain.HelperBrain(DATA, self.train)                              # 🧠 nightly helper brain, trained on the PC
         self.chat.trainer = self.bot.other = self.train
         self.images = images.Images(DATA, self.chat, self.chat.keys)                       # part 7: making pictures
         self.chat.images = self.images
@@ -1016,7 +1018,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "images": ok, "vision": lab.chat.can_see(), "facts": len(lab.train.state["facts"]),
                                         "version": "2.0 (in progress)"})
             if path == "/api/train":
-                return self._send(200, lab.train.status())
+                return self._send(200, dict(lab.train.status(), brain=lab.brain.status()))
             if path == "/api/brains":                          # 🧠 your tiny brains (features 21-23)
                 s_ = self._who()
                 if not s_:
@@ -1434,6 +1436,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(503, {"error": "The AI couldn't answer: %s" % (str(e)[:120] or type(e).__name__)})
         elif path == "/api/train/exam":
             t.exam_wanted = True                              # (the training loop takes it next, between questions)
+        elif path == "/api/train/brain":                     # 🧠 train the helper brain on the PC now (feature 9)
+            why = lab.brain.now()
+            if why:
+                return self._send(400, {"error": "Can't train it now: " + why})
         elif path == "/api/train/goback":
             try:
                 t.go_back(int(body.get("v")))

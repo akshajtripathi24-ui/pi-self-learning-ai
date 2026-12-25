@@ -26,6 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = sys.argv[sys.argv.index("--model") + 1] if "--model" in sys.argv else "small.en"
 LOCK = threading.Lock()
 STATE = {"model": None, "done": 0}
+TRAIN = {"state": "idle"}                     # 🧠 the nightly helper-brain training (pc_trainer.py), one at a time
+TRAIN_DIR = os.path.join(HERE, "training")
 
 
 def log(*a):
@@ -75,14 +77,51 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not home_network(self.client_address[0]):
             return self.send(403, {"error": "only for your home network"})
-        if urlparse(self.path).path == "/health":
-            return self.send(200, {"ok": STATE["model"] is not None, "model": MODEL, "done": STATE["done"]})
+        path = urlparse(self.path).path
+        if path == "/health":
+            return self.send(200, {"ok": STATE["model"] is not None, "model": MODEL, "done": STATE["done"], "can_train": can_train()})
+        if path == "/train/status":
+            return self.send(200, TRAIN)
+        if path == "/train/result":                                 # the new helper brain (a GGUF file, about 530 MB)
+            f = os.path.join(TRAIN_DIR, "helper-brain.gguf")
+            if TRAIN.get("state") != "done" or not os.path.exists(f):
+                return self.send(404, {"error": "no finished helper brain"})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(os.path.getsize(f)))
+            self.end_headers()
+            with open(f, "rb") as fh:
+                while True:
+                    chunk = fh.read(1 << 20)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+            return
         self.send(404, {"error": "unknown"})
+
+    def start_training(self):
+        if TRAIN.get("state") in ("starting", "loading", "training", "saving"):
+            return self.send(409, {"error": "already training", **TRAIN})
+        if not can_train():
+            return self.send(503, {"error": "the training tools aren't installed: run setup-pc-helper.ps1 again"})
+        n = int(self.headers.get("Content-Length") or 0)
+        if not 0 < n <= 20_000_000:
+            return self.send(400, {"error": "send the training set as JSON (up to 20 MB)"})
+        try:
+            data = json.loads(self.rfile.read(n))
+            assert isinstance(data.get("facts"), list) and isinstance(data.get("real"), list)
+        except (ValueError, AssertionError):
+            return self.send(400, {"error": "bad training set"})
+        start_training_job(data)
+        log("🧠 training a helper brain for %s: %d facts, %d real sentences" % (self.client_address[0], len(data["facts"]), len(data["real"])))
+        return self.send(200, {"started": True})
 
     def do_POST(self):
         if not home_network(self.client_address[0]):
             return self.send(403, {"error": "only for your home network"})
         u = urlparse(self.path)
+        if u.path == "/train":
+            return self.start_training()
         if u.path != "/transcribe":
             return self.send(404, {"error": "unknown"})
         if STATE["model"] is None:
@@ -102,6 +141,44 @@ class Handler(BaseHTTPRequestHandler):
         took = time.time() - t
         log("wrote down a question for %s in %.1f s" % (self.client_address[0], took))   # (not what was said)
         self.send(200, {"text": text, "sure": sure, "seconds": round(took, 2), "model": MODEL})
+
+
+def can_train():
+    """Whether this PC has the training tools (setup-pc-helper.ps1 installs them)."""
+    try:
+        import importlib.util
+        return all(importlib.util.find_spec(m) for m in ("torch", "transformers", "peft"))
+    except Exception:
+        return False
+
+
+def start_training_job(data):
+    os.makedirs(TRAIN_DIR, exist_ok=True)
+    with open(os.path.join(TRAIN_DIR, "data.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    TRAIN.clear()
+    TRAIN.update(state="starting", started=time.time(), version=data.get("version"))
+
+    def run():
+        import subprocess
+        # (its own process: when it ends, all its memory is given back; and it uses only half the cores, so the PC stays usable)
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, "pc_trainer.py"), "train", os.path.join(TRAIN_DIR, "data.json"), TRAIN_DIR],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+                             env=dict(os.environ, TRAIN_MINUTES=str(data.get("minutes", 180)), HF_HUB_DISABLE_PROGRESS_BARS="1",
+                                      HF_HUB_DISABLE_SYMLINKS_WARNING="1", PYTHONWARNINGS="ignore"))
+        for line in p.stdout:
+            try:
+                TRAIN.update(json.loads(line))
+            except ValueError:
+                pass
+        err = p.stderr.read()
+        if p.wait() != 0 or TRAIN.get("state") != "done":
+            TRAIN.update(state="failed", error=(err or "it stopped")[-300:])
+            log("🧠 training failed:", (err or "")[-200:])
+        else:
+            log("🧠 trained a helper brain: %s examples, %s s" % (TRAIN.get("examples"), TRAIN.get("seconds")))
+        TRAIN["finished"] = time.time()
+    threading.Thread(target=run, daemon=True).start()
 
 
 def announce():
