@@ -4722,7 +4722,8 @@ class Chat:
                         self._save(chat)
                     continue
                 conn_note, conn_used = "", None
-                hit = connlib.match(q, self.connectors.get(chat.get("owner"), {})) if not chat.get("incognito") and not FUTURE.search(q) else None   # (a prediction: no data can answer it)
+                hit = connlib.match(q, self.connectors.get(chat.get("owner"), {})) if not chat.get("incognito") and not FUTURE.search(q) \
+                    and not tools.find(q) else None   # (a prediction: no data can answer it; and Python's exact answers come first)
                 if hit:                                             # 🔌 one of your projects can answer this
                     cid, cpath, cwhat = hit
                     perm = self.connectors.get(chat.get("owner"), {}).get(cid, {}).get("perm", "ask")

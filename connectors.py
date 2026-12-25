@@ -16,7 +16,8 @@ import urllib.request
 
 CONNECTORS = {
     "iss": {"name": "ISS tracker", "icon": "🛰️", "url": "http://127.0.0.1:8080",
-            "words": r"\b(?:iss|space\s+station|fly\s*over|flyover|astronauts?|crew\s+(?:on|of|in)\s+(?:the\s+)?(?:iss|space))\b",
+            "words": r"\b(?:iss|space\s+station|fly\s*over|flyover|astronauts?\s+(?:on|in|aboard)\s+(?:the\s+)?(?:iss|space\s+station|space\s+(?:right\s+)?now)|"
+                     r"crew\s+(?:on|of|in)\s+(?:the\s+)?(?:iss|space))\b",   # (not just "astronaut": "spell astronaut backwards" asked for the ISS tracker)
             "reads": [(r"\b(?:crew|astronauts?|who(?:'s| is)\s+(?:on|in|aboard))\b", "/api/crew", "who's on board"),
                       (r"\b(?:where\s+is|right\s+now|location|position)\b", "/api/now", "where it is now"),
                       (r"", "/api/passes", "the next passes over you")]},
