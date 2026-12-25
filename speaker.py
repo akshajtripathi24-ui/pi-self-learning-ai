@@ -606,7 +606,9 @@ class Speaker:
                     self.room(lv)
             if question is None:
                 words = text.lower().split()
-                near = len(words) <= 4 or any(w.strip(",.!?") in NEAR for w in words[:3])
+                # (only when it sounded like "Hey Pi": everything else people say in the room is not written down. A first
+                #  version also showed any short sentence, and Akshaj's log filled with what people in his room said)
+                near = any(w.strip(",.!?") in NEAR - {"a", "ok", "okay", "bye", "buy", "high"} for w in words[:2])
                 log("(ignored %.1f s of sound: no \"Hey Pi\"%s)" % (len(pcm) / 2 / RATE,
                     (": heard " + repr(text[:60])) if (DEBUG or near) and text else ""))     # (what it nearly heard, to see what it mishears)
                 continue
@@ -761,11 +763,38 @@ def test_mic():
             subprocess.run(["systemctl", "--user", "start", "pi-ai-speaker"])
 
 
+USAGE = """Pi AI smart speaker
+  python3 speaker.py               run it (normally it runs by itself: systemctl --user status pi-ai-speaker)
+  python3 speaker.py --test-sound  where the sound goes, and says "Can you hear me?"
+  python3 speaker.py --test-mic    read 5 sentences: how many words it hears right
+  python3 speaker.py --debug       run it here, showing everything it hears"""
+
+
+def only_one():
+    """Only one speaker at a time: two would both listen, both answer, and both change the mic volume. (Akshaj typed
+    --test-sound- by mistake, which started a second speaker next to the one already running.)"""
+    import fcntl
+    path = os.path.expanduser("~/.config/pi-ai/speaker.lock")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    f = open(path, "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("The speaker is already running (as the service, by itself). To run it here instead, stop that first:\n"
+                 "  systemctl --user stop pi-ai-speaker\nand start it again afterwards:  systemctl --user start pi-ai-speaker")
+    return f
+
+
 def main():
+    known = {"--test-sound", "--test-mic", "--debug"}
+    odd = [a for a in sys.argv[1:] if a not in known]
+    if odd:
+        sys.exit("I don't know %s.\n\n%s" % (" ".join(odd), USAGE))
     if "--test-sound" in sys.argv:
         return test_sound()
     if "--test-mic" in sys.argv:
         return test_mic()
+    lock = only_one()
     try:
         with open(CONF) as f:
             cfg = json.load(f)

@@ -2598,3 +2598,25 @@ Akshaj ran `--test-mic` (#146). Almost every recording, on both mics, said **"to
 - The pretend-microphone speaker test still answers "Paris".
 
 **Next:** Akshaj runs the mic test again. With the mic turned down, the clipping (and most of the mishearing) should go away.
+
+### 148. A second speaker by mistake, and the log was writing down the room's conversations
+
+Akshaj typed `python3 speaker.py --test-sound-` (with an extra "-"). The speaker didn't know that option, so it **started a second speaker** in his terminal, next to the one already running in the background.
+
+**What that caused:**
+- **Both listened, both answered, and both changed the mic volume:** it went "down to 50%" three times, then "up to 40%".
+- **One answer took 16.3 s** to start: two copies were writing down speech and asking the AI at the same time.
+
+**And a privacy problem I'd made:** the "ignored" lines showed what it heard whenever a sentence was short (#139), so the log was filling with what people in his room said to each other ("Shut up.", "Alright Matt.", "I'm a baby."). The speaker is supposed to keep only "Hey Pi" questions.
+
+**Fixes:**
+1. **Only one speaker can run at a time** (a lock file). A second copy stops and says how to stop the first one (`systemctl --user stop pi-ai-speaker`).
+2. **Unknown options show the list of options** instead of starting the speaker.
+3. **The log only shows what it heard when it sounded like "Hey Pi"** ("Hey…", "Hi…", "Pi…", in the first 2 words). Everything else is just "ignored", with no words. `--debug` (run by hand) still shows everything, on purpose.
+
+**Tested:**
+- `--test-sound-` showed the list of options.
+- A second copy started while one was running stopped with the message, and the first kept running.
+- Of 10 sentences from the log photo, the 7 ordinary ones are no longer written down; "Hi, hey, I shut up.", "Hey Pie, what" and "Pi." still are.
+
+**Still to do:** the mic test (`--test-mic`) after the volume fix in #147. It wasn't run this time, because of the typo.
