@@ -2289,3 +2289,53 @@ Akshaj tried smart speaker mode with his USB microphone and Bluetooth speaker: "
 - **On the Pi it will be slower than here:** writing down what you said took 0.5 s on this computer, and the Pi's processor is slower.
 - **Not tested with real hardware:** I couldn't test the "never sleep" setting, the mic volume or echo cancelling here (no PipeWire, Bluetooth speaker or USB mic). Akshaj's next try is the real test.
 - **The speaker uses Pi AI's API,** so it gets the math engine's and Python's exact answers. It doesn't yet get the chat's lookups and checked tables.
+
+### 137. The smart speaker misheard most questions
+
+Akshaj: "most of the time it misheard what I said". Before changing anything, I measured.
+
+**The test:**
+- **73 real recordings of people reading** (LibriSpeech, the 67 that are 12 s or shorter), each with its correct text.
+- **Two versions of each:**
+  - **"close":** as recorded.
+  - **"across the room":** much quieter, with room echo and fan-like background noise, like a USB mic a few metres away.
+- **Scored by the share of words written down wrong.**
+
+| How it writes speech down | Close | Across the room | Time (per second of speech, on this computer) |
+| --- | --- | --- | --- |
+| **What the speaker used:** base.en, with the "Hey Pi" hint | 9.4% wrong | **36.3% wrong** | 0.07 s |
+| base.en, no hint | 9.2% | 34.6% | 0.07 s |
+| base.en, no hint, volume levelled | 8.5% | 34.3% | 0.07 s |
+| base.en, 5 guesses at once (beam 5) | 8.2% | 30.4% | 0.09 s |
+| distil-small.en | 6.4% | 24.6% | 0.13 s |
+| **small.en** | **4.5%** | **22.6%** | 0.18 s |
+| small.en, beam 5 | 5.4% | 22.0% | 0.20 s |
+| small.en *with* the "Hey Pi" hint (first 35) | 4.8% | 26.1% | 0.18 s |
+
+**What I learned:**
+- **The model size matters most.** Across the room, base.en got about 1 word in 3 wrong; small.en gets about 1 in 4.4.
+- **The "Hey Pi" hint helps it hear "Pi",** but it makes the rest a bit less accurate (26.1% vs 22.5%).
+- **Both models heard "Hey Pi" in 10 of 10 test phrases,** close and far, and both ignored "I baked a pie".
+
+**The fix: two models, each doing what it's best at:**
+1. **The quick base.en model, with the hint, listens for "Hey Pi".** It runs on every sound (people talking, the TV), so it needs to be light.
+2. **Once it hears "Hey Pi", small.en, without the hint, writes down the question** from the same recording. The same goes for a question asked after the beep, or while talking over an answer.
+3. **The recording's loudness is levelled first,** because a far-away voice is quiet.
+4. **The setup downloads small.en** (about 460 MB, once). If it can't, it says so and keeps using base.en. `"question_model"` in `speaker.json` can choose another model.
+
+**Tested** with a pretend far-away microphone (room echo and noise):
+
+| Said | Old speaker heard | New speaker heard |
+| --- | --- | --- |
+| "Hey Pi, what is twelve times eight?" | "what is 12 times **each**?" | "what is 12 times 8?" → "12 times 8 equals 96" |
+| "Hey Pi, who invented the light bulb?" | "who invented the light bulb?" | "who invented the light bulb?" → "Thomas Edison…" |
+
+Writing the question down carefully took about 1 s on this computer.
+
+**Also fixed:** "12 × 8 = 96" was sent to the voice as-is, and the voice may skip "×". Math symbols are now read as words: "times", "equals", "degrees Celsius", "percent".
+
+**Honest notes:**
+- **It still won't be perfect:** about 1 word in 4 across a noisy room, and about 1 in 20 up close. Talking closer to the mic, or turning the TV down, helps more than anything.
+- **It's a bit slower:** on the Pi, writing the question down carefully probably takes 1-2 s more.
+- **My "across the room" is a simulation:** Akshaj's room and mic will be different. Real recorded voices were used, but the echo and noise were added by me.
+- **On the first attempt, my test copy of Pi AI wasn't running** (the test computer had restarted), so both versions answered "couldn't reach Pi AI". I restarted it and ran the test again.

@@ -85,6 +85,14 @@ if [ -s "$CONF" ] && grep -q '"key": "piai-' "$CONF"; then echo "✅ already set
   fi
 fi
 
+echo "════════ The more accurate speech model (about 460 MB, once) ════════"
+# (it writes down your question after "Hey Pi": far fewer words misheard than the small model voice chat uses)
+if python3 -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2>/dev/null; then
+  echo "✅ small.en ready"
+else
+  echo "⚠️  Couldn't download it (no internet?): it uses the quicker, less accurate model until you run this again."
+fi
+
 echo "════════ Starting it (and on every boot) ════════"
 cat > "$HOME/.config/systemd/user/pi-ai-speaker.service" << SERVICE
 [Unit]

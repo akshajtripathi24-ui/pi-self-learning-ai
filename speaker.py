@@ -100,6 +100,12 @@ def tone(freq=880, ms=120, vol=0.25):
 def for_speaking(text):
     text = re.sub(r"```.*?(```|$)", " ", text, flags=re.S)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    for sym, word in (("×", " times "), ("÷", " divided by "), (" = ", " equals "), ("≈", " about "), ("√", " the square root of "),
+                      ("°C", " degrees Celsius"), ("°F", " degrees Fahrenheit"), ("°", " degrees"), ("%", " percent"), ("^2", " squared")):
+        text = text.replace(sym, word)                  # (math reads as words: the voice skipped "×")
+    text = re.sub(r"(\d) \* (\d)", r"\1 times \2", text)
+    text = re.sub(r"(\d) - (\d)", r"\1 minus \2", text)
+    text = re.sub(r"(\d) \+ (\d)", r"\1 plus \2", text)
     text = re.sub(r"[*_#>`|~]|🛟|⚠️|📴|❓|🙋", " ", text)
     return " ".join(text.split())
 
@@ -145,8 +151,18 @@ class Speaker:
         self.cfg = cfg
         from faster_whisper import WhisperModel                    # loaded once (a few seconds), not for every question
         d = os.path.join(VOICE, "whisper-base.en")
+        threads = max(1, (os.cpu_count() or 4) - 1)
         self.stt = WhisperModel(d if os.path.isdir(d) else "base.en", device="cpu", compute_type="int8",
-                                cpu_threads=max(1, (os.cpu_count() or 4) - 1), download_root=VOICE)
+                                cpu_threads=threads, download_root=VOICE)
+        # 🎯 a bigger, more accurate model writes down the QUESTION once it's heard "Hey Pi". Tested on real recorded speech made
+        # to sound like a USB mic across a room: base.en got 34% of the words wrong, small.en 22.5% (and 4% instead of 9% up close)
+        self.stt_q = None
+        name = cfg.get("question_model", "small.en")
+        if name and name != "base.en":
+            try:
+                self.stt_q = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads, download_root=VOICE)
+            except Exception as e:
+                log("ℹ️  couldn't load the %s model (%s): using base.en for questions too" % (name, str(e)[:80]))
         try:
             from piper_tts import PiperVoice
         except ImportError:
@@ -207,11 +223,16 @@ class Speaker:
                 if quiet >= 16 or len(rec) * CHUNK / RATE > max_s:
                     return b"".join(rec), True
 
-    def write_down(self, pcm, wake_hint=True):
+    def write_down(self, pcm, wake_hint=True, accurate=False):
         import numpy as np
         audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
-        # (no vad_filter: it could throw away a softly spoken "Hey Pi"; the loudness check already found the speech)
-        segs, _ = self.stt.transcribe(audio, language="en", beam_size=1, vad_filter=False, without_timestamps=True,
+        rms = float(np.sqrt((audio ** 2).mean())) if len(audio) else 0.0
+        if rms > 0:                                                # (the same loudness every time: a far-away voice is quiet)
+            audio = np.clip(audio * (0.08 / max(rms, 1e-4)), -1, 1).astype(np.float32)
+        model = self.stt_q if accurate and self.stt_q else self.stt
+        # (no vad_filter: it could throw away a softly spoken "Hey Pi"; the loudness check already found the speech.
+        #  The "Hey Pi" hint helps hear "Pi", but made the rest a little less accurate: so it's only used to listen for "Hey Pi")
+        segs, _ = model.transcribe(audio, language="en", beam_size=1, vad_filter=False, without_timestamps=True,
                                       condition_on_previous_text=False, initial_prompt=HINT if wake_hint else None)
         return " ".join(s.text.strip() for s in segs).strip()
 
@@ -342,7 +363,7 @@ class Speaker:
         if not spoke:
             log("(no question after the beep)")
             return ""
-        return self.write_down(pcm, wake_hint=False)
+        return self.write_down(pcm, wake_hint=False, accurate=True)
 
     def run(self):
         self.calibrate()
@@ -355,8 +376,16 @@ class Speaker:
             if question is None:
                 log("(ignored %.1f s of sound: no \"Hey Pi\"%s)" % (len(pcm) / 2 / RATE, (": " + repr(text)) if DEBUG else ""))
                 continue
-            self.play_now(tone())                                  # 🔔 heard you (while the question goes to the AI)
-            log("🎤 heard \"Hey Pi\" (writing it down took %.1f s)" % (time.time() - t))
+            self.play_now(tone())                                  # 🔔 heard you (while the question is written down properly)
+            log("🎤 heard \"Hey Pi\" (%.1f s)" % (time.time() - t))
+            if len(question) >= 3 and self.stt_q:
+                t = time.time()
+                better = wake(self.write_down(pcm, wake_hint=False, accurate=True))
+                if better and len(better) >= 3:
+                    if DEBUG and better != question:
+                        log("   (the quick model heard %r)" % question)
+                    question = better
+                log("   writing the question down carefully took %.1f s" % (time.time() - t))
             if len(question) < 3:
                 question = self.question_after_beep()
                 if len(question) < 3:
