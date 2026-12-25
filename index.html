@@ -620,6 +620,11 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
       <div><label for="lvmath">📈 My level in math</label><select id="lvmath"><option value="">Not set</option><option value="beginner">Beginner</option><option value="middle">In the middle</option><option value="advanced">Advanced</option></select></div>
       <div><label for="lvcode">📈 My level in coding</label><select id="lvcode"><option value="">Not set</option><option value="beginner">Beginner</option><option value="middle">In the middle</option><option value="advanced">Advanced</option></select></div>
     </div>
+    <h3 style="margin:16px 0 6px">🤖 My builds</h3>
+    <div class="check"><input type="checkbox" id="buildson"><label for="buildson" style="margin:0">Remember what I'm building (off unless you turn it on)</label></div>
+    <p class="muted" style="margin:4px 0 6px;font-size:13px">When it's on and you say something like “I'm building a line-following robot with an Arduino Nano and an L298N”, it's saved here, and robotics answers use the parts you really have.</p>
+    <div id="buildlist"></div>
+    <div class="bar"><input type="text" id="buildadd" class="field" maxlength="200" placeholder="like: a robot car with an ESP32, two DC motors and an HC-SR04" style="flex:1;margin:0"><button id="buildaddbtn" class="small">＋ Add build</button></div>
     <h3 style="margin:16px 0 6px">🎯 Goals</h3>
     <p class="muted" style="margin:0 0 6px;font-size:13px">When you ask about a goal, answers show a ✅ Check in button, and your check-ins are kept here.</p>
     <div id="goallist"></div>
@@ -1544,7 +1549,7 @@ async function loadChat() {
     const editable = !c.busy, k = (c.chat.offset || 0) + mi, br = (c.chat.branches || {})[k];
     const nav = br ? ` · <span class="branchnav"><a data-branch="${k}|${br.cur - 1}" class="${br.cur ? '' : 'off'}" aria-label="Earlier version">‹</a> ${br.cur + 1} / ${br.n} <a data-branch="${k}|${br.cur + 1}" class="${br.cur < br.n - 1 ? '' : 'off'}" aria-label="Later version">›</a></span>` : '';
     const stamp = `<div class="stamp" title="${new Date(m.time * 1000).toLocaleString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit'})}">${new Date(m.time * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}${m.edited ? ' · edited' : ''}${nav}${editable ? ` · <a data-edit="${k}">✏️ Edit</a>` : ''} · <a data-pin="${m.time}" title="${m.pinned ? 'Unpin' : 'Pin to the top of this chat'}">${m.pinned ? '📌 Pinned' : '📌'}</a></div>`;
-    let h = `<div class="bubble you${m.pinned ? ' pinned' : ''}" dir="auto" data-msgtime="${m.time}">${esc(m.you)}${att}${stamp}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}${m.fix_by === 'brain' ? ' <span class="muted" title="Your spelling brain knew every typo, so the AI didn\'t need to fix it">(🧠 your usual typos, fixed instantly)</span>' : ''}</div>` : ''}</div>`;
+    let h = `<div class="bubble you${m.pinned ? ' pinned' : ''}" dir="auto" data-msgtime="${m.time}">${esc(m.you)}${att}${stamp}${m.fixed && !same(m.fixed, m.you) ? `<div class="fix">✏️ I read this as: ${esc(m.fixed)}${m.fix_by === 'brain' ? ' <span class="muted" title="Your spelling brain knew every typo, so the AI didn\'t need to fix it">(🧠 your usual typos, fixed instantly)</span>' : ''}</div>` : ''}${m.build_saved ? `<div class="muted" style="font-size:12px">🤖 ${m.build_saved.new ? 'Saved to My builds' : 'Updated in My builds'}: ${esc(m.build_saved.name)}${m.build_saved.parts.length ? ' (' + m.build_saved.parts.map(esc).join(', ') + ')' : ''}</div>` : ''}</div>`;
     const many = m.answers.length > 1 || m.skipped;
     h += m.answers.map((a, i) => {
       let notes = '';
@@ -2455,6 +2460,10 @@ async function loadMemory() {
   $('memlist').querySelectorAll('[data-memdel]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'delete', arg: b.dataset.memdel}); loadMemory(); });
   memItems = m.items; filterMemory();
   $('memexpire').value = String(m.expire_days || 0); $('lvmath').value = (m.level || {}).math || ''; $('lvcode').value = (m.level || {}).coding || '';
+  $('buildson').checked = !!m.builds_on;
+  const bl = m.builds || [];
+  $('buildlist').innerHTML = bl.length ? bl.slice().reverse().map(b => `<div class="qa" style="display:flex;gap:8px;align-items:center"><span class="p" style="flex:1">🤖 <b>${esc(b.name)}</b><br><span class="muted" style="font-size:13px">${b.parts.length ? b.parts.map(esc).join(' · ') : 'no parts recognised yet'}</span></span><button class="ghost small" data-builddel="${b.id}" aria-label="Forget this build">🗑️</button></div>`).join('') : '<p class="muted">No builds yet.</p>';
+  $('buildlist').querySelectorAll('[data-builddel]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'build_delete', arg: b.dataset.builddel}); loadMemory(); });
   const goals = m.goals || [];
   $('goallist').innerHTML = goals.map(g => `<div class="qa" style="display:flex;gap:8px;align-items:center"><span class="p" style="flex:1">${g.done ? '✅ <s>' : '🎯 '}${esc(g.text)}${g.done ? '</s>' : ''}<br><span class="muted" style="font-size:12px">${g.checkins.length} check-in${g.checkins.length === 1 ? '' : 's'}${g.checkins.length ? ': last ' + when(g.checkins[g.checkins.length - 1].time) + (g.checkins[g.checkins.length - 1].note ? ' (“' + esc(g.checkins[g.checkins.length - 1].note) + '”)' : '') : ''}</span></span><button class="ghost small" data-goalcheck="${g.id}">Check in</button><button class="ghost small" data-goaldone="${g.id}">${g.done ? 'Not done' : 'Done'}</button><button class="ghost small" data-goaldel="${g.id}" aria-label="Delete goal">🗑️</button></div>`).join('') || '<p class="muted">No goals yet.</p>';
   $('goallist').querySelectorAll('[data-goaldone]').forEach(b => b.onclick = async () => { await post('/api/chat/memory', {action: 'goal_done', arg: b.dataset.goaldone}); loadMemory(); });
@@ -2733,6 +2742,8 @@ applyDemo();
 $('memexpire').onchange = async () => { await post('/api/chat/memory', {action: 'expire', arg: $('memexpire').value}); loadMemory(); };
 const saveLevel = () => post('/api/chat/memory', {action: 'level', arg: {math: $('lvmath').value, coding: $('lvcode').value}}).then(() => toast('📈 Saved'));
 $('lvmath').onchange = saveLevel; $('lvcode').onchange = saveLevel;
+$('buildson').onchange = async () => { await post('/api/chat/memory', {action: 'builds_on', arg: $('buildson').checked}); toast($('buildson').checked ? '🤖 It will remember what you build' : 'Builds won\'t be remembered'); };
+$('buildaddbtn').onclick = async () => { const t = $('buildadd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'build_add', arg: t}); $('buildadd').value = ''; loadMemory(); };
 $('goaladdbtn').onclick = async () => { const t = $('goaladd').value.trim(); if (!t) return; await post('/api/chat/memory', {action: 'goal_add', arg: t}); $('goaladd').value = ''; loadMemory(); };
 $('histclear').onclick = async () => { if (!confirm('Clear your whole search history?')) return; await post('/api/chat/memory', {action: 'history_clear'}); loadMemory(); };
 $('settimelimit').onchange = async () => { const r = await post('/api/me/update', {time_limit: +$('settimelimit').value}); me = Object.assign(me, r); toast(+$('settimelimit').value ? '⏰ Daily limit: ' + $('settimelimit').selectedOptions[0].text : '⏰ No daily limit'); };

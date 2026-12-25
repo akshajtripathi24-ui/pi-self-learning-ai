@@ -1813,7 +1813,7 @@ class Handler(BaseHTTPRequestHandler):
                 if act == "list":
                     return self._send(200, lab.chat.memory_of(me))
                 if act not in ("add", "delete", "clear", "toggle", "expire", "level", "goal_add", "goal_done", "goal_delete", "goal_checkin",
-                               "history_clear", "history_delete", "picstyle_add", "picstyle_delete"):
+                               "history_clear", "history_delete", "picstyle_add", "picstyle_delete", "builds_on", "build_add", "build_delete"):
                     return self._send(400, {"error": "Unknown memory action."})
                 return self._send(200, lab.chat.memory_action(me, act, body.get("arg")))
             if path == "/api/connectors":

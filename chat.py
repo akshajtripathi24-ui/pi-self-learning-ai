@@ -41,6 +41,7 @@ import urllib.parse
 import codehelp
 import arduino
 import smallbrains
+import builds
 import moretools
 import knowledge
 import articles
@@ -1136,6 +1137,14 @@ class Chat:
                         elif action == "goal_checkin":
                             g["checkins"] = (g["checkins"] + [{"time": time.time(), "note": " ".join(str(arg.get("note", "")).split())[:200]}])[-30:]
                 mem["goals"] = [g for g in mem.get("goals", []) if not (action == "goal_delete" and g["id"] == gid)]
+            elif action == "builds_on":                        # 🤖 remember my builds (feature 332): off until you turn it on
+                mem["builds_on"] = bool(arg)
+            elif action == "build_add" and arg:
+                got = builds.notice("I'm building " + str(arg)) or {"name": " ".join(str(arg).split())[:60], "parts": builds.parts_in(str(arg)), "said": str(arg)[:240]}
+                builds.merge(mem.setdefault("builds", []), dict(got, id=secrets.token_hex(4), time=time.time()))
+                mem["builds"] = mem["builds"][-20:]
+            elif action == "build_delete":
+                mem["builds"] = [b for b in mem.get("builds", []) if b.get("id") != arg]
             elif action == "picstyle_add" and isinstance(arg, dict):   # 🎨 picture style presets (feature 143)
                 ps = mem.setdefault("picstyles", [])
                 pal = arg.get("palette")
@@ -4579,6 +4588,19 @@ class Chat:
                     mem_note, learned = self.trainer.memory_note(q)
                     system += mem_note
                 mem_text, mem_used = ("", []) if chat.get("incognito") else self.memory_note(chat.get("owner"), q, chat.get("project"))
+                mem_ = self.memory.get(chat.get("owner")) or {}
+                if mem_.get("builds_on") and not chat.get("incognito"):   # 🤖 your builds, for robotics questions (feature 332)
+                    new_ = builds.notice(msg["you"])
+                    if new_:
+                        with self.lock:
+                            b_, added_ = builds.merge(mem_.setdefault("builds", []), dict(new_, id=secrets.token_hex(4), time=time.time()))
+                            mem_["builds"] = mem_["builds"][-20:]
+                            self._save_memory(chat.get("owner"))
+                        msg["build_saved"] = {"name": b_["name"], "parts": b_["parts"], "new": added_}
+                    bn_ = builds.note(mem_.get("builds"), q)
+                    if bn_:
+                        system += bn_
+                        msg["build_used"] = [b["name"] for b in mem_["builds"][-5:]]
                 if mem_used and not looked and not engine:      # about you, not the world: no "my training ended..." note
                     system = system.replace(date_note, DATE_ONLY % lookup.today())
                 system += mem_text
