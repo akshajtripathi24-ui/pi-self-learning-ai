@@ -151,7 +151,9 @@ def snapshot():
         out = os.path.join(d, "snap.jpg")
         cmd = {"rpicam-still": ["rpicam-still", "-n", "-t", "800", "--width", "1280", "--height", "960", "-o", out],
                "libcamera-still": ["libcamera-still", "-n", "-t", "800", "--width", "1280", "--height", "960", "-o", out],
-               "fswebcam": ["fswebcam", "-q", "-r", "1280x960", "--no-banner", out],
+               # (a USB webcam like a Logitech C920: 1280x720 is one of its sizes, and the first frames are often dark while it
+               #  adjusts to the light, so it skips 20 of them first)
+               "fswebcam": ["fswebcam", "-q", "-S", "20", "-r", "1280x720", "--no-banner", out],
                "ffmpeg": ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "v4l2", "-i", "/dev/video0", "-frames:v", "1", out]}[exe]
         p = subprocess.run(cmd, capture_output=True, timeout=30)
         if p.returncode or not os.path.exists(out):
