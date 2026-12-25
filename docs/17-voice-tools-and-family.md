@@ -48,7 +48,7 @@ It says the answer a sentence at a time, so it starts talking a few seconds afte
 about 1 word in 4 wrong, so talking closer to the mic helps most. When it isn't sure what you said, it says "Sorry, I didn't
 catch that" and listens again; you can also just say the right question over a wrong answer.
 
-If the setup can't download the more accurate model, download it with wget instead (about 460 MB), then restart the speaker:
+The setup downloads the more accurate model with wget. If you ever need to download it by hand (about 460 MB), then restart the speaker:
 
 ```bash
 mkdir -p ~/voice/whisper-small.en && cd ~/voice/whisper-small.en && for f in config.json tokenizer.json vocabulary.txt model.bin; do wget -c "https://huggingface.co/Systran/faster-whisper-small.en/resolve/main/$f" || break; done; cd ~/selflearning && systemctl --user restart pi-ai-speaker

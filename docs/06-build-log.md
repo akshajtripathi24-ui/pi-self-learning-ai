@@ -2491,3 +2491,19 @@ Akshaj's log: he asked "how are you doing?", and it started answering, then "✋
 **Honest notes:**
 - **If the echo is as loud as you**, talking over it may not work (the sound only gets about 1.4× louder when you both talk). Being closer to the mic than the speaker is helps.
 - **Akshaj's log was from before #139 went up** (10:17–10:21, and #139 went up at 10:36), so its many "ignored" lines came from the old version. The next run will show what they were.
+
+### 143. The real download error: a clash between two Python packages
+
+With #140's change, the setup finally showed the real error on Akshaj's Pi:
+
+```
+File ".../site-packages/httpx2/_decoders.py", line 205, in decode
+    decompressed = self._decompress(data, output_buffer_limit=output_buffer_limit)
+TypeError: process() takes no keyword arguments
+```
+
+- **What it means:** the Hugging Face library downloads with a newer helper, `httpx2`. To unpack a compressed download, that helper asks the brotli package for an option (`output_buffer_limit`) that only newer versions have, and the Pi's brotli is older. So **every** download through that library failed, whatever the internet was doing.
+- **The fix:** the setup now downloads the model with **wget**, straight from Hugging Face's file links (tested in #141), into `~/voice/whisper-small.en`. The library is only tried if wget fails. Each file is saved as `.part` until it's complete, so a stopped download isn't mistaken for a finished one.
+- **So it's back in the one setup command,** as Akshaj asked: no separate download step.
+- **Tested** with a pretend wget (copying the real files I'd downloaded with wget): on a fresh Pi it got all 4 files (483 MB model) and said "✅ small.en ready". Run again, it found them and skipped the download.
+- **Not fixed:** the package clash itself. Anything else downloaded through the Hugging Face library would hit it too. Everything else Pi AI needs was already downloaded, so for now it only affected this model.

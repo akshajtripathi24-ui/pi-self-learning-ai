@@ -112,7 +112,17 @@ if [ -z "$HAVE" ] && [ "${FREE_MB:-0}" -lt 700 ]; then
   echo "⚠️  Only ${FREE_MB} MB free on the SD card: it needs about 700 MB. It uses the quicker model until there's room."
 else
   GOT="$HAVE"
-  for TRY in 1 2 3; do
+  # wget first, straight from Hugging Face's file links: on Akshaj's Pi the Hugging Face Python library couldn't download
+  # anything ("TypeError: process() takes no keyword arguments", a clash between httpx2 and the Pi's older brotli package)
+  if [ -z "$GOT" ]; then
+    mkdir -p "$HOME/voice/whisper-small.en"
+    for F in config.json tokenizer.json vocabulary.txt model.bin; do
+      wget -q --show-progress -c -O "$HOME/voice/whisper-small.en/$F.part" "https://huggingface.co/Systran/faster-whisper-small.en/resolve/main/$F" \
+        && mv "$HOME/voice/whisper-small.en/$F.part" "$HOME/voice/whisper-small.en/$F" || { echo "  (wget couldn't get $F)"; break; }
+    done
+    [ -s "$HOME/voice/whisper-small.en/model.bin" ] && GOT=1
+  fi
+  for TRY in 1 2 3; do                                         # (if wget didn't work: the Hugging Face library)
     [ -n "$GOT" ] && break                                     # (already downloaded)
     if python3 -c "from faster_whisper import download_model; print('  downloaded:', download_model('small.en', cache_dir='$HOME/voice'))" 2> /tmp/pi-ai-small.err; then
       GOT=1; break
@@ -121,7 +131,7 @@ else
   done
   if [ -z "$GOT" ]; then
     echo "⚠️  Couldn't download it. The error was:"; tail -4 /tmp/pi-ai-small.err | sed 's/^/     /'
-    echo "   It uses the quicker model for now. To download it another way (wget), see docs/17-voice-tools-and-family.md."
+    echo "   It uses the quicker model until you run this again."
   elif python3 -c "from faster_whisper import WhisperModel; import os; f='$HOME/voice/whisper-small.en'; WhisperModel(f if os.path.isfile(f + '/model.bin') else 'small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2> /tmp/pi-ai-small.err; then
     echo "✅ small.en ready"
   else
