@@ -295,7 +295,7 @@ class Files:
         self.cache = {}                          # (owner, id) -> parts (text already pulled out)
         self.lock_ = threading.Lock()
 
-    MADE = {".hex": "text/plain", ".zip": "application/zip", ".svg": "image/svg+xml", ".kicad_pcb": "application/octet-stream", ".csv": "text/csv",
+    MADE = {".gcode": "text/plain", ".hex": "text/plain", ".zip": "application/zip", ".svg": "image/svg+xml", ".kicad_pcb": "application/octet-stream", ".csv": "text/csv",
             ".gbr": "application/octet-stream", ".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation", ".odt": "application/vnd.oasis.opendocument.text",

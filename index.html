@@ -115,6 +115,8 @@ input[type=color]{width:40px;height:32px;border:1px solid var(--line2);backgroun
 .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;flex:none;color:#fff;font-weight:800}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .me{display:flex;align-items:center;gap:8px;min-width:0}
+.gcrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.gcrow select{width:auto;padding:4px 8px;font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .mebtn{display:flex;align-items:center;gap:8px;min-width:0;flex:1;background:none;border:0;color:inherit;cursor:pointer;padding:4px;border-radius:10px;text-align:left;font:inherit}
 .mebtn:hover,.mebtn:focus-visible{background:var(--bg2)}.mebtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acctmenu{position:fixed;z-index:60;width:min(320px,calc(100vw - 20px));background:var(--card);border:1px solid var(--line2);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:10px}
@@ -1616,7 +1618,10 @@ async function loadChat() {
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
           <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a>${m.mf ? `<a class="act" href="/api/file?id=${m.mf}">⬇️ 3MF</a>` : ''}${m.obj ? `<a class="act" href="/api/file?id=${m.obj}">⬇️ OBJ</a>` : ''}<a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span>
-          <span class="muted" style="font-size:12px">✏️ Change it by asking, like "make the walls 3 mm thick" or "add 4 screw holes".</span></div></div>`; }
+          <span class="muted" style="font-size:12px">✏️ Change it by asking, like "make the walls 3 mm thick" or "add 4 screw holes".</span>
+          <span class="gcrow"><label class="sr" for="gcp-${m.stl}">Printer</label><select id="gcp-${m.stl}" data-gcprinter><option value="ender3">Ender 3</option><option value="prusa_mk3">Prusa MK3</option><option value="bambu_a1">Bambu A1</option></select>
+            <label class="sr" for="gcm-${m.stl}">Material</label><select id="gcm-${m.stl}" data-gcmat><option>PLA</option><option>PETG</option><option>TPU</option></select>
+            <button class="ghost small" data-gcode="${m.stl}">🖨️ Make G-code</button></span><span class="gcout">${gcodeDone[m.stl] || ''}</span></div></div>`; }
       if (a.extra_files) notes += a.extra_files.map(f => `<div class="fix">📎 <a href="/api/file?id=${f.id}">⬇️ ${esc(f.name)}</a></div>`).join('');
       if (a.agent && a.agent.state === 'planned') notes += `<div class="bar" style="margin-top:8px"><button class="small" data-runplan>▶ Run it</button></div>`;
       if (a.graph) notes += `<div class="model3d pcbcard"><img src="/api/file?id=${a.graph}" alt="A graph drawn by Python" loading="lazy"></div>`;
@@ -3663,6 +3668,17 @@ async function loadUpd(check) {
       (h.versions && h.versions.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🕰️ Try an older version</b></summary><p class="muted" style="font-size:13px;margin:4px 0">If something stopped working after an update, try the version before it. Your chats and settings stay the same.</p>${h.versions.map(v => `<div class="qa" style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><code>${esc(v.commit)}</code> ${esc(v.date)} · ${esc(v.title.slice(0, 90))}</span>${v.current ? '<b>← now</b>' : `<button class="ghost small" data-tryver="${esc(v.commit)}">Try it</button>`}</div>`).join('')}${r_older ? '<div class="bar"><button class="small" data-tryver="newest">⬆️ Back to the newest</button></div>' : ''}</details>` : '') +
       (h.runs.length ? `<ul style="margin:6px 0 0;padding-left:20px">${h.runs.slice(0, 5).map(x => `<li>${x.ok ? '✅' : '⚠️'} ${esc(x.event)} · ${x.seconds} s${x.out ? ` · <span class="muted">${esc(x.out.slice(0, 100))}</span>` : ''}</li>`).join('')}</ul>` : ''); } catch (e) {}
 }
+const gcodeDone = {};                                    // 🖨️ G-code made for a model (kept while the page is open)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-gcode]'); if (!b) return;
+  const card = b.closest('.m3info'), out = card.querySelector('.gcout');
+  b.disabled = true; out.innerHTML = '<span class="muted">⏳ Slicing on the Pi… (a minute or two for big models)</span>';
+  try {
+    const r = await post('/api/3d/gcode', {stl: b.dataset.gcode, printer: card.querySelector('[data-gcprinter]').value, material: card.querySelector('[data-gcmat]').value});
+    gcodeDone[b.dataset.gcode] = out.innerHTML = `<span>${md(r.summary)}</span><a class="act" href="/api/file?id=${r.id}">⬇️ ${esc(r.name)}</a>`;
+  } catch (err) { out.innerHTML = `<span class="warn">⚠️ ${esc(err.message)}</span>`; }
+  b.disabled = false;
+});
 document.addEventListener('click', e => {               // 🧭 PCB prompt helper (feature 564): the answers become a full request
   const b = e.target.closest('[data-pfgo]'); if (!b || (chat && chat.busy)) return;
   const f = b.closest('.pcbform'), v = k => { const el = f.querySelector(`[data-pf="${k}"]`); return el.type === 'checkbox' ? el.checked : el.value; };

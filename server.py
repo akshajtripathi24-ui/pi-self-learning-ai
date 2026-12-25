@@ -1846,6 +1846,22 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/3d/gcode":                        # 🖨️ slice a 3D model into G-code for your printer (feature 586)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                import threed
+                raw = lab.files.raw(s_["aid"], str(body.get("stl", "")))
+                if not raw:
+                    return self._send(404, {"error": "That model isn't in your files any more."})
+                name = next((f["name"] for f in lab.files.list(s_["aid"]) if f["id"] == body.get("stl")), "model.stl")
+                try:
+                    infill = max(0, min(100, int(body.get("infill", 20))))
+                    gcode, rep = threed.slice_stl(raw, str(body.get("printer", "ender3")), str(body.get("material", "PLA")), 0.2, infill, bool(body.get("supports")))
+                except (ValueError, TypeError) as e:
+                    return self._send(400, {"error": str(e)})
+                f = lab.files.add(s_["aid"], re.sub(r"\.stl$", "", name, flags=re.I) + " (%s %s).gcode" % (str(body.get("printer", "ender3")), rep["material"]), gcode, made=True)
+                return self._send(200, {"id": f["id"], "name": f["name"], "summary": threed.gcode_summary(rep), "report": rep})
             if path == "/api/shared":                          # 👪 family projects with roles (features 677-678)
                 s_ = self._who()
                 if not s_ or s_.get("guest"):

@@ -391,3 +391,89 @@ def dxf_of(pieces, gap=5):
         ents += ["0\nCIRCLE\n8\nCUT\n10\n%g\n20\n%g\n30\n0\n40\n%g\n" % (x + hx, gap + h - hy, hd / 2) for hx, hy, hd in holes]
         x += w + gap
     return ("0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n%s0\nENDSEC\n0\nEOF\n" % "".join(ents)).encode()
+
+
+# ---------------------------------------------------------------- 🖨️ G-code: the STL sliced on the Pi (feature 586)
+# Slic3r (sudo apt install slic3r) turns the STL into the layer-by-layer moves your printer follows. These are safe starting
+# settings for common printers with a 0.4 mm nozzle and 1.75 mm filament; check them against your printer before printing.
+PRINTERS = {
+    "ender3": {"name": "Creality Ender 3 (220 × 220 mm)", "bed": (220, 220)},
+    "prusa_mk3": {"name": "Prusa i3 MK3 (250 × 210 mm)", "bed": (250, 210)},
+    "bambu_a1": {"name": "Bambu Lab A1 (256 × 256 mm)", "bed": (256, 256)},
+}
+MATERIALS = {"PLA": (205, 60), "PETG": (235, 75), "TPU": (225, 50)}     # nozzle °C, bed °C
+GCODE_ASK = re.compile(r"\b(?:g[\s-]?code|slice(?:\s+it)?|slicing|ready\s+to\s+print|print\s+file\s+for\s+my\s+printer)\b", re.I)
+
+
+def gcode_time(gcode):
+    """A print-time estimate: every move's length ÷ its speed, plus a little for each layer change (Slic3r 1.3 doesn't estimate it)."""
+    x = y = z = e = 0.0
+    f, total, layers = 1800.0, 0.0, set()
+    for line in gcode.splitlines():
+        if not line.startswith(("G0", "G1")):
+            continue
+        parts = {p[0]: float(p[1:]) for p in line.split(";")[0].split()[1:] if p[:1] in "XYZEF" and re.fullmatch(r"-?[\d.]+", p[1:])}
+        f = parts.get("F", f)
+        nx, ny, nz = parts.get("X", x), parts.get("Y", y), parts.get("Z", z)
+        dist = ((nx - x) ** 2 + (ny - y) ** 2 + (nz - z) ** 2) ** 0.5
+        if dist == 0 and "E" in parts:
+            dist = abs(parts["E"] - e)                  # (a retraction: the filament moves, not the head)
+        total += dist / (f / 60.0) if f else 0
+        if nz != z:
+            layers.add(round(nz, 3))
+        x, y, z, e = nx, ny, nz, parts.get("E", e)
+    return total * 1.15 + 2 * len(layers), len(layers)    # (+15%: speeding up and slowing down at corners)
+
+
+def slice_stl(stl, printer="ender3", material="PLA", layer=0.2, infill=20, supports=False, timeout=300):
+    """(gcode bytes, report). Raises ValueError with a plain reason if it can't."""
+    import shutil
+    import subprocess
+    import tempfile
+    exe = shutil.which("slic3r") or shutil.which("prusa-slicer")
+    if not exe:
+        raise ValueError("The slicer isn't installed on the Pi. Install it with: sudo apt install slic3r")
+    pr, (t_noz, t_bed) = PRINTERS.get(printer, PRINTERS["ender3"]), MATERIALS.get(material, MATERIALS["PLA"])
+    size = list(measure(triangles(stl))[0])
+    if size[0] > pr["bed"][0] - 10 or size[1] > pr["bed"][1] - 10:
+        raise ValueError("At %g × %g mm it's too big for the %s's bed." % (size[0], size[1], pr["name"]))
+    bx, by = pr["bed"]
+    with tempfile.TemporaryDirectory() as d:
+        src, out = os.path.join(d, "model.stl"), os.path.join(d, "model.gcode")
+        with open(src, "wb") as fh:
+            fh.write(stl)
+        cmd = [exe, "--no-gui", "--output", out, "--layer-height", str(layer), "--first-layer-height", str(max(layer, 0.2)),
+               "--fill-density", "%d%%" % infill, "--nozzle-diameter", "0.4", "--filament-diameter", "1.75",
+               "--temperature", str(t_noz), "--first-layer-temperature", str(t_noz + 5), "--bed-temperature", str(t_bed),
+               "--first-layer-bed-temperature", str(t_bed), "--bed-shape", "0x0,%dx0,%dx%d,0x%d" % (bx, bx, by, by),
+               "--print-center", "%d,%d" % (bx // 2, by // 2), "--skirts", "1", "--gcode-flavor", "marlin",
+               "--start-gcode", "G28 ; home\\nG1 Z5 F3000\\nG92 E0", "--end-gcode", "M104 S0\\nM140 S0\\nG28 X0\\nM84"]
+        if supports:
+            cmd.append("--support-material")
+        cmd.append(src)
+        if "prusa" in exe:
+            cmd = [exe, "--export-gcode", "--output", out, "--layer-height", str(layer), "--fill-density", "%d%%" % infill,
+                   "--temperature", str(t_noz), "--bed-temperature", str(t_bed), "--bed-shape", "0x0,%dx0,%dx%d,0x%d" % (bx, bx, by, by),
+                   "--center", "%d,%d" % (bx // 2, by // 2)] + (["--support-material"] if supports else []) + [src]
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        if p.returncode or not os.path.exists(out):
+            raise ValueError("The slicer couldn't slice it: " + (p.stderr or p.stdout).strip()[-200:])
+        with open(out, "rb") as fh:
+            gcode = fh.read()
+    text = gcode.decode("utf-8", "replace")
+    m = re.search(r"filament used = ([\d.]+)mm(?: \(([\d.]+)cm3\))?", text)
+    mm = float(m.group(1)) if m else None
+    cm3 = float(m.group(2)) if m and m.group(2) else (mm * 3.1416 * 0.875 ** 2 / 1000 if mm else None)
+    seconds, n_layers = gcode_time(text)
+    grams = round(cm3 * {"PLA": 1.24, "PETG": 1.27, "TPU": 1.21}.get(material, 1.24), 1) if cm3 else None
+    return gcode, {"printer": pr["name"], "material": material, "nozzle": t_noz, "bed": t_bed, "layer": layer, "infill": infill, "supports": supports,
+                   "layers": n_layers, "minutes": round(seconds / 60), "filament_m": round(mm / 1000, 2) if mm else None, "grams": grams,
+                   "size": size}
+
+
+def gcode_summary(rep):
+    h, m = divmod(rep["minutes"], 60)
+    return ("🖨️ **Sliced for the %s** in %s: %g mm layers, %d%% infill%s. **%d layers**, about **%s** to print, using about **%s m** of filament "
+            "(**%s g**). Nozzle %d °C, bed %d °C. The time is an estimate (real printers are often 10-30%% slower). Check the settings match your "
+            "printer before printing." % (rep["printer"], rep["material"], rep["layer"], rep["infill"], ", with supports" if rep["supports"] else "",
+                                          rep["layers"], ("%d h %d min" % (h, m)) if h else "%d min" % m, rep["filament_m"], rep["grams"], rep["nozzle"], rep["bed"]))
