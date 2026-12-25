@@ -81,7 +81,7 @@ def train(data_path, out_dir, minutes=180, epochs=2, status=None):
     torch.set_num_threads(max(1, min(6, (os.cpu_count() or 4) // 2)))
     say(state="loading", examples=len(pairs))
     tok = AutoTokenizer.from_pretrained(BASE, cache_dir=os.path.join(HERE, "models"))
-    model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float32, cache_dir=os.path.join(HERE, "models"))
+    model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, cache_dir=os.path.join(HERE, "models"))
     model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM",
                                              target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
 
@@ -129,15 +129,34 @@ def to_gguf(hf_dir, out_dir, step=0, n=0, t0=None, say=lambda **k: print(json.du
     t0 = t0 or time.time()
     script = converter()
     env = dict(os.environ, PYTHONPATH=os.path.join(os.path.dirname(script), "gguf-py"))
-    p = subprocess.run([sys.executable, script, hf_dir, "--outfile", gguf, "--outtype", "q8_0"], capture_output=True, text=True, env=env)
+    p = subprocess.run([sys.executable, script, hf_dir, "--outfile", gguf, "--outtype", "q8_0"], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     if p.returncode or not os.path.exists(gguf):
         raise RuntimeError("converting to GGUF failed: " + (p.stderr or p.stdout)[-300:])
     say(state="done", steps_done=step, examples=n, seconds=round(time.time() - t0), mb=round(os.path.getsize(gguf) / 1e6))
     return gguf
 
 
+def compare(hf_dir, questions):
+    """The trained model's answers next to the original's, for a quick look."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(BASE, cache_dir=os.path.join(HERE, "models"))
+    out = {}
+    for name, path in (("original", BASE), ("trained", hf_dir)):
+        m = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32, cache_dir=os.path.join(HERE, "models"))
+        for q in questions:
+            p = tok.apply_chat_template([{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}], tokenize=False, add_generation_prompt=True)
+            ids = tok(p, return_tensors="pt")
+            g = m.generate(**ids, max_new_tokens=30, do_sample=False)
+            out.setdefault(q, {})[name] = tok.decode(g[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+    return out
+
+
 if __name__ == "__main__":
-    if len(sys.argv) >= 3 and sys.argv[1] == "convert":           # (just the GGUF step, for a model already trained)
+    if len(sys.argv) >= 3 and sys.argv[1] == "compare":
+        for q, a in compare(os.path.join(sys.argv[2], "hf"), sys.argv[3:]).items():
+            print("Q: %s\n   original: %s\n   trained:  %s" % (q, a["original"], a["trained"]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "convert":           # (just the GGUF step, for a model already trained)
         to_gguf(os.path.join(sys.argv[2], "hf"), sys.argv[2], say=lambda **k: print(json.dumps(k)))
     elif len(sys.argv) >= 4 and sys.argv[1] == "train":
         train(sys.argv[2], sys.argv[3], minutes=float(os.environ.get("TRAIN_MINUTES", "180")))
