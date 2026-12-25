@@ -2620,3 +2620,24 @@ Akshaj typed `python3 speaker.py --test-sound-` (with an extra "-"). The speaker
 - Of 10 sentences from the log photo, the 7 ordinary ones are no longer written down; "Hi, hey, I shut up.", "Hey Pie, what" and "Pi." still are.
 
 **Still to do:** the mic test (`--test-mic`) after the volume fix in #147. It wasn't run this time, because of the typo.
+
+### 149. The "clipping" was mostly clicks, so the mic was turned down too far
+
+Akshaj's mic test after #147:
+- **It started at 90%** (he'd only pulled the update, not run the setup).
+- **It called most recordings "clipping"** and turned the mic down 90% → 75% → 60% → 45%. Then the next sentence was **"very quiet: move closer"**.
+- **Words right:** 20 of 33 (60%) on both mics.
+
+**That didn't add up.** The Pi's volume % works like a cube, so going from 60% to 45% only makes the sound about 2.4× quieter. A voice that truly clipped at 60% couldn't be "very quiet" at 45%. So most of the "clipping" must have been **clicks** (the recording starting, or a USB pop), which my check (#147) counted: any 0.05% of the sound at the very top, even if it was one click.
+
+**Fixes:**
+1. **Clipping now has to happen at 8 or more separate moments** (in 10 ms pieces), like a loud voice clipping across its words. One click doesn't count. "Very quiet" uses the loudest 0.1% of the sound, not the single loudest sample.
+2. **The mic test sets the volume from your voice first.** You say "Hey Pi, testing one two three", it measures how loud you are (skipping the first 0.3 s, where the start-up click is) and sets the volume so your voice reaches about half of what the mic can take. If that clips, it turns the mic down 20% and tries again (up to 3 times).
+3. **It checks the mic's two channels.** The K66 reports itself as stereo. On some USB mics one channel is flipped, so mixing the two cancels the voice. If they're opposite, the speaker uses only the left channel (`"mic_channel": "left"`), straight from the mic, because the echo canceller would mix them too.
+
+**Tested:**
+- The clipping check: a normal voice → fine; the same voice with one click → fine (the old check said "clip"); a truly too-loud voice → "clip"; a very quiet voice → "quiet".
+- A pretend stereo mic with opposite channels: mixed, the voice cancels to 0; with `mic_channel` left, it comes through at full loudness (8000 of 8000).
+- The pretend-microphone speaker test still answers "Paris".
+
+**Honest note:** even in recordings that didn't clip, words came out wrong ("tell me a joke about **the ball**"). So the level isn't the whole story. The next mic test, with the level set from his voice, will show how much is left.

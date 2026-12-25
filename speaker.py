@@ -105,11 +105,14 @@ def loudness_check(pcm):
     """'clip' if the recording was too loud for the mic, 'quiet' if very quiet, else None."""
     import numpy as np
     a = np.abs(np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16).astype(np.int32))
-    if not len(a):
+    if len(a) < 1600:
         return None
-    if (a >= 32000).mean() > 0.0005:
+    # A voice that's too loud clips at many moments across its words; a click (the recording starting, a USB pop) is one
+    # moment. The first check counted any click, so on Akshaj's Pi it kept turning the mic down until his voice was too quiet.
+    frames = a[: len(a) // 160 * 160].reshape(-1, 160)               # 10 ms pieces
+    if int(((frames >= 32000).sum(1) >= 2).sum()) >= 8:
         return "clip"
-    return "quiet" if a.max() < 3000 else None
+    return "quiet" if np.percentile(a, 99.9) < 3000 else None
 
 
 def mic_cmd(device=None):
@@ -203,18 +206,26 @@ class Mic(threading.Thread):
     """Reads the microphone ALL the time, into a queue. (Before, nothing read it while it was writing down what you said or
     waiting for the AI: the sound backed up, the oldest was lost, and then it was listening to sound from seconds ago.)"""
 
-    def __init__(self, device=None):
+    def __init__(self, device=None, channel=None):
         super().__init__(daemon=True)
-        self.proc = subprocess.Popen(mic_cmd(device), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        cmd = mic_cmd(device)
+        # (one channel of a stereo mic: on some USB mics the two are opposite, and mixed together they cancel the voice)
+        self.pick = {"left": 0, "right": 1}.get(channel) if "--channels=1" in cmd else None
+        if self.pick is not None:
+            cmd = [("--channels=2" if c == "--channels=1" else c) for c in cmd]
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.q = queue.Queue(maxsize=600)              # (30 s at most)
         self.start()
 
     def run(self):
+        import numpy as np
         while True:
-            c = self.proc.stdout.read(CHUNK * 2)
+            c = self.proc.stdout.read(CHUNK * (4 if self.pick is not None else 2))
             if not c:
                 self.q.put(None)
                 return
+            if self.pick is not None:
+                c = np.frombuffer(c[: len(c) // 4 * 4], np.int16).reshape(-1, 2)[:, self.pick].copy().tobytes()
             try:
                 self.q.put_nowait(c)
             except queue.Full:
@@ -263,11 +274,11 @@ class Speaker:
         self.history = []                                           # (one conversation, so follow-ups work)
         # "listen_through": "usb_mic" in speaker.json listens to the USB mic directly, not through the echo canceller (whose
         # noise cleaning can muddy a voice: python3 speaker.py --test-mic compares the two). Talking over it is off then.
-        self.direct = cfg.get("listen_through") == "usb_mic" and not os.environ.get("MIC_CMD")
+        self.direct = (cfg.get("listen_through") == "usb_mic" or cfg.get("mic_channel") in ("left", "right")) and not os.environ.get("MIC_CMD")
         device = usb_mic() if self.direct else None
         if self.direct:
             log("🎙️  listening to the USB mic directly: %s" % device)
-        self.mic = Mic(device)
+        self.mic = Mic(device, cfg.get("mic_channel"))
         self.idle = collections.deque(maxlen=100)                   # the room's last 5 s (while not recording), to keep up with its noise
         self.th = MIN_TH
         self.heard_over = []
@@ -683,6 +694,62 @@ def test_sound():
     print("Did you hear \"Can you hear me?\" (once or twice)? If not, check the speaker is on and connected.")
 
 
+def level_up(mics):
+    """Sets the mic volume from your own voice: you say "Hey Pi, testing one two three", it measures how loud you are (the
+    loudest 0.1%, ignoring single clicks) and sets the volume so your voice reaches about half of what the mic can take.
+    (The Pi's volume % is a cube: 2x the % is 8x as loud.) Also checks the USB mic's two channels."""
+    import numpy as np
+    dev = usb_mic()
+    if not dev or os.environ.get("MIC_CMD"):
+        return
+    for attempt in range(3):
+        v = mic_volume()
+        print("\nMic volume %d%%. At GO, say: \"Hey Pi, testing one two three\"" % v)
+        time.sleep(1.5)
+        print("   GO!")
+        pr = subprocess.Popen(["parecord", "--raw", "--format=s16le", "--rate=%d" % RATE, "--channels=2", "--device=" + dev],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        time.sleep(5)
+        pr.terminate()
+        st = np.frombuffer(pr.stdout.read()[: -4 or None], np.int16)
+        st = st[: len(st) // 2 * 2].reshape(-1, 2).astype(np.float32)[int(RATE * 0.3):]   # (not the first 0.3 s: a start-up click)
+        if len(st) < RATE:
+            print("   (recorded nothing)")
+            return
+        left, right = st[:, 0], st[:, 1]
+        if attempt == 0 and left.std() > 50 and right.std() > 50:
+            c = float(np.corrcoef(left, right)[0, 1])
+            print("   the mic's two channels: left %d, right %d, alike %.2f" % (np.percentile(np.abs(left), 99.9), np.percentile(np.abs(right), 99.9), c))
+            if c < -0.3:
+                print("   ⚠️  its two channels are opposite: mixed together they cancel your voice out. The speaker will use only the left one.")
+                cfg_set("mic_channel", "left")                     # (and straight from the mic: the echo canceller mixes them too)
+        mono = (left + right) / 2 if left.std() > 50 and right.std() > 50 else (left if left.std() >= right.std() else right)
+        loud = float(np.percentile(np.abs(mono), 99.9)) / 32768
+        clipped = loudness_check(mono.astype(np.int16).tobytes()) == "clip"
+        if clipped:
+            new = mic_volume(-20)
+            print("   too loud (clipping): volume down to %d%%, once more" % new)
+            continue
+        if loud < 0.02:
+            print("   I hardly heard you. Check the mic is pointing at you, then run this again.")
+            return
+        want = int(round(v * (0.5 / loud) ** (1 / 3)))           # (to reach about half of what the mic can take)
+        new = mic_volume(max(25, min(90, want)) - v)
+        print("   your voice reached %d%% of what the mic can take: volume set to %d%%" % (loud * 100, new))
+        return
+
+
+def cfg_set(key, value):
+    try:
+        with open(CONF) as f:
+            cfg = json.load(f)
+        cfg[key] = value
+        with open(CONF, "w") as f:
+            json.dump(cfg, f, indent=1)
+    except (OSError, ValueError):
+        pass
+
+
 def test_mic():
     """python3 speaker.py --test-mic : read 5 sentences out loud. Each is recorded through the echo-cancelled microphone (what
     the speaker uses) AND straight from the USB microphone at the same time, written down with the accurate model, and scored:
@@ -715,10 +782,9 @@ def test_mic():
                              compute_type="int8", cpu_threads=max(1, (os.cpu_count() or 4) - 1), download_root=VOICE)
         words = lambda t: re.findall(r"[a-z0-9']+", t.lower().replace("what is", "what's"))
         score = {m[0]: [0, 0] for m in mics}
-        v = mic_volume()
-        if v:
-            print("Mic volume: %d%%" % v)
-        print("\nSit where you'd normally talk to it, and read each sentence when it says GO. (Each recording is 6 seconds.)\n")
+        print("\nSit where you'd normally talk to it.")
+        level_up(mics)
+        print("\nNow read each sentence when it says GO. (Each recording is 6 seconds.)\n")
         for sent in sentences:
             print("Next:  \"%s\"" % sent)
             time.sleep(2)
