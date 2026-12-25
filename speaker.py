@@ -44,10 +44,10 @@ SPOKEN = ("You are Pi AI, a voice assistant on a Raspberry Pi, answering out lou
 DEBUG = "--debug" in sys.argv
 NEAR = {"hey", "hi", "hay", "a", "ok", "okay", "eh", "pi", "pie", "py", "pye", "bye", "buy", "pay", "happy", "hippie", "high", "hapi", "pipe"}
 LONE = {"pi", "pie", "py", "pye"}                 # (a recording of only "Pi." means the soft "Hey" before it was lost)
-# Below this, it asks you to say it again. Tested on 80 questions (20 phrases, close and at 3 distances): it asked again on 15 of
-# the 20 it got wrong, and on about 1 of the 60 it got right. Without "Hey Pi," at the start it's less sure of everything, so a
-# question asked after the beep is held to a lower bar (-0.25: 19 of 30 wrong caught, 1 of 54 right asked again, in another test)
-SURE = -0.15
+# Below this, it asks you to say it again. My first cut-off (-0.15) came from computer voices; a real voice scores lower even
+# when it's heard right (Akshaj's "what's robotics?" was heard exactly at -0.30, and it asked him to say it again), so it only
+# asks again when it's very unsure. (Real recorded voices, in an earlier test: below -0.5 was always wrong.)
+SURE = -0.5
 
 
 def log(*a):
@@ -228,6 +228,8 @@ class Speaker:
                 self.room(lv)
                 if sum(recent) >= 3:                               # (3 of 4 loud moments: "Pi" is short)
                     spoke, rec = True, pre[:]
+                    if self.cfg.get("pause_practice", True):
+                        self.hold(30)                              # (someone's talking: let Whisper have the processor)
                 elif wait_s and time.time() - t0 > wait_s:
                     return b"", False
                 else:
@@ -410,6 +412,22 @@ class Speaker:
         log("💬", " ".join(said)[:150])
         return False
 
+    def hold(self, seconds=30):
+        """Pauses Pi AI's self-training practice: it runs the AI model nonstop, and on Akshaj's Pi that made writing a question
+        down take 9 s instead of about 1. (The chat already pauses it the same way.) Sent at most every 10 s, in the background."""
+        if time.time() - getattr(self, "last_hold", 0) < 10 and seconds <= 30:
+            return
+        self.last_hold = time.time()
+
+        def send():
+            try:
+                req = urllib.request.Request(self.url + "/v1/pi_ai/hold", json.dumps({"seconds": seconds}).encode(),
+                                             {"Content-Type": "application/json", "x-api-key": self.key})
+                urllib.request.urlopen(req, timeout=5).read()
+            except Exception:
+                pass                                               # (an older Pi AI without it: carry on)
+        threading.Thread(target=send, daemon=True).start()
+
     def keep_awake(self):
         """Many Bluetooth speakers switch off after a few minutes of silence (and then cut off the first word): a quiet
         moment of silence every 4 minutes keeps them on."""
@@ -467,6 +485,8 @@ class Speaker:
             if second:
                 log("   (heard on a second listen: %r)" % text[:60])
             self.play_now(tone())                                  # 🔔 heard you (while the question is written down properly)
+            if self.cfg.get("pause_practice", True):
+                self.hold(90)
             log("🎤 heard \"Hey Pi\" (%.1f s)" % (time.time() - t))
             sure = None
             if len(question) >= 3 and self.stt_q:

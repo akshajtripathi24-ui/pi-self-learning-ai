@@ -2507,3 +2507,27 @@ TypeError: process() takes no keyword arguments
 - **So it's back in the one setup command,** as Akshaj asked: no separate download step.
 - **Tested** with a pretend wget (copying the real files I'd downloaded with wget): on a fresh Pi it got all 4 files (483 MB model) and said "✅ small.en ready". Run again, it found them and skipped the download.
 - **Not fixed:** the package clash itself. Anything else downloaded through the Hugging Face library would hit it too. Everything else Pi AI needs was already downloaded, so for now it only affected this model.
+
+### 144. "It's not answering at all": 9 s to write a question down, and too picky
+
+Akshaj's log after #143 (the accurate model was finally running):
+- "writing the question down carefully took **8.9 s**", then **9.3 s**, and 3.4 s just to hear "Hey Pi". On the test computer that takes about 1 s.
+- "❓ not sure (-0.30): **'what's robotics?'**": heard exactly right, but it asked him to say it again anyway.
+
+**Problems:**
+1. **The self-training practice runs the AI model nonstop, on all 4 cores.** The chat pauses it while you use it, but the speaker never did, so Whisper was fighting the practice for the processor.
+2. **My "not sure" cut-off (-0.15) came from computer voices.** A real voice scores lower even when it's heard right, so most real questions were sent back with "say it again". Together with the 9 s waits, it felt like it wasn't answering.
+
+**Fixes:**
+- **A new API call, `POST /v1/pi_ai/hold` (`{"seconds": 30}`, up to 120, needs an API key),** pauses the practice like the chat does. The speaker sends it in the background as soon as it hears someone talking (at most every 10 s), and for 90 s once it hears "Hey Pi". `"pause_practice": false` in `speaker.json` turns that off.
+- **It only asks you to say it again when it's very unsure (below -0.5).** In the earlier test with real recorded voices, everything below -0.5 was wrong.
+
+**Tested:**
+- The new call returned `{"paused_practice_for": 30}`, and a wrong API key was refused.
+- The practice showed as paused right after the call, and running again once the time ran out.
+- During a speaker test, the practice was paused while it listened, and it answered "Paris".
+
+**Honest notes:**
+- **I can't measure the Pi's speed here,** so how fast it is with the practice paused needs Akshaj's next log.
+- **More wrong questions will now be answered** instead of asked again; that's the price of not refusing the right ones.
+- **The practice now pauses whenever there's talking in the room** (TV too), for 30 s at a time, so it practices less when the room is loud.

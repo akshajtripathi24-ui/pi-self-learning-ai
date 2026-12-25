@@ -1347,6 +1347,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._api_stream(body)
             if path == "/v1/messages":
                 return self._send(200, lab.api_answer(body if isinstance(body, dict) else {}))
+            if path == "/v1/pi_ai/hold":                       # 🔊 the smart speaker: pause the practice while it listens and answers
+                secs = max(0.0, min(float(body.get("seconds", 30) if isinstance(body, dict) else 30), 120.0))
+                lab.bot.hold_until = max(lab.bot.hold_until, time.time() + secs)
+                return self._send(200, {"paused_practice_for": round(lab.bot.hold_until - time.time())})
             if path == "/v1/messages/count_tokens":
                 msgs = body.get("messages") if isinstance(body, dict) else None
                 text = " ".join(str(m.get("content", "")) for m in msgs if isinstance(m, dict)) if isinstance(msgs, list) else ""
