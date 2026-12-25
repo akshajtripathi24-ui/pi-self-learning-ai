@@ -1036,6 +1036,13 @@ Australia => Canberra</textarea>
     <div id="imgfilters" style="margin:0 0 10px"></div>
     <div class="gallery" id="imggallery"></div>
   </section>
+  <section class="card full" id="ppcard">
+    <h2>🎨 Picture practice</h2>
+    <p class="muted" style="margin-top:-4px">At night it draws the same subject from a plain prompt and from a detailed one the AI wrote, and the vision model says what it sees in each. Detailed prompts that drew their subject perfectly become examples for the ✨ prompt improver.</p>
+    <div class="check"><input type="checkbox" id="ppon"><label for="ppon" style="margin:0">Practise between 1 and 5 at night (the Pi's owner can change this)</label></div>
+    <div class="bar"><button class="ghost small" id="ppnow">▶ One round now (about a minute)</button></div>
+    <div id="ppbox" class="muted" style="font-size:13px"></div>
+  </section>
 </main>
 <main id="page-train" class="hide">
   <section class="card full">
@@ -2435,7 +2442,16 @@ function jobHtml(j) {
     ${j.night && j.status === 'waiting' ? '<div class="muted" style="font-size:12px">🌙 Waiting for the night (after 10 pm)</div>' : ''}
     ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}${j.status === 'done' ? `<img class="thumb" src="/api/image?id=${j.id}" alt="${esc(j.prompt)}" loading="lazy">` : ''}${checkNote(j.check)}</div>`;
 }
+async function loadPP(r) {
+  if (!r) { try { r = await post('/api/picpractice', {action: 'status'}); } catch (e) { return; } }
+  $('ppon').checked = r.on;
+  $('ppbox').innerHTML = r.rounds ? `<p>${r.rounds} round${r.rounds === 1 ? '' : 's'}: the detailed prompt won ${r.detailed}, the plain one ${r.plain}, and ${r.ties} tied. ${r.good.length} detailed prompts kept as examples.</p>` +
+    r.recent.slice(0, 5).map(x => `<div>• <b>${esc(x.subject)}</b>: plain ${Math.round(x.plain.score * 100)}%, detailed ${Math.round(x.detailed.score * 100)}% → ${x.winner === 'tie' ? 'tie' : x.winner + ' won'}</div>`).join('') : '<p>No practice rounds yet.</p>';
+}
+$('ppon').onchange = async () => { try { loadPP(await post('/api/picpractice', {action: 'on', on: $('ppon').checked})); } catch (e) { toast('⚠️ ' + e.message); $('ppon').checked = !$('ppon').checked; } };
+$('ppnow').onclick = async () => { $('ppnow').disabled = true; $('ppnow').textContent = '⏳ Drawing two pictures…'; try { loadPP(await post('/api/picpractice', {action: 'now'})); } catch (e) { toast('⚠️ ' + e.message); } $('ppnow').disabled = false; $('ppnow').textContent = '▶ One round now (about a minute)'; };
 async function loadImages() {
+  loadPP();
   try { imgs = await api('/api/images'); } catch (e) { return; }
   $('imgnotready').classList.toggle('hide', imgs.ready); $('imgnotready').textContent = imgs.ready ? '' : '⚠️ ' + imgs.why;
   $('imgmake').disabled = !imgs.ready;

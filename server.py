@@ -43,6 +43,7 @@ import sharedproj
 import mcpclient
 import codefolder
 import storage
+import picpractice
 import voicepractice
 import updater
 import workbench
@@ -146,6 +147,7 @@ class Lab:
         self.chat.files = self.files
         self.images.helper = self.improve_prompt
         self.images.describer = self.describe_picture
+        self.picpractice = picpractice.Practice(DATA)               # 🎨 picture practice at night (feature 150)
         self.evals = evals.Evals(self.chat, DATA)
         self.batches = apifiles.Batches(self)              # 📦 message batches for the API
         self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)
@@ -411,13 +413,21 @@ class Lab:
         """Feature 116: a short idea ("a cool robot") becomes a detailed picture description, in under 40 words."""
         if not getattr(self.bot.llm, "backend", None):        # (right after starting it didn't know which AI server runs, so this failed)
             self.bot.llm.check()
-        try:
-            out = self.bot.llm.ask(images.HELPER.format(idea=idea), max_tokens=70, temperature=0.7)
-        except Exception:
-            return None
-        out = out.strip().split("\n")[0].strip().strip('"').strip()
-        out = re.sub(r"^(?:description|prompt)\s*:\s*", "", out, flags=re.I)
-        return out[:300] if 10 <= len(out) else None
+        ex = self.picpractice.examples(2) if getattr(self, "picpractice", None) else []
+        for shown in (["".join("Idea: %s\nDescription: %s\n\n" % (e["idea"], e["prompt"]) for e in ex)] if ex else []) + [""]:
+            prompt = images.HELPER.replace("Idea: {idea}", (("Descriptions that worked well for OTHER ideas (don't copy them):\n" + shown) if shown else "")
+                                           + "Idea: {idea}").format(idea=idea)       # 🎨 prompts that drew well (feature 150)
+            try:
+                out = self.bot.llm.ask(prompt, max_tokens=70, temperature=0.7)
+            except Exception:
+                return None
+            out = out.strip().split("\n")[0].strip().strip('"').strip()
+            out = re.sub(r"^(?:description|prompt)\s*:\s*", "", out, flags=re.I)
+            # it must still be about the idea: with examples, the small AI sometimes copied an example instead
+            # (picture practice caught a fox and a cat both turning into "a white soccer ball on green grass")
+            if 10 <= len(out) and picpractice.score(idea, out) >= 0.5:
+                return out[:300]
+        return None
 
     def save_settings(self):
         write_json(SETTINGS_FILE, self.cfg)
@@ -742,6 +752,19 @@ def autotune_job(lab):
         AUTOTUNE["last"] = {"error": str(e)[:200], "time": time.time()}
     finally:
         AUTOTUNE["running"] = False
+
+
+def picpractice_loop(lab):
+    """🎨 Between 1 and 5 at night (if it's turned on): a picture practice round every 20 minutes, when nobody's chatting or drawing."""
+    while True:
+        time.sleep(1200)
+        t = time.localtime()
+        if lab.cfg.get("picture_practice") and 1 <= t.tm_hour < 5 and not lab.chat.busy and lab.images.ready()[0] and not lab.images.queue \
+                and lab.chat.can_see():
+            try:
+                lab.picpractice.round(lab.images, lab.improve_prompt)
+            except Exception as e:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "Picture practice didn't work:", repr(e)[:200], flush=True)
 
 
 def autotune_loop(lab):
@@ -1903,6 +1926,24 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/picpractice":                     # 🎨 picture practice: its scores, on/off, or one round now
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                act = str(body.get("action", "status"))
+                if act in ("on", "now") and not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner can change picture practice."})
+                if act == "on":
+                    lab.cfg["picture_practice"] = bool(body.get("on"))
+                    lab.save_settings()
+                elif act == "now":
+                    if not lab.images.ready()[0] or not lab.chat.can_see():
+                        return self._send(400, {"error": "Picture practice needs the picture engine and a model that can see pictures."})
+                    try:
+                        r = lab.picpractice.round(lab.images, lab.improve_prompt)
+                    except Exception as e:
+                        return self._send(500, {"error": str(e)[:200]})
+                return self._send(200, dict(lab.picpractice.status(), on=bool(lab.cfg.get("picture_practice"))))
             if path == "/api/autotune":                        # ⚙️ auto-tune (feature 499): the Pi's owner
                 s_ = self._who()
                 if not s_ or not self._pi_owner(s_):
@@ -2207,6 +2248,7 @@ def main():
     except (OSError, ValueError):
         pass
     threading.Thread(target=autotune_loop, args=(lab,), daemon=True).start()
+    threading.Thread(target=picpractice_loop, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()
