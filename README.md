@@ -61,6 +61,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 16 | [Boards, new courses, maps, money and space](docs/16-boards-courses-and-maps.md) | Schematics, breadboard guides, 3D/STEP, real parts with footprint checks, costs, versions and changes by asking, Uno shields, Math AI courses 4–6, currency, NASA, maps and thinking between agent steps |
 | 17 | [Voice conversations, tools, offline Wikipedia and family](docs/17-voice-tools-and-family.md) | Arduino compiling, Pi HATs, G-code, offline Wikipedia, tiny brains, My builds, talking hands-free, language practice, account switching, family projects and MCP tools |
 | 18 | [Coding helper, smart home, practice at night and tuning](docs/18-coding-home-and-tuning.md) | /code for project folders, the browser helper, "Hey Pi", STEP files, reasoning and picture practice, the smart home and camera, SSD, auto-tune and shorter prompts |
+| 19 | [How close is it to Claude? (and "always answers")](docs/19-like-claude.md) | What it does like Claude, how answers get checked, the real test scores (including 50 questions it never saw), and what a Pi can't match |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
