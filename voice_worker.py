@@ -25,10 +25,12 @@ def tts(out):
         voice.synthesize_wav(text, w)
 
 
-def stt(path):
+def stt(path, lang="en"):
+    """English uses the English-only model (more accurate); other languages (feature 391) the multilingual "base" model."""
     from faster_whisper import WhisperModel
-    model_dir = os.path.join(VOICE_DIR, "whisper-base.en")
-    model = WhisperModel(model_dir if os.path.isdir(model_dir) else "base.en", device="cpu", compute_type="int8",
+    name = "base.en" if lang == "en" else "base"
+    model_dir = os.path.join(VOICE_DIR, "whisper-" + name)
+    model = WhisperModel(model_dir if os.path.isdir(model_dir) else name, device="cpu", compute_type="int8",
                          cpu_threads=max(1, (os.cpu_count() or 4) - 1), download_root=VOICE_DIR)
     # the recording (WebM, Ogg, MP4 or WAV, whatever the browser made) turned into 16 kHz mono sound by ffmpeg
     import subprocess
@@ -38,9 +40,9 @@ def stt(path):
     audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
     if audio.size < 1600:
         return
-    segments, _ = model.transcribe(audio, language="en", beam_size=1, vad_filter=True)
+    segments, _ = model.transcribe(audio, language=lang, beam_size=1, vad_filter=True)
     print(" ".join(s.text.strip() for s in segments).strip())
 
 
 if __name__ == "__main__":
-    {"tts": tts, "stt": stt}[sys.argv[1]](sys.argv[2])
+    {"tts": tts, "stt": stt}[sys.argv[1]](*sys.argv[2:4])

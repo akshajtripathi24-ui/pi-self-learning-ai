@@ -40,6 +40,7 @@ import images
 import evals
 import family
 import sharedproj
+import voicepractice
 import updater
 import workbench
 import safety
@@ -372,9 +373,9 @@ class Lab:
                            "stt": can("faster_whisper")}
         return self._voice
 
-    def voice_run(self, what, arg, text=None, timeout=120):
+    def voice_run(self, what, arg, text=None, timeout=120, lang=None):
         env = dict(os.environ, VOICE_DIR=self.VOICE_DIR)
-        r = subprocess.run([self.VOICE_PY, os.path.join(HERE, "voice_worker.py"), what, arg], input=(text or "").encode(), capture_output=True,
+        r = subprocess.run([self.VOICE_PY, os.path.join(HERE, "voice_worker.py"), what, arg] + ([lang] if lang else []), input=(text or "").encode(), capture_output=True,
                            timeout=timeout, env=env, preexec_fn=lambda: os.nice(5))
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode("utf-8", "ignore").strip().splitlines()[-1][:200] if r.stderr else "the voice program stopped")
@@ -1388,7 +1389,9 @@ class Handler(BaseHTTPRequestHandler):
                     f.write(self.rfile.read(n))
                     f.flush()
                     try:
-                        return self._send(200, {"text": lab.voice_run("stt", f.name)})
+                        lang = parse_qs(urlparse(self.path).query).get("lang", ["en"])[0]
+                        lang = lang if lang in voicepractice.LANGS or lang == "en" else "en"
+                        return self._send(200, {"text": lab.voice_run("stt", f.name, lang=lang)})
                     except Exception as e:
                         return self._send(500, {"error": "The recording couldn't be read: %s" % str(e)[:150]})
             if path == "/api/voice/note":                     # 🎙️ voice notes (feature 389): a recording -> what you said + a short summary
@@ -1846,6 +1849,22 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/voice/practice":                  # 🗣️ language practice by voice (feature 391)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                lang = str(body.get("lang", "es"))
+                if lang not in voicepractice.LANGS:
+                    return self._send(400, {"error": "Pick a language to practise."})
+                try:
+                    if body.get("action") == "check":
+                        return self._send(200, voicepractice.check(str(body.get("target", ""))[:200], str(body.get("heard", ""))[:300]))
+                    use_ai = bool(body.get("ai")) or lang not in voicepractice.PHRASES
+                    if use_ai and not getattr(lab.bot.llm, "backend", None):
+                        lab.bot.llm.check()
+                    return self._send(200, voicepractice.next_phrase(lang, [str(x) for x in (body.get("seen") or [])][:40], lab.bot.llm if use_ai else None))
+                except (ValueError, KeyError) as e:
+                    return self._send(400, {"error": str(e) or "The AI couldn't write a phrase. Try again."})
             if path == "/api/3d/gcode":                        # 🖨️ slice a 3D model into G-code for your printer (feature 586)
                 s_ = self._who()
                 if not s_:

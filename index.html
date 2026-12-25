@@ -355,7 +355,19 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
 .pcbcard img{width:100%;max-width:420px;border-radius:10px;background:#123;display:block}
 #chatthink[data-mode="auto"]::after{content:"A";position:absolute;right:2px;bottom:2px;font:700 9px/1 system-ui;color:var(--accent)}
 #chatthink{position:relative}
-#chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}
+#chatmic{width:36px;height:40px;font-size:17px;margin-left:-6px}#chattalk{width:36px;height:40px;font-size:17px}
+#chatmore{display:none;width:31px;height:40px;font-size:17px}
+@media (max-width:560px){#chatshot{display:none!important}.chatbox .iconbtn{width:31px!important;min-width:31px;font-size:15px;padding:0}#chatmore{display:inline-flex}
+  .chatbox:not(.more) #chatthink,.chatbox:not(.more) #chatimprove,.chatbox:not(.more) #chatmodelpick,.chatbox:not(.more) #chatnote{display:none!important}
+  .chatbox.more{flex-wrap:wrap;row-gap:6px}.chatbox.more #chatin{order:-1;flex:1 1 100%}}
+.talkbox{z-index:400!important}
+.talkbox{position:fixed;inset:0;z-index:70;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+.talkpanel{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--card);border:1px solid var(--line2);border-radius:22px;padding:18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.talkorb{width:120px;height:120px;border-radius:50%;margin:10px auto 12px;background:radial-gradient(circle at 35% 35%,#67e8f9,#6366f1 60%,#312e81);transition:transform .08s;box-shadow:0 0 40px rgba(99,102,241,.45)}
+.talkorb.listen{background:radial-gradient(circle at 35% 35%,#86efac,#22c55e 60%,#14532d)}.talkorb.think{animation:pulse 1.2s infinite}.talkorb.speak{background:radial-gradient(circle at 35% 35%,#fde68a,#f59e0b 60%,#78350f)}
+.talkstate{font-weight:700;font-size:17px}.talklog{font-size:14px;text-align:left;margin-top:10px;max-height:34vh;overflow:auto}
+.talklog p{margin:6px 0}.talkrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.talkrow select{width:auto}
+.pword{display:inline-block;padding:2px 7px;border-radius:8px;margin:2px;font-weight:700}.pword.ok{background:rgba(34,197,94,.18);color:var(--good)}.pword.no{background:rgba(239,68,68,.16);color:var(--bad)}
 #chatmic.rec{background:color-mix(in srgb,var(--bad) 22%,transparent);box-shadow:inset 0 0 0 1px var(--bad);animation:pulse 1.2s infinite}
 .bubble .act.on{color:var(--accent);border-color:var(--accent)}
 .bubble .act:hover{color:var(--text);background:var(--card2);border-color:var(--line);filter:none}
@@ -1153,7 +1165,7 @@ Australia => Canberra</textarea>
     <div id="improvecard" class="hide fix" style="margin:4px 0 6px"><b>✨ A clearer way to ask:</b> <span id="improvetext"></span><div class="bar" style="margin-top:6px"><button class="small" id="improveuse">Use this</button><button class="ghost small" id="improvekeep">Keep mine</button></div></div>
     <div id="breaknote" class="hide fix" style="margin:4px 0 6px">🧘 You've been chatting for over an hour. Maybe stretch, drink some water and rest your eyes for a few minutes? <a href="#" id="breakok">OK</a></div>
     <div class="chatbox" id="chatbox"><button class="iconbtn" id="chatattach" type="button" title="Attach a file or picture" aria-label="Attach a file or picture">📎</button><button class="iconbtn" id="chatcam" type="button" title="Take a photo" aria-label="Take a photo">📷</button><button class="iconbtn hide" id="chatshot" type="button" title="Attach a screenshot" aria-label="Attach a screenshot">🖥️</button><input type="file" id="chatcamfile" accept="image/*" capture="environment" hidden><input type="file" id="chatfile" multiple hidden
-      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><button class="iconbtn hide" id="chatnote" type="button" title="Record a voice note: kept as its own chat, with a summary" aria-label="Record a voice note">🎙️</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
+      accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.ts,.html,.css,.json,.xml,.yaml,.yml,.toml,.ini,.cfg,.sh,.java,.rs,.go,.rb,.php,.sql,.log,.srt,.tex,.png,.jpg,.jpeg,.webp,.gif"><button class="iconbtn hide" id="chatmic" type="button" title="Speak instead of typing" aria-label="Speak instead of typing">🎤</button><button class="iconbtn" id="chatmore" type="button" title="More buttons" aria-label="More buttons" aria-expanded="false">⋯</button><button class="iconbtn hide" id="chattalk" type="button" title="Talk with Pi AI, hands-free (voice conversation)" aria-label="Talk with Pi AI, hands-free">🗣️</button><button class="iconbtn hide" id="chatnote" type="button" title="Record a voice note: kept as its own chat, with a summary" aria-label="Record a voice note">🎙️</button><input type="file" id="chatvoicefile" accept="audio/*" capture hidden><button class="iconbtn" id="chatthink" type="button" title="Think it through first (slower, for hard questions)" aria-label="Think it through first" aria-pressed="false">🤔</button><button class="iconbtn" id="chatimprove" type="button" title="Make my request clearer (✨ prompt improver)" aria-label="Make my request clearer">✨</button><button class="iconbtn" id="chatmodelpick" type="button">🤖</button><textarea id="chatin" dir="auto" rows="1" maxlength="600" placeholder="Ask anything…" aria-label="Your message"></textarea><button id="chatsend" aria-label="Send" title="Send (Enter)">↑</button><button id="chatstop" class="hide" aria-label="Stop" title="Stop">■</button></div>
     <p class="counter" id="chatcount"></p>
     <p class="disclaimer">Pi AI checks its answers, but it can still make mistakes. Double-check important facts. <a href="https://github.com/akshajtripathi24-ui/pi-self-learning-ai/blob/main/docs/07-chat.md" target="_blank" rel="noopener">How it works</a></p>
   </div>
@@ -2938,7 +2950,7 @@ $('keymake').onclick = async () => {
 
 // ---------------------------------------------------------------- 🎤 voice typing (Whisper on the Pi)
 let voiceInfo = {tts: false, stt: false};
-api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); $('chatnote').classList.toggle('hide', !v.stt); }).catch(() => {});
+api('/api/voice').then(v => { voiceInfo = v; $('chatmic').classList.toggle('hide', !v.stt); $('chatnote').classList.toggle('hide', !v.stt); $('chattalk').classList.toggle('hide', !v.stt); }).catch(() => {});
 // ---------------------------------------------------------------- 🔊 voice choices, speed (384, 392), captions (393) and a speed stat (394)
 const voRate = () => +(store.get('vorate') || 1);
 function voStat(t) { store.set('vostat', t); if ($('vostat')) $('vostat').textContent = t; }
@@ -3001,6 +3013,147 @@ $('chatmic').onclick = async () => {
     recTimer = setInterval(() => { const s = Math.round((Date.now() - recStart) / 1000); $('chatstage').textContent = `🔴 Listening… ${s} s (press ⏹️ when you're done)`; if (s >= 110) recorder && recorder.stop(); }, 500);
   } catch (e) { $('chatvoicefile').click(); }
 };
+// 🗣️ voice conversation (feature 385), talking over it to interrupt (387) and language practice by voice (391)
+const talk = {on: false};
+function talkUI() {
+  let box = $('talkbox'); if (box) return box;
+  box = document.createElement('div'); box.id = 'talkbox'; box.className = 'talkbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Voice conversation');
+  box.innerHTML = `<div class="talkpanel"><div class="talkrow"><select id="talkmode" aria-label="What to do"><option value="chat">💬 Conversation</option><option value="practice">🗣️ Language practice</option></select>
+    <select id="talklang" aria-label="Language to practise" class="hide"><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="hi">Hindi (AI-written)</option><option value="ja">Japanese (AI-written)</option><option value="zh">Chinese (AI-written)</option></select>
+    <select id="talkbarge" aria-label="Interrupt by talking"><option value="1.8">✋ Talk to interrupt: on</option><option value="1.4">✋ Interrupt: sensitive</option><option value="0">✋ Interrupt: off</option></select></div>
+    <div class="talkorb" id="talkorb" aria-hidden="true"></div><div class="talkstate" id="talkstate" aria-live="polite">Starting…</div>
+    <div class="muted" id="talkhint" style="font-size:13px;margin-top:4px"></div><div class="talklog" id="talklog"></div>
+    <div class="talkrow"><button class="ghost small hide" id="talknext">⏭️ Next phrase</button><button class="ghost small" id="talktap">✋ Stop talking</button><button class="small" id="talkend">End</button></div></div>`;
+  document.body.appendChild(box);
+  $('talkend').onclick = talkStop;
+  $('talktap').onclick = () => talkHush(true);
+  $('talkmode').onchange = () => { $('talklang').classList.toggle('hide', $('talkmode').value !== 'practice'); $('talknext').classList.toggle('hide', $('talkmode').value !== 'practice'); talk.seen = []; talkHush(false); talkLoop(); };
+  $('talklang').onchange = () => { talk.seen = []; talkHush(false); talkLoop(); };
+  $('talknext').onclick = () => { talk.phrase = null; talkHush(false); talkLoop(); };
+  $('talkbarge').value = store.get('talkbarge') || '1.8'; $('talkbarge').onchange = () => store.set('talkbarge', $('talkbarge').value);
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') talkStop(); });
+  return box;
+}
+function talkState(kind, text, hint) {
+  $('talkorb').className = 'talkorb ' + kind; $('talkstate').textContent = text; if (hint != null) $('talkhint').textContent = hint;
+}
+function talkLog(html) { const l = $('talklog'); l.insertAdjacentHTML('beforeend', html); while (l.children.length > 12) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
+function talkLevel() { talk.an.getFloatTimeDomainData(talk.buf); let s = 0; for (const v of talk.buf) s += v * v; return Math.sqrt(s / talk.buf.length); }
+$('chatmore').onclick = () => { const on = $('chatbox').classList.toggle('more'); $('chatmore').setAttribute('aria-expanded', on); $('chatmore').textContent = on ? '✕' : '⋯'; };
+$('chattalk').onclick = async () => {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('⚠️ This browser can\'t use the microphone here (it needs https or the Pi\'s own address)'); return; }
+  talkUI(); talk.on = true; talk.seen = []; talk.gen = (talk.gen || 0) + 1;
+  try {
+    talk.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+  } catch (e) { talkStop(); toast('⚠️ The microphone was blocked: allow it in the browser to talk'); return; }
+  talk.ctx = new (window.AudioContext || window.webkitAudioContext)(); talk.an = talk.ctx.createAnalyser(); talk.an.fftSize = 1024;
+  talk.ctx.createMediaStreamSource(talk.stream).connect(talk.an); talk.buf = new Float32Array(talk.an.fftSize);
+  talkState('think', 'Getting used to the room…', 'Stay quiet for a moment');
+  let sum = 0; for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 50)); sum += talkLevel(); }
+  talk.floor = Math.max(0.004, sum / 12); talk.th = Math.max(0.015, talk.floor * 3);
+  talk.timer = setInterval(() => { if (talk.on) $('talkorb').style.transform = `scale(${1 + Math.min(0.35, talkLevel() * 4)})`; }, 60);
+  talkLoop();
+};
+function talkStop() {
+  talk.on = false; talk.gen++; talkHush(false); clearInterval(talk.timer);
+  if (talk.rec && talk.rec.state !== 'inactive') try { talk.rec.stop(); } catch (e) {}
+  if (talk.stream) talk.stream.getTracks().forEach(t => t.stop()); if (talk.ctx) talk.ctx.close().catch(() => {});
+  const b = $('talkbox'); if (b) b.remove(); talk.stream = talk.ctx = null;
+}
+function talkHush(interrupted) {                         // stop speaking (✋ talking over it, or the button)
+  if (talk.audio) { talk.audio.pause(); talk.audio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (talk.speakDone) { const d = talk.speakDone; talk.speakDone = null; d(interrupted); }
+}
+function talkListen(lang) {                              // waits for you to talk, records until 1.1 s of quiet, then writes it down
+  return new Promise(resolve => {
+    const gen = talk.gen; let rec = null, chunks = [], loud = 0, quiet = 0, t0 = 0;
+    talkState('listen', lang && lang !== 'en' ? 'Your turn: say it' : 'Listening…', 'Just talk. I\'ll answer when you stop.');
+    const iv = setInterval(() => {
+      if (!talk.on || gen !== talk.gen) { clearInterval(iv); if (rec && rec.state !== 'inactive') rec.stop(); resolve(null); return; }
+      const lv = talkLevel();
+      if (!rec) {
+        loud = lv > talk.th ? loud + 50 : 0;
+        if (loud >= 150) { rec = talk.rec = new MediaRecorder(talk.stream); chunks = []; t0 = Date.now(); rec.ondataavailable = e => chunks.push(e.data); rec.start();
+          rec.onstop = async () => { clearInterval(iv); const blob = new Blob(chunks, {type: rec.mimeType}); talkState('think', 'Writing down what you said…', '');
+            try { const r = await fetch('/api/voice/stt' + (lang ? '?lang=' + lang : ''), {method: 'POST', body: blob}); const j = await r.json(); if (!r.ok) throw new Error(j.error); resolve(j.text || ''); }
+            catch (e) { talkState('think', '⚠️ ' + e.message, ''); resolve(''); } }; }
+      } else {
+        quiet = lv < talk.th ? quiet + 50 : 0;
+        if (quiet >= 1100 || Date.now() - t0 > 30000) { rec.stop(); }
+      }
+    }, 50);
+  });
+}
+function talkSpeak(text, lang) {                         // reads it aloud; resolves true if you talked over it (✋ feature 387)
+  return new Promise(async resolve => {
+    talk.speakDone = resolve; talkState('speak', 'Speaking…', 'Start talking to interrupt');
+    const barge = +$('talkbarge').value, gen = talk.gen;
+    const recent = []; const watch = setInterval(() => {      // (loud in at least half of the last 0.6 s: speech has small gaps between words)
+      if (!talk.speakDone || gen !== talk.gen) { clearInterval(watch); return; }
+      recent.push(barge && talkLevel() > talk.th * barge ? 1 : 0); if (recent.length > 12) recent.shift();
+      if (recent.length === 12 && recent.reduce((x, y) => x + y, 0) >= 6) { clearInterval(watch); talkHush(true); }
+    }, 50);
+    const done = () => { clearInterval(watch); if (talk.speakDone === resolve) { talk.speakDone = null; resolve(false); } };
+    const words = speakable(text).slice(0, 700) + (text.length > 700 ? ' … The rest is on the screen.' : '');
+    if (voiceInfo.tts && (!lang || lang === 'en')) {
+      try { const r = await fetch('/api/voice/tts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: words})});
+        if (!r.ok) throw new Error(); if (talk.speakDone !== resolve) return;
+        const a = talk.audio = new Audio(URL.createObjectURL(await r.blob())); a.playbackRate = voRate(); a.onended = done; a.onerror = done; a.play(); return; } catch (e) {}
+    }
+    if (!('speechSynthesis' in window)) { done(); return; }
+    const u = new SpeechSynthesisUtterance(words); u.rate = lang && lang !== 'en' ? 0.85 : voRate();
+    const vs = speechSynthesis.getVoices(), want = lang || 'en';
+    const v = vs.find(x => x.lang.toLowerCase().startsWith(want) && x.localService) || vs.find(x => x.lang.toLowerCase().startsWith(want));
+    if (v) u.voice = v; else if (lang && lang !== 'en') { if (talk.novoice !== lang) { talk.novoice = lang; talkLog(`<p class="muted">🔇 This browser has no ${esc($('talklang').selectedOptions[0].text)} voice, so read the phrase on the screen.</p>`); } done(); return; }
+    u.lang = v ? v.lang : want; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+    setTimeout(() => { if (talk.speakDone === resolve && !speechSynthesis.speaking) done(); }, 3000);     // (some browsers never say they finished)
+    const guard = setInterval(() => { if (talk.speakDone !== resolve) { clearInterval(guard); return; } if (!speechSynthesis.speaking && !speechSynthesis.pending) { clearInterval(guard); done(); } }, 1000);
+  });
+}
+async function talkAsk(text) {                           // sends it like a normal message, and waits for the whole answer
+  $('chatin').value = text; growBox(); await sendChat(true);
+  const t0 = Date.now();
+  while (talk.on && Date.now() - t0 < 180000) {
+    await new Promise(r => setTimeout(r, 900));
+    let c; try { c = await api('/api/chat?id=' + chatId); } catch (e) { continue; }
+    const m = c.chat && c.chat.messages[c.chat.messages.length - 1];
+    if (!c.busy && m && m.answers.length) return m.answers.map(a => a.a).filter(Boolean).join('\n\n');
+  }
+  return '';
+}
+async function talkLoop() {
+  const gen = ++talk.gen;
+  while (talk.on && gen === talk.gen) {
+    if ($('talkmode').value === 'practice') {
+      const lang = $('talklang').value;
+      if (!talk.phrase) {
+        talkState('think', 'Picking a phrase…', '');
+        try { talk.phrase = await post('/api/voice/practice', {action: 'next', lang, seen: talk.seen}); talk.tries = 0; talk.seen.push(talk.phrase.phrase); }
+        catch (e) { talkState('think', '⚠️ ' + e.message, ''); return; }
+        if (gen !== talk.gen) return;
+        talkLog(`<p>🗣️ <b>${esc(talk.phrase.phrase)}</b><br><span class="muted">${esc(talk.phrase.meaning)}${talk.phrase.checked ? '' : ' · ✍️ AI-written: it may have mistakes'}</span></p>`);
+      }
+      await talkSpeak(talk.phrase.phrase, lang); if (gen !== talk.gen) return;
+      const heard = await talkListen(lang); if (gen !== talk.gen || heard === null) return;
+      if (!heard) { talkLog('<p class="muted">🎤 I didn\'t hear anything. Say it again.</p>'); continue; }
+      const r = await post('/api/voice/practice', {action: 'check', lang, target: talk.phrase.phrase, heard});
+      talk.tries++;
+      talkLog(`<p>${r.words.map(([w, ok]) => `<span class="pword ${ok ? 'ok' : 'no'}">${esc(w)}</span>`).join('')} <b>${r.score}%</b><br><span class="muted">I heard: “${esc(heard)}” · ${esc(r.say)}</span></p>`);
+      await talkSpeak(r.say, 'en'); if (gen !== talk.gen) return;
+      if (r.score >= 75 || talk.tries >= 3) talk.phrase = null;
+      continue;
+    }
+    const heard = await talkListen(); if (gen !== talk.gen || heard === null) return;
+    if (!heard || heard.length < 2) continue;
+    if (/^\s*(stop|goodbye|bye|end( the)? (conversation|chat))[.!]?\s*$/i.test(heard)) { talkLog('<p>👋 Bye!</p>'); await talkSpeak('Bye!'); talkStop(); return; }
+    talkLog(`<p><b>You:</b> ${esc(heard)}</p>`); talkState('think', 'Thinking…', 'The answer is also written in the chat');
+    const ans = await talkAsk(heard); if (gen !== talk.gen) return;
+    if (!ans) { talkLog('<p class="muted">⚠️ No answer came back. Try again.</p>'); continue; }
+    talkLog(`<p><b>Pi AI:</b> ${esc(ans.slice(0, 300))}${ans.length > 300 ? '…' : ''}</p>`);
+    const cut = await talkSpeak(ans); if (gen !== talk.gen) return;
+    if (cut) talkLog('<p class="muted">✋ You interrupted, so I stopped. Go ahead.</p>');
+  }
+}
 // 🎙️ voice notes (feature 389): up to 10 minutes, kept as their own chat with a summary
 let noteRec = null;
 async function sendNote(blob, secs) {
