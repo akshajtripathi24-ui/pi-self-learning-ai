@@ -47,6 +47,12 @@ It says the answer a sentence at a time, so it starts talking a few seconds afte
 "Hey Pi"; then a bigger, more accurate one (small.en, about 460 MB) writes your question down. Across a room it still gets
 about 1 word in 4 wrong, so talking closer to the mic helps most. When it isn't sure what you said, it says "Sorry, I didn't
 catch that" and listens again; you can also just say the right question over a wrong answer.
+
+If the setup can't download the more accurate model, download it with wget instead (about 460 MB), then restart the speaker:
+
+```bash
+mkdir -p ~/voice/whisper-small.en && cd ~/voice/whisper-small.en && for f in config.json tokenizer.json vocabulary.txt model.bin; do wget -c "https://huggingface.co/Systran/faster-whisper-small.en/resolve/main/$f" || break; done; cd ~/selflearning && systemctl --user restart pi-ai-speaker
+```
 Its log: `journalctl --user -u pi-ai-speaker -f` shows how long each step took. If it misses you, stop it
 (`systemctl --user stop pi-ai-speaker`), run `python3 speaker.py --debug` to see what it heard, then start it again.
 Keep the speaker a metre or so from the microphone.

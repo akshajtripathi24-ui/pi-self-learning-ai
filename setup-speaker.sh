@@ -107,6 +107,7 @@ echo "════════ The more accurate speech model (about 460 MB, onc
 # steps, and any error is shown: the first version hid the error and guessed "no internet?", which was wrong on Akshaj's Pi.
 FREE_MB=$(df -BM --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 HAVE=$(python3 -c "from faster_whisper import download_model; download_model('small.en', cache_dir='$HOME/voice', local_files_only=True); print(1)" 2>/dev/null)
+[ -s "$HOME/voice/whisper-small.en/model.bin" ] && HAVE=1          # (downloaded by hand with wget)
 if [ -z "$HAVE" ] && [ "${FREE_MB:-0}" -lt 700 ]; then
   echo "⚠️  Only ${FREE_MB} MB free on the SD card: it needs about 700 MB. It uses the quicker model until there's room."
 else
@@ -120,8 +121,8 @@ else
   done
   if [ -z "$GOT" ]; then
     echo "⚠️  Couldn't download it. The error was:"; tail -4 /tmp/pi-ai-small.err | sed 's/^/     /'
-    echo "   It uses the quicker model until you run this again."
-  elif python3 -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2> /tmp/pi-ai-small.err; then
+    echo "   It uses the quicker model for now. To download it another way (wget), see docs/17-voice-tools-and-family.md."
+  elif python3 -c "from faster_whisper import WhisperModel; import os; f='$HOME/voice/whisper-small.en'; WhisperModel(f if os.path.isfile(f + '/model.bin') else 'small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2> /tmp/pi-ai-small.err; then
     echo "✅ small.en ready"
   else
     echo "⚠️  Downloaded, but it couldn't load. The error was:"; tail -4 /tmp/pi-ai-small.err | sed 's/^/     /'

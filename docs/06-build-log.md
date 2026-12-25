@@ -2448,3 +2448,12 @@ Akshaj ran the setup for #139. The more accurate speech model step said "⚠️ 
 - The download step: with the model already there, "✅ small.en ready"; with a pretend download failure, 3 tries and the real error.
 
 **Not known yet:** why the download failed on his Pi. The next run will show the real error.
+
+### 141. The accurate model still wouldn't download: a wget way
+
+The setup still couldn't download small.en on Akshaj's Pi, and he asked for a separate command for it.
+- **Added:** the speaker (and the setup's check) now also use the model from a plain folder, `~/voice/whisper-small.en`, with its 4 files: `config.json`, `tokenizer.json`, `vocabulary.txt` and `model.bin`.
+- **So it can be downloaded with `wget`** straight from Hugging Face's file links, without going through the Hugging Face Python library that was failing. The command is in [guide 17](17-voice-tools-and-family.md).
+- **Tested:** I downloaded the 4 files with that exact command (483 MB model). The speaker's loading code then loaded it from the folder with Hugging Face's online access switched off, it wrote down "Hey Pi, why is the sky blue?" exactly, and the setup said "✅ small.en ready".
+- **A mistake in my own test:** the first time, it loaded from the internet instead, because on the test computer `~` is `/root`, so the files went to `/root/voice`, not the folder I checked. On the Pi they're the same place.
+- **Still unknown:** why the library download fails on his Pi.

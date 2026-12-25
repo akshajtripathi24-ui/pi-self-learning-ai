@@ -169,7 +169,9 @@ class Speaker:
         name = cfg.get("question_model", "small.en")
         if name and name != "base.en":
             try:
-                self.stt_q = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads, download_root=VOICE)
+                folder = os.path.join(VOICE, "whisper-" + name)          # (downloaded by hand with wget: see docs/17)
+                src = folder if os.path.isfile(os.path.join(folder, "model.bin")) else name
+                self.stt_q = WhisperModel(src, device="cpu", compute_type="int8", cpu_threads=threads, download_root=VOICE)
             except Exception as e:
                 log("ℹ️  couldn't load the %s model (%s): using base.en for questions too" % (name, str(e)[:80]))
         try:
