@@ -213,6 +213,8 @@ def finish(entry, looked):
             entry["a"], entry["names_fixed"] = a, fixed_names
         if looked.get("stale"):
             entry["stale"] = looked["stale"]
+        if looked.get("offline"):                         # 📴 answered from the downloaded Wikipedia (Kiwix)
+            entry["offline"] = looked["offline"]
     if looked and looked.get("text") and a.strip():          # 🔍 each sentence against the sources, and rounded numbers
         try:
             entry["claims"] = claims.check(a, looked["text"], entry.get("q", ""))

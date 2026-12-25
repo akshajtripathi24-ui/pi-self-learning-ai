@@ -473,7 +473,17 @@ def lookup(question, earlier="", timeout=6):
         return None
     each = MOST_CHARS if len(asked) == 1 else 650
     found = []
-    pages = find_pages(asked, timeout, question)
+    if OFFLINE["first"]:                                 # 📴 "offline first": your downloaded copy before the internet
+        got = offline_lookup(asked, question, each)
+        if got:
+            return got
+    try:
+        pages = find_pages(asked, timeout, question)
+    except OSError:                                      # 📴 no internet: your downloaded Wikipedia (Kiwix), if there is one
+        got = offline_lookup(asked, question, each)
+        if got:
+            return got
+        raise
     for words in asked:
         page = pages.get(words)
         if not page or any(f["title"] == page.get("title") for f in found):
@@ -496,6 +506,46 @@ def lookup(question, earlier="", timeout=6):
     if len(found) == 1:
         return dict(found[0], sources=found)
     return {"title": " + ".join(f["title"] for f in found), "url": found[0]["url"], "sources": found,
+            "text": "\n".join('About %s: %s' % (f["title"], f["text"]) for f in found)}
+
+
+OFFLINE = {"first": os.environ.get("PI_OFFLINE_FIRST") == "1"}
+
+
+def offline_lookup(asked, question, each=None):
+    """The same answer shape as lookup(), from a .zim file on the Pi (feature 301). None if there isn't one or nothing fits."""
+    try:
+        import kiwix
+        if not kiwix.available():
+            return None
+        each = each or MOST_CHARS
+        found = []
+        for words in asked:
+            hits = kiwix.find(words, 1)
+            ws = [w for w in words.split() if len(w) > 2]
+            tries = [" ".join(ws[i:i + n]) for n in (3, 2) for i in range(len(ws) - n, -1, -1)] + sorted(ws, key=len, reverse=True)
+            for t in tries:                              # (a long search like "bees live honey bee colony" finds nothing in a
+                if hits:                                 # small index: try shorter pieces, the end of the question first)
+                    break
+                hits = kiwix.find(t, 1)
+            if not hits:
+                continue
+            zim, path, title = hits[0]
+            if any(f["title"] == title for f in found):
+                continue
+            title, text = kiwix.article(zim, path)
+            text = best_sentences(text, question + " " + words, False, most=each, title=title)
+            if text:
+                found.append({"title": title, "text": text, "offline": os.path.basename(zim), "related": [],
+                              "url": "/api/kiwix?" + urllib.parse.urlencode({"zim": os.path.basename(zim), "path": path})})
+    except Exception as e:
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), "Offline Wikipedia didn't work:", repr(e)[:200], flush=True)
+        return None
+    if not found:
+        return None
+    if len(found) == 1:
+        return dict(found[0], sources=found)
+    return {"title": " + ".join(f["title"] for f in found), "url": found[0]["url"], "sources": found, "offline": found[0]["offline"],
             "text": "\n".join('About %s: %s' % (f["title"], f["text"]) for f in found)}
 
 

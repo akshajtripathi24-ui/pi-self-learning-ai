@@ -49,6 +49,7 @@ import subprocess
 import sys
 import tempfile
 import mathengine
+import lookup
 import tools
 from chat import describe
 import mcpserver as mcp
@@ -117,6 +118,7 @@ def collapse_job(settings, path):
 class Lab:
     def __init__(self, cfg):
         self.cfg = cfg
+        lookup.OFFLINE["first"] = lookup.OFFLINE["first"] or bool(cfg.get("offline_first"))
         os.makedirs(RUNS, exist_ok=True)
         self.math = selfmath.MathAI(DATA)                    # course 1: adding and subtracting
         self.math2 = advmath.AdvancedMathAI(DATA)            # course 2: multiplying, algebra and calculus
@@ -920,6 +922,19 @@ class Handler(BaseHTTPRequestHandler):
                                         "version": "2.0 (in progress)"})
             if path == "/api/train":
                 return self._send(200, lab.train.status())
+            if path in ("/api/kiwix", "/api/kiwix/info"):    # 📴 offline Wikipedia (feature 301)
+                if not self._who():
+                    return self._need_login()
+                import kiwix
+                if path == "/api/kiwix/info":
+                    return self._send(200, {"available": kiwix.available(), "files": kiwix.info() if kiwix.files() else [], "folder": kiwix.DIRS[0],
+                                            "first": lookup.OFFLINE["first"]})
+                qs = parse_qs(urlparse(self.path).query)
+                try:
+                    body_, mime = kiwix.raw(qs.get("zim", [""])[0], qs.get("path", [""])[0])
+                except Exception:
+                    return self._send(404, {"error": "not in your offline copy"})
+                return self._send(200, body_, mime if mime.startswith(("text/", "image/")) else "application/octet-stream")
             if path in ("/api/files", "/api/file"):
                 s = self._who()
                 if not s:
@@ -1384,9 +1399,15 @@ class Handler(BaseHTTPRequestHandler):
                     c.paused = lab.cfg["math_paused"]
                 lab.save_settings()
                 return self._send(200, {"paused": lab.math.paused})
+            if path == "/api/kiwix":                          # 📴 "offline first" on or off
+                if not self._who():
+                    return self._need_login()
+                lookup.OFFLINE["first"] = lab.cfg["offline_first"] = bool(body.get("first"))
+                lab.save_settings()
+                return self._send(200, {"first": lookup.OFFLINE["first"]})
             if path == "/api/math/reset":
                 n = body.get("course")
-                course = lab.all_courses[n - 1] if n in (1, 2, 3) else lab.math
+                course = lab.all_courses[n - 1] if n in range(1, len(lab.all_courses) + 1) else lab.math
                 course.reset()
                 course.save()
                 return self._send(200, {"ok": True})

@@ -803,6 +803,12 @@ Australia => Canberra</textarea>
       <div id="wbevalout"></div>
     </details>
   </section>
+  <section class="card full" id="kiwixcard">
+    <h2>📴 Offline Wikipedia</h2>
+    <p class="muted" style="margin-top:-4px">Download a copy of Wikipedia (a <b>.zim</b> file from library.kiwix.org: the "nopic" or "mini" English ones fit on a small card) and put it in the folder below. Then Pi AI can look things up with no internet.</p>
+    <div id="kiwixbox" class="muted">Sign in to see it.</div>
+    <div class="check" style="margin-top:8px"><input type="checkbox" id="kiwixfirst"><label for="kiwixfirst" style="margin:0">Use the offline copy first (even when the internet works)</label></div>
+  </section>
   <section class="card full" id="updcard">
     <h2>⬆️ Updates</h2>
     <p class="muted" style="margin-top:-4px">Pi AI's code comes from GitHub. Only the Pi's owner (the first account made on it) can update it, from home. Your chats and settings stay as they are.</p>
@@ -1270,7 +1276,7 @@ function setTab(t) {
   $('sidechats').classList.toggle('hide', t !== 'chat' || locked);   // your chats only show in the sidebar on the Chat
   $('foot').classList.toggle('hide', t === 'chat' && !locked);       // the chat fills the screen
   if (t === 'train') loadDays();
-  if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); loadUpd(); } }
+  if (t === 'about') { loadAboutLive(); if (me && me.signed_in) { loadEvals(); wbPoll(); loadUpd(); loadKiwix(); } }
   $('toptitle').textContent = t === 'chat' && !locked ? ($('chattitle').textContent || 'Pi AI') : TAB_NAMES[t];
   menu(false);
   if (locked) renderAuth(); else refresh();
@@ -1632,6 +1638,7 @@ async function loadChat() {
       if (a.say_word) notes += `<div class="fix"><button class="act" data-slow="${esc(a.say_word)}">🐢 Say it slowly</button><button class="act" data-slow="${esc(a.say_word)}" data-rate="1">🔊 Normal speed</button></div>`;
       if (a.calib) notes += `<div class="fix" style="color:var(--warn)">🎯 I'm not sure about this one: on "${esc(a.calib.kind)}" questions, my first answer passed Python's check only ${a.calib.right} of ${a.calib.n} times lately, and this answer couldn't be checked.</div>`;
       if (a.names_fixed) notes += `<div class="fix">✍️ Name spelling fixed from the source: ${a.names_fixed.map(esc).join(', ')}</div>`;
+      if (a.offline) notes += `<div class="fix">📴 Looked up in your offline Wikipedia (${esc(a.offline)}), no internet needed. Offline copies are a snapshot, so very new things may be missing.</div>`;
       if (a.stale) notes += `<div class="fix" style="color:var(--warn)">🗄️ The Pi couldn't reach the internet, so this used its saved copy from ${esc(a.stale)}. It may be out of date.</div>`;
       if (a.inconsistent) notes += `<div class="fix" style="color:var(--warn)">🔁 In another chat (<a href="#" data-open-chat="${esc(a.inconsistent.chat)}">${esc(a.inconsistent.title || 'a chat')}</a>) I gave different numbers for almost the same question, so one of them is wrong. Check both.</div>`;
       if (a.remembered && a.remembered.length) notes += `<div class="fix">🧠 Used ${a.remembered.length} thing${a.remembered.length > 1 ? 's' : ''} from your memory</div>`;
@@ -3487,6 +3494,15 @@ $('kbadd').onclick = async () => {
 };
 $('kbtext').addEventListener('keydown', e => { if (e.key === 'Enter') $('kbadd').click(); });
 // ---------------------------------------------------------------- ⬆️ updates (456) and 🪝 hooks (659)
+async function loadKiwix() {
+  let r; try { r = await api('/api/kiwix/info'); } catch (e) { $('kiwixbox').textContent = e.message; return; }
+  $('kiwixfirst').checked = !!r.first;
+  $('kiwixbox').innerHTML = r.files.length ? r.files.map(f => f.error ? `<div>⚠️ ${esc(f.file)}: ${esc(f.error)}</div>` :
+      `<div>✅ <b>${esc(f.title)}</b> · ${f.articles.toLocaleString()} articles · ${f.size_mb >= 1000 ? (f.size_mb / 1000).toFixed(1) + ' GB' : f.size_mb + ' MB'}${f.date ? ' · from ' + esc(f.date) : ''}</div>`).join('') +
+      (r.available ? '' : '<div>⚠️ The .zim reader isn\'t installed: <code>pip install libzim</code></div>')
+    : `No offline copy yet. Put a .zim file in <code>${esc(r.folder)}</code>.`;
+}
+$('kiwixfirst').onchange = async () => { try { await post('/api/kiwix', {first: $('kiwixfirst').checked}); toast($('kiwixfirst').checked ? '📴 Offline copy first' : '🌐 Internet first, offline copy as backup'); } catch (e) { toast(e.message); } };
 async function loadUpd(check) {
   let r; try { r = await api('/api/update' + (check ? '?check=1' : '')); } catch (e) { $('updbox').textContent = e.message; $('updcheck').disabled = true; $('hookbox').textContent = ''; return; }
   if (r.error) { $('updbox').textContent = '⚠️ ' + r.error; return; }
