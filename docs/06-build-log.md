@@ -2663,3 +2663,33 @@ Akshaj's mic test after #149:
 - **What helps most now:** being closer to the mic, saying the question clearly and not too fast, and short questions. The "Sorry, I didn't catch that" safety net catches some of the rest.
 - **For important questions, the chat's 🎤 talk button on a phone is more accurate,** because the phone's mic is close to your mouth.
 - **Not explained:** what sets off the "clipping" warnings. A recording saved from the Pi would show it.
+
+### 151. Two ideas to make the speaker more reliable and faster, tested and not used
+
+Akshaj asked for "whatever is the best way to fix it reliably and faster". I tested two ideas before building either.
+
+**1. Let the AI fix misheard questions.** Send it both versions of the question (the quick model's and the careful one's), say it came from speech recognition, and ask it to work out what was really asked when it doesn't make sense. I tested 8 questions from Akshaj's logs on Pi AI's model:
+- **It recovered 0 of the 4 garbled ones.** "why did you just cry out blue?" (meant: "why is the sky blue?") got "I don't cry out blue".
+- **It made answers to correct questions worse:** it started adding "I think you asked…" to questions it had heard perfectly, and once made up a reason about "the microphone picking up the word mor".
+
+**Not used:** a 2-billion-parameter model can't reliably guess what a garbled sentence meant.
+
+**2. A faster speech engine (whisper.cpp).** faster-whisper always processes a full 30 s of audio, even for a 3 s question. whisper.cpp can process just the question's length (`audio_ctx`). Same 67 real voices as #137, 3 cores:
+
+| | Close | Across a room | Time per second of speech |
+| --- | --- | --- | --- |
+| **faster-whisper small.en (used now)** | **4.5% wrong** | **22.6%** | **0.18 s** |
+| whisper.cpp small.en (q5_1), full window | 4.8% | 24.1% | 0.66 s |
+| whisper.cpp small.en, short window | 5.6% | 25.6% | 0.20–0.23 s |
+| whisper.cpp base.en, full window | 8.8% | 34.2% | 0.18 s |
+| whisper.cpp base.en, short window | 11.4% | 40.5% | 0.08–0.09 s |
+
+**Not used:** no faster, and a little less accurate.
+
+**Honest notes:**
+- **The test computer has an x86 processor;** on the Pi's ARM processor whisper.cpp may compare differently. With no clear win here, it isn't worth switching without measuring it on a Pi.
+- **What's left is the hardware:** the Pi's speed limits it to the small model (about 5 s per question on Akshaj's Pi), and a desk mic across a room limits accuracy.
+- **The options that would really help:**
+  1. A computer helper: a PC runs a much bigger, more accurate speech model in about a second, and the Pi sends it the recording over Wi-Fi.
+  2. A USB speakerphone: a mic array made to hear across a room, with its own echo cancelling.
+  3. The phone's 🎤 talk button, which hears from close up.
