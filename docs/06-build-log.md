@@ -2339,3 +2339,45 @@ Writing the question down carefully took about 1 s on this computer.
 - **It's a bit slower:** on the Pi, writing the question down carefully probably takes 1-2 s more.
 - **My "across the room" is a simulation:** Akshaj's room and mic will be different. Real recorded voices were used, but the echo and noise were added by me.
 - **On the first attempt, my test copy of Pi AI wasn't running** (the test computer had restarted), so both versions answered "couldn't reach Pi AI". I restarted it and ran the test again.
+
+### 138. "Robotics" became "borax": the careful model often misheard "Hey Pi" itself
+
+Akshaj sent a photo of the speaker's log: he said "What's robotics?" and it heard "what's the borax?", then answered about borax. That test was on the version from before #137 (his test was at 9:28, #137 went up at 9:53), but testing #137 found a real problem with it too.
+
+**The problem with #137:**
+- **#137 has two models:** the quick model, with the "Hey Pi" hint, hears "Hey Pi"; then the careful model, without the hint, writes the whole recording down again. I took the question from that second version only if it *also* found "Hey Pi" in it.
+- **Across a room, the careful model often misheard "Hey Pi" itself:** "Hey Polly", "Hey Brian", "Take five", "Say hi". Then the careful version was thrown away and the quick model's worse one was used. So across a room, the better model mostly wasn't being used.
+
+**The fix:**
+- **Whisper can be told what the recording starts with** (`prefix`). The quick model already heard "Hey Pi", so the careful model is told it starts with "Hey Pi," and only has to work out the rest.
+- **Results** (12 questions said with "Hey Pi"):
+  - Up close: 12 of 12 exactly right, up from 11 ("raspberry pie" became "Raspberry Pi").
+  - Across a room: 6 of 12, up from 0 with "Hey Pi" heard right.
+- **Also tested** (and not worth it): a list of Akshaj's words ("robotics, Arduino, ESP32…") as a hint only helped a little.
+
+**New: "Sorry, I didn't catch that."**
+- **When it isn't sure what you said, it asks you to say it again,** instead of answering a question you didn't ask. Whisper reports how sure it is of what it wrote; with "Hey Pi," given as the start, that score separated right and wrong much better.
+- **Tested on 80 questions** (20 phrases, close and at 3 distances):
+
+| Cut-off | Wrong ones it asks again about | Right ones it asks again about |
+| --- | --- | --- |
+| -0.20 (my first pick, from 12 phrases) | 11 of 20 | 1 of 60 |
+| **-0.15 (used)** | **15 of 20** | **1 of 60** |
+| -0.10 | 17 of 20 | 6 of 60 |
+
+- **If it's still unsure the second time,** it says "I think you asked: …" before answering, so you know what it heard.
+- **You can also just say the right question over a wrong answer:** it stops and answers the new one.
+
+**Problems found while fixing it:**
+1. **My first cut-off (-0.2) came from only 12 phrases.** In the full speaker test it let "what's your bias?" (-0.16) through and answered it. With 80 phrases I picked -0.15, and the same test then asked again, heard "What's robotics?" and answered it.
+2. **The score is lower without "Hey Pi," at the start** (a question asked after the beep), so those are held to a lower bar (-0.25).
+
+**Tested** with a pretend microphone:
+1. "Hey Pi, what's robotics?" from across the room. It heard "what's your bias?", wasn't sure (-0.16), and said "Sorry, I didn't catch that".
+2. "What's robotics?" said clearly. It answered "Robotics is the art and science of building machines…".
+3. "Hey Pi, why is the sky blue?" from across the room. Heard exactly, sure-ness -0.03, and answered.
+
+**Honest notes:**
+- **It still misses some:** about 1 in 4 wrong ones get through, usually close calls like "how do I learn robots?" for "robotics".
+- **My "across the room" is a simulation** (my voices, my echo and noise). On Akshaj's Pi the right cut-off may be a little different.
+- **Each step on the Pi takes about 4× as long as here:** the log photo showed 1.7 s to write a question down with the quick model, against about 0.4 s on this computer. So the careful model may take about 3-4 s on the Pi.

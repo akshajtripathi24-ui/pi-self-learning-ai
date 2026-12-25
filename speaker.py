@@ -42,6 +42,10 @@ HINT = "Hey Pi, set a timer. Hey Pi, what's the weather?"   # (helps Whisper hea
 SPOKEN = ("You are Pi AI, a voice assistant on a Raspberry Pi, answering out loud. Answer in one to three short, plain sentences, "
           "like you'd say them. No lists, no markdown, no emoji, no code.")
 DEBUG = "--debug" in sys.argv
+# Below this, it asks you to say it again. Tested on 80 questions (20 phrases, close and at 3 distances): it asked again on 15 of
+# the 20 it got wrong, and on about 1 of the 60 it got right. Without "Hey Pi," at the start it's less sure of everything, so a
+# question asked after the beep is held to a lower bar (-0.25: 19 of 30 wrong caught, 1 of 54 right asked again, in another test)
+SURE = -0.15
 
 
 def log(*a):
@@ -174,6 +178,7 @@ class Speaker:
         self.quiet = collections.deque(maxlen=200)                  # the last 10 s of quiet, to keep up with the room's noise
         self.th = MIN_TH
         self.heard_over = []
+        self.sure = 0.0
         self.last_sound = time.time()
         # ✋ talking over it only works with echo cancelling: without it, it hears its own voice and stops itself
         if os.environ.get("PLAY_CMD"):
@@ -223,7 +228,9 @@ class Speaker:
                 if quiet >= 16 or len(rec) * CHUNK / RATE > max_s:
                     return b"".join(rec), True
 
-    def write_down(self, pcm, wake_hint=True, accurate=False):
+    def write_down(self, pcm, wake_hint=True, accurate=False, starts_with=None):
+        """The words, and how sure Whisper was (self.sure: its lowest average log-probability; near 0 is sure).
+        starts_with: words we already know it starts with ("Hey Pi,"): the model only has to work out the rest."""
         import numpy as np
         audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
         rms = float(np.sqrt((audio ** 2).mean())) if len(audio) else 0.0
@@ -233,7 +240,9 @@ class Speaker:
         # (no vad_filter: it could throw away a softly spoken "Hey Pi"; the loudness check already found the speech.
         #  The "Hey Pi" hint helps hear "Pi", but made the rest a little less accurate: so it's only used to listen for "Hey Pi")
         segs, _ = model.transcribe(audio, language="en", beam_size=1, vad_filter=False, without_timestamps=True,
-                                      condition_on_previous_text=False, initial_prompt=HINT if wake_hint else None)
+                                   condition_on_previous_text=False, initial_prompt=HINT if wake_hint else None, prefix=starts_with)
+        segs = list(segs)
+        self.sure = min((s.avg_logprob for s in segs), default=-9.0)
         return " ".join(s.text.strip() for s in segs).strip()
 
     def play(self, wav, interrupt=False):
@@ -362,8 +371,11 @@ class Speaker:
         pcm, spoke = self.listen(wait_s=6, already=already)
         if not spoke:
             log("(no question after the beep)")
+            self.sure = 0.0
             return ""
-        return self.write_down(pcm, wake_hint=False, accurate=True)
+        text = self.write_down(pcm, wake_hint=False, accurate=True)
+        self.sure += 0.10                                          # (see SURE)
+        return wake(text) or text                                  # (in case you said "Hey Pi" again)
 
     def run(self):
         self.calibrate()
@@ -378,18 +390,31 @@ class Speaker:
                 continue
             self.play_now(tone())                                  # 🔔 heard you (while the question is written down properly)
             log("🎤 heard \"Hey Pi\" (%.1f s)" % (time.time() - t))
+            sure = None
             if len(question) >= 3 and self.stt_q:
                 t = time.time()
-                better = wake(self.write_down(pcm, wake_hint=False, accurate=True))
+                # (it starts with "Hey Pi": the quick model heard that. Told so, the careful model got 12 of 12 right up close and
+                #  6 of 12 across a room in a test; without it, it often misheard "Hey Pi" itself, as "Hey Polly" or "Take five")
+                better = wake(self.write_down(pcm, wake_hint=False, accurate=True, starts_with="Hey Pi,"))
                 if better and len(better) >= 3:
                     if DEBUG and better != question:
                         log("   (the quick model heard %r)" % question)
-                    question = better
-                log("   writing the question down carefully took %.1f s" % (time.time() - t))
+                    question, sure = better, self.sure
+                log("   writing the question down carefully took %.1f s (sure-ness %.2f)" % (time.time() - t, self.sure))
             if len(question) < 3:
                 question = self.question_after_beep()
+                sure = self.sure
                 if len(question) < 3:
                     continue
+            if sure is not None and sure < SURE:                   # ❓ not sure what you said: ask, don't answer something else
+                log("❓ not sure (%.2f): %r" % (sure, question))
+                self.play(self.speech("Sorry, I didn't catch that. Could you say it again?"))
+                again = self.question_after_beep()
+                if len(again) < 3:
+                    continue
+                if self.sure < SURE:                               # (still not sure: say what it heard, so you know)
+                    self.play(self.speech("I think you asked: " + for_speaking(again)))
+                question = again
             log("❓", question)
             if self.answer(question):                              # ✋ you talked over it: listen right away
                 q2 = self.question_after_beep(already=list(self.heard_over))
