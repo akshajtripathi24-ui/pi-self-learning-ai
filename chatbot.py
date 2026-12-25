@@ -160,7 +160,66 @@ def same_words(a, b):
     return re.findall(r"[a-z0-9']+", a.lower()) == re.findall(r"[a-z0-9']+", b.lower())
 
 
-KINDS = ("arithmetic", "decimals", "algebra", "calculus", "spelling")    # the kinds of question the teacher can write
+KINDS = ("arithmetic", "decimals", "algebra", "calculus", "spelling", "reasoning")    # the kinds of question it practices
+
+# 🧠 reasoning practice (feature 258): word problems with several steps. Python writes them itself (so it always knows the
+# right answer and the worked steps), the AI solves them step by step, and the ones it gets right are kept as worked
+# examples that the Chat tab shows the AI for similar questions.
+NAMES = ["Ana", "Leo", "Maya", "Sam", "Priya", "Omar", "Zoe", "Ken", "Lena", "Jai"]
+
+
+def reasoning_problem(rng):
+    """(problem, the worked steps, the answer)."""
+    n, k = rng.choice(NAMES), rng.randrange(7)
+    if k == 0:
+        boxes, per, gave, packs, pack = rng.randint(2, 6), rng.choice([6, 8, 10, 12]), rng.randint(2, 9), rng.randint(2, 4), rng.choice([3, 5, 10])
+        ans = boxes * per - gave + packs * pack
+        return ("%s has %d boxes of %d pencils. %s gives away %d pencils, then buys %d packs of %d. How many pencils does %s have now?" % (n, boxes, per, n, gave, packs, pack, n),
+                "%d × %d = %d; %d − %d = %d; %d × %d = %d; %d + %d = %d" % (boxes, per, boxes * per, boxes * per, gave, boxes * per - gave, packs, pack, packs * pack, boxes * per - gave, packs * pack, ans), ans)
+    if k == 1:
+        v1, t1, v2, t2 = rng.choice([20, 25, 30, 40]), rng.randint(5, 20), rng.choice([10, 15, 35]), rng.randint(4, 12)
+        ans = v1 * t1 + v2 * t2
+        return ("A robot drives at %d cm per second for %d seconds, then at %d cm per second for %d seconds. How far does it go in total, in cm?" % (v1, t1, v2, t2),
+                "%d × %d = %d; %d × %d = %d; %d + %d = %d" % (v1, t1, v1 * t1, v2, t2, v2 * t2, v1 * t1, v2 * t2, ans), ans)
+    if k == 2:
+        m, gap, yrs = rng.randint(6, 14), rng.randint(2, 6), rng.randint(2, 5)
+        total = 2 * m + gap + 2 * yrs
+        return ("%s is %d years older than Mia. In %d years, their ages will add up to %d. How old is Mia now?" % (n, gap, yrs, total),
+                "now the ages add up to %d − 2 × %d = %d; Mia + (Mia + %d) = %d, so 2 × Mia = %d, Mia = %d" % (total, yrs, total - 2 * yrs, gap, total - 2 * yrs, 2 * m, m), m)
+    if k == 3:
+        price, qty, bill = rng.choice([125, 150, 175, 225, 240]), rng.randint(2, 6), rng.choice([1000, 2000])
+        while price * qty > bill:
+            qty -= 1
+        ans = (bill - price * qty) / 100
+        return ("Pens cost $%.2f each. %s buys %d pens and pays with a $%d bill. How much change, in dollars, does %s get?" % (price / 100, n, qty, bill // 100, n),
+                "%d × $%.2f = $%.2f; $%d − $%.2f = $%.2f" % (qty, price / 100, price * qty / 100, bill // 100, price * qty / 100, ans), ans)
+    if k == 4:
+        a, pages, mins, b, mins2 = rng.randint(2, 4), rng.choice([60, 90, 120]), rng.choice([3, 5, 6]), rng.randint(5, 8), rng.choice([2, 4, 10])
+        per = pages / a / mins
+        ans = per * b * mins2
+        if ans != int(ans):
+            return reasoning_problem(rng)
+        return ("%d printers print %d pages in %d minutes. How many pages do %d printers print in %d minutes, at the same speed?" % (a, pages, mins, b, mins2),
+                "one printer prints %d ÷ %d ÷ %d = %g pages a minute; %g × %d × %d = %d" % (pages, a, mins, per, per, b, mins2, ans), int(ans))
+    if k == 5:
+        scores = [rng.randint(60, 95) for _ in range(3)]
+        want = rng.randint(75, 90)
+        need = want * 4 - sum(scores)
+        if not 0 <= need <= 100:
+            return reasoning_problem(rng)
+        return ("%s's first three test scores are %d, %d and %d. What score does %s need on the fourth test to have an average of %d?" % (n, *scores, n, want),
+                "total needed = %d × 4 = %d; so far %d; %d − %d = %d" % (want, want * 4, sum(scores), want * 4, sum(scores), need), need)
+    full, pct, off = rng.choice([40, 60, 80, 120]), rng.choice([10, 20, 25, 50]), rng.choice([5, 10])
+    ans = full * (100 - pct) / 100 - off
+    return ("A game costs $%d. It's on sale for %d%% off, and %s also has a $%d coupon used after the sale. How many dollars does %s pay?" % (full, pct, n, off, n),
+            "%d%% of $%d = $%g; $%d − $%g = $%g; $%g − $%d = $%g" % (pct, full, full * pct / 100, full, full * pct / 100, full * (100 - pct) / 100, full * (100 - pct) / 100, off, ans),
+            int(ans) if ans == int(ans) else ans)
+
+
+REASON_STUDENT = """{examples}Solve this word problem. Work it out step by step, one short line per step, then finish with the line
+ANSWER: <just the number>
+
+PROBLEM: {problem}"""
 
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
@@ -326,7 +385,7 @@ def check_answer(kind, reply, truth):
     if kind == "spelling":
         fixed = fixed_text(reply)
         return fixed[:160] or None, bool(fixed) and same_words(fixed, truth)
-    if kind == "decimals":
+    if kind in ("decimals", "reasoning"):
         answer = parse_answer(reply)
         return answer, answer is not None and abs(answer - float(truth)) < 1e-6
     if kind != "calculus":
@@ -701,6 +760,10 @@ class Chatbot:
         topic = self.rng.choice(TOPICS)
         kind = self.rng.choice([k for k in st["settings"].get("topics", ["arithmetic"]) if k in KINDS] or ["arithmetic"])
         t0 = time.time()
+        if kind == "reasoning":                     # 🧠 (Python writes these itself: no teacher needed)
+            problem, math_text, truth = reasoning_problem(self.rng)
+            worked = math_text
+            return self._student_round(st, topic, kind, problem, math_text, truth, worked, t0)
         self.stage, self.stage_since = "teacher", time.time()
         prompt = {"arithmetic": TEACHER_PROMPT, "decimals": DECIMALS_PROMPT, "algebra": ALGEBRA_PROMPT, "calculus": CALCULUS_PROMPT,
                   "spelling": SPELL_TEACHER}[kind]
@@ -715,6 +778,10 @@ class Chatbot:
                 st["bad_questions"] += 1
                 self.feed.appendleft({"kind": "bad", "topic": topic, "type": kind, "why": str(e), "text": teacher.strip()[:300]})
             return
+        return self._student_round(st, topic, kind, problem, math_text, truth, worked, t0)
+
+    def _student_round(self, st, topic, kind, problem, math_text, truth, worked, t0):
+        chat_waiting = lambda: time.time() < self.hold_until
         use_notebook = st["rounds"] % 2 == 0 and len(st["notebook"]) >= 3                                 # half with, half without
         examples = ""
         if use_notebook:
@@ -728,9 +795,11 @@ class Chatbot:
         self.stage, self.stage_since = "student", time.time()
         if kind == "spelling":
             student = FIX_PROMPT.format(examples=examples, text=problem)
+        elif kind == "reasoning":
+            student = REASON_STUDENT.format(examples=examples, problem=problem)
         else:
             student = (CALCULUS_STUDENT if kind == "calculus" else STUDENT_PROMPT).format(examples=examples, problem=problem)
-        reply = self.llm.ask(student, max_tokens=200 if kind != "spelling" else len(problem) // 2 + 40, temperature=0.2,
+        reply = self.llm.ask(student, max_tokens=(320 if kind == "reasoning" else 200) if kind != "spelling" else len(problem) // 2 + 40, temperature=0.2,
                              stop=chat_waiting)                                                            # 3. student
         answer, ok = check_answer(kind, reply, truth)
         with self.lock:
