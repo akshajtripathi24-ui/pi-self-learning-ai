@@ -115,6 +115,7 @@ input[type=color]{width:40px;height:32px;border:1px solid var(--line2);backgroun
 .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;flex:none;color:#fff;font-weight:800}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .me{display:flex;align-items:center;gap:8px;min-width:0}
+.chatpic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font-size:13px;margin-right:7px;vertical-align:-5px;flex:0 0 auto}
 .gcrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.gcrow select{width:auto;padding:4px 8px;font-size:13px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .mebtn{display:flex;align-items:center;gap:8px;min-width:0;flex:1;background:none;border:0;color:inherit;cursor:pointer;padding:4px;border-radius:10px;text-align:left;font:inherit}
@@ -627,6 +628,7 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <div class="check"><input type="checkbox" id="apsound"><label for="apsound" style="margin:0">🔈 A soft sound when an answer is ready</label></div>
     <div class="check"><input type="checkbox" id="apnotify"><label for="apnotify" style="margin:0">🔔 A notification when an answer is ready and you're on another tab</label></div>
     <div class="check"><input type="checkbox" id="apdemo"><label for="apdemo" style="margin:0">🎬 Demo mode (for videos): hides your chats, name and email, and new chats aren't saved</label></div>
+    <div class="check"><input type="checkbox" id="apchatpics"><label for="apchatpics" style="margin:0">🖼️ A small picture for each chat in the list (picked from what it's about)</label></div>
     <div class="check"><input type="checkbox" id="apcontrast"><label for="apcontrast" style="margin:0">High contrast (stronger colours and borders, underlined links)</label></div>
     <div class="check"><input type="checkbox" id="apvideo"><label for="apvideo" style="margin:0">🎥 Video-friendly mode: blur emails, phone numbers, map coordinates and keys, for screen recordings</label></div>
     <p class="muted" style="font-size:12px;margin-top:10px">💡 Install Pi AI as an app: on a phone, use your browser's "Add to Home Screen". On a laptop, use the install button in the address bar.</p>
@@ -1600,7 +1602,7 @@ async function loadChat() {
   if (folderNow) c = Object.assign({}, c, {chats: c.chats.filter(x => x.folder === folderNow)});
   const listHtml = fchips + (c.chats.length ? '' : '<p class="muted">Your chats will show up here.</p>') +
     list.map((x, k) => { const g = x.starred ? '⭐ Starred' : dayGroup(x.updated), prev = k ? (list[k - 1].starred ? '⭐ Starred' : dayGroup(list[k - 1].updated)) : null;
-      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + (pickMode ? `<label class="chatitem pickrow"><input type="checkbox" class="chatpick" value="${esc(x.id)}"> ${esc(x.title)}</label>` : '') + (pickMode ? '' : `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}"${x.starred && !q && !folderNow ? ' draggable="true" data-star="1" title="Drag to change the order of your starred chats"' : ''}>${x.folder && !folderNow ? '<span class="fold">📂</span>' : ''}${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`); }).join('') +
+      return (g !== prev ? `<div class="sidelabel daygroup">${g}</div>` : '') + (pickMode ? `<label class="chatitem pickrow"><input type="checkbox" class="chatpick" value="${esc(x.id)}"> ${esc(x.title)}</label>` : '') + (pickMode ? '' : `<button class="chatitem ${x.id === chatId ? 'on' : ''}" data-chat="${esc(x.id)}"${x.starred && !q && !folderNow ? ' draggable="true" data-star="1" title="Drag to change the order of your starred chats"' : ''}>${chatPic(x.title)}${x.folder && !folderNow ? '<span class="fold">📂</span>' : ''}${x.project ? '📁 ' : ''}${x.incognito ? '🕶️ ' : ''}${x.starred ? '⭐ ' : ''}${esc(x.title)}<span class="when">${when(x.updated)} · ${x.count} message${x.count === 1 ? '' : 's'}${c.busy && c.busy_chat === x.id ? ' · ✍️' : ''}</span></button>`); }).join('') +
     (q && !list.length ? '<p class="muted">No chats match.</p>' : '');
   if (listHtml !== chatListHtml && !starDragging) {
     $('chatlist').innerHTML = chatListHtml = listHtml;
@@ -2920,6 +2922,21 @@ $('goaladdbtn').onclick = async () => { const t = $('goaladd').value.trim(); if 
 $('histclear').onclick = async () => { if (!confirm('Clear your whole search history?')) return; await post('/api/chat/memory', {action: 'history_clear'}); loadMemory(); };
 $('settimelimit').onchange = async () => { const r = await post('/api/me/update', {time_limit: +$('settimelimit').value}); me = Object.assign(me, r); toast(+$('settimelimit').value ? '⏰ Daily limit: ' + $('settimelimit').selectedOptions[0].text : '⏰ No daily limit'); };
 $('setextrasave').onclick = async () => { const r = await act('setextramsg', () => post('/api/me/update', {extra_system: $('setextra').value}), '✅ Saved. It applies from your next question.'); if (r) me = Object.assign(me, r); };
+// 🖼️ chat title pictures (feature 126): an emoji for the topic on a colour made from the title (optional, off by default)
+const PIC_TOPICS = [[/\b(?:robot|servo|motor|arduino|esp32|sensor|pcb|circuit|wiring)/i, '🤖'], [/\b(?:math|equation|algebra|calcul|fraction|percent|solve)|\d\s*[+×*÷/-]\s*\d/i, '🧮'],
+  [/\b(?:space|planets?|mars|moon|stars?|nasa|rocket|orbit|iss)\b/i, '🚀'], [/\b(?:code|coding|python|javascript|html|bugs?|program|script|apps?)\b/i, '💻'], [/\b(?:story|stories|poems?|write|essay|books?)\b/i, '📝'],
+  [/\b(?:animals?|dogs?|cats?|bees?|birds?|fish|tigers?)\b/i, '🐾'], [/\b(?:plants?|trees?|photosynth\w*|flowers?|nature)\b/i, '🌱'], [/\b(?:history|war|ancient|kings?|queens?|empire)\b/i, '🏛️'],
+  [/\b(?:music|songs?|guitar|piano)\b/i, '🎵'], [/\b(?:games?|minecraft)\b/i, '🎮'], [/\b(?:food|cook\w*|recipe|pizza|cake)\b/i, '🍳'], [/\b(?:weather|rain|storm|climate)\b/i, '⛅'],
+  [/\b(?:money|price|cost|budget|stocks?)\b|\$/i, '💰'], [/\b(?:pictures?|draw\w*|images?|logo|art)\b/i, '🎨'], [/\b(?:video|youtube|edit\w*)\b/i, '🎬'], [/\b(?:chemi\w*|atoms?|molecules?|elements?)\b/i, '⚗️'],
+  [/\b(?:physics|energy|force|light|electric\w*)\b/i, '⚡'], [/\b(?:maps?|country|countries|capital|city|travel)\b/i, '🗺️'], [/\b(?:health|body|heart|brain|sleep)\b/i, '🫀'], [/\b(?:language|spanish|french|translate)\b/i, '🌍']];
+function chatPic(title) {
+  if (store.get('apchatpics') !== '1') return '';
+  const t = String(title || ''), hit = PIC_TOPICS.find(([re]) => re.test(t));
+  let h = 0; for (const ch of t) h = (h * 31 + ch.codePointAt(0)) % 360;
+  return `<span class="chatpic" aria-hidden="true" style="background:linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h + 50) % 360} 70% 40%))">${hit ? hit[1] : '💬'}</span>`;
+}
+$('apchatpics').checked = store.get('apchatpics') === '1';
+$('apchatpics').onchange = () => { store.set('apchatpics', $('apchatpics').checked ? '1' : '0'); chatListHtml = ''; if (tab === 'chat') loadChat(); };
 ['apcontrast', 'apvideo'].forEach(k => { $(k).checked = store.get(k) === '1'; $(k).onchange = () => { store.set(k, $(k).checked ? '1' : '0'); applyLook(); chatHtml = ''; if (tab === 'chat') loadChat(); }; });
 applyLook();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
