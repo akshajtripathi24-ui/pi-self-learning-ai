@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 698 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 699 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -245,7 +245,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 173. ✅ **Files stay on the Pi,** locked with your account's encryption.
 174. ✅ **File library:** see and delete your uploaded files.
 175. ✅ **Camera button** on phones to take a photo for the chat.
-176. **Webcam snapshot** from the Pi camera, if one is connected.
+176. ✅ **Webcam snapshot** from the Pi camera, if one is connected. (Working on Akshaj's Pi with a USB webcam, build log #154.)
 177. ✅ **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
 178. ✅ **Image answer check:** answers about images get a confidence label too.
 179. ✅ **Long document mode:** splits big files into parts and searches them.

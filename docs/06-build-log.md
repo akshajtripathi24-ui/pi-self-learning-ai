@@ -2743,3 +2743,16 @@ Akshaj's log after #152:
 **Still not ticked:**
 - **176, the camera snapshot:** the setup took a test picture with his Logitech webcam, but "what do you see?" hasn't been tried in the chat on his Pi.
 - **9, nightly helper-brain training on the PC.**
+
+### 154. The webcam works: "what do you see?"
+
+Feature 176, tested on Akshaj's Pi with his Logitech C920 USB webcam:
+1. He turned on "📷 Answer 'take a picture' / 'what do you see?' with a camera on this Pi" in Settings → Smart home & camera.
+2. He asked in the chat on his phone.
+3. Pi AI took a picture with the webcam, and **described the room correctly**: the furniture, the wall, the pictures on it.
+
+**One change before the test:**
+- **The right picture size:** the snapshot asked for 1280×960, which the C920 doesn't record; it now asks for 1280×720.
+- **The dark first frames:** webcams usually take the first frames dark while they adjust to the light, so it now skips 20 frames first (`fswebcam -S 20`).
+
+**Feature 176: ✅. That's 699 of 700.** The last one is feature 9, nightly training of a small helper model on the PC.
