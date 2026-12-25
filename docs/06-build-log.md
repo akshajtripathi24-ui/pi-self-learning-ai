@@ -2726,3 +2726,20 @@ Akshaj chose the PC helper (#151): his Windows PC writes down what the speaker h
 - **On his PC:** the setup ran, and the helper answers on its home-network address (`{"ok": true, "model": "small.en"}`).
 - **Not yet:** a question from the real Pi through the firewall.
 - **Update:** the firewall rule's first try didn't work. Akshaj clicked Yes, but no rule was made (I think the quoting of the command broke). Done again as a small script file that writes down what happened: "ok", and the rule "Pi AI helper (port 8150, home network only)" is there. `setup-pc-helper.ps1` now does it this way, and only asks for the Yes when the rule is missing.
+
+### 153. It works on the real Pi with the PC helper, and the mic volume stops going up and down
+
+Akshaj's log after #152:
+- **"🖥️ found the PC helper at http://192.168.1.53:8150 (small.en)":** the Pi found the PC by itself.
+- **"writing the question down carefully took 1.6 s on the PC", then 1.5 s,** instead of about 5 s on the Pi.
+- **"how are your day going?" got "I'm doing great, just listening to all the interesting things you say."** From the end of the question to its first spoken word is now about 6 s, instead of about 10.
+
+**So smart speaker mode (feature 395) works on his real Pi,** with his K66 USB mic, Bluetooth speaker and PC: ✅. That's **698 of 700**.
+
+**One more problem in the same log:** the mic volume went up and down. "very quiet 3 times: mic volume up to 90%" happened again and again, then "too loud for the mic twice: down to 80%… 70%". The quiet recordings were other sounds in the room, not meant for it, and they kept turning the mic up; then his voice clipped.
+- **Fixed:** it now only turns the mic **up** after quiet **"Hey Pi"** recordings. Any recording can still turn it down if it clips (twice in a row, never below 50%).
+- **Tested** (pretend `pactl`, at 75%): 6 quiet room sounds left it at 75%; 3 quiet "Hey Pi"s took it to 85%. The pretend-microphone speaker test still answers "Paris".
+
+**Still not ticked:**
+- **176, the camera snapshot:** the setup took a test picture with his Logitech webcam, but "what do you see?" hasn't been tried in the chat on his Pi.
+- **9, nightly helper-brain training on the PC.**

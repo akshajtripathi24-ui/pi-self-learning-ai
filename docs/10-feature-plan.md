@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 697 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 698 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -478,7 +478,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 392. ✅ **Voice settings page.**
 393. ✅ **Captions** while it speaks.
 394. ✅ **Voice speed stat.**
-395. **Smart speaker mode** with a USB mic and speaker on the Pi.
+395. ✅ **Smart speaker mode** with a USB mic and speaker on the Pi. (Working on Akshaj's Pi, build log #134 to #153.)
 
 ## L. ✨ Look and feel (396–430)
 396. ✅ **New design** that looks like a real AI app.

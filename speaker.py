@@ -596,8 +596,8 @@ class Speaker:
                 if not ok:
                     log("⚠️  no Bluetooth speaker connected: answers go to %s" % where)
 
-    def gain(self, pcm):
-        """Turns the mic down when a recording clips, and up after 3 very quiet ones in a row."""
+    def gain(self, pcm, may_raise=True):
+        """Turns the mic down when a recording clips, and up after 3 very quiet "Hey Pi" recordings in a row."""
         if self.cfg.get("auto_volume", True) is False:
             return
         what = loudness_check(pcm)
@@ -609,7 +609,7 @@ class Speaker:
                 self.clip_n = 0
                 v = mic_volume(max(50, cur - 10) - cur)
                 log("🎚️  too loud for the mic twice (clipping): mic volume down to %d%%" % v)
-        elif what == "quiet":
+        elif what == "quiet" and may_raise:
             self.clip_n = 0
             self.quiet_n = getattr(self, "quiet_n", 0) + 1
             if self.quiet_n >= 3:
@@ -666,9 +666,11 @@ class Speaker:
         log("👂 ready: say \"Hey Pi\"")
         while True:
             pcm, _ = self.listen()
-            self.gain(pcm)
             t = time.time()
             question, text, second = self.hear_wake(pcm)
+            # (up only for "Hey Pi" recordings: quiet room sounds that weren't for it kept turning the mic up to 90%, and
+            #  then Akshaj's voice clipped, so it went down again, over and over)
+            self.gain(pcm, may_raise=question is not None)
             if question is None and not text.strip(" .,!?"):          # (no words at all: it was the room's noise, so learn it now)
                 for lv in getattr(self, "last_levels", []):
                     self.room(lv)
