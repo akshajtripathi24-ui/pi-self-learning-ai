@@ -52,7 +52,9 @@ def converter():
         z = os.path.join(d, "llama.cpp.zip")
         urllib.request.urlretrieve("https://codeload.github.com/ggml-org/llama.cpp/zip/refs/heads/master", z)
         with zipfile.ZipFile(z) as zf:
-            keep = [n for n in zf.namelist() if n.split("/", 1)[-1].startswith(("convert_hf_to_gguf.py", "gguf-py/"))]
+            # (the converter, the gguf-py it uses, and its conversion/ folder: newer llama.cpp splits the converter up)
+            keep = [n for n in zf.namelist() if n.split("/", 1)[-1].startswith(("convert_hf_to_gguf.py", "gguf-py/", "conversion/"))
+                    or (n.count("/") == 1 and n.endswith(".py"))]
             zf.extractall(d, keep)
         os.remove(z)
         return converter()
@@ -119,18 +121,25 @@ def train(data_path, out_dir, minutes=180, epochs=2, status=None):
     hf_dir = os.path.join(out_dir, "hf")
     merged.save_pretrained(hf_dir, safe_serialization=True)
     tok.save_pretrained(hf_dir)
+    return to_gguf(hf_dir, out_dir, step, len(pairs), t0, say)
+
+
+def to_gguf(hf_dir, out_dir, step=0, n=0, t0=None, say=print):
     gguf = os.path.join(out_dir, "helper-brain.gguf")
+    t0 = t0 or time.time()
     script = converter()
     env = dict(os.environ, PYTHONPATH=os.path.join(os.path.dirname(script), "gguf-py"))
     p = subprocess.run([sys.executable, script, hf_dir, "--outfile", gguf, "--outtype", "q8_0"], capture_output=True, text=True, env=env)
     if p.returncode or not os.path.exists(gguf):
         raise RuntimeError("converting to GGUF failed: " + (p.stderr or p.stdout)[-300:])
-    say(state="done", steps_done=step, examples=len(pairs), seconds=round(time.time() - t0), mb=round(os.path.getsize(gguf) / 1e6))
+    say(state="done", steps_done=step, examples=n, seconds=round(time.time() - t0), mb=round(os.path.getsize(gguf) / 1e6))
     return gguf
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 4 and sys.argv[1] == "train":
+    if len(sys.argv) >= 3 and sys.argv[1] == "convert":           # (just the GGUF step, for a model already trained)
+        to_gguf(os.path.join(sys.argv[2], "hf"), sys.argv[2], say=lambda **k: print(json.dumps(k)))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "train":
         train(sys.argv[2], sys.argv[3], minutes=float(os.environ.get("TRAIN_MINUTES", "180")))
     else:
         print(__doc__)
