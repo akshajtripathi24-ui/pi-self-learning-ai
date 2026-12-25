@@ -41,6 +41,7 @@ import evals
 import family
 import sharedproj
 import mcpclient
+import codefolder
 import voicepractice
 import updater
 import workbench
@@ -151,7 +152,9 @@ class Lab:
         self.family = family.Family(os.path.join(DATA, "family.json"))
         self.shared = sharedproj.Shared(os.path.join(DATA, "shared_projects.json"))   # 👪 family projects (features 677-678)
         self.chat.shared = self.shared
-        self.mcp = self.chat.mcp = mcpclient.Servers(os.path.join(DATA, "mcp_servers.json"))   # 🔌 MCP servers on your network (feature 643)   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
+        self.mcp = self.chat.mcp = mcpclient.Servers(os.path.join(DATA, "mcp_servers.json"))
+        self.codefolders = self.chat.codefolders = codefolder.Folders(os.path.join(DATA, "code_folders.json"))   # 👩‍💻 feature 654
+        self.chat.pi_owner = self._first_account_is   # 🔌 MCP servers on your network (feature 643)   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -382,6 +385,12 @@ class Lab:
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode("utf-8", "ignore").strip().splitlines()[-1][:200] if r.stderr else "the voice program stopped")
         return r.stdout.decode("utf-8", "ignore").strip()
+
+    def _first_account_is(self, aid):
+        """Is this the Pi's owner (the first account made on it)?"""
+        A = getattr(self, "accounts", None)
+        first = min(A.accounts, key=lambda a: a.get("created", 0), default=None) if A is not None and getattr(A, "accounts", None) else None
+        return bool(first and aid and first["id"] == aid)
 
     def describe_picture(self, png):
         """👁️ The vision model says what's in a finished picture (only if the model can see)."""
@@ -1851,6 +1860,22 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/code/folders":                    # 👩‍💻 the folders the coding helper may work in (only the Pi's owner changes them)
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                act = str(body.get("action", "list"))
+                if act != "list":
+                    if not self._pi_owner(s_):
+                        return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can add coding folders."})
+                    try:
+                        if act == "add":
+                            lab.codefolders.add(body.get("name", ""), body.get("path", ""))
+                        elif act == "remove":
+                            lab.codefolders.remove(str(body.get("name", "")))
+                    except ValueError as e:
+                        return self._send(400, {"error": str(e)})
+                return self._send(200, {"folders": lab.codefolders.list() if self._pi_owner(s_) else [], "owner": bool(self._pi_owner(s_))})
             if path == "/api/mcp/servers":                     # 🔌 the MCP servers Pi AI can use (only the Pi's owner changes them)
                 s_ = self._who()
                 if not s_ or s_.get("guest"):

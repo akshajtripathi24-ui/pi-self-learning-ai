@@ -43,6 +43,7 @@ import arduino
 import smallbrains
 import builds
 import mcpclient
+import codefolder
 import moretools
 import knowledge
 import articles
@@ -1781,6 +1782,99 @@ class Chat:
             return self._mcp_say(chat, msg, text, "🔌 I'd use **@%s → %s** with:\n```json\n%s\n```\n✋ This tool could change something, so it only runs if you say so." % (
                 name, tool["name"], json.dumps(args, indent=1)[:800]), choices=["▶ Run it", "Cancel"])
         return self._mcp_run(chat, msg, name, tool["name"], args, text, question)
+
+    def _codefolder_job(self, chat, msg):
+        """👩‍💻 /code <folder> files | show <file> | test | fix | <a change>: work on a project folder on the Pi, like Claude Code."""
+        text, folders = msg["you"].strip(), getattr(self, "codefolders", None)
+        pend = chat.get("code_pending")
+        if pend and re.match(r"^\s*(?:✅\s*)?apply(?:\s+(?:it|the\s+change))?\s*$", text, re.I):
+            chat.pop("code_pending", None)
+            root = folders and folders.root(pend["folder"])
+            if not root:
+                return self._mcp_say(chat, msg, text, "👩‍💻 That folder isn't set up any more.")
+            try:
+                codefolder.apply(root, pend["file"], pend["new"])
+            except ValueError as e:
+                return self._mcp_say(chat, msg, text, "👩‍💻 " + str(e))
+            r = codefolder.run_tests(root)
+            return self._mcp_say(chat, msg, text, "✅ Changed **%s** (the old version is saved as %s.bak).\n\n%s" % (
+                pend["file"], pend["file"], self._tests_text(r)), checked=bool(r["ok"]))
+        m = re.match(r"^/code\b\s*([a-z][a-z0-9_-]{1,20})?\s*(.*)$", text, re.I | re.S)
+        if not m:
+            return False
+        owner_ok = getattr(self, "pi_owner", None)
+        if not owner_ok or not owner_ok(chat.get("owner")):
+            return self._mcp_say(chat, msg, text, "👩‍💻 Only the Pi's owner (the first account made on it) can use /code: it reads, changes and runs files on the Pi.")
+        names = {f["name"]: f["path"] for f in folders.list()} if folders else {}
+        name, rest = (m.group(1) or "").lower(), m.group(2).strip()
+        if name not in names:
+            return self._mcp_say(chat, msg, text, ("👩‍💻 Your coding folders: %s. Try **/code %s test** or **/code %s fix**." % (
+                ", ".join("**%s**" % n for n in names), next(iter(names)), next(iter(names)))) if names else
+                "👩‍💻 No coding folders yet. The Pi's owner adds them in Settings → Coding folders.")
+        root = names[name]
+        low = rest.lower()
+        if low in ("", "files", "ls", "list"):
+            fs = codefolder.files(root)
+            return self._mcp_say(chat, msg, text, "👩‍💻 **%s** has %d code files:\n```text\n%s\n```" % (name, len(fs), "\n".join(fs[:150]) or "(none)"))
+        sm = re.match(r"^(?:show|open|read|cat)\s+(\S+)$", rest, re.I)
+        if sm:
+            try:
+                lines, total = codefolder.show(root, sm.group(1))
+            except ValueError as e:
+                return self._mcp_say(chat, msg, text, "👩‍💻 " + str(e))
+            ext = os.path.splitext(sm.group(1))[1].lstrip(".") or "text"
+            return self._mcp_say(chat, msg, text, "📄 **%s** (%d lines%s)\n```%s\n%s\n```" % (sm.group(1), total, ", the first 400 shown" if total > 400 else "",
+                                                                                         {"py": "python", "js": "javascript", "ino": "cpp"}.get(ext, ext), "\n".join(lines)))
+        self._set("checking")
+        if low in ("test", "tests", "run tests", "run the tests"):
+            return self._mcp_say(chat, msg, text, self._tests_text(codefolder.run_tests(root)), checked=True)
+        # a fix (for failing tests) or a change you asked for: find the file, ask the AI for line changes, try them on a copy
+        tests = codefolder.run_tests(root) if low in ("fix", "fix it", "fix the tests", "fix the bug") else None
+        if tests is not None:
+            if tests["ok"] is None or tests["ok"]:
+                return self._mcp_say(chat, msg, text, self._tests_text(tests) + ("\n\nNothing to fix: the tests pass." if tests["ok"] else ""))
+            rel, line = codefolder.failing_spot(root, tests["output"])
+            ask = "The tests fail. Fix the bug in this file so they pass. The test output:\n" + tests["output"][-1500:]
+        else:
+            named = [f for f in codefolder.files(root) if re.search(r"(?<![\w/.-])%s\b" % re.escape(os.path.basename(f)), rest)]
+            rel, line, ask = (named[0] if named else None), None, rest
+            if not rel:
+                return self._mcp_say(chat, msg, text, "👩‍💻 Which file? Name it in your request, like **/code %s add a docstring to move() in drive.py**. "
+                                                      "(**/code %s files** lists them.)" % (name, name))
+        if not rel:
+            return self._mcp_say(chat, msg, text, self._tests_text(tests) + "\n\nI couldn't tell which file the problem is in.")
+        lines, total = codefolder.show(root, rel, 300)
+        numbered, _ = codehelp.numbered("\n".join(lines))
+        self._set("thinking")
+        try:
+            with self.bot.llm.smart():
+                raw = self.bot.llm.chat([{"role": "system", "content": "You're editing a file in the student's project. Change only the lines needed. For each "
+                                                                      "change: the line number, the whole new line, and why in one plain sentence. Name the language."},
+                                         {"role": "user", "content": "%s\n\nFile %s%s:\n%s" % (ask, rel, (" (the problem is near line %d)" % line) if line else "", numbered)}],
+                                        max_tokens=700, temperature=0.2, schema=codehelp.FIX_SCHEMA)
+            data = json.loads(raw)
+            new_lines, shown = codehelp.apply_fixes(lines, data, data.get("language", ""))
+        except Exception as e:
+            return self._mcp_say(chat, msg, text, "👩‍💻 The AI couldn't suggest a change (%s)." % str(e)[:100])
+        if not new_lines:
+            return self._mcp_say(chat, msg, text, ((self._tests_text(tests) + "\n\n") if tests else "") + "👩‍💻 " + shown)
+        with open(codefolder.inside(root, rel), encoding="utf-8", errors="replace") as f:
+            full = f.read().split("\n")
+        new_text = "\n".join(new_lines + full[len(lines):])
+        trial = codefolder.try_change(root, rel, new_text)
+        verdict = ("\n\n🧪 **I tried it on a copy of the folder first:** " + ("✅ the tests pass with this change." if trial["ok"] else
+                   "⚠️ the tests still fail with this change, so it may not be right." if trial["ok"] is False else "there are no tests to check it with.")) if trial else ""
+        if trial and trial["ok"] is not None:
+            shown = shown.replace(" (it wasn't run, so test it yourself)", "")
+        chat["code_pending"] = {"folder": name, "file": rel, "new": new_text}
+        return self._mcp_say(chat, msg, text, ((self._tests_text(tests) + "\n\n") if tests else "") + "👩‍💻 A change to **%s**:\n\n%s%s\n\nNothing is changed until you press ✅ Apply." % (
+            rel, shown, verdict), choices=["✅ Apply", "Cancel"])
+
+    @staticmethod
+    def _tests_text(r):
+        if r["ok"] is None:
+            return "🧪 " + r["output"]
+        return "🧪 `%s`: %s\n```text\n%s\n```" % (r["command"], "✅ **all passed**" if r["ok"] else "❌ **failing**", r["output"][-1500:])
 
     def _mcp_run(self, chat, msg, name, tool, args, text, question=None):
         self._set("looking")
@@ -3792,6 +3886,8 @@ class Chat:
             if self._code_job(chat, msg):                      # 🧑‍🏫 explain or fix code: before the spelling fixer, which would mangle it
                 return
             if self._mcp_job(chat, msg):                       # 🔌 @server: a tool from an MCP server on your network (feature 643)
+                return
+            if self._codefolder_job(chat, msg):                # 👩‍💻 /code <folder> …: the coding helper (feature 654)
                 return
             if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
                 kind, original = msg["rewrite"]

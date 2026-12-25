@@ -708,6 +708,14 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <p><a id="pagelet" class="act" href="#" title="Drag me to your bookmarks bar" style="cursor:grab">📑 Ask Pi AI</a> <span class="muted" style="font-size:13px">← drag to the bookmarks bar</span></p>
     <p class="muted" style="font-size:13px">On a phone, bookmark any page, then edit the bookmark and paste this as its address: <button class="ghost small" id="pageletcopy">📋 Copy the bookmark code</button></p>
   </section>
+  <section class="card setcard full hide" id="codecard">
+    <h2>👩‍💻 Coding folders</h2>
+    <p class="muted" style="margin-top:-4px">Let Pi AI work on project folders on the Pi, a bit like Claude Code. In a chat: <b>/code name test</b>, <b>/code name fix</b> (when tests fail), <b>/code name show file.py</b>, or <b>/code name</b> and what to change in which file. It shows the change and tries it on a copy first; nothing is written until you press ✅ Apply (the old file is kept as .bak). Only the Pi's owner can use it.</p>
+    <div id="codelist"></div>
+    <div class="row"><div><label for="codename">Name</label><input type="text" id="codename" class="field" maxlength="21" placeholder="like: robot"></div>
+      <div style="flex:2"><label for="codepath">Folder (inside your home folder)</label><input type="text" id="codepath" class="field" placeholder="~/projects/robot"></div></div>
+    <div class="bar"><button class="small" id="codego">＋ Add folder</button><span class="msg" id="codemsg"></span></div>
+  </section>
   <section class="card setcard full" id="mcpcard">
     <h2>🧰 MCP servers</h2>
     <p class="muted" style="margin-top:-4px">Pi AI can use tools from MCP servers on your network, like Claude does. In a chat, type <b>@name</b> and your question (or “@name tools”). Tools that only read things run straight away; anything that could change something asks you first.</p>
@@ -3320,6 +3328,13 @@ if (startQ.has('pagehelp')) {                           // (startQ: the address 
     toast('📑 The page is attached. Ask anything about it (Pi AI only reads it).');
   });
 }
+async function loadCodeFolders() {
+  let r; try { r = await post('/api/code/folders', {action: 'list'}); } catch (e) { return; }
+  $('codecard').classList.toggle('hide', !r.owner);
+  $('codelist').innerHTML = r.folders.map(x => `<div class="qa" style="display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(x.name)}</b><br><span class="muted" style="font-size:12px">${esc(x.path)}</span></span><button class="ghost small" data-codedel="${esc(x.name)}" aria-label="Remove ${esc(x.name)}">🗑️</button></div>`).join('') || '<p class="muted">None yet.</p>';
+  $('codelist').querySelectorAll('[data-codedel]').forEach(b => b.onclick = async () => { await post('/api/code/folders', {action: 'remove', name: b.dataset.codedel}); loadCodeFolders(); });
+}
+$('codego').onclick = async () => { try { await post('/api/code/folders', {action: 'add', name: $('codename').value, path: $('codepath').value}); $('codemsg').innerHTML = '<span class="ok">✅ Added</span>'; loadCodeFolders(); } catch (e) { $('codemsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; } };
 async function loadMcp() {
   let r; try { r = await post('/api/mcp/servers', {action: 'list'}); } catch (e) { return; }
   $('mcpadd').classList.toggle('hide', !r.owner);
@@ -4194,7 +4209,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
 });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
