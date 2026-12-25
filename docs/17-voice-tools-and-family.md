@@ -43,7 +43,10 @@ It needs voice typing set up on the Pi (`bash setup-voice.sh`) and a browser tha
 Plug a USB microphone into the Pi (any port: it doesn't need a blue one) and run `bash setup-all.sh`. It finds the microphone,
 lets you pick your Bluetooth speaker the first time, asks for an API key (Settings → API keys), and starts smart speaker mode
 on every boot. Then just say **"Hey Pi, …"** from across the room. A beep means it heard you; talk over it to interrupt.
-Its log: `journalctl --user -u pi-ai-speaker -f`. Keep the speaker a metre or so from the microphone.
+It says the answer a sentence at a time, so it starts talking about 1-3 seconds after you finish (a bit longer on a Pi).
+Its log: `journalctl --user -u pi-ai-speaker -f` shows how long each step took. If it misses you, stop it
+(`systemctl --user stop pi-ai-speaker`), run `python3 speaker.py --debug` to see what it heard, then start it again.
+Keep the speaker a metre or so from the microphone.
 
 ## 🔁 Accounts
 - **Switch accounts:** click your name at the bottom of the menu. Up to 4 accounts can stay signed in on one browser, and one tap switches between them. **＋ Add another account** signs in a new one without signing out the others. Anyone using that browser can switch, so log out on shared computers.

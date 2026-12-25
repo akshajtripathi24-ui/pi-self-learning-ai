@@ -2236,3 +2236,56 @@ Two steps failed:
 **Also checked in Debian trixie's package list:** fswebcam, KiCad 9, gcc-avr, the Arduino core, avrdude, python3-libzim and PipeWire are all there.
 
 **To get the fixes:** run `cd ~/selflearning && git pull && bash setup-all.sh` again. The steps that already worked are skipped quickly.
+
+### 136. The smart speaker was slow, and didn't always answer
+
+Akshaj tried smart speaker mode with his USB microphone and Bluetooth speaker: "a little bit delayed and it doesn't always answer".
+
+**Reproduced first:** with the pretend microphone made 4× quieter (like a USB mic across the room), the old speaker program answered "Hey Pi, what is the capital of France?" but **missed "Hey Pi, why is the sky blue?"** completely.
+
+**Why it was slow:**
+1. It waited for the **whole** answer, then turned **all** of it into speech before saying a word.
+2. It played the beep and waited for it to finish before sending the question.
+3. PipeWire puts a quiet speaker to sleep after a few seconds, and a Bluetooth speaker takes a moment to wake up, so each answer started late (and sometimes cut off).
+4. The answers weren't made for speaking: long, with lists and markdown.
+
+**Why it didn't always answer:**
+1. **The microphone backed up:** nothing read the mic while it was writing down what you said or waiting for the AI. Only about 2 s of sound fit in the waiting space, so later sound was lost, and then it was listening to sound from seconds ago.
+2. **The "someone's talking" level was set once, at startup,** and never went below 0.012. A quiet USB mic across the room can be under that.
+3. **Whisper's silence filter** could throw away a softly spoken "Hey Pi".
+4. **"Hey Pi" only counted at the very start:** "Okay, hey Pi…" or "Hey P.I." was ignored.
+5. **It could interrupt itself:** with no echo cancelling, it could hear its own voice and stop.
+
+**Fixes:**
+- **Answers a sentence at a time:** it asks Pi AI with `"stream": true` (like the Claude API), and says each sentence as soon as it's written.
+- **The beep plays while the question goes to the AI.**
+- **Answers are made for speaking:** 1–3 short sentences, no lists or markdown.
+- **Speakers never go to sleep** (a WirePlumber setting the setup adds), and **the USB mic's volume is turned up to 90%**.
+- **The mic is read all the time** (in its own thread), so nothing is lost or late.
+- **The talking level keeps adjusting** to the room's noise (down to 0.006).
+- **No silence filter**, and **"Hey Pi" counts anywhere in the first few words**, including how Whisper often writes it: "Hey, pie", "Hi Pi", "A pie", "Hey P.I.".
+- **"A pie" only counts right at the start,** so "I baked a pie…" doesn't wake it.
+- **Talking over it is only on with echo cancelling,** and it measures how loud its own voice is in the mic. You have to be clearly louder than that for most of 0.8 s.
+- **When you talk over it, the start of what you said is kept,** so it hears the whole question.
+- **The log shows the timing** (how long writing it down took, and how soon the first words came), and `python3 speaker.py --debug` shows what it heard.
+- **Running the setup again restarts it,** so updates take effect.
+
+**Problems found while fixing it:**
+1. **"I baked a pie for my mom" woke it up** (my first wider "Hey Pi" check). Fixed: "a pie" only counts at the start.
+2. **The talk-over test was timed wrong** the first time (my test's fault), and that showed a real weak spot: talking during the first 0.6 s of an answer, while it measures its own echo, made that measurement too high. It now uses the quieter part of that moment.
+3. **After talking over it, it only heard "…of France"**, not "What is the capital of France?", because the start was used up deciding whether someone was talking. Now that sound is kept.
+4. **A mistake in the echo-cancel check** (Python's `a or b if c else d` doesn't group the way it looks). Rewritten as plain if/else.
+
+**Tested** (pretend microphone and speaker, the same recordings for both):
+
+| | Old | New |
+| --- | --- | --- |
+| A question without "Hey Pi" | ignored ✅ | ignored ✅ |
+| "Hey Pi, what is the capital of France?" (4× quieter) | answered | answered, first words **0.2 s** after the question |
+| "Hey Pi, why is the sky blue?" (4× quieter) | **missed** ❌ | answered, first words **1.2 s** after the question |
+| Talking over the answer with a new question | (not tested) | stopped, heard the whole question, answered "Paris" |
+
+**Honest notes:**
+- **On the Pi it will be slower than here:** writing down what you said took 0.5 s on this computer, and the Pi's processor is slower.
+- **Not tested with real hardware:** I couldn't test the "never sleep" setting, the mic volume or echo cancelling here (no PipeWire, Bluetooth speaker or USB mic). Akshaj's next try is the real test.
+- **The speaker uses Pi AI's API,** so it gets the math engine's and Python's exact answers. It doesn't yet get the chat's lookups and checked tables.

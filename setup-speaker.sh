@@ -7,7 +7,7 @@
 # Needs voice set up first (bash setup-voice.sh, which setup-all.sh runs). Safe to run again.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CONF="$HOME/.config/pi-ai/speaker.json"
-mkdir -p "$HOME/.config/pi-ai" "$HOME/.config/systemd/user" "$HOME/.config/pipewire/pipewire.conf.d"
+mkdir -p "$HOME/.config/pi-ai" "$HOME/.config/systemd/user" "$HOME/.config/pipewire/pipewire.conf.d" "$HOME/.config/wireplumber/wireplumber.conf.d"
 
 echo "════════ Sound tools ════════"
 sudo apt-get install -y alsa-utils pulseaudio-utils pipewire-pulse wireplumber bluez >/dev/null && echo "✅ installed"
@@ -50,7 +50,23 @@ context.modules = [
   }
 ]
 ECHO
-systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null; sleep 2
+# Speakers never go to sleep between sounds: a Bluetooth speaker takes a moment to wake up, which delayed answers and cut off their start
+cat > "$HOME/.config/wireplumber/wireplumber.conf.d/51-pi-ai-no-suspend.conf" << 'AWAKE'
+# Pi AI smart speaker: don't suspend speakers when they're quiet (WirePlumber 0.5)
+monitor.bluez.rules = [
+  { matches = [ { node.name = "~bluez_output.*" } ]
+    actions = { update-props = { session.suspend-timeout-seconds = 0 } } }
+]
+monitor.alsa.rules = [
+  { matches = [ { node.name = "~alsa_output.*" } ]
+    actions = { update-props = { session.suspend-timeout-seconds = 0 } } }
+]
+AWAKE
+systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null; sleep 3
+# The USB microphone's volume up (many start quiet, and then it doesn't always hear you)
+for SRC in $(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i "usb" | grep -v "monitor"); do
+  pactl set-source-volume "$SRC" 90% && echo "✅ microphone volume 90%: $SRC"
+done
 if pactl list short sources 2>/dev/null | grep -q pi-ai-mic; then
   pactl set-default-source pi-ai-mic; pactl set-default-sink pi-ai-speaker; echo "✅ echo cancelling on"
 else
@@ -86,7 +102,7 @@ SERVICE
 sudo loginctl enable-linger "$USER"                   # (so it runs after a reboot, without anyone logging in)
 systemctl --user daemon-reload
 if [ -s "$CONF" ]; then
-  systemctl --user enable --now pi-ai-speaker && echo "✅ running. Say \"Hey Pi, what's the capital of France?\"" && \
+  systemctl --user enable pi-ai-speaker >/dev/null 2>&1; systemctl --user restart pi-ai-speaker && echo "✅ running. Say \"Hey Pi, what's the capital of France?\"" && \
     echo "   (its log:  journalctl --user -u pi-ai-speaker -f )"
 else
   echo "ℹ️  Not started yet: it needs an API key first."

@@ -1,22 +1,24 @@
-#!/usr/bin/env python3
 """🔊 Smart speaker mode (feature 395): talk to Pi AI with a USB microphone and a speaker on the Pi, no phone needed.
 
-    python3 speaker.py                 (setup-speaker.sh sets it up and starts it on every boot)
+    python3 speaker.py                 (setup-all.sh sets it up and starts it on every boot)
+    python3 speaker.py --debug         (also shows what it heard: stop the service first,  systemctl --user stop pi-ai-speaker)
 
 It listens all the time for "Hey Pi" (Whisper runs on the Pi: nothing you say leaves it). Then:
   🔔 a short beep: it heard you
   🎤 it writes down your question (say it in the same breath, or after the beep)
-  🤖 Pi AI answers it (through its API, like any other app, with your API key)
-  🔊 Piper reads the answer aloud on the speaker (a Bluetooth speaker works)
-  ✋ start talking while it speaks, and it stops to listen
+  🤖 Pi AI answers it (through its API, like any other app, with your API key), a sentence at a time
+  🔊 Piper reads each sentence aloud as soon as it's written (a Bluetooth speaker works)
+  ✋ start talking while it speaks, and it stops to listen (only with echo cancelling on, so it can't interrupt itself)
 Anything that doesn't start with "Hey Pi" is ignored and not kept.
 
 Settings: ~/.config/pi-ai/speaker.json  {"url": "http://127.0.0.1:8100", "key": "piai-...", "keep_awake": true, "interrupt": true}
 """
+import collections
 import io
 import json
 import math
 import os
+import queue
 import re
 import shutil
 import struct
@@ -25,6 +27,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,12 +35,28 @@ sys.path.insert(0, HERE)
 CONF = os.path.expanduser("~/.config/pi-ai/speaker.json")
 VOICE = os.environ.get("VOICE_DIR", os.path.expanduser("~/voice"))
 RATE, CHUNK = 16000, 800                      # 16 kHz mono, 50 ms chunks
-WAKE = re.compile(r"^\s*(?:hey|hi|hay|okay|ok|a)[\s,.!-]+(?:pi|pie|py|pye|p)\b[\s,.!?-]*(.*)$", re.I)
+MIN_TH = 0.006                                # (the quietest sound that counts as talking: a USB mic across the room is quiet)
+# "Hey Pi" anywhere in the first few words, the way Whisper writes it down ("Hey Pi", "Hey, pie", "Hi Pi", "A pie", "Hey P.I."…)
+WAKE = re.compile(r"\b(?:hey|hi|hay|heyy|okay|ok|a|eh)[\s,.!-]+(?:pi|pie|pies|py|pye|pai|p\.\s?i\.?|p)(?=\W|$)[\s,.!?-]*(.*)$", re.I | re.S)
 HINT = "Hey Pi, set a timer. Hey Pi, what's the weather?"   # (helps Whisper hear "Pi": without it, "Hey Pi" came out as "Hi")
+SPOKEN = ("You are Pi AI, a voice assistant on a Raspberry Pi, answering out loud. Answer in one to three short, plain sentences, "
+          "like you'd say them. No lists, no markdown, no emoji, no code.")
+DEBUG = "--debug" in sys.argv
 
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def wake(text):
+    """The question after "Hey Pi", or None if it wasn't for Pi AI."""
+    for m in WAKE.finditer(text):
+        if m.start() > 25:
+            break
+        if m.group(0)[:2].lower() in ("a ", "a,", "a!", "a.") and text[:m.start()].strip(" .,!?"):
+            continue                                   # ("a pie" only counts right at the start: "I baked a pie…" isn't for Pi AI)
+        return m.group(1).strip()
+    return None
 
 
 def mic_cmd():
@@ -78,6 +97,49 @@ def tone(freq=880, ms=120, vol=0.25):
     return wav_bytes(b"".join(struct.pack("<h", int(vol * 32767 * math.sin(2 * math.pi * freq * i / RATE) * min(1, i / 200, (n - i) / 200))) for i in range(n)))
 
 
+def for_speaking(text):
+    text = re.sub(r"```.*?(```|$)", " ", text, flags=re.S)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"[*_#>`|~]|🛟|⚠️|📴|❓|🙋", " ", text)
+    return " ".join(text.split())
+
+
+class Mic(threading.Thread):
+    """Reads the microphone ALL the time, into a queue. (Before, nothing read it while it was writing down what you said or
+    waiting for the AI: the sound backed up, the oldest was lost, and then it was listening to sound from seconds ago.)"""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.proc = subprocess.Popen(mic_cmd(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.q = queue.Queue(maxsize=600)              # (30 s at most)
+        self.start()
+
+    def run(self):
+        while True:
+            c = self.proc.stdout.read(CHUNK * 2)
+            if not c:
+                self.q.put(None)
+                return
+            try:
+                self.q.put_nowait(c)
+            except queue.Full:
+                self.q.get_nowait(); self.q.put_nowait(c)
+
+    def read(self):
+        c = self.q.get()
+        if c is None:
+            raise RuntimeError("the microphone stopped (is the USB mic plugged in?)")
+        return c
+
+    def flush(self):
+        while True:
+            try:
+                if self.q.get_nowait() is None:
+                    raise RuntimeError("the microphone stopped (is the USB mic plugged in?)")
+            except queue.Empty:
+                return
+
+
 class Speaker:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -90,51 +152,67 @@ class Speaker:
         except ImportError:
             from piper import PiperVoice
         self.tts = PiperVoice.load(os.path.join(VOICE, "en_US-lessac-medium.onnx"))
-        from piai_client import PiAI
-        self.ai = PiAI(cfg.get("url", "http://127.0.0.1:8100"), cfg["key"]).chat()   # (one conversation, so follow-ups work)
-        self.mic = subprocess.Popen(mic_cmd(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        self.lock = threading.Lock()
-        self.recent = []                                            # the last 0.6 s of loudness, for talking over it
-        self.player = None
+        self.url, self.key = cfg.get("url", "http://127.0.0.1:8100").rstrip("/"), cfg["key"]
+        self.history = []                                           # (one conversation, so follow-ups work)
+        self.mic = Mic()
+        self.quiet = collections.deque(maxlen=200)                  # the last 10 s of quiet, to keep up with the room's noise
+        self.th = MIN_TH
+        self.heard_over = []
         self.last_sound = time.time()
-        self.floor = None
+        # ✋ talking over it only works with echo cancelling: without it, it hears its own voice and stops itself
+        if os.environ.get("PLAY_CMD"):
+            echo = True                                             # (a test speaker)
+        elif shutil.which("pactl"):
+            echo = b"pi-ai-mic" in subprocess.run(["pactl", "list", "short", "sources"], capture_output=True).stdout
+        else:
+            echo = False
+        self.can_interrupt = self.cfg.get("interrupt", True) and echo
+        if self.cfg.get("interrupt", True) and not echo:
+            log("ℹ️  echo cancelling isn't on, so talking over it is off (it would hear itself and stop)")
 
-    def read(self):
-        c = self.mic.stdout.read(CHUNK * 2)
-        if not c:
-            raise RuntimeError("the microphone stopped (is the USB mic plugged in?)")
-        return c
+    def room(self, lv):
+        self.quiet.append(lv)
+        if len(self.quiet) % 20 == 0 or len(self.quiet) < 20:
+            q = sorted(self.quiet)
+            self.th = max(MIN_TH, q[len(q) // 4] * 2.5)
 
     def calibrate(self):
-        lv = [level(self.read()) for _ in range(20)]               # 1 second of the room
-        self.floor = max(0.003, sorted(lv)[len(lv) // 2])
-        self.th = max(0.012, self.floor * 3)
-        log("room noise %.4f, listening above %.4f" % (self.floor, self.th))
+        for _ in range(20):                                         # 1 second of the room
+            self.room(level(self.mic.read()))
+        log("listening above %.4f (it keeps adjusting to the room)" % self.th)
 
-    def listen(self, max_s=15, wait_s=None):
-        """Waits for speech, then records until 1.1 s of quiet. (pcm, True) or (b"", False) if nobody spoke within wait_s."""
-        pre, rec, loud, quiet, t0, spoke = [], [], 0, 0, time.time(), False
+    def listen(self, max_s=15, wait_s=None, already=None):
+        """Waits for speech, then records until 0.8 s of quiet. (pcm, True) or (b"", False) if nobody spoke within wait_s.
+        already: sound you'd started saying before (talking over an answer), so the start of your question isn't lost."""
+        pre, rec, loud, quiet, t0, spoke = [], list(already or []), 0, 0, time.time(), bool(already)
         while True:
-            c = self.read()
+            c = self.mic.read()
             lv = level(c)
             if not spoke:
-                pre = (pre + [c])[-6:]                             # 0.3 s before you started, so the first word isn't cut off
-                loud = loud + 1 if lv > self.th else 0
+                pre = (pre + [c])[-8:]                             # 0.4 s before you started, so the first word isn't cut off
+                if lv > self.th:
+                    loud += 1
+                else:
+                    loud = 0
+                    self.room(lv)
                 if loud >= 3:
                     spoke, rec = True, pre[:]
                 elif wait_s and time.time() - t0 > wait_s:
                     return b"", False
-                self.keep_awake()
+                else:
+                    self.keep_awake()
             else:
                 rec.append(c)
                 quiet = quiet + 1 if lv < self.th else 0
-                if quiet >= 22 or len(rec) * CHUNK / RATE > max_s:
+                if quiet >= 16 or len(rec) * CHUNK / RATE > max_s:
                     return b"".join(rec), True
 
-    def write_down(self, pcm, wake=True):
+    def write_down(self, pcm, wake_hint=True):
         import numpy as np
         audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
-        segs, _ = self.stt.transcribe(audio, language="en", beam_size=1, vad_filter=True, initial_prompt=HINT if wake else None)
+        # (no vad_filter: it could throw away a softly spoken "Hey Pi"; the loudness check already found the speech)
+        segs, _ = self.stt.transcribe(audio, language="en", beam_size=1, vad_filter=False, without_timestamps=True,
+                                      condition_on_previous_text=False, initial_prompt=HINT if wake_hint else None)
         return " ".join(s.text.strip() for s in segs).strip()
 
     def play(self, wav, interrupt=False):
@@ -144,32 +222,114 @@ class Speaker:
             path = f.name
         cut = False
         try:
-            self.player = subprocess.Popen(play_cmd(path), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            recent = []
-            while self.player.poll() is None:
-                lv = level(self.read())                            # (keeps reading the mic, so it doesn't fall behind)
-                if interrupt and self.cfg.get("interrupt", True):
-                    recent = (recent + [lv > self.th * 1.8])[-12:]
-                    if len(recent) == 12 and sum(recent) >= 6:     # loud for half of the last 0.6 s: you're talking
-                        self.player.terminate()
-                        cut = True
-                        log("✋ interrupted")
-                        break
+            self.mic.flush()
+            player = subprocess.Popen(play_cmd(path), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            t0, echo, recent = time.time(), [], []
+            self.heard_over = collections.deque(maxlen=30)          # (the last 1.5 s: the start of what you said over it)
+            while player.poll() is None:
+                c = self.mic.read()                                # (keeps reading the mic while it speaks)
+                self.heard_over.append(c)
+                lv = level(c)
+                if not (interrupt and self.can_interrupt):
+                    continue
+                if time.time() - t0 < 0.6:                         # how loud its own voice is in the mic (what's left of the echo)
+                    echo.append(lv)
+                    continue
+                need = max(self.th * 3, sorted(echo)[len(echo) // 4] * 3 if echo else 0)   # (the quieter part: you talking then doesn't count)
+                recent = (recent + [lv > need])[-16:]
+                if len(recent) == 16 and sum(recent) >= 11:        # clearly louder than its own voice for most of 0.8 s: you
+                    player.terminate()
+                    cut = True
+                    log("✋ interrupted")
+                    break
         finally:
-            self.player = None
             self.last_sound = time.time()
             os.unlink(path)
         return cut
 
-    def say(self, text, interrupt=True):
-        text = re.sub(r"```.*?```", " (there's code on the screen) ", text, flags=re.S)
-        text = re.sub(r"[*_#>`|]|🛟|⚠️", " ", text)
-        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-        text = " ".join(text.split())[:900]
+    def play_now(self, wav):
+        """Plays without waiting (the beep), so your question goes to the AI at the same time."""
+        def run():
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                f.write(wav)
+            try:
+                subprocess.run(play_cmd(f.name), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+            finally:
+                os.unlink(f.name)
+        self.last_sound = time.time()
+        threading.Thread(target=run, daemon=True).start()
+
+    def speech(self, text):
         b = io.BytesIO()
         with wave.open(b, "wb") as w:
             self.tts.synthesize_wav(text, w)
-        return self.play(b.getvalue(), interrupt)
+        return b.getvalue()
+
+    def ask(self, question, on_sentence, stop):
+        """Asks Pi AI with "stream": true and hands over each sentence as soon as it's written."""
+        self.history.append({"role": "user", "content": question})
+        body = {"messages": self.history[-12:], "system": SPOKEN, "max_tokens": 220, "stream": True}
+        req = urllib.request.Request(self.url + "/v1/messages", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", "x-api-key": self.key})
+        full, buf = "", ""
+        with urllib.request.urlopen(req, timeout=300) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                d = json.loads(line[5:])
+                if d.get("type") == "error":
+                    raise RuntimeError(d.get("error", {}).get("message", "error"))
+                if d.get("type") == "content_block_delta":
+                    t = d.get("delta", {}).get("text", "")
+                    full += t
+                    buf += t
+                    while True:
+                        m = re.search(r"^(.{12,}?[.!?])\s+", buf, re.S)  # (a whole sentence: speak it while the rest is written)
+                        if not m:
+                            break
+                        on_sentence(m.group(1))
+                        buf = buf[m.end():]
+                if stop.is_set():
+                    break
+        if buf.strip() and not stop.is_set():
+            on_sentence(buf)
+        self.history.append({"role": "assistant", "content": full.strip() or "(no answer)"})
+        return full
+
+    def answer(self, question):
+        """Speaks the answer a sentence at a time. Returns True if you talked over it."""
+        sentences, stop, t0 = queue.Queue(), threading.Event(), time.time()
+
+        def fetch():
+            try:
+                self.ask(question, sentences.put, stop)
+            except Exception as e:
+                log("⚠️  Pi AI:", str(e)[:150])
+                if self.history and self.history[-1]["role"] == "user":
+                    self.history.pop()
+                sentences.put("Sorry, I couldn't reach Pi AI just now.")
+            finally:
+                sentences.put(None)
+        threading.Thread(target=fetch, daemon=True).start()
+        first, said = True, []
+        while True:
+            s = sentences.get()
+            if s is None:
+                break
+            text = for_speaking(s)
+            if not text:
+                continue
+            wav = self.speech(text)
+            if first:
+                log("🗣️  first words %.1f s after the question" % (time.time() - t0))
+                first = False
+            said.append(text)
+            if self.play(wav, interrupt=True):
+                stop.set()
+                return True
+        log("💬", " ".join(said)[:150])
+        return False
 
     def keep_awake(self):
         """Many Bluetooth speakers switch off after a few minutes of silence (and then cut off the first word): a quiet
@@ -177,40 +337,37 @@ class Speaker:
         if self.cfg.get("keep_awake", True) and time.time() - self.last_sound > 240:
             self.play(wav_bytes(b"\0\0" * RATE), interrupt=False)
 
+    def question_after_beep(self, already=None):
+        pcm, spoke = self.listen(wait_s=6, already=already)
+        if not spoke:
+            log("(no question after the beep)")
+            return ""
+        return self.write_down(pcm, wake_hint=False)
+
     def run(self):
         self.calibrate()
         log("👂 ready: say \"Hey Pi\"")
         while True:
             pcm, _ = self.listen()
+            t = time.time()
             text = self.write_down(pcm)
-            m = WAKE.match(text)
-            if not m:
-                continue                                           # (not for Pi AI: ignored, and nothing is kept)
-            question = m.group(1).strip()
-            self.play(tone(), interrupt=False)                     # 🔔 heard you
+            question = wake(text)
+            if question is None:
+                log("(ignored %.1f s of sound: no \"Hey Pi\"%s)" % (len(pcm) / 2 / RATE, (": " + repr(text)) if DEBUG else ""))
+                continue
+            self.play_now(tone())                                  # 🔔 heard you (while the question goes to the AI)
+            log("🎤 heard \"Hey Pi\" (writing it down took %.1f s)" % (time.time() - t))
             if len(question) < 3:
-                pcm, spoke = self.listen(wait_s=6)
-                if not spoke:
-                    continue
-                question = self.write_down(pcm, wake=False)
+                question = self.question_after_beep()
                 if len(question) < 3:
                     continue
             log("❓", question)
-            try:
-                answer = self.ai.say(question)
-            except Exception as e:
-                answer = "Sorry, I couldn't reach Pi AI just now. %s" % str(e)[:120]
-            log("💬", answer[:120])
-            if self.say(answer):                                   # ✋ you talked over it: listen right away
-                pcm, spoke = self.listen(wait_s=6)
-                if spoke:
-                    q2 = self.write_down(pcm, wake=False)
-                    if len(q2) >= 3:
-                        log("❓", q2)
-                        try:
-                            self.say(self.ai.say(q2))
-                        except Exception as e:
-                            self.say("Sorry, I couldn't reach Pi AI just now.")
+            if self.answer(question):                              # ✋ you talked over it: listen right away
+                q2 = self.question_after_beep(already=list(self.heard_over))
+                if len(q2) >= 3:
+                    log("❓", q2)
+                    self.answer(q2)
+            self.mic.flush()                                       # (don't listen to what was recorded while it spoke)
 
 
 def main():
@@ -218,7 +375,7 @@ def main():
         with open(CONF) as f:
             cfg = json.load(f)
     except (OSError, ValueError):
-        sys.exit("No settings yet: run  bash setup-speaker.sh  (it asks for an API key from Pi AI's Settings → API keys)")
+        sys.exit("No settings yet: run  bash setup-all.sh  (it asks for an API key from Pi AI's Settings → API keys)")
     if not cfg.get("key"):
         sys.exit("No API key in %s (make one in Pi AI's Settings → API keys)" % CONF)
     while True:
