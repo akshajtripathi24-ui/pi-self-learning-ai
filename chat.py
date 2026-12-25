@@ -1921,6 +1921,14 @@ class Chat:
             self._save(chat)
         return True
 
+    def _step_file(self, owner, stl, base):
+        """📐 A STEP file of the model for CAD programs (feature 585), or None if CadQuery's OCP isn't installed."""
+        try:
+            step, _ = threed.to_step(stl, base)
+            return self.files.add(owner, base + ".step", step, made=True)["id"]
+        except Exception:
+            return None
+
     def _arduino_check(self, entry, q):
         """🔧 An Arduino sketch it wrote is compiled for real. Errors get one go at fixing (compiled again); the note says what happened."""
         if not arduino.available():
@@ -4558,6 +4566,7 @@ class Chat:
                         ob = self.files.add(chat.get("owner"), base + ".obj", threed.to_obj(stl, base), made=True)
                         mf = self.files.add(chat.get("owner"), base + ".3mf", threed.to_3mf(stl, base), made=True)
                         entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], obj=ob["id"], mf=mf["id"], name=base, size_ok=True)
+                        entry["made3d"]["step"] = self._step_file(chat.get("owner"), stl, base)
                     except ValueError as e:
                         entry["made_error"] = str(e)
                     with self.lock:
@@ -4951,6 +4960,7 @@ class Chat:
                                 ob = self.files.add(owner, base + ".obj", threed.to_obj(stl, base), made=True)
                                 mf = self.files.add(owner, base + ".3mf", threed.to_3mf(stl, base), made=True)
                                 entry["made3d"] = dict(rep, stl=st["id"], scad=sc["id"], obj=ob["id"], mf=mf["id"], name=base)
+                                entry["made3d"]["step"] = self._step_file(owner, stl, base)
                             except ValueError as e:
                                 entry["made_error"] = str(e)
                         if chat.get("mode") == "study" and entry.get("confidence") != "unsure":

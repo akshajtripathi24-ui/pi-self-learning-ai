@@ -477,3 +477,64 @@ def gcode_summary(rep):
             "(**%s g**). Nozzle %d °C, bed %d °C. The time is an estimate (real printers are often 10-30%% slower). Check the settings match your "
             "printer before printing." % (rep["printer"], rep["material"], rep["layer"], rep["infill"], ", with supports" if rep["supports"] else "",
                                           rep["layers"], ("%d h %d min" % (h, m)) if h else "%d min" % m, rep["filament_m"], rep["grams"], rep["nozzle"], rep["bed"]))
+
+
+# ---------------------------------------------------------------- 📐 STEP files for CAD programs (feature 585)
+# STL is just triangles; CAD programs (Fusion, FreeCAD, SolidWorks, Onshape) prefer STEP. This uses OpenCascade through
+# CadQuery's OCP (pip install cadquery-ocp): every triangle becomes a face, they're sewn into one closed solid, and
+# flat neighbours are merged back into whole faces, so a box comes out as 6 faces, not 12 triangles.
+def to_step(stl, name="model"):
+    """STEP file bytes for an STL. Raises ValueError if OCP isn't installed or the shape can't be made solid."""
+    try:
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace, BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
+        from OCP.gp import gp_Pnt
+        from OCP.TopoDS import TopoDS
+        from OCP.TopAbs import TopAbs_SHELL, TopAbs_FACE
+        from OCP.TopExp import TopExp_Explorer
+        from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+        from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+        from OCP.Interface import Interface_Static
+        from OCP.IFSelect import IFSelect_RetDone
+    except ImportError:
+        raise ValueError("Making STEP files needs CadQuery's OCP on the Pi: pip install cadquery-ocp")
+    tris = triangles(stl)
+    if len(tris) > 60000:
+        raise ValueError("That model has too many triangles (%d) to turn into a STEP file on a Pi." % len(tris))
+    sew = BRepBuilderAPI_Sewing(1e-4)
+    for t in tris:
+        poly = BRepBuilderAPI_MakePolygon(gp_Pnt(*t[0]), gp_Pnt(*t[1]), gp_Pnt(*t[2]), True)
+        if poly.IsDone():
+            f = BRepBuilderAPI_MakeFace(poly.Wire(), True)
+            if f.IsDone():
+                sew.Add(f.Face())
+    sew.Perform()
+    shape = sew.SewedShape()
+    ex = TopExp_Explorer(shape, TopAbs_SHELL)
+    solid = None
+    if ex.More():
+        ms = BRepBuilderAPI_MakeSolid(TopoDS.Shell(ex.Current()) if hasattr(TopoDS, "Shell") else TopoDS.Shell_s(ex.Current()))
+        if ms.IsDone():
+            solid = ms.Solid()
+    result = solid if solid is not None else shape
+    try:
+        u = ShapeUpgrade_UnifySameDomain(result, True, True, False)
+        u.Build()
+        result = u.Shape()
+    except Exception:
+        pass
+    faces = 0
+    ex = TopExp_Explorer(result, TopAbs_FACE)
+    while ex.More():
+        faces += 1
+        ex.Next()
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "model.step")
+        w = STEPControl_Writer()
+        Interface_Static.SetCVal_s("write.step.product.name", name[:60])
+        w.Transfer(result, STEPControl_AsIs)
+        if w.Write(out) != IFSelect_RetDone:
+            raise ValueError("The STEP file couldn't be written.")
+        with open(out, "rb") as fh:
+            data = fh.read()
+    return data, {"faces": faces, "solid": solid is not None, "triangles": len(tris)}

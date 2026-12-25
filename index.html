@@ -1667,7 +1667,7 @@ async function loadChat() {
           <div class="m3info"><b>🧊 ${esc(m.name)}.stl</b><span>${m.size.map(x => +x.toFixed(1)).join(' × ')} mm · ${m.triangles.toLocaleString()} triangles</span>
           <span>${m.watertight ? '✅ Closed surface (no holes)' : '⚠️ Has holes'}${m.size_ok ? ' · ✅ Size matches what you asked' : ''}</span>
           ${m.warnings.map(w => `<span class="warn">⚠️ ${esc(w)}</span>`).join('')}
-          <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a>${m.mf ? `<a class="act" href="/api/file?id=${m.mf}">⬇️ 3MF</a>` : ''}${m.obj ? `<a class="act" href="/api/file?id=${m.obj}">⬇️ OBJ</a>` : ''}<a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span>
+          <span class="acts"><a class="act" href="/api/file?id=${m.stl}">⬇️ STL</a>${m.mf ? `<a class="act" href="/api/file?id=${m.mf}">⬇️ 3MF</a>` : ''}${m.obj ? `<a class="act" href="/api/file?id=${m.obj}">⬇️ OBJ</a>` : ''}${m.step ? `<a class="act" href="/api/file?id=${m.step}" title="For CAD programs like Fusion, FreeCAD or Onshape">⬇️ STEP</a>` : ''}<a class="act" href="/api/file?id=${m.scad}">⬇️ OpenSCAD</a></span>
           <span class="muted" style="font-size:12px">✏️ Change it by asking, like "make the walls 3 mm thick" or "add 4 screw holes".</span>
           <span class="gcrow"><label class="sr" for="gcp-${m.stl}">Printer</label><select id="gcp-${m.stl}" data-gcprinter><option value="ender3">Ender 3</option><option value="prusa_mk3">Prusa MK3</option><option value="bambu_a1">Bambu A1</option></select>
             <label class="sr" for="gcm-${m.stl}">Material</label><select id="gcm-${m.stl}" data-gcmat><option>PLA</option><option>PETG</option><option>TPU</option></select>
