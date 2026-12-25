@@ -46,6 +46,10 @@ PARTS = {
     "header": ("Connector_PinHeader_2.54mm", "PinHeader_1x{n:02d}_P2.54mm_Vertical", None, "Pin header, 2.54 mm"),
     "jst2": ("Connector_JST", "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", {"1": "1", "2": "2"}, "JST PH 2-pin connector (batteries)"),
     "hole": ("MountingHole", "MountingHole_3.2mm_M3", {}, "Mounting hole for an M3 screw"),
+    "hole25": ("MountingHole", "MountingHole_2.7mm_M2.5", {}, "Mounting hole for an M2.5 screw (the Pi's size)"),
+    # 🍓 a Raspberry Pi HAT: the 40-pin GPIO socket (physical pin numbers; the names are the Pi's BCM GPIO numbers)
+    "pihat": ("Connector_PinHeader_2.54mm", "PinHeader_2x20_P2.54mm_Vertical", {'1': '3V3', '2': '5V', '3': 'GPIO2', '4': '5V_2', '5': 'GPIO3', '6': 'GND', '7': 'GPIO4', '8': 'GPIO14', '9': 'GND_2', '10': 'GPIO15', '11': 'GPIO17', '12': 'GPIO18', '13': 'GPIO27', '14': 'GND_3', '15': 'GPIO22', '16': 'GPIO23', '17': '3V3_2', '18': 'GPIO24', '19': 'GPIO10', '20': 'GND_4', '21': 'GPIO9', '22': 'GPIO25', '23': 'GPIO11', '24': 'GPIO8', '25': 'GND_5', '26': 'GPIO7', '27': 'ID_SD', '28': 'ID_SC', '29': 'GPIO5', '30': 'GND_6', '31': 'GPIO6', '32': 'GPIO12', '33': 'GPIO13', '34': 'GND_7', '35': 'GPIO19', '36': 'GPIO16', '37': 'GPIO26', '38': 'GPIO20', '39': 'GND_8', '40': 'GPIO21'},
+              "2×20 FEMALE header, 2.54 mm (solder it on the bottom, so the HAT plugs onto the Pi's pins; the holes are the same as a 2×20 header's)"),
     # bigger parts (through-hole, easy to solder by hand)
     "nano": ("Module", "Arduino_Nano", {'1': 'D1', '2': 'D0', '3': 'RESET', '4': 'GND', '5': 'D2', '6': 'D3', '7': 'D4', '8': 'D5', '9': 'D6', '10': 'D7', '11': 'D8', '12': 'D9', '13': 'D10', '14': 'D11', '15': 'D12', '16': 'D13', '17': '3V3', '18': 'AREF', '19': 'A0', '20': 'A1', '21': 'A2', '22': 'A3', '23': 'A4', '24': 'A5', '25': 'A6', '26': 'A7', '27': '5V', '28': 'RESET2', '29': 'GND2', '30': 'VIN'}, "Arduino Nano (plugs into the board)"),
     "ne555": ("Package_DIP", "DIP-8_W7.62mm", {"1": "GND", "2": "TRIG", "3": "OUT", "4": "RESET", "5": "CTRL", "6": "THR", "7": "DIS", "8": "VCC"},
@@ -263,6 +267,58 @@ def nano_board(leds=2, buttons=1, color="red", buzzer=False):
             "code": "void setup() {\n%s\n}\n\nvoid loop() {\n%s\n}\n" % ("\n".join(code_setup), "\n".join(code_loop))}
 
 
+# 🍓 the Raspberry Pi HAT: 65 × 56.5 mm, M2.5 holes 3.5 mm in from the edges (58 × 49 mm apart, like every Pi since the B+), and
+# the 40-pin header centred between the top holes, pin 1 on the inner row at the left (checked against an open-source KiCad HAT template)
+HAT_W, HAT_H = 65.0, 56.5
+HAT_HOLES = [(3.5, 3.5), (61.5, 3.5), (3.5, 52.5), (61.5, 52.5)]
+HAT_PIN1 = (32.5 - 9.5 * 2.54, 3.5 + 1.27)            # odd pins: inner row; even pins: the edge row, 2.54 mm closer to the edge
+
+
+@_spec("pihat")
+def pi_hat(leds=2, buttons=1, color="red", buzzer=False):
+    """A Raspberry Pi HAT: LEDs on GPIO 17, 27, 22, 5, 6…, buttons on GPIO 23, 24, 25… (to GND, with the Pi's pull-ups), a buzzer on GPIO 18."""
+    leds, buttons = max(0, min(int(leds), 6)), max(0, min(int(buttons), 4))
+    rl, why = _led_r(3.3, color, ma=4)
+    pin_of = {n: k for k, n in PARTS["pihat"][2].items()}
+    parts = [{"ref": "J1", "kind": "pihat", "value": "Raspberry Pi GPIO"}]
+    nets = {"GND": [("J1", pin_of["GND"]), ("J1", pin_of["GND_3"])]}
+    led_gpio, btn_gpio = [17, 27, 22, 5, 6, 13], [23, 24, 25, 16]
+    code = ["from gpiozero import LED, Button, Buzzer", "from signal import pause", ""]
+    for i in range(1, leds + 1):
+        g = led_gpio[i - 1]
+        parts += [{"ref": "R%d" % i, "kind": "resistor", "value": ohms_text(rl)}, {"ref": "D%d" % i, "kind": "led", "value": color.title()}]
+        nets["GPIO%d" % g] = [("J1", pin_of["GPIO%d" % g]), ("R%d" % i, "1")]
+        nets["LED%d" % i] = [("R%d" % i, "2"), ("D%d" % i, "2")]
+        nets["GND"].append(("D%d" % i, "1"))
+        code.append("led%d = LED(%d)" % (i, g))
+    for i in range(1, buttons + 1):
+        g = btn_gpio[i - 1]
+        parts.append({"ref": "SW%d" % i, "kind": "button", "value": "Button"})
+        nets["GPIO%d" % g] = [("J1", pin_of["GPIO%d" % g]), ("SW%d" % i, "1")]
+        nets["GND"].append(("SW%d" % i, "2"))
+        code.append("button%d = Button(%d)   # uses the Pi's own pull-up; pressed = connected to GND" % (i, g))
+    if buzzer:
+        parts.append({"ref": "BZ1", "kind": "buzzer", "value": "Buzzer"})
+        nets["GPIO18"] = [("J1", pin_of["GPIO18"]), ("BZ1", "1")]
+        nets["GND"].append(("BZ1", "2"))
+        code.append("buzzer = Buzzer(18)")
+    if leds and buttons:
+        code.append("button1.when_pressed = led1.on\nbutton1.when_released = led1.off")
+    elif leds:
+        code.append("led1.blink()")
+    code += ["", "pause()"]
+    parts += [{"ref": "H%d" % i, "kind": "hole25", "value": "M2.5"} for i in range(1, 5)]
+    return {"name": "Raspberry Pi HAT" + (" with %d LED%s" % (leds, "s" if leds != 1 else "") if leds else "") +
+                    (" and %d button%s" % (buttons, "s" if buttons != 1 else "") if buttons else ""),
+            "parts": parts, "nets": nets, "currents": {"GND": 0.1}, "shield": "pihat",
+            "notes": ["A HAT: it sits on top of a Raspberry Pi (65 × 56.5 mm, with the Pi's 4 mounting holes and 40-pin header in the official HAT "
+                      "positions). Solder the 2×20 female header on the BOTTOM so it plugs onto the Pi's pins. Check pin 1 against your Pi before ordering.",
+                      ("Each LED resistor: %s. The Pi's pins are 3.3 V and should give only a few mA each." % why) if leds else
+                      "Buttons connect a pin to GND, using the Pi's own pull-up resistors, so no resistors are needed.",
+                      "It has no ID EEPROM, so the Pi won't detect it automatically (that's fine for LEDs and buttons)."],
+            "code": "\n".join(code) + "\n", "code_lang": "python"}
+
+
 # the Uno shield's outline (from the Uno R3 footprint's drawing, moved so the board starts at 0, 0), and the places nothing
 # should go: the two notches outside the outline, and above the Uno's USB and power sockets (a part's legs would touch them)
 UNO_OFFSET = (27.94, 2.54)
@@ -400,6 +456,11 @@ def from_request(text):
     num = lambda w: int(w) if w.isdigit() else words.get(w, 1)
     v = re.search(r"(\d+(?:\.\d+)?)\s*v(?:olts?)?\b", t)
     color = next((c for c in LED_VF if re.search(r"\b%s\b" % c, t)), "red")
+    if re.search(r"\bhat\b|\bphat\b", t) and re.search(r"\b(?:raspberry|pi)\b", t) or re.search(r"\bpi\s+hat\b", t):   # 🍓 a Raspberry Pi HAT
+        nl = re.search(r"\b(\d+|one|two|three|four|five|six|a|an)\s+(?:\w+\s+)?leds?\b", t)
+        nb = re.search(r"\b(\d+|one|two|three|four|a|an)\s+(?:push\s+)?buttons?\b", t)
+        return pi_hat(num(nl.group(1)) if nl else (2 if re.search(r"\bleds?\b", t) else 0),
+                      num(nb.group(1)) if nb else (1 if re.search(r"\bbuttons?\b", t) else 0), color, bool(re.search(r"\bbuzzer\b", t)))
     if re.search(r"\buno\b|\bshield\b", t) and not re.search(r"\bnano\b", t):   # 🛡️ an Arduino Uno shield
         nl = re.search(r"\b(\d+|one|two|three|four|five|six|a|an)\s+(?:\w+\s+)?leds?\b", t)
         nb = re.search(r"\b(\d+|one|two|three|four|a|an)\s+(?:push\s+)?buttons?\b", t)
@@ -498,6 +559,36 @@ def place(board_desc, gap=3.0):
             x += w + gap
             row_h = max(row_h, h)
         return fps, (W, H)
+    if board_desc.get("shield") == "pihat":              # 🍓 a fixed board too: the HAT size, holes and header
+        for r, k in kinds.items():
+            if k == "pihat":
+                fp = fps[r]
+                for rot in (0, 90, 180, 270):            # turn the socket until pin 1 → pin 3 runs along the edge and pin 2 is nearer the edge
+                    fp.SetOrientationDegrees(rot)
+                    fp.SetPosition(P.VECTOR2I(0, 0))
+                    pd = {p.GetNumber(): (P.ToMM(p.GetPosition().x), P.ToMM(p.GetPosition().y)) for p in fp.Pads()}
+                    if abs(pd["3"][0] - pd["1"][0] - 2.54) < 0.01 and abs(pd["2"][1] - pd["1"][1] + 2.54) < 0.01:
+                        break
+                else:
+                    raise ValueError("couldn't line up the Pi header")
+                fp.SetPosition(P.VECTOR2I(P.FromMM(HAT_PIN1[0] - pd["1"][0]), P.FromMM(HAT_PIN1[1] - pd["1"][1])))
+        hole_refs = [r for r in fps if kinds[r] == "hole25"]
+        for r, (hx, hy) in zip(hole_refs, HAT_HOLES):
+            fps[r].SetPosition(P.VECTOR2I(P.FromMM(hx), P.FromMM(hy)))
+            fps[r].Reference().SetVisible(False)
+        x0, x, y, row_h = 9.0, 9.0, 10.0, 0.0
+        for r in [r for r in fps if kinds[r] not in ("pihat", "hole25")]:
+            w, h = _box(fps[r])
+            if x + w > 56:
+                x, y, row_h = x0, y + row_h + gap, 0.0
+            if y + h > 48:
+                raise ValueError("Those parts don't all fit on a Pi HAT. Try fewer LEDs or buttons.")
+            fps[r].SetPosition(P.VECTOR2I(0, 0))
+            mid = _mid(fps[r])
+            fps[r].SetPosition(P.VECTOR2I(P.FromMM(x + w / 2 - mid[0]), P.FromMM(y + h / 2 - mid[1])))
+            x += w + gap
+            row_h = max(row_h, h)
+        return fps, (HAT_W, HAT_H)
     conns = [r for r in fps if kinds[r] in ("header", "jst2")]
     others = [r for r in fps if kinds[r] not in ("header", "jst2", "hole")]
     holes = [r for r in fps if kinds[r] == "hole"]
@@ -904,7 +995,7 @@ def make(board_desc, folder):
         P.ZONE_FILLER(board).Fill(board.Zones())
         P.SaveBoard(pcb_path, board)
     report = {"name": board_desc["name"], "size_mm": [W, H], "parts": len(fps), "nets": len(board_desc["nets"]), "tracks": tracks,
-              "widths": widths, "unrouted": sorted(set(failed)), "routing_tries": tries, "ground_plane": bool(plane), "code": board_desc.get("code"), "notes": board_desc.get("notes", [])}
+              "widths": widths, "unrouted": sorted(set(failed)), "routing_tries": tries, "ground_plane": bool(plane), "code": board_desc.get("code"), "code_lang": board_desc.get("code_lang", "cpp"), "notes": board_desc.get("notes", [])}
     report.update(check(pcb_path, folder))
     report["files"] = export(pcb_path, board_desc, folder, name)
     report["footprints_ok"] = len(fps) == len(board_desc["parts"])      # (a footprint missing from the library stops it earlier)
@@ -1019,7 +1110,7 @@ def connections_pdf(desc, path):
 def checklist(rep, desc):
     """The ready-for-production checklist. The board is only "ready" when every item passes."""
     w, h = rep["size_mm"]
-    holes = sum(1 for p in desc["parts"] if p["kind"] == "hole") + (4 if desc.get("shield") == "uno" else 0)   # (a shield's 4 come with the Uno footprint)
+    holes = sum(1 for p in desc["parts"] if p["kind"] in ("hole", "hole25")) + (4 if desc.get("shield") == "uno" else 0)   # (a shield's 4 come with the Uno footprint)
     items = [
         ("KiCad's design rules check: 0 errors", rep["drc_errors"] == 0),
         ("Every pin is connected", rep["unconnected"] == 0 and not rep["unrouted"]),
@@ -1032,7 +1123,7 @@ def checklist(rep, desc):
     return [{"item": a, "ok": bool(b)} for a, b in items]
 
 
-WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?|(?:arduino\s+)?uno\s+shields?|arduino\s+shields?|shield\s+for\s+(?:an?\s+|my\s+)?(?:arduino|uno))\b", re.I)
+WANT = re.compile(r"\b(?:pcbs?|circuit\s+boards?|printed\s+circuit|breakout\s+boards?|gerbers?|(?:arduino\s+)?uno\s+shields?|arduino\s+shields?|shield\s+for\s+(?:an?\s+|my\s+)?(?:arduino|uno)|(?:raspberry\s+)?pi\s+hats?|hat\s+for\s+(?:an?\s+|my\s+|the\s+)?(?:raspberry\s+)?pi)\b", re.I)
 CAN = ("I can design these boards, ready for a PCB factory:\n"
        "- **LED boards:** 1 to 8 LEDs, any colour, 3.3 to 24 V, with or without a button each (\"a PCB with 4 blue LEDs and buttons on 9 V\")\n"
        "- **A blinking LED** with a 555 timer (\"a PCB with a blinking red LED\")\n"
@@ -1069,7 +1160,8 @@ def summary(rep):
     lines.append("- Traces are %s mm wide (worked out from the current with the IPC-2221 formula), with at least %.2f mm between different "
                  "connections." % (" / ".join(sorted({"%g" % v for v in rep["widths"].values()})), CLEAR))
     if rep.get("code"):
-        lines += ["", "**Arduino code to start with:**", "```cpp", rep["code"].rstrip(), "```"]
+        py = rep.get("code_lang") == "python"
+        lines += ["", "**%s code to start with:**" % ("Python (on the Pi, with gpiozero)" if py else "Arduino"), "```" + ("python" if py else "cpp"), rep["code"].rstrip(), "```"]
     lines += ["", "**Ready-for-production checklist:**"] + ["- %s %s" % ("✅" if c["ok"] else "❌", c["item"]) for c in rep.get("checklist", [])]
     if rep["ready"]:
         lines.append("\n✅ **Every item passed, so it's ready for production.**")
