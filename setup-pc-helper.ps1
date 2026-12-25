@@ -26,6 +26,25 @@ Write-Host "✅ $d\pc_helper.py"
 Write-Host "════════ The speech model (about 480 MB, once) ════════"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_PROGRESS_BARS = "1"
 & $vpy -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root=r'$d\models'); print('ready')"
+Write-Host "════════ The firewall (so the Pi can reach it) ════════"
+# (Windows blocks other devices when the Wi-Fi is set as a "Public" network, as Akshaj's was. One rule: only TCP port 8150,
+#  only this helper, only from the home network. It needs an administrator Yes, so a Yes/No box appears once.)
+if (Get-NetFirewallRule -DisplayName "Pi AI helper*" -ErrorAction SilentlyContinue) { Write-Host "✅ already allowed" } else {
+  $fw = @"
+`$log = '$d\firewall.log'
+try {
+  New-NetFirewallRule -DisplayName 'Pi AI helper (port 8150, home network only)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8150 -RemoteAddress LocalSubnet -Program '$d\venv\Scripts\pythonw.exe' -Profile Any -ErrorAction Stop | Out-Null
+  'ok' | Out-File `$log -Encoding utf8
+} catch { ('failed: ' + `$_.Exception.Message) | Out-File `$log -Encoding utf8 }
+"@
+  [IO.File]::WriteAllText("$d\allow-firewall.ps1", $fw)
+  Remove-Item "$d\firewall.log" -ErrorAction SilentlyContinue
+  Write-Host "A Windows Yes/No box will appear: click Yes."
+  try { Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$d\allow-firewall.ps1`"" } catch {}
+  if ((Test-Path "$d\firewall.log") -and ((Get-Content "$d\firewall.log") -like "ok*")) { Write-Host "✅ allowed (port 8150, home network only)" }
+  else { Write-Host "⚠️  Not allowed (the Yes/No box was closed or said No): the Pi can't reach the helper. Run this again to retry." }
+}
+
 Write-Host "════════ Starting it (and whenever you log in) ════════"
 $startup = [Environment]::GetFolderPath("Startup")
 $sc = (New-Object -ComObject WScript.Shell).CreateShortcut("$startup\Pi AI helper.lnk")

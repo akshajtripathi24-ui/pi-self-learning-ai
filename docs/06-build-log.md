@@ -2725,3 +2725,4 @@ Akshaj chose the PC helper (#151): his Windows PC writes down what the speaker h
 - **Here:** the announcement was heard; with the helper on, questions were written down "on the PC" (1.0–1.2 s) and answered "Paris"; with it off, the speaker said so and wrote them down on the Pi.
 - **On his PC:** the setup ran, and the helper answers on its home-network address (`{"ok": true, "model": "small.en"}`).
 - **Not yet:** a question from the real Pi through the firewall.
+- **Update:** the firewall rule's first try didn't work. Akshaj clicked Yes, but no rule was made (I think the quoting of the command broke). Done again as a small script file that writes down what happened: "ok", and the rule "Pi AI helper (port 8150, home network only)" is there. `setup-pc-helper.ps1` now does it this way, and only asks for the Yes when the rule is missing.
