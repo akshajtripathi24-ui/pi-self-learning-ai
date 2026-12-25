@@ -39,6 +39,7 @@ import pcbextra
 import sources as opensrc                    # (not "sources": that's a common local variable name here)
 import urllib.parse
 import codehelp
+import arduino
 import moretools
 import knowledge
 import articles
@@ -468,10 +469,11 @@ def memory_command(q):
 
 
 CODEY = re.compile(r"\b(?:write|make|create|build|code|program)\b.{0,40}\b(?:code|html|website|web\s*page|page|game|program|script|"
-                   r"function|svg|app|calculator|animation|quiz\s+app|timer|clock)\b|\b(?:in|using)\s+(?:python|javascript|html|arduino|c\+\+)\b|\bsvg\b", re.I)
+                   r"function|svg|app|calculator|animation|quiz\s+app|timer|clock|sketch|firmware)\b|\b(?:in|using)\s+(?:python|javascript|html|arduino|c\+\+)\b|\bsvg\b", re.I)
 CODE_NOTE = ("\nThey want code. Write the complete, working code in ONE code block that starts with the language name (like ```html or "
              "```python). For a web page, game or app, put everything (HTML, CSS and JavaScript) in one ```html block that works on its own, "
-             "with no outside links or files. For a drawing, use one ```svg block. Then one short sentence about how to use it.")
+             "with no outside links or files. For a drawing, use one ```svg block. For an Arduino, one complete ```cpp sketch with setup() and loop(). "
+             "Then one short sentence about how to use it.")
 APP_NOTE = ("\nTwo helpers work inside the page (they return Promises): await piAsk(\"a question\") gets Pi AI's answer as text "
             "(await piAsk(q, {json: true}) for JSON), and piStore.get(key) / piStore.set(key, value) save data between visits. "
             "Use piAsk only if the app needs new AI-written content (like new quiz questions), and piStore to remember scores or progress.")
@@ -798,6 +800,9 @@ def clean_title(text, fallback):
         words = re.sub(r"[?!.,]", "", fallback).split()
         t = " ".join(words[:5]) + ("…" if len(words) > 5 else "")
     return t[:60] or "New chat"
+
+
+ARDUINO_ASK = re.compile(r"\b(?:compile|compiles|compiling|verify|hex|firmware|upload|check|errors?|does\s+(?:this|it|my\s+\w+)\s+work)\b", re.I)
 
 
 class Chat:
@@ -1728,10 +1733,54 @@ class Chat:
         with self.lock:
             entry["stepcheck"] = "ok" if re.match(r"^\W*ok\b", out, re.I) else out[:260]
 
+    def _arduino_check(self, entry, q):
+        """🔧 An Arduino sketch it wrote is compiled for real. Errors get one go at fixing (compiled again); the note says what happened."""
+        if not arduino.available():
+            return
+        sketches = [m.group(1) for m in re.finditer(r"```(?:cpp|c\+\+|arduino|ino|c)?\s*\n(.*?)```", entry.get("a") or "", re.S)
+                    if re.search(r"\bvoid\s+setup\s*\(", m.group(1)) and re.search(r"\bvoid\s+loop\s*\(", m.group(1))][:1]
+        if not sketches:
+            return
+        code = sketches[0]
+        board = "mega" if re.search(r"\bmega\b", q, re.I) else "nano" if re.search(r"\bnano\b", q, re.I) else "uno"
+        self._set("checking")
+        try:
+            r = arduino.compile_sketch(code, board)
+            note = None
+            if not r["ok"] and not r["missing"]:
+                errs = "; ".join(("line %d: %s" % (e["line"], e["message"])) if e.get("line") else e["message"] for e in r["errors"][:5])
+                with self.bot.llm.smart():
+                    fixed = self.bot.llm.chat([{"role": "system", "content": "Fix this Arduino sketch so it compiles. Change as little as possible. "
+                                                                          "Write only the corrected sketch in one ```cpp block."},
+                                               {"role": "user", "content": "```cpp\n%s\n```\nThe compiler said: %s" % (code, errs)}], max_tokens=1200, temperature=0.2)
+                m = re.search(r"```(?:cpp|c\+\+|arduino|ino|c)?\s*\n(.*?)```", fixed, re.S)
+                r2 = arduino.compile_sketch(m.group(1), board) if m else None
+                if r2 and r2["ok"]:
+                    with self.lock:
+                        entry["a"] = entry["a"].replace(code, m.group(1), 1)
+                    r, note = r2, "the first version didn't compile (%s), so it was fixed and compiled again before you saw it" % errs[:150]
+            if r["ok"]:
+                line = "🔧 **Arduino code checked:** it compiles for the %s (%d bytes of %d%s)." % (r["board"], r["flash"], r["flash_max"], "; " + note if note else "")
+                if self.files:
+                    f = self.files.add(self.busy_owner, "sketch.%s.hex" % board, r["hex"], made=True)
+                    entry.setdefault("extra_files", []).append({"id": f["id"], "name": f["name"]})
+                    line += " The compiled **.hex** is below."
+            elif r["missing"]:
+                line = "🔧 **Arduino code:** it needs the %s library, which isn't installed on the Pi, so I couldn't compile it." % ", ".join(r["missing"])
+            else:
+                line = "🔧 **Arduino code checked:** ⚠️ the compiler found: " + "; ".join(
+                    ("line %d: %s" % (e["line"], e["message"])) if e.get("line") else e["message"] for e in r["errors"][:4])
+            with self.lock:
+                entry["a"] = entry["a"].rstrip() + "\n\n" + line
+                entry["code_ran"] = True
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Arduino check didn't work:", repr(e)[:200], flush=True)
+
     def _run_code_check(self, entry, q):
         """🧪 Feature 71: Python it wrote is run in the sandbox. It works: the real output goes under it. It fails: the AI gets one
         go at fixing it (the fix is run too). Code for hardware (machine, RPi.GPIO…) or that asks for typing isn't run."""
         import sandbox
+        self._arduino_check(entry, q)
         blocks = sandbox.python_blocks(entry["a"])[:2]
         if not blocks:
             return
@@ -1835,6 +1884,32 @@ class Chat:
                         break
         request = re.sub(r"```.*?```", " ", ask, flags=re.S).split("\n")[0]
         fix = codehelp.FIX.search(request)
+        ino = code and re.search(r"\bvoid\s+setup\s*\(", code) and re.search(r"\bvoid\s+loop\s*\(", code)
+        compiled = None
+        if ino and arduino.available() and (fix or ARDUINO_ASK.search(request)):
+            # 🔧 features 262 and 587: the real Arduino compiler checks it (and makes the .hex file to upload)
+            self._set("checking")
+            board = "mega" if re.search(r"\bmega\b", ask, re.I) else "nano" if re.search(r"\bnano\b", ask, re.I) else "uno"
+            try:
+                compiled = arduino.compile_sketch(code, board)
+            except Exception as e:
+                compiled = None
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "Arduino check didn't work:", repr(e)[:200], flush=True)
+            if compiled and (compiled["ok"] or not fix):
+                extra = []
+                if compiled["ok"] and self.files:
+                    f = self.files.add(chat.get("owner"), re.sub(r"\.\w+$", "", name if name != "your code" else "sketch") + ".%s.hex" % board, compiled["hex"], made=True)
+                    extra = [{"id": f["id"], "name": f["name"]}]
+                text = arduino.explain(compiled) + (
+                    "\n\n" + arduino.upload_help(board, extra[0]["name"]) if extra else
+                    "\n\nAsk me to **fix it** and I'll correct those lines." if not compiled["ok"] else "")
+                with self.lock:
+                    msg["fixed"] = ask
+                    msg["answers"].append({"q": request[:200], "a": text, "writing": False, "confidence": "checked" if compiled["ok"] else None,
+                                           "checked": "exact", "checked_by": "the Arduino compiler", "extra_files": extra,
+                                           "seconds": round(time.time() - msg["time"], 1)})
+                    self._save(chat)
+                return True
         if not code or not (fix or codehelp.EXPLAIN.search(request)):
             return False
         text_, lines = codehelp.numbered(code)
@@ -1843,8 +1918,11 @@ class Chat:
         try:
             with self.bot.llm.smart():
                 if fix:
-                    bad = codehelp.syntax_problem(code)            # Python's own parser finds syntax errors exactly
+                    bad = None if ino else codehelp.syntax_problem(code)   # Python's own parser finds syntax errors exactly
                     hint = ("\nPython itself found a syntax error on line %d: %s. Fix that line too." % bad) if bad else ""
+                    if compiled and not compiled["ok"]:          # (and the Arduino compiler's errors, for a sketch)
+                        hint = "\nThe Arduino compiler found these errors (fix them): " + "; ".join(
+                            ("line %d: %s" % (e["line"], e["message"])) if e.get("line") else e["message"] for e in compiled["errors"][:6])
                     raw = self.bot.llm.chat([{"role": "system", "content": (
                         "Find the real bugs in the student's numbered code and fix them. For each fix: the line number, the whole new "
                         "line of code (without the number), and why in one plain sentence. Only fix real mistakes; if there are none, "
@@ -1854,6 +1932,9 @@ class Chat:
                     _, answer = codehelp.apply_fixes(lines, data, data.get("language", ""))
                     if bad:
                         answer = "🐍 *Python's own check found a syntax error on line %d: %s.*\n\n" % bad + answer
+                    if compiled and not compiled["ok"]:
+                        answer = "🔧 *The Arduino compiler found:* " + "; ".join(("line %d: %s" % (e["line"], e["message"])) if e.get("line") else e["message"]
+                                                                              for e in compiled["errors"][:4]) + "\n\n" + answer
                 else:
                     raw = self.bot.llm.chat([{"role": "system", "content": (
                         "Explain the student's numbered code line by line, simply, for a beginner. Name the language, give a one-"

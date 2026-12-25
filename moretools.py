@@ -372,6 +372,8 @@ def pinout(q):
     low = q.lower()
     if not re.search(r"\bpin(?:s|out|-out)?\b|\bgpio\b", low):
         return None
+    if re.search(r"\b(?:write|make|code|sketch|program|create|build)\b", low) and not re.search(r"\bpinout\b|\bwhich\s+pins?\b|\bwhat\s+pins?\b", low):
+        return None                                   # ("write a sketch that blinks pin 13" wants code, not the pinout table)
     board = "esp32" if "esp32" in low else "uno" if re.search(r"\b(?:arduino|uno|nano)\b", low) else "pi" if re.search(r"\b(?:raspberry|pi\b|pi5|pi 5)", low) else None
     if not board:
         return None
