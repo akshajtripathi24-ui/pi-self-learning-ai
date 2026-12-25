@@ -537,7 +537,8 @@ class Accounts:
         return {"username": s["username"], "email": p["email"], "name": p["name"], "avatar": p["avatar"], "uses": p["uses"],
                 "about": p["about"], "prefs": p.get("prefs", ""), "nickname": p.get("nickname", ""), "pronouns": p.get("pronouns", ""), "extra_system": p.get("extra_system", ""), "ai_name": p.get("ai_name", ""), "ai_logo": p.get("ai_logo", ""), "kid_safe": bool(p.get("kid_safe")),
                 "time_limit": p.get("time_limit", 0), "ask_code": bool(p.get("ask_code")), "chat_style": p.get("chat_style") or {}, "alerts": [dict(x) for x in self.unseen_alerts(s)],
-                "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready()}
+                "interests": p.get("interests", []), "twofa": twofa, "use_options": USE_OPTIONS, "email_ready": self.send.email_ready(),
+                "since": (self._account(s["aid"]) or {}).get("created")}
 
     def update(self, s, changes):
         p = self.profile(s)

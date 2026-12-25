@@ -773,7 +773,18 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _send(self, code, body, ctype="application/json", cookie=None, keep=True):
+    def _device_sids(self):
+        """🔁 Feature 350: the accounts signed in on this browser (up to 4), kept in their own HttpOnly cookie."""
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "sids":
+                return [x for x in v.split(".") if re.fullmatch(r"[\w-]{20,64}", x)][:4]
+        return []
+
+    def _sids_cookie(self, sids):
+        return "sids=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d" % (".".join(sids[:4]), accounts.SESSION_DAYS * 86400)
+
+    def _send(self, code, body, ctype="application/json", cookie=None, keep=True, extra_cookie=None):
         data = body if isinstance(body, bytes) else json.dumps(body, separators=(",", ":")).encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -782,6 +793,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Set-Cookie", "sid=%s; HttpOnly; SameSite=Strict; Path=/%s"
                              % (cookie, "; Max-Age=%d" % (accounts.SESSION_DAYS * 86400 if cookie else 0) if keep or not cookie else ""))
             # (a guest's cookie has no Max-Age, so the browser forgets it as soon as it closes)
+        if extra_cookie:
+            self.send_header("Set-Cookie", extra_cookie)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -1008,11 +1021,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if path == "/api/auth/device":                         # 🔁 the accounts you can switch to here
+                if not lab.accounts:
+                    return self._send(200, {"accounts": []})
+                cur, out = self._who(), []
+                for x in self._device_sids():
+                    s_ = lab.accounts.session(x)
+                    if s_ and not s_.get("guest") and all(o["aid"] != s_["aid"] for o in out):
+                        p_ = lab.accounts.me(s_)
+                        out.append({"aid": s_["aid"], "name": p_.get("name") or s_["username"], "username": s_["username"],
+                                    "avatar": p_.get("avatar"), "current": bool(cur and cur["aid"] == s_["aid"])})
+                return self._send(200, {"accounts": out})
             if path == "/api/me":
                 if not lab.accounts:
                     return self._send(200, {"signed_in": False, "error": lab.accounts_error})
                 s = self._who()
-                return self._send(200, dict(lab.accounts.me(s), signed_in=True) if s else
+                return self._send(200, dict(lab.accounts.me(s), signed_in=True, stats=lab.chat.stats_of(s["aid"])) if s else
                                   {"signed_in": False, "email_ready": lab.accounts.send.email_ready()})
             if path == "/api/chat":
                 s = self._who()
@@ -1043,15 +1067,26 @@ class Handler(BaseHTTPRequestHandler):
                     r = A.login(body.get("token"), str(body.get("account", "")), body.get("password"))
                 else:                                              # layer 3 (if it's on): two-step verification
                     r = A.verify_2fa(body.get("token"), body.get("code"))
-                if "session" in r:
-                    return self._send(200, {"signed_in": True, "username": r["username"]}, cookie=r["session"])
+                if "session" in r:                                 # (kept in this browser's account list, for quick switching)
+                    sids = [r["session"]] + [x for x in self._device_sids() if A.session(x) and A.session(x)["aid"] != A.session(r["session"])["aid"]]
+                    return self._send(200, {"signed_in": True, "username": r["username"]}, cookie=r["session"], extra_cookie=self._sids_cookie(sids))
                 return self._send(200, r)
             if path == "/api/auth/guest":                          # no account: nothing is saved
                 r = A.guest()
                 return self._send(200, {"signed_in": True, "guest": True}, cookie=r["session"], keep=False)
             if path == "/api/auth/logout":
-                A.logout(self._sid())
-                return self._send(200, {"signed_in": False}, cookie="")
+                old = self._sid()
+                A.logout(old)
+                rest = [x for x in self._device_sids() if x != old and A.session(x)]
+                # (another account still signed in on this browser takes over, like switching to it)
+                return self._send(200, {"signed_in": bool(rest), "others": len(rest)}, cookie=rest[0] if rest else "", extra_cookie=self._sids_cookie(rest))
+            if path == "/api/auth/switch":                         # 🔁 one tap to another account signed in on this browser
+                for x in self._device_sids():
+                    s_ = A.session(x)
+                    if s_ and s_["aid"] == str(body.get("aid", "")) and not s_.get("guest"):
+                        A.audit(s_["aid"], "switched to this account on this browser")
+                        return self._send(200, {"signed_in": True, "username": s_["username"]}, cookie=x)
+                raise accounts.AuthError("That account isn't signed in on this browser any more. Sign in again.")
             s = self._who()
             if not s:
                 return self._need_login()

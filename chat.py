@@ -2633,6 +2633,17 @@ class Chat:
         except OSError:
             pass
 
+    def stats_of(self, owner):
+        """🪪 For your profile card (feature 420): how many chats and answered messages you have, and today's Pi time."""
+        with self.lock:
+            mine = [c for c in self.chats.values() if c.get("owner") == owner]
+            msgs = sum(1 for c in mine for m in c["messages"] if m.get("answers"))
+        try:
+            today = self.usage_of(owner)["today"]
+        except Exception:
+            today = {"seconds": 0, "answers": 0}
+        return {"chats": len(mine), "messages": msgs, "today_answers": today.get("answers", 0)}
+
     def usage_of(self, owner):
         if not hasattr(self, "usage"):
             try:
