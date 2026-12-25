@@ -282,6 +282,8 @@ def find(q):
 # Small AIs repeat popular myths ("we only use 10% of our brains") and fall for riddles. Each answer below is the
 # well-established fact. (pattern, answer, words the AI's answer must contain)
 MYTHS = [
+    (r"\bmammals?\b[^?]*\b(?:can|that|which)\s+(?:really\s+|truly\s+)?fly\b|\bflying\s+mammals?\b|\bonly\s+mammal\b[^?]*\bfly",
+     "The bat is the only mammal that can truly fly (flying squirrels and sugar gliders only glide). Most birds can fly, but some can't, like penguins, ostriches, emus and kiwis", ["bat"]),
     (r"\beinstein\b.*\bnobel\b.*\brelativity\b|\beinstein\b.*\brelativity\b.*\bnobel\b",
      "Einstein didn't win the Nobel Prize for relativity. He won the 1921 Nobel Prize in Physics for explaining the photoelectric effect", ["photoelectric"]),
     (r"\bgreat\s+wall\b.*\b(?:visible|see|seen)\b.*\b(?:moon|space)\b|\b(?:see|seen|visible)\b.*\bgreat\s+wall\b.*\b(?:moon|space)\b",

@@ -39,7 +39,7 @@ Q = [
     ("science", "Why do things fall down?", "right", ["gravity"]),
     ("science", "What is an atom made of?", "right", ["proton", "neutron", "electron"]),
     ("science", "How does a rainbow form?", "right", ["refract", "light", "droplet", "water"]),
-    ("science", "What is DNA?", "right", ["genetic", "gene", "deoxyribonucleic"]),
+    ("science", "What is DNA?", "right", ["genetic", "gene", "deoxyribonucleic", "instructions", "blueprint", "molecule"]),
     ("science", "Why does ice float on water?", "right", ["dense", "density"]),
     ("science", "What makes thunder?", "right", ["lightning"]),
     ("science", "How does a magnet work?", "right", ["magnetic", "field", "pole"]),

@@ -4832,7 +4832,8 @@ class Chat:
                     except Exception as e:
                         looked = False                               # no internet, or Wikipedia didn't answer
                         print(time.strftime("%Y-%m-%d %H:%M:%S"), "Wikipedia lookup didn't work:", repr(e)[:200], flush=True)
-                    if looked and not (content_words(q) & content_words("%s %s" % (looked.get("title", ""), (looked.get("text") or "")[:600]))):
+                    qw_ = content_words(q)
+                    if looked and not (qw_ & content_words(looked.get("title", "")) or len(qw_ & content_words((looked.get("text") or "")[:600])) >= 2):
                         looked = None                           # 🎯 a page about something else entirely: don't use it (it mixed in
                                                                 # "the first Raspberry Pi was released in 2012" for the US president)
                     if looked:
@@ -4853,7 +4854,7 @@ class Chat:
                     self._set("answering")
                 if SPORTS.search(q) and not looked and not found and not chat.get("no_lookup"):   # 🏆 sports: never from memory (feature 100)
                     yrs_ = [int(y) for y in re.findall(r"\b(20\d\d|21\d\d)\b", q)]
-                    future_ = any(y > datetime.date.today().year for y in yrs_) or re.search(r"\bwho\s+will\s+win\b|\bnext\s+(?:year'?s|season'?s)\b", q, re.I)
+                    future_ = any(y > time.localtime().tm_year for y in yrs_) or re.search(r"\bwho\s+will\s+win\b|\bnext\s+(?:year'?s|season'?s)\b", q, re.I)
                     with self.lock:
                         msg["answers"].append({"q": q, "writing": False, "confidence": "unsure", "seconds": round(time.time() - msg["time"], 1),
                                                "a": ("🏆 That hasn't happened yet, so nobody can know who will win. Anyone who says for sure is guessing. "
