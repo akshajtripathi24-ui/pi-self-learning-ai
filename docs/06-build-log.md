@@ -2756,3 +2756,35 @@ Feature 176, tested on Akshaj's Pi with his Logitech C920 USB webcam:
 - **The dark first frames:** webcams usually take the first frames dark while they adjust to the light, so it now skips 20 frames first (`fswebcam -S 20`).
 
 **Feature 176: ✅. That's 699 of 700.** The last one is feature 9, nightly training of a small helper model on the PC.
+
+### 155. Nightly helper-brain training, with the PC doing the heavy work (feature 9)
+
+The last feature in the plan: **a small 0.5B helper model fine-tuned overnight (LoRA) on checked answers.** A Pi is far too slow to train even a small model, so the PC helper (#152) does it.
+
+**How it works:**
+1. **At 1 am** (or with the new **🧠 Train the helper brain now** button on the Self-training page), if the PC helper is on and there are at least 20 checked facts, the Pi sends the PC its checked facts.
+   - **Never your own "about you" facts.**
+   - **With the real Wikipedia sentences they came from:** at least half real text, the collapse guard (feature 13).
+2. **The PC fine-tunes Qwen2.5-0.5B-Instruct with LoRA** (`pc_trainer.py`, in its own process using half the cores), merges it, and converts it with llama.cpp's converter into one GGUF file (8-bit, 531 MB).
+3. **The Pi downloads it and gives it an exam** with its own llama.cpp: up to 20 facts it learned, and up to 20 held-out questions it never practised.
+4. **It's kept only if** it remembers at least 60% of what it learned, and doesn't fall more than 5 points on the held-out questions compared with the last kept version. Otherwise it's **undone automatically** and the last kept one stays. Every try gets a version number; only the newest kept file is stored.
+
+**Tested on Akshaj's PC** (i7-8700; PyTorch 2.16 CPU on Python 3.14), on 60 examples (30 checked facts and 30 real sentences):
+- **Training took 76–86 s** (2 rounds, 16 steps); the loss went from the start down to about 0.2–0.4.
+- **It learned:** asked what chip the Arduino Uno uses, the original model said "an ARM Cortex-M processor" (wrong); the trained one said "The ATmega328P" (from the checked facts). On questions it never practised ("capital of Canada?", "who invented the telephone?") it was still right.
+- **The GGUF file runs in llama.cpp** (its official Windows build), and gives the learned answer: "The ATmega328P."
+- **Through the helper,** the same way the Pi asks: started, done in 86 s, and the downloaded file was byte-for-byte the same as the trained one.
+
+**Tested here:**
+- **The whole Pi side, with a pretend PC:** v1 kept; v2, worse on held-out questions, undone automatically (v1 stayed); v3, better, kept, with only v3's file left. The "about you" fact was never sent.
+- **The exam,** with llama.cpp and a stand-in model: 4 of 4 learned, 2 of 2 held-out.
+
+**Problems found:**
+1. **The newest PyAV** (from #152) and **the newest llama.cpp converter** needed changes: its `conversion/` folder has to be unpacked too.
+2. **Windows couldn't print the converter's progress characters** (a cp1252 error); the output is read as UTF-8 now.
+3. **The exam got 0 of 4 at first, because the test's stand-in model "thinks" first** and used up its 40 words thinking. The exam now turns thinking off (`--reasoning-budget 0`, `enable_thinking: false`): 4 of 4. The real helper brain doesn't think, but the exam is safe either way.
+4. **The Pi refuses when there's less than 800 MB free** on the SD card (the test computer had less, and it said so).
+
+**Not yet:**
+- **A run on Akshaj's Pi with its real checked facts.** Feature 9 gets ✅ once that works.
+- **The helper brain isn't used for answers yet:** it's trained, tested and versioned. Using it for quick questions comes after it proves itself.

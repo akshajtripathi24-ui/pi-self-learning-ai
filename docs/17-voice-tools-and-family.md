@@ -58,6 +58,10 @@ powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.c
 The Pi finds it by itself and still listens for "Hey Pi" on its own: only the question after "Hey Pi" goes to the PC, and
 nothing is saved there. When the PC is off or asleep, the Pi does it itself. (`"pc_helper": "off"` in speaker.json turns it off.)
 
+**🧠 It also trains Pi AI's helper brain** every night at 1 am (about 10 minutes for a few hundred facts): the Pi sends it the
+checked facts it learned (never your "about you" ones), the PC fine-tunes a small 0.5B model, and the Pi tests it and keeps it
+only if it does better. Leave the PC on at night, or press **🧠 Train the helper brain now** on the Self-training page.
+
 The setup downloads the more accurate model with wget. If you ever need to download it by hand (about 460 MB), then restart the speaker:
 
 ```bash
