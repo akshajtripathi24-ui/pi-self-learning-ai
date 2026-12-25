@@ -702,6 +702,12 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <input type="search" id="artsearch" class="field" placeholder="🔎 Search your artifacts" aria-label="Search your artifacts">
     <div id="artgallery" style="max-height:320px;overflow:auto"></div>
   </section>
+  <section class="card setcard full" id="pagecard">
+    <h2>📑 Browser helper</h2>
+    <p class="muted" style="margin-top:-4px">Ask Pi AI about any web page you're reading. Drag this button to your bookmarks bar, then press it on a page: Pi AI opens with the page's text attached (or just the part you selected). It only reads: it never clicks, types or changes anything on the page.</p>
+    <p><a id="pagelet" class="act" href="#" title="Drag me to your bookmarks bar" style="cursor:grab">📑 Ask Pi AI</a> <span class="muted" style="font-size:13px">← drag to the bookmarks bar</span></p>
+    <p class="muted" style="font-size:13px">On a phone, bookmark any page, then edit the bookmark and paste this as its address: <button class="ghost small" id="pageletcopy">📋 Copy the bookmark code</button></p>
+  </section>
   <section class="card setcard full" id="mcpcard">
     <h2>🧰 MCP servers</h2>
     <p class="muted" style="margin-top:-4px">Pi AI can use tools from MCP servers on your network, like Claude does. In a chat, type <b>@name</b> and your question (or “@name tools”). Tools that only read things run straight away; anything that could change something asks you first.</p>
@@ -3287,6 +3293,33 @@ document.addEventListener('click', async e => {
   else allowNext.push(cid);
   $('chatin').value = q; growBox(); sendChat(false);
 });
+// 📑 the browser helper (feature 666): a bookmark that sends the page you're reading (or what you selected) to Pi AI. Read-only.
+function pageletCode() {
+  const o = location.origin;
+  return `javascript:(()=>{const d={type:'piai-page',title:document.title,url:location.href,selection:String(getSelection()).slice(0,8000),text:(document.body?document.body.innerText:'').slice(0,60000)};` +
+    `const w=open('${o}/?pagehelp=1','piai');let n=0;const iv=setInterval(()=>{try{w.postMessage(d,'${o}')}catch(e){}if(++n>60)clearInterval(iv)},500);` +
+    `addEventListener('message',e=>{if(e.origin==='${o}'&&e.data&&e.data.type==='piai-got')clearInterval(iv)})})()`;
+}
+$('pagelet').href = pageletCode(); $('pagelet').onclick = e => { e.preventDefault(); toast('📑 Drag it to your bookmarks bar, then press it on any web page'); };
+$('pageletcopy').onclick = async () => { try { await navigator.clipboard.writeText(pageletCode()); toast('📋 Copied'); } catch (e) { prompt('Copy this:', pageletCode()); } };
+if (startQ.has('pagehelp')) {                           // (startQ: the address as the page was opened, before it's tidied)
+  let got = false;
+  window.addEventListener('message', async e => {
+    const d = e.data;
+    if (got || !d || d.type !== 'piai-page' || (window.opener && e.source !== window.opener)) return;
+    got = true;
+    try { e.source.postMessage({type: 'piai-got'}, e.origin); } catch (er) {}
+    for (let i = 0; i < 40 && !(me && me.signed_in); i++) await new Promise(r => setTimeout(r, 250));
+    if (!(me && me.signed_in)) { toast('Sign in, then press the bookmark again'); return; }
+    setTab('chat'); openChat(null);
+    const clean = t => String(t || '').replace(/\n{3,}/g, '\n\n');
+    const txt = `Web page: ${clean(d.title)}\nAddress: ${clean(d.url)}\n\n` + (d.selection ? `The part I selected:\n${clean(d.selection)}\n\n` : '') + `The page's text:\n${clean(d.text)}`;
+    const name = (String(d.title || 'web page').replace(/[^\w -]/g, '').trim().slice(0, 40) || 'web page') + '.txt';
+    await upload(new File([txt], name, {type: 'text/plain'}));
+    $('chatin').value = d.selection ? 'Explain the part I selected.' : 'What is this page about? Give me the main points.'; growBox();
+    toast('📑 The page is attached. Ask anything about it (Pi AI only reads it).');
+  });
+}
 async function loadMcp() {
   let r; try { r = await post('/api/mcp/servers', {action: 'list'}); } catch (e) { return; }
   $('mcpadd').classList.toggle('hide', !r.owner);
