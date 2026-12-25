@@ -44,6 +44,7 @@ import smallbrains
 import builds
 import mcpclient
 import codefolder
+import homecam
 import moretools
 import knowledge
 import articles
@@ -1888,6 +1889,52 @@ class Chat:
         if r["ok"] is None:
             return "🧪 " + r["output"]
         return "🧪 `%s`: %s\n```text\n%s\n```" % (r["command"], "✅ **all passed**" if r["ok"] else "❌ **failing**", r["output"][-1500:])
+
+    def _home_job(self, chat, msg):
+        """🏠 "is the door locked?" (Python reads the smart home) · 📷 "what do you see?" (a camera photo, described by the vision
+        model). Only for the Pi's owner, and only what the owner turned on in Settings → Smart home & camera."""
+        home, text = getattr(self, "home", None), msg["you"]
+        mine = bool(home and getattr(self, "pi_owner", None) and self.pi_owner(chat.get("owner")))
+        if homecam.ASK_DOOR.search(text) and re.search(r"\b(?:my|our|the)\s+(?:front\s+|back\s+)?(?:door|alarm|lights?|house|home)\b|\bdid\s+i\b", text, re.I) \
+                and not (mine and home.cfg.get("url") and home.cfg.get("status")):
+            # 🙅 it can't see your home: say so, instead of letting the AI guess ("the door is open right now" was made up)
+            return self._mcp_say(chat, msg, text, "🏠 I can't check that: I'm not connected to your home%s. I'd only be guessing, so please check it yourself%s." % (
+                "" if mine else " for your account", " (or connect your Pi Smart Home in Settings → Smart home & camera)" if mine else ""))
+        if not mine:
+            return False
+        c = home.cfg
+        try:
+            if c.get("url") and c.get("status") and homecam.ASK_DOOR.search(text):
+                self._set("looking")
+                return self._mcp_say(chat, msg, text, homecam.say_state(home.state(), text) + "\n\n🏠 *Read just now from your smart home (Pi AI can only look, not change anything).*", checked=True)
+            jpg, where = None, None
+            if c.get("url") and c.get("camera") and homecam.ASK_HOME_CAM.search(text):
+                self._set("looking")
+                jpg, where = home.camera_jpg(), "the smart home's camera"
+            elif c.get("local_camera") and homecam.ASK_CAM.search(text):
+                self._set("looking")
+                jpg, where = homecam.snapshot(), "the Pi's camera"
+            if not jpg:
+                return False
+        except Exception as e:
+            return self._mcp_say(chat, msg, text, "🏠 I couldn't check: %s" % str(e)[:200])
+        pid = self.files.add(chat.get("owner"), "camera.jpg", jpg, made=True)["id"] if self.files else None
+        said = None
+        if self.can_see():
+            try:
+                with self.bot.llm.smart():
+                    said = self.bot.llm.chat([{"role": "user", "content": [
+                        {"type": "text", "text": "Describe what you see in this camera picture in 2 short sentences. Only say what you can really see."},
+                        {"type": "image_url", "image_url": {"url": small_picture(jpg, "image/jpeg")}}]}], max_tokens=120, temperature=0.2).strip()
+            except Exception:
+                said = None
+        with self.lock:
+            msg["fixed"] = msg["you"]
+            msg["answers"].append({"q": text[:200], "a": ("📷 " + said if said else "📷 Here's what %s sees right now." % where) +
+                                   "\n\n*From %s, just now. The picture is kept in your files; delete it there if you want.*" % where,
+                                   "writing": False, "confidence": None, "graph": pid, "seconds": round(time.time() - msg["time"], 1), "tool": "camera"})
+            self._save(chat)
+        return True
 
     def _mcp_run(self, chat, msg, name, tool, args, text, question=None):
         self._set("looking")
@@ -3909,6 +3956,8 @@ class Chat:
             if self._mcp_job(chat, msg):                       # 🔌 @server: a tool from an MCP server on your network (feature 643)
                 return
             if self._codefolder_job(chat, msg):                # 👩‍💻 /code <folder> …: the coding helper (feature 654)
+                return
+            if self._home_job(chat, msg):                      # 🏠📷 the smart home and the Pi's camera (features 176, 177, 271)
                 return
             if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
                 kind, original = msg["rewrite"]

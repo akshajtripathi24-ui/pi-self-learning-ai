@@ -723,6 +723,16 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <p class="muted" style="margin-top:-4px">Pi AI keeps its data (chats, pictures, the math brains…) on the SD card unless you move it. An SSD on USB 3, or NVMe on a Pi 5, is usually 5-20 times faster and lasts longer. Plug one in, then test it and move the data here. The old copy stays where it was until you delete it.</p>
     <div id="storebox" class="muted">…</div>
   </section>
+  <section class="card setcard full hide" id="homecard">
+    <h2>🏠 Smart home & camera</h2>
+    <p class="muted" style="margin-top:-4px">Let Pi AI look at your Pi Smart Home and a camera. Everything is off until you turn it on, only the Pi's owner can use it, and it can only <b>look</b>: it never locks, unlocks or switches anything.</p>
+    <div class="row"><div style="flex:2"><label for="homeurl">Smart home address</label><input type="url" id="homeurl" class="field" placeholder="http://192.168.1.30:8070"></div>
+      <div><label for="homepw">House password</label><input type="password" id="homepw" class="field" autocomplete="off" placeholder="(kept on this Pi)"></div></div>
+    <div class="check"><input type="checkbox" id="homestatus"><label for="homestatus" style="margin:0">🔒 Answer “is the door locked?”, “is the alarm on?”, “are the lights on?”</label></div>
+    <div class="check"><input type="checkbox" id="homecam"><label for="homecam" style="margin:0">🏠📷 Answer “what does the smart-home camera see?”</label></div>
+    <div class="check"><input type="checkbox" id="homelocal"><label for="homelocal" style="margin:0">📷 Answer “take a picture” / “what do you see?” with a camera on this Pi</label></div>
+    <div class="bar"><button class="small" id="homego">Save</button><span class="msg" id="homemsg"></span></div>
+  </section>
   <section class="card setcard full hide" id="tunecard">
     <h2>⚙️ Auto-tune</h2>
     <p class="muted" style="margin-top:-4px">Pi AI tries different settings for the AI server on a temporary second copy, measures how fast each one reads and writes, and asks 6 questions with known answers. It only keeps settings that get every answer right and are at least 5% faster. It takes a few minutes.</p>
@@ -3398,6 +3408,19 @@ if (startQ.has('pagehelp')) {                           // (startQ: the address 
     toast('📑 The page is attached. Ask anything about it (Pi AI only reads it).');
   });
 }
+async function loadHome() {
+  let r; try { r = await post('/api/home', {action: 'get'}); } catch (e) { $('homecard').classList.add('hide'); return; }
+  $('homecard').classList.remove('hide');
+  $('homeurl').value = r.url || ''; $('homepw').placeholder = r.has_password ? '•••••• (saved)' : '(kept on this Pi)';
+  $('homestatus').checked = r.status; $('homecam').checked = r.camera; $('homelocal').checked = r.local_camera;
+  $('homemsg').textContent = r.camera_tool ? 'Camera on this Pi: ' + r.camera_tool : 'No camera found on this Pi.';
+}
+$('homego').onclick = async () => {
+  $('homemsg').textContent = '⏳ Checking…';
+  try { await post('/api/home', {action: 'set', url: $('homeurl').value, password: $('homepw').value, status: $('homestatus').checked, camera: $('homecam').checked, local_camera: $('homelocal').checked});
+    $('homepw').value = ''; await loadHome(); $('homemsg').innerHTML = '<span class="ok">✅ Saved</span> ' + esc($('homemsg').textContent); }
+  catch (e) { $('homemsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+};
 async function loadTune(poll) {
   let r; try { r = await post('/api/autotune', {action: 'status'}); } catch (e) { $('tunecard').classList.add('hide'); return; }
   $('tunecard').classList.remove('hide'); $('tunenight').checked = r.nightly; $('tunego').disabled = r.running;
@@ -4306,7 +4329,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
 });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); loadStorage(); loadTune(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); loadStorage(); loadTune(); loadHome(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);

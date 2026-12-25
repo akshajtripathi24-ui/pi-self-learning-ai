@@ -44,6 +44,7 @@ import mcpclient
 import codefolder
 import storage
 import picpractice
+import homecam
 import voicepractice
 import updater
 import workbench
@@ -157,7 +158,8 @@ class Lab:
         self.chat.shared = self.shared
         self.mcp = self.chat.mcp = mcpclient.Servers(os.path.join(DATA, "mcp_servers.json"))
         self.codefolders = self.chat.codefolders = codefolder.Folders(os.path.join(DATA, "code_folders.json"))   # 👩‍💻 feature 654
-        self.chat.pi_owner = self._first_account_is   # 🔌 MCP servers on your network (feature 643)   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
+        self.chat.pi_owner = self._first_account_is
+        self.home = self.chat.home = homecam.Home(os.path.join(DATA, "smarthome.json"))   # 🏠📷 features 176, 177, 271 (all off at first)   # 🔌 MCP servers on your network (feature 643)   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -1926,6 +1928,18 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/home":                            # 🏠📷 the smart home and the Pi's camera (the Pi's owner only)
+                s_ = self._who()
+                if not s_ or not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner can connect the smart home or a camera."})
+                if body.get("action") == "set":
+                    try:
+                        lab.home.set(body.get("url"), body.get("password"), body.get("status"), body.get("camera"), body.get("local_camera"))
+                    except ValueError as e:
+                        return self._send(400, {"error": str(e)})
+                    except Exception as e:
+                        return self._send(400, {"error": "Couldn't reach the smart home: %s" % str(e)[:150]})
+                return self._send(200, lab.home.public())
             if path == "/api/picpractice":                     # 🎨 picture practice: its scores, on/off, or one round now
                 s_ = self._who()
                 if not s_ or s_.get("guest"):
