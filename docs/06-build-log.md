@@ -2693,3 +2693,35 @@ Akshaj asked for "whatever is the best way to fix it reliably and faster". I tes
   1. A computer helper: a PC runs a much bigger, more accurate speech model in about a second, and the Pi sends it the recording over Wi-Fi.
   2. A USB speakerphone: a mic array made to hear across a room, with its own echo cancelling.
   3. The phone's 🎤 talk button, which hears from close up.
+
+### 152. A PC helper: the PC writes the speaker's questions down, about 3x faster
+
+Akshaj chose the PC helper (#151): his Windows PC writes down what the speaker heard after "Hey Pi".
+
+**Measured on his PC** (Intel i7-8700, 6 cores used, no NVIDIA card; the same real voices as #137):
+
+| Model | Close | Across a room | Time per question |
+| --- | --- | --- | --- |
+| small.en (30 recordings) | 3.4% wrong | 23.4% | 1.55 s |
+| small.en (first 15) | 1.9% | 15.5% | 1.55 s |
+| medium.en (first 15) | 1.6% | 18.6% | 4.4–4.7 s |
+
+- **medium.en was no more accurate across a room** on the same 15 recordings, and took 3× as long, about as slow as the Pi. So the helper uses **small.en: the same accuracy as the Pi, about 3× faster** (on his Pi the careful listen takes about 5 s).
+- **A 12 s audio window** (`chunk_length`) made no difference to the speed with faster-whisper.
+
+**How it works** (`pc_helper.py`, `setup-pc-helper.ps1`):
+- **The Pi still listens for "Hey Pi" itself,** so what people say in the room never leaves the Pi. Only the recording after "Hey Pi" goes to the PC.
+- **The PC writes it down and sends the words back.** Nothing is saved there; its log only says that it wrote a question down, not what was said.
+- **It only answers computers on the home network** (private addresses).
+- **The PC announces itself every 20 s** on the home network (a UDP broadcast on port 8151, with no secrets in it). The Pi finds it with no addresses to type, even if the PC's address changes.
+- **If the PC doesn't answer within 10 s** (off, asleep), the Pi writes it down itself, and doesn't try the PC again for a minute. `"pc_helper": "off"` in speaker.json turns it off; an address there pins it.
+- **One PowerShell command on the PC** installs it into its own folder (`%USERPROFILE%\pi-ai-helper`), downloads small.en, starts it, and makes it start whenever you log in (a Startup-folder shortcut, so no admin rights are needed).
+
+**Problems found:**
+1. **Python 3.14 got the newest PyAV,** which dropped an option faster-whisper 1.2 uses (`unexpected keyword argument 'metadata_errors'`). The setup installs `av<16`.
+2. **His Wi-Fi is set as a "Public" network in Windows,** so the firewall blocks the Pi from reaching the helper. It needs one firewall rule (TCP 8150, only this program, only from the local network), which needs an administrator Yes. It's waiting on his screen.
+
+**Tested:**
+- **Here:** the announcement was heard; with the helper on, questions were written down "on the PC" (1.0–1.2 s) and answered "Paris"; with it off, the speaker said so and wrote them down on the Pi.
+- **On his PC:** the setup ran, and the helper answers on its home-network address (`{"ok": true, "model": "small.en"}`).
+- **Not yet:** a question from the real Pi through the firewall.
