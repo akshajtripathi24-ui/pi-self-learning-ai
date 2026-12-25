@@ -2457,3 +2457,37 @@ The setup still couldn't download small.en on Akshaj's Pi, and he asked for a se
 - **Tested:** I downloaded the 4 files with that exact command (483 MB model). The speaker's loading code then loaded it from the folder with Hugging Face's online access switched off, it wrote down "Hey Pi, why is the sky blue?" exactly, and the setup said "✅ small.en ready".
 - **A mistake in my own test:** the first time, it loaded from the internet instead, because on the test computer `~` is `/root`, so the files went to `/root/voice`, not the folder I checked. On the Pi they're the same place.
 - **Still unknown:** why the library download fails on his Pi.
+
+### 142. It interrupted itself and answered its own words
+
+Akshaj's log: he asked "how are you doing?", and it started answering, then "✋ interrupted", then took **"I'm pretty well."**, its own answer, as a new question. It answered that, then interrupted itself again.
+
+**Why:**
+- When an answer started, it spent the first 0.6 s measuring how loud its own voice was in the mic, so it knew how much louder Akshaj had to be to talk over it.
+- **A Bluetooth speaker plays a fraction of a second late,** so during those 0.6 s the speaker was still silent: it measured near-silence. When its own voice reached the mic a moment later, that sounded like someone talking over it.
+- The echo cancelling can't fully remove a voice that comes back late, either.
+
+**Reproduced:** a pretend microphone that also hears whatever the pretend speaker plays, 0.35 s late (like a Bluetooth speaker in the room). The old version interrupted itself 1 s into "why is the sky blue?" and then took its own answer, "The sky looks blue because…", as the next question.
+
+**Fixes:**
+1. **No interrupting in the first 1.5 s of an answer,** and its echo level is measured over the whole answer, not just the start.
+2. **It checks the words:** when it thinks you're talking over it, it listens 0.7 s more, writes down the last 2 s, and compares them with what it's saying. If 2 or more words aren't in its answer, that's you: it stops. If not, it's its own echo: it keeps talking and raises the bar for the rest of that answer.
+3. **After speaking, it waits half a second before listening again,** because a Bluetooth speaker is still playing the last word.
+
+**Problems found while fixing it:**
+1. **My first bar was too high:** you had to be 3× louder than its own echo, so a real interruption didn't count. With the words check catching its own voice, the bar is now 1.5×.
+2. **The first words check counted words that matched.** "sun emits all colors. what is the cat?" (half echo, half Akshaj) came out as "62% its own words", because "what", "is" and "the" are in its answers too. Now it counts the words it *isn't* saying.
+3. **Two mistakes in my own test** (not in Pi AI): its clean-up step killed the test itself, because the search pattern matched its own command; and the test downloaded the accurate model a second time and nearly filled the test computer's disk.
+
+**Tested** (pretend Bluetooth echo, 0.35 s late):
+
+| | Old | New |
+| --- | --- | --- |
+| Strong echo (as loud as you), nobody talking over it | interrupted itself, answered its own words | heard its own words, kept talking ✅ |
+| Normal echo (half as loud as you), nobody talking over it | (not run) | no interruption ✅ |
+| Normal echo, "What is the capital of France?" said over the answer | (not run) | stopped, heard the whole question, answered "Paris" ✅ |
+| The noisy room from #139 (no echo) | 4 of 4 | 4 of 4 ✅ |
+
+**Honest notes:**
+- **If the echo is as loud as you**, talking over it may not work (the sound only gets about 1.4× louder when you both talk). Being closer to the mic than the speaker is helps.
+- **Akshaj's log was from before #139 went up** (10:17–10:21, and #139 went up at 10:36), so its many "ignored" lines came from the old version. The next run will show what they were.

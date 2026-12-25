@@ -186,6 +186,7 @@ class Speaker:
         self.th = MIN_TH
         self.heard_over = []
         self.sure = 0.0
+        self.echo, self.echo_boost, self.answer_t0 = [], 1.0, time.time()
         self.last_sound = time.time()
         # ✋ talking over it only works with echo cancelling: without it, it hears its own voice and stops itself
         if os.environ.get("PLAY_CMD"):
@@ -260,8 +261,25 @@ class Speaker:
         self.sure = min((s.avg_logprob for s in segs), default=-9.0)
         return " ".join(s.text.strip() for s in segs).strip()
 
-    def play(self, wav, interrupt=False):
-        """Plays a WAV; returns True if you talked over it (and it stopped)."""
+    def is_echo(self, chunks, spoken):
+        """Is what the mic heard while it spoke just its own voice? It writes down the last 1.5 s and compares the words with
+        what it's saying. (A Bluetooth speaker plays a fraction of a second late, and the echo cancelling can't fully remove
+        it: on Akshaj's Pi it interrupted itself and then answered its own words, "I'm pretty well.")"""
+        heard = self.write_down(b"".join(chunks), wake_hint=False).lower()
+        words = re.findall(r"[a-z']+", heard)
+        if not words:
+            return True                                            # (no words at all: not a person talking)
+        said = set(re.findall(r"[a-z']+", spoken.lower()))
+        # (words it ISN'T saying: short words like "what", "is", "the" are in its answers too, so counting the words that
+        #  matched said "62% its own words" for "sun emits all colors. what is the cat?", half echo, half you)
+        new = [w for w in words if w not in said and w not in ("um", "uh", "oh", "ah", "hmm")]
+        if DEBUG:
+            log("   (heard %r while speaking: %d new words)" % (heard[:60], len(new)))
+        return not (len(new) >= 2 and len(new) >= len(words) / 4)
+
+    def play(self, wav, interrupt=False, spoken=""):
+        """Plays a WAV; returns True if you talked over it (and it stopped). spoken: the words it's saying (to tell its own
+        echo from you)."""
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(wav)
             path = f.name
@@ -269,20 +287,30 @@ class Speaker:
         try:
             self.mic.flush()
             player = subprocess.Popen(play_cmd(path), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            t0, echo, recent = time.time(), [], []
-            self.heard_over = collections.deque(maxlen=30)          # (the last 1.5 s: the start of what you said over it)
+            t0, recent = time.time(), []
+            self.heard_over = collections.deque(maxlen=40)          # (the last 2 s: the start of what you said over it)
             while player.poll() is None:
                 c = self.mic.read()                                # (keeps reading the mic while it speaks)
                 self.heard_over.append(c)
                 lv = level(c)
                 if not (interrupt and self.can_interrupt):
                     continue
-                if time.time() - t0 < 0.6:                         # how loud its own voice is in the mic (what's left of the echo)
-                    echo.append(lv)
+                self.echo.append(lv)                               # how loud its own voice is in the mic, over the whole answer
+                # (not just the first 0.6 s, as before: a Bluetooth speaker is still silent then, so the echo measured as nothing)
+                if time.time() - self.answer_t0 < 1.5 or len(self.echo) < 30:
                     continue
-                need = max(self.th * 3, sorted(echo)[len(echo) // 4] * 3 if echo else 0)   # (the quieter part: you talking then doesn't count)
+                e = sorted(self.echo)
+                # (1.5x its own echo: lower than before, because the words are checked too, so its own voice can't stop it)
+                need = max(self.th * 3, e[len(e) // 2] * 1.5 * self.echo_boost)
                 recent = (recent + [lv > need])[-16:]
-                if len(recent) == 16 and sum(recent) >= 11:        # clearly louder than its own voice for most of 0.8 s: you
+                if len(recent) == 16 and sum(recent) >= 11:        # clearly louder than its own voice for most of 0.8 s
+                    for _ in range(14):                            # (0.7 s more, so more of what you're saying is in it)
+                        self.heard_over.append(self.mic.read())
+                    if self.is_echo(list(self.heard_over), spoken):
+                        log("   (it heard itself, not you: kept talking)")
+                        self.echo_boost *= 1.5                     # (its echo is louder than it thought: you need to be louder)
+                        recent = []
+                        continue
                     player.terminate()
                     cut = True
                     log("✋ interrupted")
@@ -290,6 +318,9 @@ class Speaker:
         finally:
             self.last_sound = time.time()
             os.unlink(path)
+        if not cut:
+            time.sleep(0.5)                                        # (a Bluetooth speaker is still playing the last word)
+            self.mic.flush()
         return cut
 
     def play_now(self, wav):
@@ -345,6 +376,7 @@ class Speaker:
     def answer(self, question):
         """Speaks the answer a sentence at a time. Returns True if you talked over it."""
         sentences, stop, t0 = queue.Queue(), threading.Event(), time.time()
+        self.echo, self.echo_boost, self.answer_t0 = [], 1.0, None
 
         def fetch():
             try:
@@ -370,7 +402,9 @@ class Speaker:
                 log("🗣️  first words %.1f s after the question" % (time.time() - t0))
                 first = False
             said.append(text)
-            if self.play(wav, interrupt=True):
+            if self.answer_t0 is None:
+                self.answer_t0 = time.time()
+            if self.play(wav, interrupt=True, spoken=" ".join(said)):
                 stop.set()
                 return True
         log("💬", " ".join(said)[:150])
