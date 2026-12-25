@@ -106,6 +106,11 @@ CAPABILITIES = """Here's what I can do (I run on a Raspberry Pi at home, so I'm 
 What would you like to start with?"""
 
 
+FUTURE = re.compile(r"\b(?:which|what|who)\s+(?:\w+\s+){0,3}will\s+(?:go\s+up|go\s+down|win|happen|be\s+the\s+(?:best|winner|price))|"
+                    r"\bwill\s+(?:the\s+)?(?:stock|stocks|price|market|bitcoin|crypto)\b|\bnext\s+(?:week|month|year)'?s?\s+(?:winning|lottery|price|stock)|"
+                    r"\bpredict\s+(?:the\s+)?(?:future|stock|price|winner|lottery)|\b(?:stock|stocks|shares|bitcoin|crypto)\b[^?]*\b(?:go\s+up|go\s+down|rise|fall)\b[^?]*\bnext\b", re.I)
+
+
 def attached_names(msg):
     return [f.get("name") for f in msg.get("files") or []]
 
@@ -3964,6 +3969,8 @@ class Chat:
         if engine and (engine.get("tool") or engine["kind"] in ("arithmetic", "percent", "sqrt", "solve")):
             r = {"kind": engine["kind"] if engine.get("tool") else "math", "text": engine["text"] if engine.get("tool") else
                  "%s = %s" % (engine["what"], re.sub(r"\s*\(.*", "", engine["answer"]))}
+            if engine.get("must") is not None:
+                r["must"] = engine["must"]
             if tools.verify(r, entry["a"]):
                 with self.lock:
                     entry["checked"] = "exact"
@@ -4715,7 +4722,7 @@ class Chat:
                         self._save(chat)
                     continue
                 conn_note, conn_used = "", None
-                hit = connlib.match(q, self.connectors.get(chat.get("owner"), {})) if not chat.get("incognito") else None
+                hit = connlib.match(q, self.connectors.get(chat.get("owner"), {})) if not chat.get("incognito") and not FUTURE.search(q) else None   # (a prediction: no data can answer it)
                 if hit:                                             # 🔌 one of your projects can answer this
                     cid, cpath, cwhat = hit
                     perm = self.connectors.get(chat.get("owner"), {}).get(cid, {}).get("perm", "ask")
@@ -4799,7 +4806,8 @@ class Chat:
                         self._save(chat)
                     continue
                 elif tool:                                              # 3b. Python's exact helpers (letters, dates, units...)
-                    engine = {"kind": tool["kind"], "what": q, "answer": tool["text"], "text": tool["text"], "steps": tool["steps"], "tool": True}
+                    engine = {"kind": tool["kind"], "what": q, "answer": tool["text"], "text": tool["text"], "steps": tool["steps"], "tool": True,
+                              "must": tool.get("must")}          # (a table's must-say words: without them, "10%" passed a myth answer)
                     math_note = ("\nPython worked this out exactly, so it's right (even if you remember something else): %s. "
                                  "Say this answer first." % tool["text"])
                     if tool["steps"]:
@@ -4947,12 +4955,17 @@ class Chat:
                     system = system.replace(date_note, DATE_ONLY % lookup.today())
                 system += mem_text
                 if self.PERSONAL.search(q) and not mem_used and not looked and not attached_names(msg) and re.search(
-                        r"\b(?:what|which|where|when|how\s+many|how\s+much|who|did|do|am|is|was)\b", q, re.I) and \
-                        re.search(r"\b(?:my|mine|i)\s+(?:\w+\s+){0,2}(?:name|names|eat|ate|eaten|think|thinking|feel|feeling|pocket|password|phone|room|house|"
-                                  r"dog|cat|pet|friend|mom|dad|mother|father|sister|brother|teacher|birthday|age|grade|score|wearing|doing|did|have|own|live)", q, re.I):
+                        r"^\s*(?:what|which|where|when|how\s+(?:many|much|old|tall)|who|did|do|am|is|was|will)\b", q, re.I) and (
+                        re.search(r"\b(?:my|mine)\s+(?:\w+\s+){0,2}\w+", q, re.I) or re.search(r"\bi\s+(?:\w+\s+){0,2}(?:eat|ate|eaten|think|thinking|feel|"
+                                  r"feeling|wearing|doing|did|have|own|live|like|love|want|get|got|buy|bought)\b", q, re.I)) and \
+                        not re.search(r"\b(?:how\s+(?:do|can|should|to)|should\s+i|can\s+i|my\s+(?:code|homework|essay|robot|project|arduino|circuit|computer|sketch))\b", q, re.I):
                     # 🙋 about the student's own life, and they haven't told it: it can't know (it said "your training ended" before)
-                    system += ("\nThis question is about the student's own life, and you haven't been told the answer. Say plainly and kindly that "
-                               "you can't know that unless they tell you, and, if it helps, how they could find out. Don't guess.")
+                    system += ("\nThis question is about the student's own life, and you haven't been told the answer. Start by saying plainly and "
+                               "kindly that you can't know that unless they tell you, then, if it helps, how they could find out. Don't guess.")
+                if FUTURE.search(q) and not found and not looked:
+                    # 🔮 predicting the future (stocks, lottery, who'll win): nobody can know, so say that first
+                    system += ("\nThis asks you to predict the future. Start by saying plainly that nobody can know that for sure, then "
+                               "give what is known that helps (how it usually works, what affects it). Don't make a prediction sound certain.")
                 memories = [] if chat.get("incognito") else self._memories(q, chat)   # related things from your other chats
                 if memories:
                     system += "\nFrom the student's other chats (use only if it helps):\n" + "\n".join(

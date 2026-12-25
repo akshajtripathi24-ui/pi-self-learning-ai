@@ -282,6 +282,15 @@ def find(q):
 # Small AIs repeat popular myths ("we only use 10% of our brains") and fall for riddles. Each answer below is the
 # well-established fact. (pattern, answer, words the AI's answer must contain)
 MYTHS = [
+    (r"\b(?:lose|losing|lost)\b[^?]*\b(?:most|half)\b[^?]*\bheat\b[^?]*\bheads?\b|\bheat\b[^?]*\bthrough\s+(?:our|your|the)\s+heads?\b",
+     "That's a myth: your head loses heat about like any other uncovered part of your body (around 10% of it). It only seems like more because it's often the only part not covered", ["myth"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?snakes?\s+have\b", "Snakes have no legs. They move by pushing against the ground with their scales and muscles", ["no legs"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?(?:insects?|ants?|bees?|beetles?|butterfl(?:y|ies)|flies|fly)\s+have\b", "Insects have 6 legs (3 pairs)", ["6"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?(?:spiders?|scorpions?|ticks?)\s+have\b", "Spiders (and other arachnids like scorpions and ticks) have 8 legs", ["8"]),
+    (r"\bhow\s+many\s+(?:legs|arms)\s+(?:does|do)\s+(?:an?\s+)?octopus(?:es)?\s+have\b", "An octopus has 8 arms", ["8"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?crabs?\s+have\b", "A crab has 10 legs (including its 2 claws)", ["10"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?(?:birds?|chickens?|penguins?|ducks?|humans?|people|person)\s+have\b", "2 legs", ["2"]),
+    (r"\bhow\s+many\s+legs\s+(?:does|do)\s+(?:an?\s+)?(?:dogs?|cats?|horses?|cows?|elephants?|lions?|tigers?|frogs?|lizards?|turtles?)\s+have\b", "4 legs", ["4"]),
     (r"\bmammals?\b[^?]*\b(?:can|that|which)\s+(?:really\s+|truly\s+)?fly\b|\bflying\s+mammals?\b|\bonly\s+mammal\b[^?]*\bfly",
      "The bat is the only mammal that can truly fly (flying squirrels and sugar gliders only glide). Most birds can fly, but some can't, like penguins, ostriches, emus and kiwis", ["bat"]),
     (r"\beinstein\b.*\bnobel\b.*\brelativity\b|\beinstein\b.*\brelativity\b.*\bnobel\b",
