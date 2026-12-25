@@ -90,6 +90,22 @@ TIMELY_WORDS = re.compile(r"\b(?:latest|newest|new|current(?:ly)?|recent(?:ly)?|
                           r"20[2-9]\d)\b", re.I)
 
 
+CAPABILITIES = """Here's what I can do (I run on a Raspberry Pi at home, so I'm slower than big online AIs, but I check my work):
+
+**🔎 Answer questions:** I look things up on Wikipedia (or a downloaded copy, with no internet) and link my sources. Math, dates, units and facts like capitals are worked out exactly by Python. If I can't know something, I'll say so.
+**🧮 Math and homework:** step-by-step math, flashcards and quizzes, and checking your work. *Try: "solve 3x + 7 = 25, show the steps"*
+**💻 Code:** write, explain and fix code; I run Python to check it and compile Arduino sketches. *Try: "write an Arduino sketch that blinks pin 13"*
+**🤖 Robotics:** wiring help, pinouts, circuit boards (with KiCad files you can order), 3D models (STL, STEP and G-code). *Try: "a PCB with 3 LEDs and a button"*
+**📄 Files:** read your PDFs, Word, Excel and pictures, and make documents, spreadsheets, slides and charts. *Try attaching a file and asking about it*
+**🎨 Pictures:** draw pictures on the Pi, and describe pictures you send me. *Try: "draw a robot on Mars"*
+**🗣️ Voice:** talk with me hands-free (🗣️), practise a language, or say "Hey Pi".
+**✍️ Writing:** stories, poems, emails, essays, and rewriting your text to be clearer or more formal.
+**🧠 Remembering:** your preferences, your goals and the robots you're building (only if you turn it on, in Memory).
+**🛠️ More:** projects, timers and reminders, an agent that works through bigger jobs step by step (/agent), and tools on your home network (@name).
+
+What would you like to start with?"""
+
+
 def attached_names(msg):
     return [f.get("name") for f in msg.get("files") or []]
 
@@ -1769,6 +1785,8 @@ class Chat:
         with self.lock:
             entry["stepcheck"] = "ok" if re.match(r"^\W*ok\b", out, re.I) else out[:260]
 
+    CAN_DO = re.compile(r"^\s*(?:what\s+(?:can|could)\s+you\s+(?:do|help\s+(?:me\s+)?with)|what\s+are\s+(?:you\s+able\s+to\s+do|your\s+(?:features|abilities|skills))|"
+                        r"what\s+do\s+you\s+do|help|show\s+me\s+what\s+you\s+can\s+do|how\s+can\s+you\s+help(?:\s+me)?)\s*[?.!]*\s*$", re.I)
     VAGUE = re.compile(r"^\s*(?:how\s+(?:long|big|old|much|many|far|tall|heavy|fast)|is|are|was|were|does|do|did|can|will|what'?s|what\s+is|where\s+is|"
                        r"when\s+is|who\s+is|why\s+is)\s+(?:(?:is|are|was|were|will|does|do|did)\s+)?(?:it|that|this|they|he|she|them|those|these|the\s+(?:score|answer|time\s+left|result|price))"
                        r"(?:\s+(?:safe|good|ok(?:ay)?|right|true|real|done|open|ready|worth\s+it|cost|take|weigh|last|mean))?\s*[?.!]*\s*$", re.I)
@@ -4015,6 +4033,9 @@ class Chat:
             if self._home_job(chat, msg):                      # 🏠📷 the smart home and the Pi's camera (features 176, 177, 271)
                 return
             if self._clarify_job(chat, msg):                   # ❓ "how long is it?" with nothing before it: ask what "it" is
+                return
+            if self.CAN_DO.match(msg["you"]):                  # 🧭 "what can you do?": what it really can (it used to say "plan your day")
+                self._mcp_say(chat, msg, msg["you"], CAPABILITIES)
                 return
             if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
                 kind, original = msg["rewrite"]
