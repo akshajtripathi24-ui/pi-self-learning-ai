@@ -29,13 +29,16 @@ The big idea: **an AI can only teach itself if something checks its work.** Part
 - Built from scratch in plain Python and numpy (no PyTorch), so you can read every step. It saves its progress, rests if the Pi gets too hot, and starts by itself when the Pi boots.
 
 
-## 📈 Accuracy (998-question test)
-| | Before 2.0 | 2.0 |
-|---|---|---|
-| All 998 questions | 952 (95.4%) | **978 (98.0%)** |
-| The 137 the AI model answers by itself | 136 | 133 |
+## 📈 Accuracy
+**998-question test (exact answers):**
+| | Before 2.0 | 2.0 (#97) | Now (#133, first 575 questions) |
+|---|---|---|---|
+| Score | 952/998 (95.4%) | 978/998 (98.0%) | **573/575 (99.7%)** |
 
-Most questions are answered exactly by Python (a math engine, tools and checked tables), and that's where the gain came from. The model itself didn't get smarter. Details: [build log #97](docs/06-build-log.md).
+**"Any question" test (questions of every kind, build log #133):** on 50 new questions it had never seen, it answered **50/50**,
+and was right on **46 (92%)**. It's never blank or broken, and it says so when it can't know. Most of the accuracy comes from
+Python, checked tables and lookups checking the small AI's answers, not from the model itself. How close it is to Claude, and
+what a Pi can't match: [guide 19](docs/19-like-claude.md).
 
 ## 👉 New here? [Start with the checklist](docs/00-start-here.md)
 

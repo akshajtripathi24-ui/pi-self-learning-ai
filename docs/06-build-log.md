@@ -2124,3 +2124,53 @@ This round was mostly the hard, checkable kind: circuit boards KiCad checks, and
   - the door was "unlocked", the alarm "off" and it was 21.9 °C inside
   - a wrong password, an internet address and a child account were all refused
 - **Phone, tablet and computer:** no console errors and no sideways scrolling on the pages I changed.
+
+### 133. The "like Claude, always answers" pass: real test scores, and 16 problems found and fixed
+
+Akshaj asked for Pi AI to be as much like Claude as possible and to answer almost any question. The full story, the scores
+and what a Pi can't match are in [19-like-claude.md](19-like-claude.md).
+
+**New:**
+- **Two new tests:**
+  - `bench/any_questions.py`: 99 questions of every kind. Facts, explanations, how-tos, writing, advice, opinions, unknowables, trick questions, vague questions, typos, other languages, safety, multi-part and long questions.
+  - `bench/any_questions_new.py`: 50 more, written after the fixes and run once, so the score is honest.
+- **🛟 Always answers:** if the AI model fails mid-answer, it still answers from a checked table or a lookup, quoted and marked 🛟.
+- **❓ Asks when you're vague:** "How long is it?" with nothing before it gets "What do you mean by it?".
+- **🙋 Honest about what it can't know:** your own life, and predictions (stocks, lotteries, future games).
+- **⚠️ Out-of-date warning:** if it couldn't look up the latest, the answer says so first.
+- **🏆 A records table** (tallest, longest, largest, fastest… 40 of them) and more myths (Einstein's Nobel Prize, the Great Wall from the Moon, heat lost through your head, bats, animal legs).
+- **🧭 "What can you do?"** lists what it really can, with things to try.
+- **📦 One-command setup now installs everything new:** the Arduino compiler, the Slic3r slicer, the offline Wikipedia reader and a Simple English Wikipedia file, CadQuery for STEP files, pytest, and Whisper's multilingual model. Older installs get their AI-server service updated for auto-tune. The README and the project page show the single install command.
+
+**Problems found while testing (all fixed):**
+1. **"The tallest animal is the blue whale"** (the giraffe) and **"the longest river in Africa is the Congo"** (the Nile). Record holders now come from a checked table.
+2. **"When did Einstein win the Nobel Prize for relativity?"** got "1921… shortly after his death in 1955". He won it for the photoelectric effect, and died in 1955.
+3. **"How long is it?" got "1,200 days", and "Is it safe?" got travel advice.** It now asks what "it" means.
+4. **"What did I eat for breakfast today?" got "my training ended before today",** a nonsense reason. Questions about your own life now get "I can't know that unless you tell me".
+5. **"Who will win the World Cup in 2042?"** got "I couldn't look that up". Now: "That hasn't happened yet, so nobody can know".
+6. **My fix for #5 crashed:** I used `datetime` in a file that never imports it, so the answer came back blank.
+7. **"The newest iPhone is the iPhone 26" and "the president is Joe Biden"**, said with confidence, and with a sentence about the Raspberry Pi mixed in from an unrelated page the lookup found. Pages that don't share a word with the question are now ignored, and unchecked "latest" answers say they may be out of date.
+8. **My first relevance check let that page through anyway,** because "the United Kingdom" in its text shares a word with "the United States". The page title now has to match, or at least 2 words of its text.
+9. **"Name a mammal that can fly…" got "the flying squirrel"** (it glides; bats are the only mammals that truly fly). Then, with the fact added, "no bird can fly". The fact now covers both halves.
+10. **A checked-table answer passed the check while saying the opposite of the table.** The required words ("myth", "no legs"…) were dropped when the answer was checked, so a matching number ("10%") was enough. This affected every myth and record answer.
+11. **On the new questions: "snakes have four legs"**, the head-heat myth, "what is my favorite color?" (it dodged), and "which stock will go up?" (it offered to read the stock tracker instead of saying nobody can predict that).
+12. **"How many letters are in astronaut?" and "Spell astronaut backwards"** asked to read the ISS tracker, because "astronaut" alone triggered it. These were the only 2 misses in the 998-question run. Python's exact answers now come before connectors.
+13. **"What can you do?"** got a made-up list ("plan your day").
+14. **The setup would have broken voice:** I marked "multilingual model downloaded" by making an empty `whisper-base` folder, which Whisper would have tried to load as a model. It's a marker file now (caught before it was pushed).
+15. **The final bug check found buttons too small to tap** (the picture gallery's buttons and the 📑 bookmark link, 19–23 px tall). They're 30 px now.
+16. **My test was too strict once:** "What is DNA?" was answered correctly ("a molecule… the instructions to build an organism") but the check only accepted "gene". The check now accepts those words. That was the test's fault, not Pi AI's, so I'm saying so.
+
+**The scores:**
+| Test | Result |
+| --- | --- |
+| 99 "any question" questions, before | answered 99/99 · right 54/58 · honest 7/8 · open 33/33 → **94.9%** |
+| The same 99, after the fixes | 99/99 by its checks (but these are the questions I fixed against) |
+| **50 NEW questions, run once (the honest number)** | **answered 50/50 · right 32/34 (94%) · honest 2/4 · open 12/12 → 46/50 (92%)** |
+| 998-question test (exact answers), the first 575 | **573/575 (99.7%)**: arithmetic 215/215, algebra 40/40, calculus 20/20, word problems 80/80, letters 88/90, comparing numbers 59/59, dates 71/71. The 2 misses were the astronaut bug (#12, fixed). Before 2.0, the same topics scored arithmetic 211/215, word problems 77/80, letters 80/90 and dates 76/85 (of all 85). |
+
+**Honest notes:**
+- **The 998-question run stopped at 575**, when the cloud computer running it was replaced overnight. It was run on the code from before this pass (only the astronaut bug was then fixed). The other 423 questions (dates, units, numbers, facts and trick questions) weren't run this time.
+- **No AI gets 99.999%.** On questions it had never seen, Pi AI always gave a real answer and was right about 92–94% of the time. The checks (Python, tables, lookups) catch most of the small model's mistakes; the model itself isn't smarter.
+- **The test computer's stand-in Wikipedia only has a few saved articles,** so "latest" questions often couldn't be looked up in testing. On a Pi with internet, they're looked up for real.
+- **Not tested here:** the offline Wikipedia download step in `setup-all.sh`. This test computer isn't allowed to reach download.kiwix.org. If it fails on a Pi, the setup says so and points to library.kiwix.org.
+- **The final bug check:** all 9 pages at 5 sizes (iPhone 13, a 360 px phone, iPad, a laptop and a wide screen), plus the account menu. No errors, no sideways scrolling, nothing wider than the screen, and every image loaded. The features were smoke-tested in the real chat: math, currency, "what can you do?", a 3D model, a PCB, a drawing, chit-chat, writing and a follow-up question.
