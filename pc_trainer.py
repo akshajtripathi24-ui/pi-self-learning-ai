@@ -124,7 +124,7 @@ def train(data_path, out_dir, minutes=180, epochs=2, status=None):
     return to_gguf(hf_dir, out_dir, step, len(pairs), t0, say)
 
 
-def to_gguf(hf_dir, out_dir, step=0, n=0, t0=None, say=print):
+def to_gguf(hf_dir, out_dir, step=0, n=0, t0=None, say=lambda **k: print(json.dumps(k))):
     gguf = os.path.join(out_dir, "helper-brain.gguf")
     t0 = t0 or time.time()
     script = converter()
