@@ -35,14 +35,30 @@ if [ -n "$MAC" ]; then
   bluetoothctl pair "$MAC" && bluetoothctl trust "$MAC" && bluetoothctl connect "$MAC" && echo "✅ paired and connected: $MAC (it reconnects by itself)"
 fi
 
+echo "════════ Which microphone ════════"
+# A webcam has a microphone too (usually on top of the screen, farther away). Use a USB microphone that isn't a webcam's, unless
+# you choose one:  PI_AI_MIC=<name from: pactl list short sources> bash setup-all.sh
+MIC_SRC="$PI_AI_MIC"
+if [ -z "$MIC_SRC" ]; then
+  MIC_SRC=$(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i "usb" | grep -v "monitor" | grep -viE "webcam|cam|c9[0-9][0-9]|brio" | head -1)
+  [ -z "$MIC_SRC" ] && MIC_SRC=$(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i "usb" | grep -v "monitor" | head -1)
+fi
+if [ -n "$MIC_SRC" ]; then
+  echo "✅ using: $MIC_SRC"
+  OTHERS=$(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -v "monitor\|pi-ai\|$MIC_SRC" | grep -i "usb")
+  [ -n "$OTHERS" ] && echo "   (not using: $OTHERS)"
+else
+  echo "⚠️  No USB microphone found."
+fi
+
 echo "════════ Echo cancelling (so it doesn't hear itself) ════════"
-cat > "$HOME/.config/pipewire/pipewire.conf.d/60-pi-ai-echo-cancel.conf" << 'ECHO'
+cat > "$HOME/.config/pipewire/pipewire.conf.d/60-pi-ai-echo-cancel.conf" << ECHO
 # Pi AI smart speaker: cancels the speaker's own sound from the microphone (PipeWire's built-in echo canceller)
 context.modules = [
   { name = libpipewire-module-echo-cancel
     args = {
       library.name = aec/libspa-aec-webrtc
-      capture.props  = { node.name = "pi-ai-capture" }
+      capture.props  = { node.name = "pi-ai-capture" ${MIC_SRC:+target.object = \"$MIC_SRC\"} }
       source.props   = { node.name = "pi-ai-mic", node.description = "Pi AI microphone (echo cancelled)" }
       sink.props     = { node.name = "pi-ai-speaker", node.description = "Pi AI speaker (echo cancelled)" }
       playback.props = { node.name = "pi-ai-playback" }
@@ -70,6 +86,7 @@ done
 if pactl list short sources 2>/dev/null | grep -q pi-ai-mic; then
   pactl set-default-source pi-ai-mic; pactl set-default-sink pi-ai-speaker; echo "✅ echo cancelling on"
 else
+  [ -n "$MIC_SRC" ] && pactl set-default-source "$MIC_SRC"
   echo "ℹ️  Echo cancelling isn't available on this system: keep the speaker a metre or more from the microphone."
 fi
 
@@ -86,11 +103,30 @@ if [ -s "$CONF" ] && grep -q '"key": "piai-' "$CONF"; then echo "✅ already set
 fi
 
 echo "════════ The more accurate speech model (about 460 MB, once) ════════"
-# (it writes down your question after "Hey Pi": far fewer words misheard than the small model voice chat uses)
-if python3 -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2>/dev/null; then
-  echo "✅ small.en ready"
+# (it writes down your question after "Hey Pi": far fewer words misheard than the quick model). Downloaded and then loaded as two
+# steps, and any error is shown: the first version hid the error and guessed "no internet?", which was wrong on Akshaj's Pi.
+FREE_MB=$(df -BM --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+HAVE=$(python3 -c "from faster_whisper import download_model; download_model('small.en', cache_dir='$HOME/voice', local_files_only=True); print(1)" 2>/dev/null)
+if [ -z "$HAVE" ] && [ "${FREE_MB:-0}" -lt 700 ]; then
+  echo "⚠️  Only ${FREE_MB} MB free on the SD card: it needs about 700 MB. It uses the quicker model until there's room."
 else
-  echo "⚠️  Couldn't download it (no internet?): it uses the quicker, less accurate model until you run this again."
+  GOT="$HAVE"
+  for TRY in 1 2 3; do
+    [ -n "$GOT" ] && break                                     # (already downloaded)
+    if python3 -c "from faster_whisper import download_model; print('  downloaded:', download_model('small.en', cache_dir='$HOME/voice'))" 2> /tmp/pi-ai-small.err; then
+      GOT=1; break
+    fi
+    echo "  (try $TRY didn't work: $(tail -1 /tmp/pi-ai-small.err | cut -c1-150))"; sleep 10
+  done
+  if [ -z "$GOT" ]; then
+    echo "⚠️  Couldn't download it. The error was:"; tail -4 /tmp/pi-ai-small.err | sed 's/^/     /'
+    echo "   It uses the quicker model until you run this again."
+  elif python3 -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', download_root='$HOME/voice')" 2> /tmp/pi-ai-small.err; then
+    echo "✅ small.en ready"
+  else
+    echo "⚠️  Downloaded, but it couldn't load. The error was:"; tail -4 /tmp/pi-ai-small.err | sed 's/^/     /'
+    echo "   Memory free right now: $(free -m | awk '/Mem:/ {print $7}') MB (it needs about 500 MB)."
+  fi
 fi
 
 echo "════════ Starting it (and on every boot) ════════"

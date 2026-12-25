@@ -2425,3 +2425,26 @@ So mishearing wasn't it. **The 1.2 s recordings were the clue:** it always keeps
 - **My fan room is a guess at what's in Akshaj's room;** the real cause there might be something else. The new log lines show what it nearly heard, so the next log photo will tell.
 - **Near-misses take a bit longer:** they get checked by the careful model too, about 2× the work on those (likely a few seconds on the Pi).
 - **"Hey Peter" can still wake it.**
+
+### 140. "Couldn't download it (no internet?)", with working internet, and the webcam's microphone
+
+Akshaj ran the setup for #139. The more accurate speech model step said "⚠️ Couldn't download it (no internet?)", but his internet worked: everything else downloaded.
+
+**Problems found:**
+1. **The setup hid the real error and guessed** "no internet?". That was my mistake. It now:
+   - downloads first, then loads, as two separate steps, so it can tell a download problem from a loading problem;
+   - tries the download 3 times;
+   - shows the real error if it still fails;
+   - if loading fails, shows how much memory is free.
+2. **It would also have complained about disk space when the model was already downloaded.** My own test caught that before it went up: it now checks for a downloaded copy first, and only needs about 700 MB free when it has to download.
+3. **Two USB microphones.** Akshaj's photo showed the setup turning up two microphones: his K66 USB mic **and the microphone built into his Logitech C920 webcam**, on top of the monitor. Nothing made sure the speaker listened through the K66. If it picked the webcam's, it was listening from farther away, which might explain some of the mishearing.
+   - **Fixed:** the setup now picks a USB microphone that isn't a webcam's (names with "webcam", "cam", "C9xx" or "Brio" are skipped unless nothing else is there). It says which one it's using and which it isn't.
+   - **The echo canceller now records from that exact microphone.**
+   - **A different microphone can be chosen** with `PI_AI_MIC=<name> bash setup-all.sh`.
+
+**Tested** with a pretend `pactl` listing Akshaj's real devices:
+- It picked `alsa_input.usb-K66_K66_20190805V001-00.analog-stereo` and skipped the C920's.
+- The echo-cancel settings come out right with a microphone, and without one (no empty name).
+- The download step: with the model already there, "✅ small.en ready"; with a pretend download failure, 3 tries and the real error.
+
+**Not known yet:** why the download failed on his Pi. The next run will show the real error.
