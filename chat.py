@@ -79,6 +79,19 @@ DATE_NOTE_LOOKED = """
 Today is %s. Your training ended before today, but the facts below are new, so answer from them. Don't call
 something "unreleased" or "upcoming" if they say it's out."""
 
+# ✂️ questions where what's true can change over time (prices, leaders, versions, records, "latest"...): these get the
+# full note about its training ending. Everything else gets one short line with the date.
+TIMELY_WORDS = re.compile(r"\b(?:latest|newest|new|current(?:ly)?|recent(?:ly)?|now|nowadays|today|tonight|tomorrow|yesterday|this\s+(?:year|month|week|season)|"
+                          r"last\s+(?:year|month|week|season)|next|upcoming|still|anymore|yet|so\s+far|price|cost|how\s+much|worth|stock|"
+                          r"president|prime\s+minister|ceo|king|queen|leader|champion|winner|won|record|rank(?:ed|ing)?|version|release[ds]?|"
+                          r"update[ds]?|iphone|android|windows|model|season|score|election|population|age|old|alive|died|dead|weather|news|"
+                          r"20[2-9]\d)\b", re.I)
+
+
+def timely(q):
+    return bool(TIMELY_WORDS.search(q or ""))
+
+
 # questions where one confident answer would be a guess: why someone feels or does something, and opinions
 WHY_PERSON = re.compile(r"\bwhy (?:do|does|did|is|are|was|were|would|wouldn'?t|won'?t|can'?t|doesn'?t|don'?t|didn'?t|isn'?t|aren'?t|wasn'?t)\b"
                         r"[^?]*?\b(?:like|likes|liked|love|loves|loved|hate|hates|hated|dislike|dislikes|enjoy|enjoys|want|wants|prefer|"
@@ -4727,7 +4740,9 @@ class Chat:
                                                     "won't guess from memory. Try again in a minute, or check a sports news site."})
                         self._save(chat)
                     continue
-                date_note = (DATE_ONLY if engine else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
+                date_note = (DATE_ONLY if engine or not timely(q) and not looked else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
+                # (✂️ feature 491: the long "your training ended" note only for questions where time matters; a fact
+                # like "what is photosynthesis" gets just the date: the Pi reads every word before it starts answering)
                 wants_next = suggest and q is questions[-1]          # follow-ups come with the last answer
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
                 # (the parts that stay the same come first, so llama.cpp can reuse what it already read: feature 681)

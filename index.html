@@ -721,6 +721,13 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <p class="muted" style="margin-top:-4px">Pi AI keeps its data (chats, pictures, the math brains…) on the SD card unless you move it. An SSD on USB 3, or NVMe on a Pi 5, is usually 5-20 times faster and lasts longer. Plug one in, then test it and move the data here. The old copy stays where it was until you delete it.</p>
     <div id="storebox" class="muted">…</div>
   </section>
+  <section class="card setcard full hide" id="tunecard">
+    <h2>⚙️ Auto-tune</h2>
+    <p class="muted" style="margin-top:-4px">Pi AI tries different settings for the AI server on a temporary second copy, measures how fast each one reads and writes, and asks 6 questions with known answers. It only keeps settings that get every answer right and are at least 5% faster. It takes a few minutes.</p>
+    <div class="check"><input type="checkbox" id="tunenight"><label for="tunenight" style="margin:0">Do it every night at about 3:30 (when nobody's chatting)</label></div>
+    <div class="bar"><button class="small" id="tunego">▶ Tune now</button><span class="muted" id="tunenow" style="font-size:13px"></span></div>
+    <div id="tunebox" class="muted" style="font-size:13px"></div>
+  </section>
   <section class="card setcard full" id="mcpcard">
     <h2>🧰 MCP servers</h2>
     <p class="muted" style="margin-top:-4px">Pi AI can use tools from MCP servers on your network, like Claude does. In a chat, type <b>@name</b> and your question (or “@name tools”). Tools that only read things run straight away; anything that could change something asks you first.</p>
@@ -3333,6 +3340,18 @@ if (startQ.has('pagehelp')) {                           // (startQ: the address 
     toast('📑 The page is attached. Ask anything about it (Pi AI only reads it).');
   });
 }
+async function loadTune(poll) {
+  let r; try { r = await post('/api/autotune', {action: 'status'}); } catch (e) { $('tunecard').classList.add('hide'); return; }
+  $('tunecard').classList.remove('hide'); $('tunenight').checked = r.nightly; $('tunego').disabled = r.running;
+  $('tunenow').textContent = 'Using now: ' + r.now;
+  const L = r.last;
+  $('tunebox').innerHTML = (r.running ? '<p>⏳ Tuning… ' + r.log.map(esc).join('<br>') + '</p>' : '') + (L && !r.running ? (L.error ? `<p>⚠️ ${esc(L.error)}</p>` :
+    `<p>Last time (${when(L.time)}): ${L.results.map(x => `<br><code>${esc(x.args.join(' '))}</code>: reads ${x.read}, writes ${x.write} tokens/s, ${x.right}/6 right, ~${L.seconds_per_answer[x.args.join(' ')]} s per answer`).join('')}</p>
+     <p>${L.changed ? '✅ ' + esc(L.changed) : '✅ The current settings were already the best (or close enough).'}</p>`) : '');
+  if (r.running) setTimeout(() => { if (tab === 'settings') loadTune(true); }, 4000);
+}
+$('tunego').onclick = async () => { await post('/api/autotune', {action: 'start'}); loadTune(); };
+$('tunenight').onchange = () => post('/api/autotune', {action: 'nightly', on: $('tunenight').checked});
 async function loadStorage() {
   let r; try { r = await post('/api/storage', {action: 'list'}); } catch (e) { $('storecard').classList.add('hide'); return; }
   $('storecard').classList.remove('hide');
@@ -4229,7 +4248,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
 });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); loadStorage(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); loadStorage(); loadTune(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);

@@ -713,6 +713,47 @@ def digest_text(lab):
     return "\n".join(lines + ["(Turn this email off in Pi AI: Self-training → Training settings.)"])
 
 
+AUTOTUNE = {"running": False, "log": [], "last": None}
+
+
+def autotune_job(lab):
+    """⚙️ Feature 499: try llama.cpp settings on a temporary second server and keep the fastest one that's still right."""
+    import autotune
+    if AUTOTUNE["running"]:
+        return
+    AUTOTUNE.update(running=True, log=[])
+    try:
+        exe = os.environ.get("PI_LLAMA_BIN", os.path.expanduser("~/llama.cpp/build/bin/llama-server"))
+        model = os.environ.get("PI_LLAMA_MODEL") or autotune.model_path()
+        if not os.path.exists(exe) or not model:
+            raise RuntimeError("couldn't find llama-server or the model (run setup-llamacpp.sh)")
+        r = autotune.run(exe, model, log=lambda line: AUTOTUNE["log"].append(line))
+        before = autotune.current()
+        if r["best"] and r["best"]["args"] != before:
+            autotune.save(r["best"])
+            r["changed"] = "Saved %s (it was %s). It's used from the AI server's next start: sudo systemctl restart llamaserver" % (
+                " ".join(r["best"]["args"]), " ".join(before))
+        else:
+            r["changed"] = None
+        AUTOTUNE["last"] = r
+        with open(os.path.join(DATA, "autotune.json"), "w") as f:
+            json.dump(r, f)
+    except Exception as e:
+        AUTOTUNE["last"] = {"error": str(e)[:200], "time": time.time()}
+    finally:
+        AUTOTUNE["running"] = False
+
+
+def autotune_loop(lab):
+    """At about 3:30 at night (if it's turned on), once a day, when nobody is chatting."""
+    while True:
+        time.sleep(600)
+        t = time.localtime()
+        last = (AUTOTUNE["last"] or {}).get("time", 0)
+        if lab.cfg.get("autotune_nightly") and t.tm_hour == 3 and time.time() - last > 20 * 3600 and not lab.chat.busy:
+            autotune_job(lab)
+
+
 def digest_loop(lab):
     """Sends the report once each morning, between 7:00 and 8:00 (Pi time), if an address is set."""
     while True:
@@ -1861,6 +1902,20 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/autotune":                        # ⚙️ auto-tune (feature 499): the Pi's owner
+                s_ = self._who()
+                if not s_ or not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner can tune the AI server."})
+                act = str(body.get("action", "status"))
+                if act == "start" and not AUTOTUNE["running"]:
+                    threading.Thread(target=autotune_job, args=(lab,), daemon=True).start()
+                    time.sleep(0.2)
+                elif act == "nightly":
+                    lab.cfg["autotune_nightly"] = bool(body.get("on"))
+                    lab.save_settings()
+                import autotune
+                return self._send(200, {"running": AUTOTUNE["running"], "log": AUTOTUNE["log"][-12:], "last": AUTOTUNE["last"],
+                                        "nightly": bool(lab.cfg.get("autotune_nightly")), "now": " ".join(autotune.current())})
             if path == "/api/storage":                         # 💽 where Pi AI's data is, fast drives, and moving it (the Pi's owner)
                 s_ = self._who()
                 if not s_ or not self._pi_owner(s_):
@@ -2145,6 +2200,12 @@ def main():
     threading.Thread(target=memory_watchdog, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.evals.nightly, daemon=True).start()
     threading.Thread(target=digest_loop, args=(lab,), daemon=True).start()
+    try:
+        with open(os.path.join(DATA, "autotune.json")) as f:
+            AUTOTUNE["last"] = json.load(f)
+    except (OSError, ValueError):
+        pass
+    threading.Thread(target=autotune_loop, args=(lab,), daemon=True).start()
     threading.Thread(target=lab.bot.run, daemon=True).start()
     threading.Thread(target=lab.train.run, daemon=True).start()
     threading.Thread(target=lab.images.run, daemon=True).start()

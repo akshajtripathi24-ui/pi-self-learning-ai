@@ -109,6 +109,9 @@ CTX=2048                                                     # how much text it 
 if [ "$MEM_GB" -ge 7 ]; then CTX=4096; fi                    # more memory: longer chats fit
 
 PORT="${PORT:-8099}"                                         # (PORT=8098 SERVICE=llamafast: a second, fast model)
+# ⚙️ auto-tune (feature 499) needs to know which model this is, and saves its best settings in llama-args (used below)
+mkdir -p "$HOME/.config/pi-ai"
+if [ "$PORT" = "8099" ]; then echo "$MODEL" > "$HOME/.config/pi-ai/llama-model"; fi
 SERVICE_NAME="${SERVICE:-llamaserver}"
 sudo tee /etc/systemd/system/$SERVICE_NAME.service > /dev/null << SERVICE
 [Unit]
@@ -117,7 +120,7 @@ After=network.target
 
 [Service]
 User=$USER
-ExecStart=$HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port $PORT -t 3 -c $CTX $HELPER_ARGS $EXTRA_ARGS
+ExecStart=/bin/bash -c 'exec $HOME/llama.cpp/build/bin/llama-server -m $MODEL --host 127.0.0.1 --port $PORT -c $CTX $HELPER_ARGS $EXTRA_ARGS \$\$(cat $HOME/.config/pi-ai/llama-args 2>/dev/null || echo -t 3)'
 Restart=always
 RestartSec=10
 Nice=5
