@@ -924,6 +924,22 @@ Australia => Canberra</textarea>
       accept=".pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.rtf,.epub,.csv,.tsv,.txt,.md,.py,.ino,.c,.cpp,.h,.js,.html,.css,.json"></div>
     <div class="bar"><button id="projsave">Save</button><button class="ghost" id="projchat">💬 New chat in this project</button><button class="ghost" id="projdel">🗑️ Delete project</button><span class="msg" id="projmsg"></span></div>
     <label>Chats in this project</label><div id="projchats"></div>
+    <div class="bar"><button class="ghost small" id="projshare">👪 Share a copy with my family</button></div>
+  </section>
+  <section class="card full" id="famproj">
+    <h2>👪 Family projects <button class="small ghost" id="fpnew" style="margin-left:auto">＋ New family project</button></h2>
+    <p class="muted" style="margin-top:-4px">Shared with people in your family (Settings → Family). The project's instructions and notes are shared; everyone's chats stay their own. 👑 owner · ✏️ member (can change it) · 👀 viewer (can use it in chats).</p>
+    <div id="fplist"></div>
+    <div id="fpedit" class="hide">
+      <h3 id="fptitle" style="margin:14px 0 4px"></h3>
+      <div class="muted" id="fprole" style="font-size:13px"></div>
+      <label for="fpname">Name</label><input type="text" id="fpname" class="field" maxlength="60">
+      <label for="fpinst">Instructions (every chat in this project follows them)</label><textarea id="fpinst" class="field" rows="3" maxlength="2000"></textarea>
+      <label for="fpnotes">📝 Shared notes (everyone in it can read them; the AI reads them too)</label><textarea id="fpnotes" class="field" rows="4" maxlength="4000" placeholder="Like: our robot uses an Arduino Uno and two TT motors. Parts still to buy: wheels."></textarea>
+      <div class="bar"><button id="fpsave">Save</button><button class="ghost" id="fpchat">💬 New chat in it</button><span class="msg" id="fpmsg"></span></div>
+      <label>👥 Who's in it</label><div id="fppeople"></div>
+      <div class="bar"><button class="ghost small" id="fpleave">🚪 Leave this project</button><button class="ghost small" id="fpdel">🗑️ Delete it (for everyone)</button></div>
+    </div>
   </section>
 </main>
 <main id="page-img" class="hide">
@@ -1547,8 +1563,8 @@ async function loadChat() {
   $('chatshare').textContent = c.chat && c.chat.share ? '🔗✓' : '🔗'; $('chatfolder').title = c.chat && c.chat.folder ? 'In folder: ' + c.chat.folder : 'Put in a folder';
   $('chatstar').textContent = c.chat && c.chat.starred ? '⭐' : '☆';
   $('page-chat').classList.toggle('nochat', !c.chat);
-  const pid = c.chat ? c.chat.project : projectNext, pr = pid && projects.find(x => x.id === pid);
-  $('chatproj').classList.toggle('hide', !pid); $('chatproj').textContent = pr ? '📁 ' + pr.name : '📁 project';
+  const pid = c.chat ? c.chat.project : projectNext, pr = pid && (projects.find(x => x.id === pid) || fpProjects.find(x => 's:' + x.id === pid));
+  $('chatproj').classList.toggle('hide', !pid); $('chatproj').textContent = pr ? (String(pid).startsWith('s:') ? '👪 ' : '📁 ') + pr.name : '📁 project';
   if (pid && !pr && !projectsAsked) { projectsAsked = true; loadProjects(); }   // (names of projects, loaded once)
   $('page-chat').classList.toggle('incog', !!((c.chat && c.chat.incognito) || (!c.chat && incognitoNext)));
   if (c.chat && document.activeElement !== $('chatmode')) $('chatmode').value = c.chat.mode || 'normal';
@@ -2558,7 +2574,45 @@ $('memclear').onclick = async () => { if (!confirm('Forget everything in your me
 
 // ---------------------------------------------------------------- projects
 let projects = [], projFiles = [], projOpen = null, projectNext = null, projectsAsked = false;
+// 👪 family projects (features 677-678)
+let fpProjects = [], fpFamily = [], fpOpen = null;
+const FP_ROLE = {owner: '👑 owner', member: '✏️ member', viewer: '👀 viewer'};
+async function loadFP(r) {
+  if (!r) { try { r = await post('/api/shared', {action: 'list'}); } catch (e) { return; } }
+  fpProjects = r.shared; fpFamily = r.family;
+  $('fpnew').disabled = !fpFamily.length;
+  $('fplist').innerHTML = fpProjects.map(p => `<button class="chatitem ${p.id === fpOpen ? 'on' : ''}" data-fam="${p.id}">👪 ${esc(p.name)}<span class="when">${FP_ROLE[p.role]} · ${p.people.length} ${p.people.length === 1 ? 'person' : 'people'}</span></button>`).join('')
+    || `<p class="muted">${fpFamily.length ? 'No family projects yet.' : 'Link a family account first (Settings → Family), then you can share projects with them.'}</p>`;
+  $('fplist').querySelectorAll('[data-fam]').forEach(b => b.onclick = () => openFP(b.dataset.fam));
+  if (fpOpen) openFP(fpOpen, true);
+}
+function openFP(id, keep) {
+  fpOpen = id; const p = fpProjects.find(x => x.id === id);
+  $('fpedit').classList.toggle('hide', !p); if (!p) return;
+  $('fplist').querySelectorAll('[data-fam]').forEach(b => b.classList.toggle('on', b.dataset.fam === id));
+  const can = p.role !== 'viewer', owner = p.role === 'owner';
+  $('fptitle').textContent = '👪 ' + p.name;
+  $('fprole').textContent = 'You\'re the ' + FP_ROLE[p.role] + (can ? '' : ': you can use it in chats, but not change it.');
+  if (!keep) { $('fpname').value = p.name; $('fpinst').value = p.instructions; $('fpnotes').value = p.notes; }
+  ['fpname', 'fpinst', 'fpnotes'].forEach(k => $(k).readOnly = !can); $('fpsave').classList.toggle('hide', !can);
+  $('fpleave').classList.toggle('hide', owner); $('fpdel').classList.toggle('hide', !owner);
+  const inIt = Object.fromEntries(p.people.map(x => [x.id, x]));
+  let rows = p.people.filter(x => x.role === 'owner' || !owner).map(x => `<div class="qa" style="display:flex;gap:8px;align-items:center"><span style="flex:1">${esc(x.name)}</span><span class="muted">${FP_ROLE[x.role]}</span></div>`);
+  if (owner) rows = rows.concat(fpFamily.map(f => `<div class="qa" style="display:flex;gap:8px;align-items:center"><label for="fr-${f.id}" style="flex:1;margin:0">${esc(f.name)} <span class="muted" style="font-size:12px">(${f.who})</span></label>
+      <select id="fr-${f.id}" data-famrole="${f.id}"><option value="">Not in it</option><option value="viewer" ${(inIt[f.id] || {}).role === 'viewer' ? 'selected' : ''}>👀 Viewer</option><option value="member" ${(inIt[f.id] || {}).role === 'member' ? 'selected' : ''}>✏️ Member</option></select></div>`));
+  $('fppeople').innerHTML = rows.join('');
+  $('fppeople').querySelectorAll('[data-famrole]').forEach(sel => sel.onchange = async () => {
+    try { await loadFP(await post('/api/shared', {action: 'member', id: fpOpen, aid: sel.dataset.famrole, role: sel.value})); toast('👥 Updated who\'s in it'); } catch (e) { toast('⚠️ ' + e.message); loadFP(); }
+  });
+}
+$('fpnew').onclick = async () => { try { const r = await post('/api/shared', {action: 'create', name: 'Family project'}); fpOpen = r.made; await loadFP(r); $('fpname').focus(); $('fpname').select(); } catch (e) { toast('⚠️ ' + e.message); } };
+$('fpsave').onclick = async () => { try { await loadFP(await post('/api/shared', {action: 'save', id: fpOpen, name: $('fpname').value, instructions: $('fpinst').value, notes: $('fpnotes').value})); $('fpmsg').innerHTML = '<span class="ok">✅ Saved for everyone in it</span>'; } catch (e) { $('fpmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; } };
+$('fpchat').onclick = () => { projectNext = 's:' + fpOpen; setTab('chat'); openChat(null); incognitoNext = false; toast('👪 New chat in "' + ($('fpname').value || 'family project') + '"'); $('chatin').focus(); };
+$('fpleave').onclick = async () => { if (!confirm('Leave this family project? Your chats in it stay yours.')) return; const id = fpOpen; fpOpen = null; $('fpedit').classList.add('hide'); loadFP(await post('/api/shared', {action: 'leave', id})); };
+$('fpdel').onclick = async () => { if (!confirm('Delete this family project for everyone? Everyone\'s chats stay theirs.')) return; const id = fpOpen; fpOpen = null; $('fpedit').classList.add('hide'); try { loadFP(await post('/api/shared', {action: 'delete', id})); } catch (e) { toast('⚠️ ' + e.message); } };
+$('projshare').onclick = async () => { try { const r = await post('/api/shared', {action: 'create', from: projOpen}); fpOpen = r.made; await loadFP(r); $('famproj').scrollIntoView({behavior: 'smooth'}); toast('👪 A family copy was made: now choose who\'s in it'); } catch (e) { toast('⚠️ ' + e.message); } };
 async function loadProjects(after) {
+  loadFP();
   let r; try { r = await post('/api/projects', {action: 'list'}); } catch (e) { return; }
   projects = r.projects; projFiles = r.files;
   $('projlist').innerHTML = projects.map(p => `<button class="chatitem ${p.id === projOpen ? 'on' : ''}" data-proj="${p.id}">📁 ${esc(p.name)}<span class="when">${p.chats} chat${p.chats === 1 ? '' : 's'} · ${p.files.length} file${p.files.length === 1 ? '' : 's'}${p.instructions ? ' · has instructions' : ''}</span></button>`).join('')

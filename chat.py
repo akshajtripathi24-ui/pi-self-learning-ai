@@ -2279,20 +2279,28 @@ class Chat:
             self._save_projects(owner)
             return True
 
+    def _project(self, owner, pid):
+        """A private project, or (an id starting with "s:") a family project this account is in (feature 677)."""
+        if str(pid or "").startswith("s:"):
+            return self.shared.get(owner, pid[2:]) if getattr(self, "shared", None) else None
+        return self.projects.get(owner, {}).get(pid or "")
+
     def project_note(self, owner, chat):
-        p = self.projects.get(owner, {}).get(chat.get("project") or "")
+        p = self._project(owner, chat.get("project"))
         if not p:
             return "", None
-        note = '\nThis chat is in the student\'s project "%s".' % p["name"]
+        note = '\nThis chat is in the student\'s %sproject "%s".' % ("family " if p.get("members") else "", p["name"])
         if p.get("instructions"):
             note += " The project's instructions (follow them): %s" % p["instructions"]
+        if p.get("notes"):
+            note += "\nThe project's shared notes: %s" % p["notes"][:1500]
         return note, p
 
     def _msg_style(self, chat, msg):
         """The style for this message: the one picked in the chat, or else its project's style (feature 634)."""
         st = msg.get("style", "normal")
         if st in ("", "normal") and chat.get("project"):
-            st = self.projects.get(chat.get("owner"), {}).get(chat["project"], {}).get("style") or "normal"
+            st = (self._project(chat.get("owner"), chat["project"]) or {}).get("style") or "normal"
         return self._style_note(chat.get("owner"), st)
 
     DEFINE = re.compile(r"^\s*(?:what\s+does\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?\s+mean|what\s+is\s+the\s+(?:meaning|definition)\s+of\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?|define\s+[\"'“]?([A-Za-z-]{2,30})[\"'”]?|(?:the\s+)?(?:meaning|definition)\s+of\s+(?:the\s+word\s+)?[\"'“]?([A-Za-z-]{2,30})[\"'”]?)\s*\??\s*$", re.I)
@@ -2936,7 +2944,7 @@ class Chat:
                 c["mode"] = mode
             if incognito and not c["messages"]:                 # 🕶️ never saved, never remembered
                 c["incognito"] = True
-            if project and not c["messages"] and project in self.projects.get(owner, {}):
+            if project and not c["messages"] and self._project(owner, project):
                 c["project"] = project
             mine_style = str(style).startswith("my:") and any(x["id"] == style[3:] for x in self.skills.get(owner, {}).get("styles", []))
             msg = {"you": text, "fixed": None if fix else text, "answers": [], "error": None, "time": time.time(),
@@ -4574,7 +4582,7 @@ class Chat:
                 proj_note, proj = self.project_note(chat.get("owner"), chat)
                 if proj and proj.get("files"):                             # the project's knowledge files, read every time
                     have = {f["id"] for f in attached}
-                    attached += self._attached(chat.get("owner"), {"files": [{"id": i} for i in proj["files"] if i not in have],
+                    attached += self._attached(chat.get("owner"), {"files": [{"id": i} for i in proj.get("files", []) if i not in have],
                                                                    "you": msg.get("fixed") or msg["you"]})
                 system += proj_note + conn_note
                 used_skills = skillslib.matching(self.skills.get(chat.get("owner"), {}), q)   # 🧩 only the skills this question needs

@@ -39,6 +39,7 @@ import selftrain
 import images
 import evals
 import family
+import sharedproj
 import updater
 import workbench
 import safety
@@ -145,7 +146,9 @@ class Lab:
         self.batches = apifiles.Batches(self)              # 📦 message batches for the API
         self.art_asks = {}                                 # account -> times its artifacts asked Pi AI (60 an hour)
         self.workbench = workbench.Workbench(self)         # 🧪 prompt workbench and evaluations
-        self.family = family.Family(os.path.join(DATA, "family.json"))   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
+        self.family = family.Family(os.path.join(DATA, "family.json"))
+        self.shared = sharedproj.Shared(os.path.join(DATA, "shared_projects.json"))   # 👪 family projects (features 677-678)
+        self.chat.shared = self.shared   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -1737,7 +1740,7 @@ class Handler(BaseHTTPRequestHandler):
                 me_, act = s_["aid"], str(body.get("action", "view"))
                 try:
                     if act == "code":
-                        return self._send(200, {"code": lab.family.make_code(me_)})
+                        return self._send(200, {"code": lab.family.make_code(me_, lab.accounts.me(s_).get("name"))})
                     if act == "join":
                         lab.family.join(me_, body.get("code"), body.get("name"))
                     elif act == "leave":
@@ -1843,6 +1846,36 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/shared":                          # 👪 family projects with roles (features 677-678)
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                me = s_["aid"]
+                act, pid = str(body.get("action", "list")), str(body.get("id", ""))
+                fam = lab.family.group(me)
+                try:
+                    if act == "create":
+                        src = lab.chat.projects.get(me, {}).get(str(body.get("from", ""))) or {}
+                        pid = lab.shared.create(me, body.get("name") or src.get("name") or "Family project", src.get("instructions", ""), src.get("style", "normal"))
+                    elif act == "save":
+                        lab.shared.update(me, pid, body.get("name"), body.get("instructions"), body.get("notes"), body.get("style"))
+                    elif act == "member":
+                        role = body.get("role") or None
+                        lab.shared.set_member(me, pid, str(body.get("aid", "")), role, {f["id"] for f in fam})
+                    elif act == "leave":
+                        lab.shared.leave(me, pid)
+                    elif act == "delete":
+                        lab.shared.delete(me, pid)
+                    elif act != "list":
+                        return self._send(400, {"error": "Unknown action."})
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                names = {f["id"]: f["name"] for f in fam}
+                out = []
+                for p_ in lab.shared.list_for(me):
+                    p_["people"] = [{"id": a, "name": "You" if a == me else names.get(a, "Someone in your family"), "role": r} for a, r in p_.pop("members").items()]
+                    out.append(p_)
+                return self._send(200, {"shared": out, "family": fam, "made": pid if act == "create" else None})
             if path == "/api/chat/memory":
                 act = str(body.get("action", "list"))
                 if act == "list":
