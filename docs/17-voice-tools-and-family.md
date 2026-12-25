@@ -48,6 +48,16 @@ It says the answer a sentence at a time, so it starts talking a few seconds afte
 about 1 word in 4 wrong, so talking closer to the mic helps most. When it isn't sure what you said, it says "Sorry, I didn't
 catch that" and listens again; you can also just say the right question over a wrong answer.
 
+**🖥️ Faster with a PC helper.** A Windows PC on the same Wi-Fi can write the questions down for the speaker, about 3x faster
+than the Pi (1.6 s instead of about 5 on Akshaj's i7-8700). In PowerShell on the PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/akshajtripathi24-ui/pi-self-learning-ai/main/setup-pc-helper.ps1 | iex"
+```
+
+The Pi finds it by itself and still listens for "Hey Pi" on its own: only the question after "Hey Pi" goes to the PC, and
+nothing is saved there. When the PC is off or asleep, the Pi does it itself. (`"pc_helper": "off"` in speaker.json turns it off.)
+
 The setup downloads the more accurate model with wget. If you ever need to download it by hand (about 460 MB), then restart the speaker:
 
 ```bash

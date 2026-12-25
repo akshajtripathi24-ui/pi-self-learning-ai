@@ -21,12 +21,14 @@ import os
 import queue
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 import wave
 
@@ -283,6 +285,10 @@ class Speaker:
         self.th = MIN_TH
         self.heard_over = []
         self.sure = 0.0
+        self.where = "Pi"
+        self.pc, self.pc_bad_until = (None, 0), 0
+        if cfg.get("pc_helper", "auto") == "auto" and not os.environ.get("PLAY_CMD"):
+            threading.Thread(target=self.listen_for_pc, daemon=True).start()
         self.echo, self.echo_boost, self.answer_t0 = [], 1.0, time.time()
         self.last_sound = time.time()
         # ✋ talking over it only works with echo cancelling: without it, it hears its own voice and stops itself
@@ -351,6 +357,11 @@ class Speaker:
         rms = float(np.sqrt((audio ** 2).mean())) if len(audio) else 0.0
         if rms > 0:                                                # (the same loudness every time: a far-away voice is quiet)
             audio = np.clip(audio * (0.08 / max(rms, 1e-4)), -1, 1).astype(np.float32)
+        self.where = "Pi"
+        if accurate:
+            got = self.ask_pc(pcm, starts_with, HINT if wake_hint else None)
+            if got is not None:
+                return got
         model = self.stt_q if accurate and self.stt_q else self.stt
         # (no vad_filter: it could throw away a softly spoken "Hey Pi"; the loudness check already found the speech.
         #  The "Hey Pi" hint helps hear "Pi", but made the rest a little less accurate: so it's only used to listen for "Hey Pi")
@@ -514,6 +525,47 @@ class Speaker:
         log("💬", " ".join(said)[:150])
         return False
 
+    def listen_for_pc(self):
+        """🖥️ Listens for the PC helper (pc_helper.py) announcing itself on the home network, every 20 s."""
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("", 8151))
+        except OSError as e:
+            log("ℹ️  can't listen for a PC helper:", e)
+            return
+        while True:
+            try:
+                data, addr = s.recvfrom(256)
+            except OSError:
+                time.sleep(5)
+                continue
+            parts = data.decode("utf-8", "replace").split()
+            if len(parts) >= 2 and parts[0] == "PI-AI-HELPER" and parts[1].isdigit():
+                url = "http://%s:%s" % (addr[0], parts[1])
+                if url != self.pc[0]:
+                    log("🖥️  found the PC helper at %s (%s): it will write the questions down" % (url, " ".join(parts[2:3])))
+                self.pc = (url, time.time())
+
+    def ask_pc(self, pcm, prefix, hint):
+        """The question written down on the PC (text), or None to do it on the Pi: no helper, or it didn't answer in time."""
+        setting = self.cfg.get("pc_helper", "auto")
+        if setting == "off":
+            return None
+        url, seen = (setting, time.time()) if setting.startswith("http") else self.pc
+        if not url or time.time() - seen > 70 or time.time() < self.pc_bad_until:
+            return None
+        q = urllib.parse.urlencode({k: v for k, v in (("prefix", prefix), ("hint", hint)) if v})
+        try:
+            req = urllib.request.Request(url + "/transcribe" + ("?" + q if q else ""), pcm, {"Content-Type": "application/octet-stream"})
+            out = json.load(urllib.request.urlopen(req, timeout=10))
+        except Exception as e:
+            log("🖥️  the PC helper didn't answer (%s): writing it down on the Pi for the next minute" % str(e)[:60])
+            self.pc_bad_until = time.time() + 60
+            return None
+        self.sure, self.where = float(out.get("sure", -9.0)), "PC"
+        return str(out.get("text", "")).strip()
+
     def hold(self, seconds=30):
         """Pauses Pi AI's self-training practice: it runs the AI model nonstop, and on Akshaj's Pi that made writing a question
         down take 9 s instead of about 1. (The chat already pauses it the same way.) Sent at most every 10 s, in the background."""
@@ -644,7 +696,7 @@ class Speaker:
                     if DEBUG and better != question:
                         log("   (the quick model heard %r)" % question)
                     question, sure = better, self.sure
-                log("   writing the question down carefully took %.1f s (sure-ness %.2f)" % (time.time() - t, self.sure))
+                log("   writing the question down carefully took %.1f s on the %s (sure-ness %.2f)" % (time.time() - t, self.where, self.sure))
             if len(question) < 3:
                 question = self.question_after_beep()
                 sure = self.sure
