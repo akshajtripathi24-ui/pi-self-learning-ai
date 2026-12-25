@@ -432,7 +432,7 @@ def slice_stl(stl, printer="ender3", material="PLA", layer=0.2, infill=20, suppo
     import tempfile
     exe = shutil.which("slic3r") or shutil.which("prusa-slicer")
     if not exe:
-        raise ValueError("The slicer isn't installed on the Pi. Install it with: sudo apt install slic3r")
+        raise ValueError("The slicer isn't installed on the Pi. Run  bash setup-all.sh  again to install it.")
     pr, (t_noz, t_bed) = PRINTERS.get(printer, PRINTERS["ender3"]), MATERIALS.get(material, MATERIALS["PLA"])
     size = list(measure(triangles(stl))[0])
     if size[0] > pr["bed"][0] - 10 or size[1] > pr["bed"][1] - 10:
@@ -452,18 +452,25 @@ def slice_stl(stl, printer="ender3", material="PLA", layer=0.2, infill=20, suppo
             cmd.append("--support-material")
         cmd.append(src)
         if "prusa" in exe:
-            cmd = [exe, "--export-gcode", "--output", out, "--layer-height", str(layer), "--fill-density", "%d%%" % infill,
-                   "--temperature", str(t_noz), "--bed-temperature", str(t_bed), "--bed-shape", "0x0,%dx0,%dx%d,0x%d" % (bx, bx, by, by),
-                   "--center", "%d,%d" % (bx // 2, by // 2)] + (["--support-material"] if supports else []) + [src]
+            # (PrusaSlicer: used on the newest Raspberry Pi OS, where Slic3r was removed from Debian "trixie")
+            cmd = [exe, "--export-gcode", "--output", out, "--layer-height", str(layer), "--first-layer-height", str(max(layer, 0.2)),
+                   "--fill-density", "%d%%" % infill, "--nozzle-diameter", "0.4", "--filament-diameter", "1.75",
+                   "--temperature", str(t_noz), "--first-layer-temperature", str(t_noz + 5), "--bed-temperature", str(t_bed),
+                   "--first-layer-bed-temperature", str(t_bed), "--bed-shape", "0x0,%dx0,%dx%d,0x%d" % (bx, bx, by, by),
+                   "--center", "%d,%d" % (bx // 2, by // 2), "--skirts", "1", "--gcode-flavor", "marlin2",
+                   "--start-gcode", "G28 ; home\nG1 Z5 F3000\nG92 E0", "--end-gcode", "M104 S0\nM140 S0\nG28 X0\nM84"
+                   ] + (["--support-material"] if supports else []) + [src]
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if p.returncode or not os.path.exists(out):
             raise ValueError("The slicer couldn't slice it: " + (p.stderr or p.stdout).strip()[-200:])
         with open(out, "rb") as fh:
             gcode = fh.read()
     text = gcode.decode("utf-8", "replace")
-    m = re.search(r"filament used = ([\d.]+)mm(?: \(([\d.]+)cm3\))?", text)
-    mm = float(m.group(1)) if m else None
-    cm3 = float(m.group(2)) if m and m.group(2) else (mm * 3.1416 * 0.875 ** 2 / 1000 if mm else None)
+    m = re.search(r"filament used = ([\d.]+)mm(?: \(([\d.]+)cm3\))?", text)                  # (Slic3r)
+    m2 = re.search(r"filament used \[mm\] = ([\d.]+)", text)                                   # (PrusaSlicer)
+    m3 = re.search(r"filament used \[cm3\] = ([\d.]+)", text)
+    mm = float(m.group(1)) if m else (float(m2.group(1)) if m2 else None)
+    cm3 = float(m.group(2)) if m and m.group(2) else (float(m3.group(1)) if m3 else (mm * 3.1416 * 0.875 ** 2 / 1000 if mm else None))
     seconds, n_layers = gcode_time(text)
     grams = round(cm3 * {"PLA": 1.24, "PETG": 1.27, "TPU": 1.21}.get(material, 1.24), 1) if cm3 else None
     return gcode, {"printer": pr["name"], "material": material, "nozzle": t_noz, "bed": t_bed, "layer": layer, "infill": infill, "supports": supports,

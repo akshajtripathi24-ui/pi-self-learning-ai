@@ -27,7 +27,8 @@ step "PowerPoint files (python-pptx)" bash -c "python3 -c 'import pptx' 2>/dev/n
 step "QR codes, chess, PDF tables (segno, python-chess, pdfplumber)" bash -c "python3 -c 'import segno, chess, pdfplumber' 2>/dev/null || pip3 install --break-system-packages segno chess pdfplumber"
 # (new in 2.0, build log #131-#133)
 step "Arduino compiler (avr-gcc, the Arduino core, avrdude)" sudo apt-get install -y gcc-avr avr-libc arduino-core-avr avrdude
-step "3D printer slicer (Slic3r, for G-code)" sudo apt-get install -y slic3r
+# (Slic3r was removed from Debian "trixie", the newest Raspberry Pi OS: PrusaSlicer is used there instead)
+step "3D printer slicer (for G-code)" bash -c "command -v slic3r >/dev/null || command -v prusa-slicer >/dev/null || sudo apt-get install -y slic3r 2>/dev/null || sudo apt-get install -y prusa-slicer"
 step "Offline Wikipedia reader (libzim)" bash -c "python3 -c 'import libzim' 2>/dev/null || pip3 install --break-system-packages libzim"
 step "STEP files for CAD (CadQuery's OpenCascade)" bash -c "python3 -c 'import OCP' 2>/dev/null || pip3 install --break-system-packages cadquery-ocp"
 step "pytest (for the /code helper's tests)" bash -c "python3 -c 'import pytest' 2>/dev/null || sudo apt-get install -y python3-pytest"
@@ -85,10 +86,11 @@ mkdir -p "$HOME/kiwix"
 if [ -z "$SKIP_WIKI" ] && ! ls "$HOME/kiwix"/*.zim >/dev/null 2>&1; then
   FREE_GB=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
   if [ "${FREE_GB:-0}" -ge 8 ]; then
-    ZIM=$(curl -s https://download.kiwix.org/zim/wikipedia/ | grep -o 'wikipedia_en_simple_all_nopic_[0-9-]*\.zim' | sort -u | tail -1)
+    # (the list moved to lb.download.kiwix.org, so -L follows the redirect; and the files are named "en-simple", with a hyphen)
+    ZIM=$(curl -sL https://download.kiwix.org/zim/wikipedia/ | grep -oE 'wikipedia_en[-_]simple_all_nopic_[0-9-]+\.zim' | sort -u | tail -1)
     if [ -n "$ZIM" ]; then
-      step "Offline Wikipedia ($ZIM, about 1 GB)" wget -c -q --show-progress -O "$HOME/kiwix/$ZIM.part" "https://download.kiwix.org/zim/wikipedia/$ZIM"
-      [ -s "$HOME/kiwix/$ZIM.part" ] && mv "$HOME/kiwix/$ZIM.part" "$HOME/kiwix/$ZIM"
+      # (only renamed once the whole file is downloaded: if it stops halfway, running this again carries on where it stopped)
+      step "Offline Wikipedia ($ZIM, about 1 GB)" bash -c 'wget -c -q --show-progress -O "$1.part" "https://download.kiwix.org/zim/wikipedia/$2" && mv "$1.part" "$1"' _ "$HOME/kiwix/$ZIM" "$ZIM"
     else
       BAD+=("Offline Wikipedia (couldn't find the newest file: download one from library.kiwix.org into ~/kiwix)")
     fi

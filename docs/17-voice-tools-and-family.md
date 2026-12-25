@@ -15,7 +15,7 @@ Setup on the Pi: `sudo apt install gcc-avr avr-libc arduino-core-avr avrdude`. B
 "a raspberry pi hat with 3 LEDs and 2 buttons" makes a 65 × 56.5 mm board that matches the Pi's mounting holes and 40-pin header. LEDs go on GPIO 17, 27, 22…, buttons on GPIO 23, 24…, and a buzzer on GPIO 18. You also get starter Python code that uses gpiozero. Solder a 2×20 **female** header on the bottom.
 
 ## 🖨️ G-code for your 3D printer
-Under any 3D model, pick your printer (Ender 3, Prusa MK3 or Bambu A1) and material (PLA, PETG or TPU), then press **🖨️ Make G-code**. The Pi slices it with Slic3r (`sudo apt install slic3r`) and tells you the layers, roughly how long it takes to print and how much filament it uses. Check the temperatures match your printer.
+Under any 3D model, pick your printer (Ender 3, Prusa MK3 or Bambu A1) and material (PLA, PETG or TPU), then press **🖨️ Make G-code**. The Pi slices it with PrusaSlicer (or Slic3r on older systems; `bash setup-all.sh` installs whichever your system has) and tells you the layers, roughly how long it takes to print and how much filament it uses. Check the temperatures match your printer.
 
 ## 📴 Offline Wikipedia
 Download a Wikipedia **.zim** file from library.kiwix.org (the "nopic" or "mini" English ones fit on a small card) and put it in `~/kiwix`. Then install the reader: `pip install libzim`. When the internet is down, lookups come from it, marked 📴. You can also choose to use it first (Settings → About → Offline Wikipedia).

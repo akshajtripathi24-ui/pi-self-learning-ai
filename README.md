@@ -103,7 +103,7 @@ sudo apt update && sudo apt install -y git && git clone https://github.com/aksha
 ```
 It installs and sets up **everything** (about 30-60 minutes the first time), starts Pi AI, starts it on every boot, and checks the web page opens:
 the AI model server (llama.cpp) · pictures (SD-Turbo) · voice (Whisper, with the multilingual model for language practice, and Piper) ·
-circuit boards (KiCad) · the Arduino compiler (avr-gcc) · the 3D printer slicer (Slic3r) · STEP files (CadQuery) · offline Wikipedia
+circuit boards (KiCad) · the Arduino compiler (avr-gcc) · the 3D printer slicer (PrusaSlicer, or Slic3r on older systems) · STEP files (CadQuery) · offline Wikipedia
 (Simple English, about 1 GB, if there's 8 GB free) · Word, Excel, PowerPoint and PDF tools · smart speaker mode, if a USB
 microphone is plugged in (it asks you to pick your Bluetooth speaker and paste an API key). At the end it lists what worked (✅) and what didn't (❌).
 

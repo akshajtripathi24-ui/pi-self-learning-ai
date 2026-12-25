@@ -2210,3 +2210,29 @@ Akshaj has a USB microphone and a Bluetooth speaker, so I built smart speaker mo
 - **Not tested with real hardware:** I don't have a real USB microphone, Bluetooth speaker or a Pi here. Pairing the speaker, PipeWire's echo canceller and starting on boot have to be tried on Akshaj's Pi. That's why feature 395 isn't ticked yet: it will be once it works there.
 - **On a Pi, Whisper takes a few seconds** to write down each thing you say, so there's a pause before the beep.
 - **Ports:** the mic works in any USB port (a black USB 2 port is plenty).
+
+### 135. The first real install: the 3D slicer and offline Wikipedia didn't install
+
+Akshaj ran the one setup command on his Pi with the USB microphone and his Logitech webcam plugged in. Most of it worked, including:
+- the smart speaker setup
+- the webcam tool
+- the camera (it took a test picture)
+- the Arduino compiler, the offline Wikipedia reader, STEP files and voice
+
+Two steps failed:
+
+1. **❌ 3D printer slicer (Slic3r).** His Pi runs the newest Raspberry Pi OS, based on Debian 13 "trixie", and **Slic3r isn't in trixie**. I checked Debian's package list: it has PrusaSlicer 2.9.2 and no Slic3r.
+   - **Fix:** the setup now uses whichever slicer is already there, or installs Slic3r, or PrusaSlicer if Slic3r doesn't exist.
+   - **A second bug was hiding behind it:** Pi AI's code could already use PrusaSlicer, but that path had never been run. When I tried it, the slicing worked but the filament amount came back empty, because PrusaSlicer writes `filament used [mm] = …` and Slic3r writes `filament used = …mm`. Its command also left out the printer type (Marlin), the nozzle and filament sizes, and the first-layer temperatures.
+   - **Tested with PrusaSlicer:** a 20 × 20 × 15 mm box in PETG gave 75 layers, about 18 min, 1.15 m and 3.5 g of filament, a 240 °C nozzle and a 75 °C bed, all correct.
+2. **❌ Offline Wikipedia: "couldn't find the newest file".** Two mistakes in how the setup looked for the file:
+   - **The file list moved:** download.kiwix.org now redirects to lb.download.kiwix.org, and the setup didn't follow redirects.
+   - **The name changed:** the files are called `wikipedia_en-simple_…` (with a hyphen), not `wikipedia_en_simple_…`.
+
+   In build log #133 I wrote that I couldn't test this step because the test computer wasn't allowed to reach Kiwix. This time Akshaj allowed it, so I could check. The setup now finds `wikipedia_en-simple_all_nopic_2026-09.zim` (1.0 GB), and its download link leads through Kiwix's redirect to a download mirror.
+   - **One more fix while I was there:** if the download stopped halfway, the setup would have kept the half-finished file as if it were complete. Now the file is only kept once the download finishes, and running the setup again carries on from where it stopped.
+   - **Tested with a pretend download:** one that stops halfway is reported as failed and kept as `.part`; a finished one is kept as the `.zim`.
+
+**Also checked in Debian trixie's package list:** fswebcam, KiCad 9, gcc-avr, the Arduino core, avrdude, python3-libzim and PipeWire are all there.
+
+**To get the fixes:** run `cd ~/selflearning && git pull && bash setup-all.sh` again. The steps that already worked are skipped quickly.
