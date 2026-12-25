@@ -42,6 +42,7 @@ import family
 import sharedproj
 import mcpclient
 import codefolder
+import storage
 import voicepractice
 import updater
 import workbench
@@ -62,7 +63,7 @@ from urllib.parse import unquote
 
 PORT = int(os.environ.get("SELF_PORT", "8100"))      # stock tracker 8000, ISS tracker 8080, docking AI 8090
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "data")
+DATA = storage.data_dir(os.path.join(HERE, "data"))   # 💽 (on an SSD, if it was moved there: feature 497)
 RUNS = os.path.join(DATA, "collapse")
 SETTINGS_FILE = os.path.join(HERE, "config.json")
 DEFAULTS = {"math_paused": False, "math_course": "auto", "chatbot_running": False, "model": "qwen2.5:0.5b", "ollama_url": "http://localhost:11434", "llamacpp_url": "http://localhost:8099"}
@@ -1860,6 +1861,31 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/storage":                         # 💽 where Pi AI's data is, fast drives, and moving it (the Pi's owner)
+                s_ = self._who()
+                if not s_ or not self._pi_owner(s_):
+                    return self._send(403, {"error": "Only the Pi's owner can see and change where the data is kept."})
+                act = str(body.get("action", "list"))
+                try:
+                    if act == "speed":
+                        p_ = str(body.get("path", ""))
+                        if p_ not in [DATA] + [d["path"] for d in storage.drives()]:
+                            return self._send(400, {"error": "Pick one of the drives listed."})
+                        w_, r_ = storage.speed(p_)
+                        return self._send(200, {"write": w_, "read": r_})
+                    if act == "move":
+                        p_ = str(body.get("path", ""))
+                        if p_ not in [d["path"] for d in storage.drives()]:
+                            return self._send(400, {"error": "Pick one of the drives listed."})
+                        for c_ in lab.all_courses:
+                            c_.save()
+                        lab.chat.save_all()
+                        got = storage.move(DATA, p_)
+                        updater.restart_soon()
+                        return self._send(200, dict(got, restarting=True))
+                except (ValueError, OSError) as e:
+                    return self._send(400, {"error": str(e)[:200]})
+                return self._send(200, {"data": storage.where(DATA), "drives": storage.drives(), "moved": DATA != os.path.join(HERE, "data")})
             if path == "/api/code/folders":                    # 👩‍💻 the folders the coding helper may work in (only the Pi's owner changes them)
                 s_ = self._who()
                 if not s_ or s_.get("guest"):

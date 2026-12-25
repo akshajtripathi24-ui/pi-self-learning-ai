@@ -716,6 +716,11 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
       <div style="flex:2"><label for="codepath">Folder (inside your home folder)</label><input type="text" id="codepath" class="field" placeholder="~/projects/robot"></div></div>
     <div class="bar"><button class="small" id="codego">＋ Add folder</button><span class="msg" id="codemsg"></span></div>
   </section>
+  <section class="card setcard full hide" id="storecard">
+    <h2>💽 Storage (SSD)</h2>
+    <p class="muted" style="margin-top:-4px">Pi AI keeps its data (chats, pictures, the math brains…) on the SD card unless you move it. An SSD on USB 3, or NVMe on a Pi 5, is usually 5-20 times faster and lasts longer. Plug one in, then test it and move the data here. The old copy stays where it was until you delete it.</p>
+    <div id="storebox" class="muted">…</div>
+  </section>
   <section class="card setcard full" id="mcpcard">
     <h2>🧰 MCP servers</h2>
     <p class="muted" style="margin-top:-4px">Pi AI can use tools from MCP servers on your network, like Claude does. In a chat, type <b>@name</b> and your question (or “@name tools”). Tools that only read things run straight away; anything that could change something asks you first.</p>
@@ -3328,6 +3333,21 @@ if (startQ.has('pagehelp')) {                           // (startQ: the address 
     toast('📑 The page is attached. Ask anything about it (Pi AI only reads it).');
   });
 }
+async function loadStorage() {
+  let r; try { r = await post('/api/storage', {action: 'list'}); } catch (e) { $('storecard').classList.add('hide'); return; }
+  $('storecard').classList.remove('hide');
+  const row = (d, here) => `<div class="qa" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px;overflow-wrap:anywhere">${here ? '📍 <b>Now:</b> ' : '🔌 '}<b>${esc(d.kind)}</b> · ${d.free_gb} GB free of ${d.total_gb} GB<br><span class="muted" style="font-size:12px">${esc(d.path)}</span> <span class="muted" data-speedout="${esc(d.path)}" style="font-size:13px"></span></span>
+      <button class="ghost small" data-speed="${esc(d.path)}">⏱️ Test speed</button>${here ? '' : `<button class="small" data-moveto="${esc(d.path)}">Move data here</button>`}</div>`;
+  $('storebox').innerHTML = row(r.data, true) + (r.drives.length ? r.drives.map(d => row(d, false)).join('') : '<p class="muted">No SSD or USB drive found. Plug one in (formatted as ext4 is best), then come back.</p>');
+  $('storebox').querySelectorAll('[data-speed]').forEach(b => b.onclick = async () => {
+    const out = $('storebox').querySelector(`[data-speedout="${CSS.escape(b.dataset.speed)}"]`); b.disabled = true; out.textContent = '⏳ writing and reading 64 MB…';
+    try { const s = await post('/api/storage', {action: 'speed', path: b.dataset.speed}); out.textContent = `· ✍️ ${s.write} MB/s writing, 📖 ${s.read} MB/s reading`; } catch (e) { out.textContent = '⚠️ ' + e.message; } b.disabled = false; });
+  $('storebox').querySelectorAll('[data-moveto]').forEach(b => b.onclick = async () => {
+    if (!confirm('Copy all of Pi AI\'s data to this drive and use it from now on? Pi AI restarts afterwards. The old copy stays on the SD card.')) return;
+    b.disabled = true; b.textContent = '⏳ Copying…';
+    try { const m = await post('/api/storage', {action: 'move', path: b.dataset.moveto}); toast(`💽 Copied ${m.files} files (${m.mb} MB). Pi AI is restarting…`); setTimeout(() => location.reload(), 20000); }
+    catch (e) { toast('⚠️ ' + e.message); b.disabled = false; b.textContent = 'Move data here'; } });
+}
 async function loadCodeFolders() {
   let r; try { r = await post('/api/code/folders', {action: 'list'}); } catch (e) { return; }
   $('codecard').classList.toggle('hide', !r.owner);
@@ -4209,7 +4229,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
 });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); loadCodeFolders(); loadStorage(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);
