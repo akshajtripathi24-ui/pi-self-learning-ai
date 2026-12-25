@@ -60,6 +60,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 15 | [More sources, family, undo and speed](docs/15-sources-family-and-speed.md) | Wikidata, Wiktionary, Commons, Wikibooks and Open Library, the two-source check, Simple English and other languages, ✨ Improve, the parent view, undo, voice notes, the Image API, the morning email and trying an older version |
 | 16 | [Boards, new courses, maps, money and space](docs/16-boards-courses-and-maps.md) | Schematics, breadboard guides, 3D/STEP, real parts with footprint checks, costs, versions and changes by asking, Uno shields, Math AI courses 4–6, currency, NASA, maps and thinking between agent steps |
 | 17 | [Voice conversations, tools, offline Wikipedia and family](docs/17-voice-tools-and-family.md) | Arduino compiling, Pi HATs, G-code, offline Wikipedia, tiny brains, My builds, talking hands-free, language practice, account switching, family projects and MCP tools |
+| 18 | [Coding helper, smart home, practice at night and tuning](docs/18-coding-home-and-tuning.md) | /code for project folders, the browser helper, "Hey Pi", STEP files, reasoning and picture practice, the smart home and camera, SSD, auto-tune and shorter prompts |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
@@ -145,6 +146,11 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `sharedproj.py` | Family projects with owner, member and viewer roles |
 | `voicepractice.py` | Language practice by voice: phrases and word-by-word checking |
 | `mcpclient.py` | Uses tools from MCP servers on your network (@name in a chat) |
+| `codefolder.py` | The coding helper: runs tests, finds the failing line, proposes and tries fixes on a copy |
+| `picpractice.py` | Picture practice at night: plain vs detailed prompts, checked by the vision model |
+| `homecam.py` | The Pi Smart Home (door, alarm, lights, its camera) and a camera on the Pi, look-only and off by default |
+| `storage.py` | SSD support: where the data is, drive speed tests, and copying the data onto an SSD |
+| `autotune.py` | Tries llama.cpp settings at night and keeps the fastest one that still answers correctly |
 | `safety.py` | Kid-safe mode |
 | `creators.py` | Makers the AI writes and Python checks: quizzes, flashcards, mind maps, flowcharts, lesson plans, scripts, estimates, comparisons |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |

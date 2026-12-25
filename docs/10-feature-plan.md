@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 685 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 697 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -192,7 +192,7 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 123. ✅ **Image to image:** start from your sketch or photo.
 124. ✅ **Sketch pad:** draw a rough shape in the browser, and it turns it into a picture.
 125. ✅ **Profile picture maker:** the AI-made profile pictures get upgraded to real images.
-126. **Chat title images:** an optional small picture for each chat.
+126. ✅ **Chat title images:** an optional small picture for each chat.
 127. ✅ **Diagram maker:** flowcharts and mind maps drawn as clean vector images (exact, not AI-guessed).
 128. ✅ **Chart maker:** bar, line and pie charts from data, exact.
 129. ✅ **Thumbnail helper:** YouTube-style layouts with big text over a picture.
@@ -216,7 +216,7 @@ Runs on the Pi with a small open image model (Stable Diffusion Turbo through Onn
 147. ✅ **"Make a picture of this answer":** one tap turns an answer into an illustration.
 148. ✅ **Icon maker:** simple flat icons for your projects.
 149. ✅ **Image time and settings info** saved with each picture.
-150. **Picture practice:** at night it practices prompts and keeps the ones its checker rates best (part of self-training).
+150. ✅ **Picture practice:** at night it practices prompts and keeps the ones its checker rates best (part of self-training).
 
 ## D. 👁️ Reading images and files (151–180)
 Uses a small vision model on the Pi (like Moondream or a small Qwen vision model).
@@ -246,7 +246,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 174. ✅ **File library:** see and delete your uploaded files.
 175. ✅ **Camera button** on phones to take a photo for the chat.
 176. **Webcam snapshot** from the Pi camera, if one is connected.
-177. **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
+177. ✅ **Smart home tie-in:** ask "what do you see?" using the smart-home camera, with permission.
 178. ✅ **Image answer check:** answers about images get a confidence label too.
 179. ✅ **Long document mode:** splits big files into parts and searches them.
 180. ✅ **Per-chat file list:** files attached to a chat stay with that chat.
@@ -331,7 +331,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 255. ✅ **Reasoning check:** a second pass looks for mistakes in the steps.
 256. ✅ **Counterexample finder** for "is this always true?".
 257. ✅ **Units through every step.**
-258. **Reasoning practice** at night, part of self-training.
+258. ✅ **Reasoning practice** at night, part of self-training.
 259. ✅ **Thinking summary:** one line on how it got the answer.
 260. ✅ **Reasoning score** on the accuracy page.
 
@@ -346,7 +346,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 268. ✅ **Calendar math:** days until, and dates after.
 269. ✅ **World clock.**
 270. ✅ **Weather** from your weather station (your own ESP32 data).
-271. **Smart-home status:** ask "is the door locked?" (with permission).
+271. ✅ **Smart-home status:** ask "is the door locked?" (with permission).
 272. ✅ **ISS tracker tie-in:** "when does the space station fly over?" from your tracker.
 273. ✅ **Stock tracker tie-in:** prices from your stock tracker, with a "not advice" note.
 274. ✅ **Random tools:** dice, coin flip and random number, made fairly.
@@ -469,7 +469,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 383. ✅ **Natural read-aloud voices** with Piper, running on the Pi.
 384. ✅ **Voice choices:** several voices and speeds.
 385. ✅ **Voice conversation mode:** talk back and forth hands-free.
-386. **Wake word** ("Hey Pi"), off by default.
+386. ✅ **Wake word** ("Hey Pi"), off by default.
 387. ✅ **Interrupt** by talking while it speaks.
 388. ✅ **Read math aloud properly.**
 389. ✅ **Voice notes:** record and get a summary.
@@ -582,15 +582,15 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 488. ✅ **Answer cache** for repeated questions.
 489. ✅ **Small brain first:** easy questions go to the fast helper brain.
 490. ✅ **Speculative decoding:** the small brain drafts and the big brain checks, which can make answers faster.
-491. **Shorter prompts** where possible.
+491. ✅ **Shorter prompts** where possible.
 492. ✅ **Background lookups** that start while it fixes your spelling.
 493. ✅ **Parallel checks** when the Pi has room.
 494. ✅ **Image model only loaded when needed,** to save memory.
 495. ✅ **Memory watchdog** that frees memory before the Pi runs out.
 496. ✅ **SD card wear care:** fewer writes, saved in batches.
-497. **Optional SSD support** for speed.
+497. ✅ **Optional SSD support** for speed.
 498. ✅ **Speed dashboard.**
-499. **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
+499. ✅ **Auto-tune:** it tests settings at night and keeps the fastest one that stays accurate.
 500. ✅ **Heat-aware speed:** it slows down gently instead of crashing when hot.
 
 ## P. 🖌️ Full UI revamp (501–525)
@@ -692,7 +692,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 582. ✅ **OpenDocument files (ODT, ODS, ODP)** for LibreOffice.
 583. ✅ **Rich text (RTF) and LaTeX (.tex).**
 584. ✅ **More picture formats:** JPG, WebP, animated GIF and ICO icons.
-585. **CAD files (STEP)** for real engineering programs, made with CadQuery.
+585. ✅ **CAD files (STEP)** for real engineering programs, made with CadQuery.
 586. ✅ **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
 587. ✅ **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
 588. ✅ **Databases (SQLite .db).**
@@ -781,7 +781,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 651. ✅ **To-do list shown live while it works**.
 652. ✅ **Plan mode**: it shows its plan and waits for your OK before doing anything.
 653. ✅ **Permission prompts before it changes a file or runs code**.
-654. **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
+654. ✅ **Coding helper for your project folders on the Pi**: it reads, edits and runs tests, like Claude Code.
 655. ✅ **Diff view of every change it made**.
 656. ✅ **Checkpoints**: undo any change it made.
 657. ✅ **Project notes file** (like CLAUDE.md) it reads at the start of every project chat.
@@ -795,7 +795,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 663. ✅ **Quick-ask popup**: a tiny window for fast questions.
 664. ✅ **Share to Pi AI** from other phone apps (text, links and photos).
 665. ✅ **Screenshot button on laptops**: capture your screen and ask about it.
-666. **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
+666. ✅ **Browser helper**: ask about the web page you're on (read-only, like Claude in Chrome).
 667. ✅ **App shortcuts on the home screen**: New chat, Voice and Picture.
 668. ✅ **Same chats on every device**, live.
 

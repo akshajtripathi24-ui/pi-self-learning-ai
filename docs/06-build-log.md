@@ -2064,3 +2064,63 @@ This round was mostly the hard, checkable kind: circuit boards KiCad checks, and
 - **Language practice:** the Spanish phrase appeared, and each word got a chip.
 - **MCP:** the room temperature came straight away, the desk light waited for ▶ Run it, an internet address was refused, and "15% of 240" went through Pi AI's own math tool.
 - **On phone, tablet and computer:** no console errors and no sideways scrolling on the pages I changed.
+
+### 132. Big batch: 12 features (coding helper, browser helper, wake word, STEP files, practice at night, smart home, SSD and auto-tune)
+
+**New** (in [18-coding-home-and-tuning.md](18-coding-home-and-tuning.md)):
+- **Working on things:**
+  - 👩‍💻 a coding helper for project folders on the Pi (`/code`), a bit like Claude Code
+  - 📑 a browser helper: a bookmark that sends the page you're reading to Pi AI
+  - 📐 STEP files for every 3D model
+- **Talking:**
+  - 👂 the "Hey Pi" wake word (off by default)
+- **Getting better on its own:**
+  - 🧠 reasoning practice
+  - 🎨 picture practice
+- **The home:**
+  - 🔒 door, alarm and lights from the Pi Smart Home
+  - 🏠📷 its camera, described by the vision model
+- **Speed:**
+  - 💽 SSD support
+  - ⚙️ auto-tune
+  - ✂️ shorter prompts
+- 🖼️ optional chat pictures
+
+**Problems found while testing (all fixed):**
+1. **The browser helper's page never arrived.** Pi AI tidies the address bar when it starts, which removed `?pagehelp` before the helper looked for it. It now reads the address as it was opened.
+2. **`/code fix` pointed at the test file instead of the bug.** When a function gives a wrong answer (instead of crashing), the error only shows the test's line. It now finds the functions called on that line and opens the one in your code (`add()` was subtracting).
+3. **`/code` could have been used by any account** on the owner's folders, which can run and change files on the Pi. It's now for the Pi's owner only.
+4. **Auto-tune: using all 4 cores made the AI about 47 times slower in testing,** because the cores were shared with everything else. The measurement rejects it on its own. When two settings tie, it now keeps the current one unless the new one is at least 5% faster.
+5. **systemd needs `$$` for a `$`** in a service file. Without it, the saved settings would never have been read.
+6. **Picture practice caught the prompt improver copying an example:** "a fox in the snow" and "a cat on a sofa" both became "a white soccer ball on green grass". Improved prompts must now contain the idea's main words; if one doesn't, it tries again without examples.
+7. **A naming bug in picture practice overwrote the detailed prompt with its score.**
+8. **Chat pictures gave "Explain Selected Part" an art palette 🎨** ("art" is inside "Part"). The topic words now need word boundaries.
+9. **Whisper heard "Hey Pi" as "Hi".** A starting hint of "Hey Pi," made it worse (it treated those words as already said and left them out). Example sentences ("Hey Pi, set a timer. Hey Pi, what's the weather?") work.
+10. **Voice: the first word was cut off** ("is the capital of France"), because recording started only after it noticed you talking. It now records from the start, and Whisper skips the silence.
+11. **The smart home said "Lights on: color, brightness".** Those are the lamp's settings, not lights.
+12. **A child account asked "is the door locked?" and the AI made up "No, the door is not locked. It is open right now."** Now, anyone who can't check gets "I can't check that… I'd only be guessing".
+
+**Honest notes:**
+- **Not ticked yet, because they need hardware:**
+  - 📷 a camera on the Pi itself (176). The code is built, but it was tested only with a pretend `rpicam-still` that draws a red mug.
+  - 🔊 smart speaker mode with a USB mic and speaker (395).
+  - 🧠 nightly LoRA training of a helper brain (9): too slow on a Pi; a PC would have to do it.
+- **The smart home** was tested against the real Pi Smart Home program in its test mode, with pretend parts. Pi AI only reads the door, alarm, lights and temperature from it, never its settings or phone-alert topic, and it can't change anything.
+- **The wake word only works while the 🗣️ talk screen is open in a browser.** Always-on listening on the Pi itself needs the smart speaker's microphone.
+- **Picture practice, first 7 rounds:** the detailed prompt never won (plain won 2, and 5 tied). With this fast 1-step picture model, plain prompts draw the subject just as well. That's a real result, and now it's measured.
+- **Reasoning practice: the 2B model got 6 of 12 multi-step problems right.**
+- **STEP files are made from the model's triangles.** Flat faces are merged back into whole faces, but curved surfaces stay faceted (a cylinder is 48 flat sides).
+- **SSD:** the copy-and-switch was tested with a pretend drive (a folder), and the speed test on this computer's disk. Auto-tune's measurements were noisy on this shared test computer; on a Pi they run at night when it's quiet.
+- **The coding helper runs pytest, unittest or `npm test`** and changes one file at a time.
+
+**Tested:**
+- **Browser helper:** I selected a sentence on a test page, pressed the bookmark, and Pi AI opened with the page attached. It explained the selection correctly, and every number was checked against the page.
+- **`/code calc fix`:** it found `return a - b`, proposed `a + b`, saw the tests pass on a copy, and the tests passed again after ✅ Apply. A folder outside the home folder, `../../etc/passwd` and a child account were all refused.
+- **Shorter prompts:** the instructions for a timeless question went from 131 to 96 tokens.
+- **Auto-tune:** ran from Settings in about 3 minutes, and saved its pick.
+- **STEP:** a box (6 faces, 12,000 mm³), an open box (11 faces, 7,200 mm³) and a cylinder were all solid, with the volumes checked by reading the files back.
+- **Wake word:** with a recording, "What is the capital of France?" was ignored, and "Hey Pi, what is the capital of France?" was answered ("Paris").
+- **Smart home:**
+  - the door was "unlocked", the alarm "off" and it was 21.9 °C inside
+  - a wrong password, an internet address and a child account were all refused
+- **Phone, tablet and computer:** no console errors and no sideways scrolling on the pages I changed.
