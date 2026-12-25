@@ -59,6 +59,7 @@ Most questions are answered exactly by Python (a math engine, tools and checked 
 | 14 | [Training tools, voice, video and upkeep](docs/14-training-voice-and-upkeep.md) | Practice replay, the problems log and brain comparison, vote of 3 and small steps, My facts, documents and Arduino pin diagrams, voice settings, MP3/MP4, prompt caching, SD card care, the Update button and hooks |
 | 15 | [More sources, family, undo and speed](docs/15-sources-family-and-speed.md) | Wikidata, Wiktionary, Commons, Wikibooks and Open Library, the two-source check, Simple English and other languages, ✨ Improve, the parent view, undo, voice notes, the Image API, the morning email and trying an older version |
 | 16 | [Boards, new courses, maps, money and space](docs/16-boards-courses-and-maps.md) | Schematics, breadboard guides, 3D/STEP, real parts with footprint checks, costs, versions and changes by asking, Uno shields, Math AI courses 4–6, currency, NASA, maps and thinking between agent steps |
+| 17 | [Voice conversations, tools, offline Wikipedia and family](docs/17-voice-tools-and-family.md) | Arduino compiling, Pi HATs, G-code, offline Wikipedia, tiny brains, My builds, talking hands-free, language practice, account switching, family projects and MCP tools |
 | 13 | [The API](docs/13-api.md) | Let your own programs ask Pi AI questions, with an API shaped like the Claude API |
 | 14 | [Circuit boards](docs/14-circuit-boards.md) | From "a PCB with 4 LEDs" to Gerbers, drill files and a parts list, checked by KiCad |
 | 15 | [Data analysis](docs/15-data-analysis.md) | Ask about your spreadsheets: exact answers and charts from real Python (pandas) |
@@ -137,6 +138,13 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `sources.py` | Wikidata (the two-source check), Wiktionary, Wikimedia Commons, Wikibooks, Open Library, and other Wikipedias |
 | `family.py` | The 👪 parent view: family codes and links (account numbers only, never chats) |
 | `pcbextra.py` | More for circuit boards: schematics, breadboard guides, 3D views and STEP, real part numbers and footprint checks, cost estimates, versions and changes by asking |
+| `arduino.py` | Compiles Arduino sketches with avr-gcc: errors on your line, memory use, a .hex to upload |
+| `kiwix.py` | Offline Wikipedia from a Kiwix .zim file |
+| `smallbrains.py` | Tiny brains trained on your own chats: a router, a spelling fixer and a title writer |
+| `builds.py` | My builds: remembers what you're building and its parts (only if you turn it on) |
+| `sharedproj.py` | Family projects with owner, member and viewer roles |
+| `voicepractice.py` | Language practice by voice: phrases and word-by-word checking |
+| `mcpclient.py` | Uses tools from MCP servers on your network (@name in a chat) |
 | `safety.py` | Kid-safe mode |
 | `creators.py` | Makers the AI writes and Python checks: quizzes, flashcards, mind maps, flowcharts, lesson plans, scripts, estimates, comparisons |
 | `moretools.py` | Exact tools: Sudoku, physics with units, graphs, counterexamples, significant figures, servos, pin-outs, regex, JSON, citations, timelines |

@@ -2000,3 +2000,67 @@ This round was mostly the hard, checkable kind: circuit boards KiCad checks, and
   - 3 people in space
   - the Eiffel Tower on a map, and "Atlantis" not found
   - an agent report with a 💭 thought after each step
+
+### 131. Big batch: 18 features (Arduino compiling, Pi HATs, offline Wikipedia, tiny brains, voice conversations, MCP tools, accounts and family projects)
+
+**New** (in [17-voice-tools-and-family.md](17-voice-tools-and-family.md)):
+- **Making things:**
+  - 🔧 Arduino sketches compiled for real (avr-gcc + the Arduino core): errors on your line, likely fixes, memory use, and a .hex to upload. Sketches the AI writes get compiled too.
+  - 🍓 Raspberry Pi HAT boards (the Uno shields from #130 now have a Pi partner)
+  - 🖨️ G-code for 3D printers, sliced on the Pi
+- **Knowing things:**
+  - 📴 offline Wikipedia from a Kiwix .zim file
+  - 🧠 three tiny brains trained on your own chats (a router, a spelling fixer and a title writer)
+  - 🤖 My builds: remembers what you're building, if you turn it on
+- **Talking:**
+  - 🗣️ hands-free voice conversations
+  - ✋ talk over it to interrupt
+  - 🌍 language practice by voice
+- **Working with others:**
+  - 🔁 an account switcher for up to 4 accounts on one browser
+  - 🪪 profile cards and a better account page
+  - 👪 family projects with owner, member and viewer roles
+  - 🧰 tools from MCP servers on your network (@name)
+
+**Problems found while testing (all fixed):**
+1. **The AI wrote an Arduino sketch with a function inside another function.** The new compile check caught it and the one fix attempt didn't work, so the answer says so instead of passing it off as working. (That's what the check is for.)
+2. **"Write a sketch that blinks pin 13" showed the Uno's pin table instead of code,** because "pin" sent it to the pinout tool. Requests to write something now skip it.
+3. **A missing ";" was reported on the line after it,** because that's where the compiler notices it. The message now says which line the ";" is missing from.
+4. **Turning the Pi header footprint over (for a socket on the back) crashed KiCad's Python.** It now uses the header's hole pattern on top, which has the same holes.
+5. **Offline search crashed:** the newer libzim gives full-text results as objects, not page names. Also, a long search like "bees live honey bee colony" found nothing in a small file, so it now tries shorter pieces.
+6. **Family projects reused two element ids from the Family section in Settings** (the name box and Unlink). My code replaced the Unlink button's action, and a function with the same name as one already there stopped the list from ever showing. Fixed with new names, plus a check for repeated names in the whole page.
+7. **Family projects failed with a server error** (it used the account before checking who was signed in).
+8. **Turning My builds on did nothing:** the server only allows memory actions from a fixed list, and the new ones weren't on it.
+9. **The account page's jump buttons included the hidden "You're a guest" card.**
+10. **The slicer said "Unknown option: export-gcode":** Slic3r 1.3 makes G-code without being told to.
+11. **On a phone, the new 🗣️ button pushed Send off the screen** (39 px of sideways scrolling), and at 360 px wide the text box was 1 px. A ⋯ button now holds the extra buttons on phones.
+12. **Talking over it never interrupted:** the short quiet gaps between words reset the loudness count. It now interrupts when at least half of the last 0.6 seconds were loud.
+13. **"This browser has no Spanish voice" showed 3 times.** Now once.
+14. **An MCP tool's result showed as raw HTML.**
+
+**Honest notes:**
+- **The title brain is off for my test account** (it scored 40% and needs 50%). It switches itself on only when it does better than that.
+- **A HAT here has no ID EEPROM,** so the Pi won't detect it by itself (fine for LEDs and buttons). Pin 1 was checked against an open-source KiCad HAT template, but check it against your Pi before ordering.
+- **Offline Wikipedia was tested with a 3-article .zim file I made.** The real one (hundreds of MB or more) has to be downloaded on the Pi.
+- **Voice was tested in a browser with a pretend microphone playing a recording.** Not tested: real speakers echoing into a real microphone. Echo cancellation is turned on, and you can turn interrupting off or make it less sensitive. Other languages need Whisper's multilingual model (about 140 MB, downloaded the first time). My test browser had no Spanish voice, so the phrase was shown on screen.
+- **Family projects are kept in one file on the Pi without your personal encryption,** so everyone in them can open them. Only the name, instructions and notes are in it, never chats.
+- **Anyone using a browser can switch to the accounts signed in on it,** so log out on shared computers. The menu says so.
+- **G-code:** Slic3r's settings are general starting points, and the print time is my own estimate from the moves.
+- **Arduino:** only AVR boards (Uno, Nano, Mega) for now, not ESP32.
+- **MCP was tested with Pi AI's own MCP server and a small pretend smart-home server.**
+
+**Tested:**
+- **Arduino:** a good sketch compiled for the Uno (4,858 bytes) and the Mega. A broken one gave the right lines and "did you mean delay?". Servo compiled once the library was added.
+- **Pi HAT:** 0 rule errors and 0 unconnected pads, with the holes at (3.5, 3.5)…(61.5, 52.5) and pin 1 at (8.37, 4.77).
+- **Offline Wikipedia, with the internet "off":** Mount Everest was answered from the file (8,849 m), marked 📴.
+- **Tiny brains, on the test account's real chats:**
+  - the router passed its test (85%)
+  - the spelling brain learned 24 typos and fixed "wat is teh hight" in 0 s with no AI call
+- **My builds:** saved the robot's parts, and the next answer was about "the L298N driver you have".
+- **Account switcher:** two accounts on one browser, switching both ways, logging out of one, and "Add another account".
+- **Family projects:** a viewer can't edit, a stranger can't be added, a member can edit the notes, and the parent can't read the child's chat.
+- **G-code:** a 15 mm box gave 75 layers in PETG (correct for 0.2 mm), and a 300 mm part was refused for an Ender 3.
+- **Voice conversation:** a recording was heard, written down, answered and read aloud. Talking over it stopped it 0.9 s after the talking began.
+- **Language practice:** the Spanish phrase appeared, and each word got a chip.
+- **MCP:** the room temperature came straight away, the desk light waited for ▶ Run it, an internet address was refused, and "15% of 240" went through Pi AI's own math tool.
+- **On phone, tablet and computer:** no console errors and no sideways scrolling on the pages I changed.

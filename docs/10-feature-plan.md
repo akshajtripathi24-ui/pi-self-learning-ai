@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 667 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: 685 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -72,9 +72,9 @@ It trains itself, and something always checks its work.
 18. ✅ **Learns from your two-answer picks:** it learns whether you like careful or creative answers better, for each topic.
 19. ✅ **Self-critique:** after answering, it reads its own answer, lists problems and writes a better version. Only checked improvements are kept.
 20. ✅ **Teacher and student:** the 4B model teaches the small helper brain, and it learns to answer quick questions alone, faster.
-21. **Router training:** a tiny brain learns which tool each question needs (math, Wikipedia, Python, image or chat).
-22. **Spelling-fixer brain:** a tiny model trained on your real typos, so fixing your message is faster.
-23. **Title-writer brain:** learns to write short chat titles from your saved titles.
+21. ✅ **Router training:** a tiny brain learns which tool each question needs (math, Wikipedia, Python, image or chat).
+22. ✅ **Spelling-fixer brain:** a tiny model trained on your real typos, so fixing your message is faster.
+23. ✅ **Title-writer brain:** learns to write short chat titles from your saved titles.
 
 **The math AI**
 24. ✅ **Math AI Course 4:** fractions, negative numbers, exponents and order of operations.
@@ -337,7 +337,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 
 ## G. 🧰 Tools (261–295)
 261. ✅ **Python sandbox:** runs code safely, with time and memory limits.
-262. **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
+262. ✅ **Arduino code checker:** compiles your sketch to find errors (arduino-cli).
 263. ✅ **Unit converter.**
 264. ✅ **Currency converter,** clearly marked with the date of the rate.
 265. ✅ **Timer and stopwatch.**
@@ -378,7 +378,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 298. ✅ **Wiktionary** for words, meanings and translations.
 299. ✅ **Wikibooks and Wikiversity** for how-to topics.
 300. ✅ **Simple English Wikipedia** option for easier answers.
-301. **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
+301. ✅ **Offline Wikipedia (Kiwix):** a downloaded copy on the SD card, so it works without internet.
 302. ✅ **Search results card:** shows the articles it read.
 303. ✅ **"Read more" links** to each source.
 304. ✅ **Article summaries** on request.
@@ -411,7 +411,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 329. ✅ **"Forget this"** command.
 330. ✅ **Memory on/off switch.**
 331. ✅ **Incognito chat:** nothing remembered or saved.
-332. **Remembers your projects** (with permission) to give better robotics help.
+332. ✅ **Remembers your projects** (with permission) to give better robotics help.
 333. ✅ **Remembers your level** in math and coding.
 334. ✅ **Remembers your favorite style** and answer length.
 335. ✅ **Custom instructions** ("always explain with examples").
@@ -429,7 +429,7 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 347. ✅ **Goals** ("learn Python loops") with check-ins.
 348. ✅ **Theme memory** (dark or light).
 349. ✅ **Device memory:** remembers settings per device.
-350. **Account switcher** that's faster.
+350. ✅ **Account switcher** that's faster.
 
 ## J. 📁 Projects and artifacts (351–380)
 351. ✅ **Projects:** group chats and files for one topic, like Claude Projects.
@@ -468,13 +468,13 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 382. ✅ **Push-to-talk button.**
 383. ✅ **Natural read-aloud voices** with Piper, running on the Pi.
 384. ✅ **Voice choices:** several voices and speeds.
-385. **Voice conversation mode:** talk back and forth hands-free.
+385. ✅ **Voice conversation mode:** talk back and forth hands-free.
 386. **Wake word** ("Hey Pi"), off by default.
-387. **Interrupt** by talking while it speaks.
+387. ✅ **Interrupt** by talking while it speaks.
 388. ✅ **Read math aloud properly.**
 389. ✅ **Voice notes:** record and get a summary.
 390. ✅ **Pronunciation helper.**
-391. **Language practice by voice.**
+391. ✅ **Language practice by voice.**
 392. ✅ **Voice settings page.**
 393. ✅ **Captions** while it speaks.
 394. ✅ **Voice speed stat.**
@@ -504,8 +504,8 @@ Uses a small vision model on the Pi (like Moondream or a small Qwen vision model
 416. ✅ **Empty states** with helpful tips.
 417. ✅ **Toast messages** for saved, copied and deleted.
 418. ✅ **Settings search.**
-419. **Better account page.**
-420. **Profile cards.**
+419. ✅ **Better account page.**
+420. ✅ **Profile cards.**
 421. ✅ **Chat list grouped by date** (Today, Yesterday, Last week).
 422. ✅ **Drag to reorder** starred chats.
 423. ✅ **Multi-select** to delete or move chats.
@@ -664,7 +664,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 558. ✅ **Pick-and-place file** for boards that get assembled by a machine.
 559. ✅ **3D view of the board** (and a STEP file of it for CAD).
 560. ✅ **Breadboard wiring diagram** to test the circuit before making a board.
-561. **Shield templates** with the right size and header positions for the Arduino Uno and Raspberry Pi.
+561. ✅ **Shield templates** with the right size and header positions for the Arduino Uno and Raspberry Pi.
 562. ✅ **Footprint check:** each part's footprint must match the real part you plan to buy.
 563. ✅ **Honest warning on every board:** a small AI can make design mistakes, so have someone who knows electronics check it before paying to make it.
 
@@ -693,8 +693,8 @@ Everything in this part copies something the real Claude can do (in the Claude a
 583. ✅ **Rich text (RTF) and LaTeX (.tex).**
 584. ✅ **More picture formats:** JPG, WebP, animated GIF and ICO icons.
 585. **CAD files (STEP)** for real engineering programs, made with CadQuery.
-586. **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
-587. **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
+586. ✅ **G-code for 3D printers:** the STL is sliced on the Pi, ready to print.
+587. ✅ **Compiled Arduino firmware (.hex)** made with arduino-cli, ready to upload.
 588. ✅ **Databases (SQLite .db).**
 589. ✅ **Diagram files:** Mermaid and Graphviz, plus their pictures.
 590. ✅ **"Turn this into any format":** LibreOffice, Pandoc, ImageMagick and FFmpeg on the Pi convert between hundreds of formats.
@@ -766,7 +766,7 @@ Everything in this part copies something the real Claude can do (in the Claude a
 **Connectors and MCP, like Claude's connectors**
 641. ✅ **Connectors**: plug-ins that let it read your other projects (smart home, weather station, ISS tracker) through the MCP standard.
 642. ✅ **Pi AI as an MCP server**: other programs on your network can use it as a tool.
-643. **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
+643. ✅ **Pi AI as an MCP client**: it can use tools from MCP servers on your network.
 644. ✅ **Permission prompts for connectors**: Allow once, Always allow or Deny.
 645. ✅ **Connectors page to turn each one on or off**.
 
@@ -810,8 +810,8 @@ Everything in this part copies something the real Claude can do (in the Claude a
 676. ✅ **Warning banner when a file or page tries to give it orders** (prompt injection).
 
 **Sharing and family, like Claude for teams**
-677. **Shared projects** with other family accounts.
-678. **Roles**: owner, member and viewer.
+677. ✅ **Shared projects** with other family accounts.
+678. ✅ **Roles**: owner, member and viewer.
 679. ✅ **Shared chats** that others can continue in their own copy.
 
 **The API, like the Claude API**
