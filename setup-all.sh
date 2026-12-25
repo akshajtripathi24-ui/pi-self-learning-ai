@@ -66,6 +66,19 @@ else
   OK+=("Smart speaker skipped (no USB microphone plugged in: plug one in and run this again)")
 fi
 
+# 3a2. A camera for "take a picture" / "what do you see?" (feature 176): a USB webcam (like a Logitech one) or the Pi camera.
+#      The tool is installed either way; the feature stays off until you turn it on in Settings → Smart home & camera.
+step "Webcam tool (fswebcam)" sudo apt-get install -y fswebcam v4l-utils
+if ls /dev/video* >/dev/null 2>&1 && fswebcam -q --no-banner -r 640x480 /tmp/pi-ai-camera-test.jpg 2>/dev/null && [ -s /tmp/pi-ai-camera-test.jpg ]; then
+  OK+=("Camera found and it took a test picture (turn it on in Settings → Smart home & camera)")
+  rm -f /tmp/pi-ai-camera-test.jpg
+elif command -v rpicam-still >/dev/null 2>&1 && rpicam-still -n -t 500 -o /tmp/pi-ai-camera-test.jpg >/dev/null 2>&1; then
+  OK+=("Pi camera found and it took a test picture (turn it on in Settings → Smart home & camera)")
+  rm -f /tmp/pi-ai-camera-test.jpg
+else
+  OK+=("No camera found (plug in a USB webcam and run this again, if you want \"take a picture\")")
+fi
+
 # 3b. Offline Wikipedia: Simple English Wikipedia without pictures (about 1 GB), if there's room and you don't have one yet.
 #     (SKIP_WIKI=1 bash setup-all.sh skips it. Bigger ones, like all of English Wikipedia, are at library.kiwix.org: put them in ~/kiwix)
 mkdir -p "$HOME/kiwix"

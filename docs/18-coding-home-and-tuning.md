@@ -31,7 +31,8 @@ Every 3D model now also comes as a **STEP** file for CAD programs (Fusion, FreeC
 Connect your Pi Smart Home (its address and house password), then choose what Pi AI may do. Everything is off at first:
 - **🔒 Status:** "is the door locked?", "is the alarm on?", "are the lights on?", "how warm is it inside?". Python reads these from the smart home, so there's no AI guessing.
 - **🏠📷 Its camera:** "what does the smart-home camera see?"
-- **📷 A camera on this Pi:** "take a picture" or "what do you see?". This needs a Pi camera or a USB webcam.
+- **📷 A camera on this Pi:** "take a picture" or "what do you see?". This needs a Pi camera or a USB webcam, like a Logitech
+  one in any USB port. `bash setup-all.sh` installs the webcam tool (fswebcam) and takes a test picture to check the camera works.
 
 It can only **look**: it never locks, unlocks, arms or switches anything. Anyone who can't check (another account, or the smart home isn't connected) gets "I can't check that" instead of a guess.
 

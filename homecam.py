@@ -131,7 +131,10 @@ def say_state(st, q):
 
 
 def camera_tool():
-    for exe in ("rpicam-still", "libcamera-still", "fswebcam"):
+    # (a USB webcam shows up as /dev/video0: fswebcam first then. rpicam-still is installed on every Pi but only
+    # works with a Pi camera module)
+    order = ("fswebcam", "rpicam-still", "libcamera-still") if os.path.exists("/dev/video0") else ("rpicam-still", "libcamera-still", "fswebcam")
+    for exe in order:
         if shutil.which(exe):
             return exe
     if shutil.which("ffmpeg") and os.path.exists("/dev/video0"):
