@@ -702,6 +702,15 @@ body.demo .demobadge{display:inline-block}body.demo #chatlist,body.demo .folderc
     <input type="search" id="artsearch" class="field" placeholder="🔎 Search your artifacts" aria-label="Search your artifacts">
     <div id="artgallery" style="max-height:320px;overflow:auto"></div>
   </section>
+  <section class="card setcard full" id="mcpcard">
+    <h2>🧰 MCP servers</h2>
+    <p class="muted" style="margin-top:-4px">Pi AI can use tools from MCP servers on your network, like Claude does. In a chat, type <b>@name</b> and your question (or “@name tools”). Tools that only read things run straight away; anything that could change something asks you first.</p>
+    <div id="mcplist"></div>
+    <div id="mcpadd" class="hide"><div class="row"><div><label for="mcpname">Name (you'll type @name)</label><input type="text" id="mcpname" class="field" maxlength="21" placeholder="like: home"></div>
+      <div style="flex:2"><label for="mcpurl">Address</label><input type="url" id="mcpurl" class="field" placeholder="http://192.168.1.20:3000/mcp"></div></div>
+      <label for="mcpkey">Key (only if the server needs one)</label><input type="password" id="mcpkey" class="field" autocomplete="off">
+      <div class="bar"><button class="small" id="mcpgo">＋ Add and test it</button><span class="msg" id="mcpmsg"></span></div></div>
+  </section>
   <section class="card setcard full">
     <h2>🔌 Connectors</h2>
     <p class="muted" style="margin-top:-4px">Let Pi AI read your other projects when a question needs them, like "when does the space station fly over?". It only reads, and never changes anything. "Ask first" asks you the first time (Allow once, Always allow or Deny). The addresses are where each project runs on your Pi or home network. (The smart home isn't a connector yet: it needs its own login.)</p>
@@ -3278,6 +3287,19 @@ document.addEventListener('click', async e => {
   else allowNext.push(cid);
   $('chatin').value = q; growBox(); sendChat(false);
 });
+async function loadMcp() {
+  let r; try { r = await post('/api/mcp/servers', {action: 'list'}); } catch (e) { return; }
+  $('mcpadd').classList.toggle('hide', !r.owner);
+  $('mcplist').innerHTML = r.servers.map(x => `<div class="qa" style="display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>@${esc(x.name)}</b> · ${x.tools} tool${x.tools === 1 ? '' : 's'}${x.has_key ? ' · 🔑' : ''}<br><span class="muted" style="font-size:12px">${esc(x.url)}</span></span>${r.owner ? `<button class="ghost small" data-mcpdel="${esc(x.name)}" aria-label="Remove @${esc(x.name)}">🗑️</button>` : ''}</div>`).join('')
+    || `<p class="muted">${r.owner ? 'None yet.' : 'None yet. The Pi\'s owner can add them.'}</p>`;
+  $('mcplist').querySelectorAll('[data-mcpdel]').forEach(b => b.onclick = async () => { await post('/api/mcp/servers', {action: 'remove', name: b.dataset.mcpdel}); loadMcp(); });
+}
+$('mcpgo').onclick = async () => {
+  $('mcpmsg').textContent = '⏳ Connecting…';
+  try { const r = await post('/api/mcp/servers', {action: 'add', name: $('mcpname').value, url: $('mcpurl').value, key: $('mcpkey').value});
+    $('mcpmsg').innerHTML = `<span class="ok">✅ Connected: ${r.added.length} tool${r.added.length === 1 ? '' : 's'} (${esc(r.added.slice(0, 5).join(', '))})</span>`; $('mcpkey').value = ''; loadMcp(); }
+  catch (e) { $('mcpmsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+};
 async function loadConnectors() {
   let r; try { r = await post('/api/connectors', {action: 'list'}); } catch (e) { return; }
   $('connlist').innerHTML = r.connectors.map(c => `<div class="qa" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -4139,7 +4161,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('⚠️ ' + err.message); b.disabled = false; }
 });
 
-function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
+function refresh() { ({math: loadMath, bot: loadBot, col: loadCol, chat: loadChat, settings: () => { loadSettings(); loadMemory(); loadKeys(); loadSkills(); loadConnectors(); loadMcp(); }, train: loadTrain, img: loadImages, proj: loadProjects, about: loadAbout})[tab](); }
 loadMe().then(() => setTab(tab));
 setInterval(() => { if (tab === 'math') loadMath(); }, 1500);
 setInterval(() => { if (tab === 'bot') loadBot(); }, 3000);

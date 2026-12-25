@@ -42,6 +42,7 @@ import codehelp
 import arduino
 import smallbrains
 import builds
+import mcpclient
 import moretools
 import knowledge
 import articles
@@ -1747,6 +1748,71 @@ class Chat:
         out = re.sub(r"^(Step\s+\d+)\s*:?\s*:\s*", r"\1: ", out)
         with self.lock:
             entry["stepcheck"] = "ok" if re.match(r"^\W*ok\b", out, re.I) else out[:260]
+
+    def _mcp_job(self, chat, msg):
+        """🔌 "@name …": the AI picks a tool from that MCP server, Pi AI calls it, and answers from the result."""
+        servers = getattr(self, "mcp", None)
+        text = msg["you"]
+        pending = chat.get("mcp_pending")
+        if pending and re.match(r"^\s*▶?\s*(?:run\s+(?:it|the\s+tool)|yes,?\s+run\s+it)\s*$", text, re.I):
+            chat.pop("mcp_pending", None)
+            return self._mcp_run(chat, msg, pending["server"], pending["tool"], pending["args"], text)
+        names = {s_["name"] for s_ in servers.list()} if servers else set()
+        m = next((x for x in mcpclient.MENTION.finditer(text) if x.group(1) in names), None)
+        if not m:
+            return False
+        name, question = m.group(1), (text[:m.start()] + text[m.end():]).strip(" ,:")
+        self._set("thinking")
+        try:
+            client, tools = servers.get(name)
+            if question.lower().strip("?! ") in ("tools", "what can you do", "list tools", ""):
+                lines = ["🔌 **@%s** has %d tool%s:" % (name, len(tools), "" if len(tools) == 1 else "s")] + [
+                    "- **%s**%s: %s" % (t["name"], " 👀" if mcpclient.read_only(t) else " ✋", (t.get("description") or "")[:160]) for t in tools[:20]]
+                lines.append("\n👀 only reads (runs straight away) · ✋ could change something (asks you first)")
+                return self._mcp_say(chat, msg, text, "\n".join(lines))
+            with self.bot.llm.smart():
+                tool, args = mcpclient.pick(self.bot.llm, question, tools)
+        except Exception as e:
+            return self._mcp_say(chat, msg, text, "🔌 I couldn't reach **@%s** (%s). Check that it's running, in Settings → MCP servers." % (name, str(e)[:120]))
+        if not tool:
+            return self._mcp_say(chat, msg, text, "🔌 None of **@%s**'s tools fit that. Ask \"@%s tools\" to see what it can do." % (name, name))
+        if not mcpclient.read_only(tool):
+            chat["mcp_pending"] = {"server": name, "tool": tool["name"], "args": args}
+            return self._mcp_say(chat, msg, text, "🔌 I'd use **@%s → %s** with:\n```json\n%s\n```\n✋ This tool could change something, so it only runs if you say so." % (
+                name, tool["name"], json.dumps(args, indent=1)[:800]), choices=["▶ Run it", "Cancel"])
+        return self._mcp_run(chat, msg, name, tool["name"], args, text, question)
+
+    def _mcp_run(self, chat, msg, name, tool, args, text, question=None):
+        self._set("looking")
+        try:
+            client, _ = self.mcp.get(name)
+            r = client.call(tool, args)
+        except Exception as e:
+            return self._mcp_say(chat, msg, text, "🔌 **@%s → %s** didn't work: %s" % (name, tool, str(e)[:200]))
+        head = "🔌 Used **@%s → %s**%s" % (name, tool, (" with `%s`" % json.dumps(args)[:200]) if args else "")
+        if r["error"]:
+            return self._mcp_say(chat, msg, text, head + ", and it said there was a problem:\n> " + r["text"][:600].replace("\n", "\n> "))
+        answer = r["text"]
+        if question and len(answer) > 0:
+            try:                                                   # the tool's result, put into words for the question
+                with self.bot.llm.smart():
+                    answer = self.bot.llm.chat([{"role": "system", "content": "Answer the student's question using ONLY the tool result below. "
+                                                                              "Keep its numbers exactly. If it doesn't answer the question, say so.\nTool result:\n" + r["text"][:3000]},
+                                                {"role": "user", "content": question}], max_tokens=400, temperature=0.2).strip() or r["text"]
+            except Exception:
+                answer = r["text"]
+        return self._mcp_say(chat, msg, text, answer + "\n\n" + head + "." + ("\n\n**What it sent back:**\n```text\n%s\n```" % r["text"][:1500] if answer != r["text"] else ""),
+                             checked=True)
+
+    def _mcp_say(self, chat, msg, q, a, choices=None, checked=False):
+        with self.lock:
+            msg["fixed"] = msg["you"]
+            e = {"q": q[:200], "a": a, "writing": False, "confidence": "checked" if checked else None, "seconds": round(time.time() - msg["time"], 1), "tool": "mcp"}
+            if choices:
+                e["choices"] = choices
+            msg["answers"].append(e)
+            self._save(chat)
+        return True
 
     def _arduino_check(self, entry, q):
         """🔧 An Arduino sketch it wrote is compiled for real. Errors get one go at fixing (compiled again); the note says what happened."""
@@ -3724,6 +3790,8 @@ class Chat:
             if not ok:
                 raise RuntimeError(why)
             if self._code_job(chat, msg):                      # 🧑‍🏫 explain or fix code: before the spelling fixer, which would mangle it
+                return
+            if self._mcp_job(chat, msg):                       # 🔌 @server: a tool from an MCP server on your network (feature 643)
                 return
             if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
                 kind, original = msg["rewrite"]

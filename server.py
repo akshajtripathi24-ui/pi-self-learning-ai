@@ -40,6 +40,7 @@ import images
 import evals
 import family
 import sharedproj
+import mcpclient
 import voicepractice
 import updater
 import workbench
@@ -149,7 +150,8 @@ class Lab:
         self.workbench = workbench.Workbench(self)         # 🧪 prompt workbench and evaluations
         self.family = family.Family(os.path.join(DATA, "family.json"))
         self.shared = sharedproj.Shared(os.path.join(DATA, "shared_projects.json"))   # 👪 family projects (features 677-678)
-        self.chat.shared = self.shared   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
+        self.chat.shared = self.shared
+        self.mcp = self.chat.mcp = mcpclient.Servers(os.path.join(DATA, "mcp_servers.json"))   # 🔌 MCP servers on your network (feature 643)   # 👪 parent view links (account numbers only)          # 📈 the trap and safety test sets (run every night)
 
         def logout(owner):
             self.chat.unload_user(owner)
@@ -1849,6 +1851,25 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, {"projects": lab.chat.project_list(me), "files": lab.files.list(me)})
+            if path == "/api/mcp/servers":                     # 🔌 the MCP servers Pi AI can use (only the Pi's owner changes them)
+                s_ = self._who()
+                if not s_ or s_.get("guest"):
+                    return self._need_login()
+                act = str(body.get("action", "list"))
+                if act != "list":
+                    if not self._pi_owner(s_):
+                        return self._send(403, {"error": "Only the Pi's owner (the first account made on it) can add or remove MCP servers."})
+                    try:
+                        if act == "add":
+                            tools_ = lab.mcp.add(body.get("name", ""), str(body.get("url", "")).strip(), str(body.get("key", "")).strip() or None)
+                            return self._send(200, {"servers": lab.mcp.list(), "added": [t["name"] for t in tools_]})
+                        if act == "remove":
+                            lab.mcp.remove(str(body.get("name", "")))
+                    except ValueError as e:
+                        return self._send(400, {"error": str(e)})
+                    except Exception as e:
+                        return self._send(400, {"error": "Couldn't connect to it: %s" % str(e)[:150]})
+                return self._send(200, {"servers": lab.mcp.list(), "owner": bool(self._pi_owner(s_))})
             if path == "/api/voice/practice":                  # 🗣️ language practice by voice (feature 391)
                 s_ = self._who()
                 if not s_:
