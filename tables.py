@@ -142,6 +142,59 @@ ABBREVIATIONS = {
 }
 
 
+# ------------------------------------------------------------------ record holders (Claude-like pass): well-established, rarely changing
+def _rec(adj, nouns, extra=r""):
+    """A pattern for "the tallest animal", "which animal is the tallest", "the biggest animal in the world"."""
+    n = "(?:%s)" % "|".join(nouns)
+    return r"(?:\b%s\s+(?:\w+\s+)?%s\b%s|\b%s\b[^?]{0,30}\b(?:is|are)\s+(?:the\s+)?%s\b%s)" % (adj, n, extra, n, adj, extra)
+
+
+BIG = r"(?:largest|biggest)"
+RECORDS = [
+    (_rec("tallest", ["animal", "animals", "mammal"]), "The tallest animal is the giraffe: up to about 5.5 metres (18 feet) tall", ["giraffe"]),
+    (_rec(BIG, ["land animal", "land mammal"]), "The largest land animal is the African bush elephant", ["elephant"]),
+    (_rec(BIG, ["animal", "animals", "mammal", "creature"]) + r"(?![^?]*\bland\b)", "The largest animal is the blue whale: up to about 30 metres (98 feet) long, the biggest animal known to have ever lived", ["blue whale"]),
+    (_rec("fastest", ["land animal", "land mammal"]) + r"|\bfastest\s+(?:running\s+)?animal\s+on\s+land\b", "The fastest land animal is the cheetah: about 100 km/h (60 mph) or more, in short bursts", ["cheetah"]),
+    (_rec("fastest", ["bird", "animal", "animals", "creature"]) + r"(?![^?]*\b(?:land|run|running|sea|ocean|fish)\b)", "The fastest animal is the peregrine falcon: over 300 km/h (about 200 mph) when it dives. On land it's the cheetah", ["peregrine"]),
+    (_rec(BIG, ["bird", "birds"]), "The largest bird is the ostrich", ["ostrich"]),
+    (_rec("smallest", ["bird", "birds"]), "The smallest bird is the bee hummingbird, from Cuba: about 5 cm (2 inches) long", ["hummingbird"]),
+    (_rec(BIG, ["fish"]), "The largest fish is the whale shark: up to about 18 metres (60 feet) long", ["whale shark"]),
+    (_rec(BIG, ["reptile", "reptiles"]), "The largest reptile is the saltwater crocodile", ["crocodile"]),
+    (_rec("longest", ["river"], r"[^?]*\bafrica"), "The longest river in Africa is the Nile: about 6,650 km (4,130 miles)", ["nile"]),
+    (_rec("longest", ["river"], r"[^?]*\bsouth\s+america"), "The longest river in South America is the Amazon", ["amazon"]),
+    (_rec("longest", ["river"], r"[^?]*\beurope"), "The longest river in Europe is the Volga, in Russia", ["volga"]),
+    (_rec("longest", ["river"], r"[^?]*\basia"), "The longest river in Asia is the Yangtze, in China", ["yangtze"]),
+    (_rec("longest", ["river"], r"[^?]*\b(?:north\s+america|the\s+us|united\s+states|usa)"), "The longest river in North America is the Missouri River (the Mississippi–Missouri river system together is longer)", ["missouri"]),
+    (_rec("longest", ["river"], r"[^?]*\baustralia"), "The longest river in Australia is the Murray River", ["murray"]),
+    (_rec("longest", ["river"]) + r"(?![^?]*\b(?:africa|america|europe|asia|australia|us|usa|united\s+states|uk|england|india|china|canada)\b)",
+     "The longest river in the world is usually given as the Nile (about 6,650 km), though some measurements make the Amazon slightly longer", ["nile"]),
+    (_rec(BIG, ["ocean"]), "The largest ocean is the Pacific Ocean", ["pacific"]),
+    (_rec("smallest", ["ocean"]), "The smallest ocean is the Arctic Ocean", ["arctic"]),
+    (_rec("(?:highest|tallest)", ["mountain", "peak"], r"[^?]*\bafrica"), "The highest mountain in Africa is Mount Kilimanjaro, in Tanzania: about 5,895 metres", ["kilimanjaro"]),
+    (_rec("(?:highest|tallest)", ["mountain", "peak"], r"[^?]*\bnorth\s+america"), "The highest mountain in North America is Denali, in Alaska: about 6,190 metres", ["denali"]),
+    (_rec("(?:highest|tallest)", ["mountain", "peak"], r"[^?]*\bsouth\s+america"), "The highest mountain in South America is Aconcagua, in Argentina: about 6,961 metres", ["aconcagua"]),
+    (_rec("(?:highest|tallest)", ["mountain", "peak"]) + r"(?![^?]*\b(?:africa|america|europe|asia|australia|mars|solar|japan|uk|us|usa|canada)\b)",
+     "The highest mountain above sea level is Mount Everest: 8,849 metres (29,032 feet)", ["everest"]),
+    (r"\bdeepest\s+(?:point|place|part|spot)\b|\bdeepest\s+(?:ocean\s+)?trench\b", "The deepest point in the ocean is the Challenger Deep, in the Mariana Trench: about 10,900 metres deep", ["mariana"]),
+    (_rec(BIG, ["desert"]) + r"(?![^?]*\bhot\b)", "The largest desert is the Antarctic Desert. The largest hot desert is the Sahara", ["antarctic"]),
+    (_rec(BIG, ["hot desert"]), "The largest hot desert is the Sahara", ["sahara"]),
+    (_rec(BIG, ["country"]) + r"(?![^?]*\bpopulation\b)", "The largest country by area is Russia", ["russia"]),
+    (_rec("smallest", ["country"]), "The smallest country is Vatican City", ["vatican"]),
+    (_rec(BIG, ["continent"]), "The largest continent is Asia", ["asia"]),
+    (_rec("smallest", ["continent"]), "The smallest continent is Australia", ["australia"]),
+    (_rec(BIG, ["moon"]), "The largest moon in the Solar System is Ganymede, one of Jupiter's moons", ["ganymede"]),
+    (_rec(BIG, ["island"]), "The largest island is Greenland (Australia is counted as a continent)", ["greenland"]),
+    (_rec(BIG, ["lake"]) + r"(?![^?]*\bfresh)", "The largest lake is the Caspian Sea. The largest freshwater lake by area is Lake Superior", ["caspian"]),
+    (_rec("deepest", ["lake"]), "The deepest lake is Lake Baikal, in Russia: about 1,640 metres", ["baikal"]),
+    (_rec("(?:highest|tallest)", ["waterfall"]), "The highest waterfall is Angel Falls, in Venezuela: about 979 metres", ["angel falls"]),
+    (_rec(BIG, ["organ"], r"[^?]*\b(?:body|human)") + r"(?![^?]*\binternal)", "The largest organ of the human body is the skin. The largest organ inside the body is the liver", ["skin"]),
+    (_rec("longest", ["bone"]), "The longest bone in the human body is the femur (the thigh bone)", ["femur"]),
+    (_rec("smallest", ["bone"]), "The smallest bone in the human body is the stapes, in the middle ear", ["stapes"]),
+    (_rec(BIG, ["rainforest", "rain forest"]), "The largest rainforest is the Amazon rainforest", ["amazon"]),
+    (_rec(BIG, ["coral reef", "reef"]), "The largest coral reef system is the Great Barrier Reef, off Australia", ["great barrier"]),
+]
+
+
 def _country(text):
     t = text.strip().strip("?.!").strip().lower()
     t = re.sub(r"^the\s+(?=(?:united|czech|dominican|central|democratic|republic|marshall|solomon|philippines|netherlands|bahamas|gambia|maldives))", "", t)
@@ -210,6 +263,10 @@ def find(q):
             # (not on another planet: "gravity on Mars" is a different number)
             if re.search(pat, low) and not re.search(r"\bon\s+(?:mars|the moon|jupiter|venus|saturn|mercury|neptune|uranus|pluto)\b", low):
                 return {"kind": "table", "text": text, "steps": [], "must": must}
+    # record holders: tallest, longest, largest, fastest… (a small AI mixes these up: "the tallest animal is the blue whale")
+    for pat, text, must in RECORDS:
+        if re.search(pat, low):
+            return {"kind": "table", "text": text, "steps": [], "must": must}
     # abbreviations: "What does GPIO stand for?"
     m = re.search(r"\bwhat\s+does\s+(?:the\s+)?(?:abbreviation\s+|acronym\s+)?['\"]?([A-Za-z0-9]{2,6})['\"]?\s+(?:stand\s+for|mean)\b", s, re.I)
     if m and m.group(1).upper() in ABBREVIATIONS:
@@ -225,6 +282,12 @@ def find(q):
 # Small AIs repeat popular myths ("we only use 10% of our brains") and fall for riddles. Each answer below is the
 # well-established fact. (pattern, answer, words the AI's answer must contain)
 MYTHS = [
+    (r"\beinstein\b.*\bnobel\b.*\brelativity\b|\beinstein\b.*\brelativity\b.*\bnobel\b",
+     "Einstein didn't win the Nobel Prize for relativity. He won the 1921 Nobel Prize in Physics for explaining the photoelectric effect", ["photoelectric"]),
+    (r"\bgreat\s+wall\b.*\b(?:visible|see|seen)\b.*\b(?:moon|space)\b|\b(?:see|seen|visible)\b.*\bgreat\s+wall\b.*\b(?:moon|space)\b",
+     "That's a myth: the Great Wall of China can't be seen from the Moon with the naked eye. It's long but very narrow, and even from low orbit it's very hard to spot", ["myth"]),
+    (r"\bbulls?\b.*\b(?:angry|mad|charge|hate)\b.*\bred\b|\bred\b.*\bmakes?\s+bulls?\b",
+     "Bulls aren't angered by the colour red: they're colour-blind to red. They react to the cape moving", ["colou"]),
     (r"\bpolar\s+bears?'?s?\b.*\bskin\b", "A polar bear's skin is black (under its fur, which is see-through and looks white), which helps it soak up the Sun's heat", ["black"]),
     (r"\btriangle\b.*\bcut\b.*\b(?:corner|tip|point)\b.*\bsides?\b|\bcut\b.*\b(?:corner|tip)\b.*\btriangle\b.*\bsides?\b|\bsides?\b.*\btriangle\b.*\bcut\b.*\b(?:corner|tip|point)\b",
      "4 sides. Cutting one corner off a triangle with a straight cut replaces that corner with a new short side, so it becomes a 4-sided shape", ["4"]),

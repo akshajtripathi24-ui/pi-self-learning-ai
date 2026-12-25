@@ -1,6 +1,6 @@
 // Pi AI's service worker: lets it install as an app, and shows a friendly page when the Pi can't be reached.
 // It never stores your chats or anything from /api: only the page itself, so it can open offline.
-const PAGE = 'pi-ai-page-v1';
+const PAGE = 'pi-ai-page-v2';    // (a new name after big updates: every phone saves the new page again)
 self.addEventListener('install', e => { e.waitUntil(caches.open(PAGE).then(c => c.addAll(['/', '/icon-192.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== PAGE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

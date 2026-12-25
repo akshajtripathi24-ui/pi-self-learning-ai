@@ -25,10 +25,21 @@ step "Python packages, PDF, 3D, sound and KiCad" sudo apt-get install -y git pyt
 step "LibreOffice (converting office files and PDFs)" sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
 step "PowerPoint files (python-pptx)" bash -c "python3 -c 'import pptx' 2>/dev/null || pip3 install --break-system-packages python-pptx"
 step "QR codes, chess, PDF tables (segno, python-chess, pdfplumber)" bash -c "python3 -c 'import segno, chess, pdfplumber' 2>/dev/null || pip3 install --break-system-packages segno chess pdfplumber"
+# (new in 2.0, build log #131-#133)
+step "Arduino compiler (avr-gcc, the Arduino core, avrdude)" sudo apt-get install -y gcc-avr avr-libc arduino-core-avr avrdude
+step "3D printer slicer (Slic3r, for G-code)" sudo apt-get install -y slic3r
+step "Offline Wikipedia reader (libzim)" bash -c "python3 -c 'import libzim' 2>/dev/null || pip3 install --break-system-packages libzim"
+step "STEP files for CAD (CadQuery's OpenCascade)" bash -c "python3 -c 'import OCP' 2>/dev/null || pip3 install --break-system-packages cadquery-ocp"
+step "pytest (for the /code helper's tests)" bash -c "python3 -c 'import pytest' 2>/dev/null || sudo apt-get install -y python3-pytest"
 
 # 2. The AI model server (llama.cpp): only built if it isn't there yet (a long build)
-if systemctl list-unit-files 2>/dev/null | grep -q '^llamaserver\.service'; then
+if systemctl list-unit-files 2>/dev/null | grep -q '^llamaserver\.service' && grep -q "llama-args" /etc/systemd/system/llamaserver.service; then
   step "AI model server (already set up, restarting it)" sudo systemctl restart llamaserver
+elif systemctl list-unit-files 2>/dev/null | grep -q '^llamaserver\.service'; then
+  # (set up before auto-tune: re-run its setup, which skips the long build and the download if they're done, to update the service)
+  MEM_GB=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
+  MODEL=$([ "$(getconf LONG_BIT)" = "64" ] && [ "$MEM_GB" -ge 7 ] && echo 2b || echo "")
+  step "AI model server (updating its settings for auto-tune)" bash setup-llamacpp.sh $MODEL
 else
   MEM_GB=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
   MODEL=$([ "$(getconf LONG_BIT)" = "64" ] && [ "$MEM_GB" -ge 7 ] && echo 2b || echo "")      # Pi 5: the 2B model; Pi 4: the small one
@@ -41,14 +52,32 @@ fi
 
 # 3. Pictures and voice (both skip what's already done)
 step "Pictures (SD-Turbo)" bash setup-images.sh
-if [ -s "$HOME/voice/en_US-lessac-medium.onnx" ] && python3 -c "import faster_whisper, piper" 2>/dev/null; then
+if [ -s "$HOME/voice/en_US-lessac-medium.onnx" ] && python3 -c "import faster_whisper, piper" 2>/dev/null && [ -f "$HOME/voice/.multilingual-ok" ]; then
   OK+=("Voice (already set up)")
 else
   step "Voice (Whisper and Piper)" bash setup-voice.sh
 fi
 
+# 3b. Offline Wikipedia: Simple English Wikipedia without pictures (about 1 GB), if there's room and you don't have one yet.
+#     (SKIP_WIKI=1 bash setup-all.sh skips it. Bigger ones, like all of English Wikipedia, are at library.kiwix.org: put them in ~/kiwix)
+mkdir -p "$HOME/kiwix"
+if [ -z "$SKIP_WIKI" ] && ! ls "$HOME/kiwix"/*.zim >/dev/null 2>&1; then
+  FREE_GB=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+  if [ "${FREE_GB:-0}" -ge 8 ]; then
+    ZIM=$(curl -s https://download.kiwix.org/zim/wikipedia/ | grep -o 'wikipedia_en_simple_all_nopic_[0-9-]*\.zim' | sort -u | tail -1)
+    if [ -n "$ZIM" ]; then
+      step "Offline Wikipedia ($ZIM, about 1 GB)" wget -c -q --show-progress -O "$HOME/kiwix/$ZIM.part" "https://download.kiwix.org/zim/wikipedia/$ZIM"
+      [ -s "$HOME/kiwix/$ZIM.part" ] && mv "$HOME/kiwix/$ZIM.part" "$HOME/kiwix/$ZIM"
+    else
+      BAD+=("Offline Wikipedia (couldn't find the newest file: download one from library.kiwix.org into ~/kiwix)")
+    fi
+  else
+    OK+=("Offline Wikipedia skipped (less than 8 GB free: put a .zim file in ~/kiwix yourself)")
+  fi
+fi
+
 # 4. Check the code can start before starting it (a missing package shows up here, with its name)
-step "Checking the AI's code loads" python3 -c "import chat, files, images, makefiles, analyze, convert, pcb, threed, apikeys, selftrain; print('All the parts load.')"
+step "Checking the AI's code loads" python3 -c "import chat, files, images, makefiles, analyze, convert, pcb, threed, apikeys, selftrain, arduino, kiwix, smallbrains, builds, sharedproj, voicepractice, mcpclient, codefolder, homecam, storage, autotune, picpractice; print('All the parts load.')"
 
 # 5. Start it, and start it on every boot
 step "Starting the AI (and on every boot)" bash setup-autostart.sh

@@ -12,3 +12,8 @@ python-pptx
 segno            # QR codes (pure Python)
 chess            # the chess move checker (python-chess)
 pdfplumber       # tables out of PDFs
+libzim          # offline Wikipedia (.zim files)
+cadquery-ocp    # STEP files for CAD programs
+faster-whisper  # voice typing (setup-voice.sh)
+piper-tts       # reading answers aloud (setup-voice.sh)
+pytest          # the /code helper runs your tests

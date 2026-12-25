@@ -19,6 +19,8 @@ done
 echo "Downloading the Whisper model (about 145 MB) and testing both..."
 echo "Hello! This is Pi AI, talking from the Raspberry Pi." | python3 "$HERE/voice_worker.py" tts "$VOICE/test.wav"
 python3 "$HERE/voice_worker.py" stt "$VOICE/test.wav"
+echo "Downloading Whisper's multilingual model too (about 145 MB), for language practice (Spanish, French, German...)"
+python3 -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8', download_root='$VOICE')" && touch "$VOICE/.multilingual-ok"
 rm -f "$VOICE/test.wav"
 echo
 echo "Done. Restart the AI so it finds the voice:  sudo systemctl restart selflearning"

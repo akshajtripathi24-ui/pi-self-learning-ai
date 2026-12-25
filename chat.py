@@ -23,6 +23,7 @@ import urllib.request
 import shutil
 
 import lookup
+import tables
 import tools
 import files as filelib
 import makefiles
@@ -87,6 +88,10 @@ TIMELY_WORDS = re.compile(r"\b(?:latest|newest|new|current(?:ly)?|recent(?:ly)?|
                           r"president|prime\s+minister|ceo|king|queen|leader|champion|winner|won|record|rank(?:ed|ing)?|version|release[ds]?|"
                           r"update[ds]?|iphone|android|windows|model|season|score|election|population|age|old|alive|died|dead|weather|news|"
                           r"20[2-9]\d)\b", re.I)
+
+
+def attached_names(msg):
+    return [f.get("name") for f in msg.get("files") or []]
 
 
 def timely(q):
@@ -1763,6 +1768,56 @@ class Chat:
         out = re.sub(r"^(Step\s+\d+)\s*:?\s*:\s*", r"\1: ", out)
         with self.lock:
             entry["stepcheck"] = "ok" if re.match(r"^\W*ok\b", out, re.I) else out[:260]
+
+    VAGUE = re.compile(r"^\s*(?:how\s+(?:long|big|old|much|many|far|tall|heavy|fast)|is|are|was|were|does|do|did|can|will|what'?s|what\s+is|where\s+is|"
+                       r"when\s+is|who\s+is|why\s+is)\s+(?:(?:is|are|was|were|will|does|do|did)\s+)?(?:it|that|this|they|he|she|them|those|these|the\s+(?:score|answer|time\s+left|result|price))"
+                       r"(?:\s+(?:safe|good|ok(?:ay)?|right|true|real|done|open|ready|worth\s+it|cost|take|weigh|last|mean))?\s*[?.!]*\s*$", re.I)
+
+    def _clarify_job(self, chat, msg):
+        """❓ A short question about "it" (or "the score") with nothing earlier in the chat to say what it is: ask, instead of the AI
+        guessing ("How long is it?" got "1,200 days"; "Is it safe?" got travel advice)."""
+        text = msg["you"].strip()
+        if not self.VAGUE.match(text) or msg.get("files"):
+            return False
+        with self.lock:
+            earlier = [m for m in chat["messages"] if m is not msg and m.get("answers")]
+        if earlier:
+            return False
+        what = re.search(r"\b(it|that|this|they|he|she|them|those|these|the\s+\w+(?:\s+left)?)\b", text, re.I).group(1)
+        return self._mcp_say(chat, msg, text, "❓ What do you mean by **%s**? I don't have anything earlier in this chat to go on. Tell me what you're "
+                                              "asking about (like a movie, a game, a trip or a project) and I'll answer properly." % what)
+
+    def _rescue(self, chat, msg, why):
+        """🛟 "Always answers" (Claude-like pass): the AI model failed in the middle (it crashed, ran out of memory or took too long).
+        Instead of only an error, answer what can still be answered without it: a checked table, then a lookup (online, then
+        the offline copy), quoted as found. Returns True if it answered. (If nothing is found, the error explains why.)"""
+        with self.lock:
+            if any((a.get("a") or "").strip() for a in msg.get("answers", [])):
+                return False                                   # (part of it was already answered: keep that, and the error says why)
+        q = (msg.get("fixed") or msg.get("you") or "").strip()
+        text, source = None, None
+        try:
+            t = tables.find(q) or tables.myth(q)
+            if t:
+                text, source = t["text"].rstrip(".") + ".", "checked table"
+        except Exception:
+            pass
+        if not text and (lookup.needs_lookup(q, "") or re.match(r"\s*(?:tell\s+me\s+(?:about|more\s+about)|what\s+(?:is|are|was|were)|who\s+(?:is|was|were)|"
+                                                             r"explain|describe|define|facts?\s+about)\b", q, re.I)):
+            try:
+                found = lookup.lookup(q, "")
+            except Exception:
+                found = lookup.offline_lookup(lookup.topics(q, ""), q)
+            if found and found.get("text"):
+                text = " ".join(re.split(r"(?<=[.!?])\s+", found["text"])[:3])
+                source = found.get("title")
+        if not text:
+            return False
+        with self.lock:
+            msg["answers"].append({"q": q[:200], "a": "%s\n\n🛟 *The AI model had a problem (%s), so this is %s, without the AI's own words. Press 🔄 Try again for a full answer.*" % (
+                text, why.rstrip("."), "from the checked tables" if source == "checked table" else "what I found about **%s**, quoted as found" % source),
+                "writing": False, "confidence": "checked", "rescued": True, "seconds": round(time.time() - msg["time"], 1)})
+        return True
 
     def _mcp_job(self, chat, msg):
         """🔌 "@name …": the AI picks a tool from that MCP server, Pi AI calls it, and answers from the result."""
@@ -3959,6 +4014,8 @@ class Chat:
                 return
             if self._home_job(chat, msg):                      # 🏠📷 the smart home and the Pi's camera (features 176, 177, 271)
                 return
+            if self._clarify_job(chat, msg):                   # ❓ "how long is it?" with nothing before it: ask what "it" is
+                return
             if msg.get("rewrite"):                             # ✍️ rewrite your text (modes, spelling fixes and lookups don't apply)
                 kind, original = msg["rewrite"]
                 msg["fixed"] = msg["you"]
@@ -4775,6 +4832,9 @@ class Chat:
                     except Exception as e:
                         looked = False                               # no internet, or Wikipedia didn't answer
                         print(time.strftime("%Y-%m-%d %H:%M:%S"), "Wikipedia lookup didn't work:", repr(e)[:200], flush=True)
+                    if looked and not (content_words(q) & content_words("%s %s" % (looked.get("title", ""), (looked.get("text") or "")[:600]))):
+                        looked = None                           # 🎯 a page about something else entirely: don't use it (it mixed in
+                                                                # "the first Raspberry Pi was released in 2012" for the US president)
                     if looked:
                         look_note = lookup.note(looked)
                     self._set("answering")
@@ -4792,10 +4852,14 @@ class Chat:
                                      "steps it doesn't have:\n" + text_)
                     self._set("answering")
                 if SPORTS.search(q) and not looked and not found and not chat.get("no_lookup"):   # 🏆 sports: never from memory (feature 100)
+                    yrs_ = [int(y) for y in re.findall(r"\b(20\d\d|21\d\d)\b", q)]
+                    future_ = any(y > datetime.date.today().year for y in yrs_) or re.search(r"\bwho\s+will\s+win\b|\bnext\s+(?:year'?s|season'?s)\b", q, re.I)
                     with self.lock:
                         msg["answers"].append({"q": q, "writing": False, "confidence": "unsure", "seconds": round(time.time() - msg["time"], 1),
-                                               "a": "🏆 I couldn't look that up right now, and sports results and records change all the time, so I "
-                                                    "won't guess from memory. Try again in a minute, or check a sports news site."})
+                                               "a": ("🏆 That hasn't happened yet, so nobody can know who will win. Anyone who says for sure is guessing. "
+                                                     "If you want, I can tell you how the competition works, or who won it in the past.") if future_ else
+                                                    ("🏆 I couldn't look that up right now, and sports results and records change all the time, so I "
+                                                     "won't guess from memory. Try again in a minute, or check a sports news site.")})
                         self._save(chat)
                     continue
                 date_note = (DATE_ONLY if engine or not timely(q) and not looked else DATE_NOTE_LOOKED if looked else DATE_NOTE) % lookup.today()   # models don't know what day it is
@@ -4860,6 +4924,13 @@ class Chat:
                 if mem_used and not looked and not engine:      # about you, not the world: no "my training ended..." note
                     system = system.replace(date_note, DATE_ONLY % lookup.today())
                 system += mem_text
+                if self.PERSONAL.search(q) and not mem_used and not looked and not attached_names(msg) and re.search(
+                        r"\b(?:what|which|where|when|how\s+many|how\s+much|who|did|do|am|is|was)\b", q, re.I) and \
+                        re.search(r"\b(?:my|mine|i)\s+(?:\w+\s+){0,2}(?:name|names|eat|ate|eaten|think|thinking|feel|feeling|pocket|password|phone|room|house|"
+                                  r"dog|cat|pet|friend|mom|dad|mother|father|sister|brother|teacher|birthday|age|grade|score|wearing|doing|did|have|own|live)", q, re.I):
+                    # 🙋 about the student's own life, and they haven't told it: it can't know (it said "your training ended" before)
+                    system += ("\nThis question is about the student's own life, and you haven't been told the answer. Say plainly and kindly that "
+                               "you can't know that unless they tell you, and, if it helps, how they could find out. Don't guess.")
                 memories = [] if chat.get("incognito") else self._memories(q, chat)   # related things from your other chats
                 if memories:
                     system += "\nFrom the student's other chats (use only if it helps):\n" + "\n".join(
@@ -4914,6 +4985,14 @@ class Chat:
                 if think and not found and not looked and re.search(r"\d", q) and len(q.split()) >= 12 and not self.stop_asked:
                     self._breakdown(entry, convo, q)              # 🧩 break a hard problem into small steps Python works out (feature 242)
                 stopped = self._write(entry, convo, temp, ends_message=wants_next and not think, think=think)
+                if not looked and not found and not engine and lookup.RECENT.search(q) and entry["a"].strip() and not stopped \
+                        and not re.search(r"\b(?:i|i'm|my|me|you|your)\b", q, re.I):
+                    # ⚠️ "the latest/current/newest…" and it couldn't check: say so, at the top (it said "the newest iPhone is the
+                    # iPhone 26" and "the president is Joe Biden" from memory, sounding sure)
+                    with self.lock:
+                        entry["a"] = ("⚠️ *I couldn't look up the latest on this just now, so this is from my memory and may be out of date. "
+                                      "Check a news site to be sure.*\n\n" + entry["a"])
+                        entry["confidence"] = "unsure"
                 if think and not stopped and not self.stop_asked and not entry["a"].strip():
                     # thinking used up its budget before answering: now answer, using the notes it made
                     with self.lock:
@@ -5125,8 +5204,10 @@ class Chat:
             elif isinstance(e, (ConnectionError, http.client.HTTPException)):
                 why = ("the model stopped in the middle of answering (on a Pi this usually means it ran out of memory). "
                        "Press 🔄 Try again")
+            rescued = self._rescue(chat, msg, why)            # 🛟 never just an error: facts it can still find, then an honest reason
             with self.lock:
-                msg["error"] = why
+                if not rescued:
+                    msg["error"] = why
         finally:
             with self.lock:
                 self.busy, self.busy_chat = False, None

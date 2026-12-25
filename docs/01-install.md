@@ -1,9 +1,15 @@
 # 1. Install it
 
-> **The quick way:** one command sets up everything (packages, the AI model, pictures, voice, circuit boards), starts it, and checks the web page opens. Run it again after every `git pull`:
+> **The quick way:** one command sets up everything (packages, the AI model, pictures, voice with language practice, circuit boards, the Arduino
+> compiler, the 3D printer slicer, STEP files and offline Wikipedia), starts it, and checks the web page opens. On a new Pi:
+> ```bash
+> sudo apt update && sudo apt install -y git && git clone https://github.com/akshajtripathi24-ui/pi-self-learning-ai ~/selflearning && cd ~/selflearning && bash setup-all.sh
+> ```
+> And to update it later (run it after every `git pull`; anything already done is skipped):
 > ```bash
 > cd ~/selflearning && git pull && bash setup-all.sh
 > ```
+> `SKIP_WIKI=1 bash setup-all.sh` skips the offline Wikipedia download (about 1 GB).
 
 Run every command on the Pi, one line at a time.
 

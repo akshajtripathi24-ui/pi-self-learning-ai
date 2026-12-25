@@ -92,17 +92,19 @@ No wiring: just a Raspberry Pi 5 and its extras.
 
 *Kits change what's inside from time to time, so check the listing before you buy.*
 
-## Quick install
+## Quick install (one command)
+On the Raspberry Pi, paste this one line:
 ```bash
-sudo apt update
-sudo apt install -y git python3-numpy
-git clone https://github.com/akshajtripathi24-ui/pi-self-learning-ai ~/selflearning
-cd ~/selflearning
-bash setup-autostart.sh
+sudo apt update && sudo apt install -y git && git clone https://github.com/akshajtripathi24-ui/pi-self-learning-ai ~/selflearning && cd ~/selflearning && bash setup-all.sh
 ```
-Then open **http://raspberrypi.local:8100** (or `http://YOUR-PI-IP:8100`). The chatbot needs one more step: see [3. The chatbot](docs/03-chatbot.md).
+It installs and sets up **everything** (about 30-60 minutes the first time), starts Pi AI, starts it on every boot, and checks the web page opens:
+the AI model server (llama.cpp) · pictures (SD-Turbo) · voice (Whisper, with the multilingual model for language practice, and Piper) ·
+circuit boards (KiCad) · the Arduino compiler (avr-gcc) · the 3D printer slicer (Slic3r) · STEP files (CadQuery) · offline Wikipedia
+(Simple English, about 1 GB, if there's 8 GB free) · Word, Excel, PowerPoint and PDF tools. At the end it lists what worked (✅) and what didn't (❌).
 
-**Update later:** `cd ~/selflearning && git pull && bash setup-all.sh`
+Then open **http://raspberrypi.local:8100** (or `http://YOUR-PI-IP:8100`).
+
+**Update later (also one command):** `cd ~/selflearning && git pull && bash setup-all.sh` (anything already done is skipped).
 
 It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.com/akshajtripathi24-ui/pi-stock-tracker) (8000), the [Pi Space Station Tracker](https://github.com/akshajtripathi24-ui/pi-space-station-tracker) (8080) and [Pi Docking AI](https://github.com/akshajtripathi24-ui/pi-docking-ai) (8090).
 
