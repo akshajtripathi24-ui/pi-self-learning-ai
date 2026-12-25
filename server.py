@@ -922,6 +922,11 @@ class Handler(BaseHTTPRequestHandler):
                                         "version": "2.0 (in progress)"})
             if path == "/api/train":
                 return self._send(200, lab.train.status())
+            if path == "/api/brains":                          # 🧠 your tiny brains (features 21-23)
+                s_ = self._who()
+                if not s_:
+                    return self._need_login()
+                return self._send(200, {"brains": lab.chat.brains_status(s_["aid"])})
             if path in ("/api/kiwix", "/api/kiwix/info"):    # 📴 offline Wikipedia (feature 301)
                 if not self._who():
                     return self._need_login()

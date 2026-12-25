@@ -40,6 +40,7 @@ import sources as opensrc                    # (not "sources": that's a common l
 import urllib.parse
 import codehelp
 import arduino
+import smallbrains
 import moretools
 import knowledge
 import articles
@@ -818,6 +819,7 @@ class Chat:
         os.makedirs(folder, exist_ok=True)
         self.lock = threading.Lock()
         self.chats = {}                    # the chats of everyone signed in right now
+        self.brains = {}                   # 🧠 each signed-in person's tiny brains (in memory only: their chats are encrypted)
         self.keys = {}                     # account -> its key (only in memory, only while it's signed in)
         self.notes = {}                    # account -> what its settings tell the AI about them
         self.memory = {}                   # account -> {"on": bool, "items": [...]}: things you asked it to remember
@@ -886,6 +888,7 @@ class Chat:
                     self.chats[cid] = c
             if first_ever:
                 self._adopt_old_chats(owner)
+        threading.Thread(target=self._train_brains, args=(owner,), daemon=True).start()
         mem = {"on": True, "items": []}
         path = os.path.join(folder, "memory.mem")
         if not owner.startswith("guest-") and os.path.exists(path):
@@ -961,6 +964,7 @@ class Chat:
         for cid in [cid for cid, c in self.chats.items() if c.get("owner") == owner]:
             del self.chats[cid]
         self.keys.pop(owner, None)
+        self.brains.pop(owner, None)
         self.notes.pop(owner, None)
         self.memory.pop(owner, None)
         self.projects.pop(owner, None)
@@ -2705,12 +2709,36 @@ class Chat:
         self.chats[cid] = c
         return c
 
+    def _train_brains(self, owner):
+        """🧠 Features 21-23: train this person's router, spelling and title brains on their own chats."""
+        try:
+            with self.lock:
+                snap = [{"title": c.get("title"), "titled": c.get("titled"), "renamed": c.get("renamed"),
+                         "messages": [{"you": m.get("you"), "fixed": m.get("fixed"), "fix_by": m.get("fix_by"), "files": bool(m.get("files")),
+                                       "answers": [{k: a.get(k) for k in ("a", "sources", "checked_by", "checked", "tool", "image")}
+                                                   for a in m.get("answers", [])[:1]]} for m in c.get("messages", [])]}
+                        for c in self.chats.values() if c.get("owner") == owner]
+            b = smallbrains.Brains()
+            b.train(snap)
+            with self.lock:
+                if owner in self.keys or owner.startswith("guest-"):
+                    self.brains[owner] = b
+        except Exception as e:
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), "Tiny brains didn't train:", repr(e)[:200], flush=True)
+
+    def brains_status(self, owner):
+        b = self.brains.get(owner)
+        return b.status() if b else None
+
+    def _is_word(self, w):
+        return len(w) < 3 or self.known.get(w.lower()) or self.known.setdefault(w.lower(), self.bot.llm.count_tokens(" " + w.lower()) == 1)
+
     def rename(self, owner, chat_id, title):
         title = " ".join(str(title).split())[:60]
         with self.lock:
             c = self._mine(owner, chat_id)
             if c and title:
-                c["title"], c["titled"] = title, True
+                c["title"], c["titled"], c["renamed"] = title, True, True
                 self._save(c)
                 return True
         return False
@@ -3697,6 +3725,9 @@ class Chat:
             elif tools.find(msg["you"]) or mathengine.find_problem(msg["you"]):
                 fixed = msg["you"]                             # Python already understands it exactly: "fixing" it can only
                                                                # break it ("Spell bookkeeper backwards" got an extra "the")
+            elif self.brains.get(chat.get("owner")) and self.brains[chat["owner"]].speller.fix(msg["you"], self._is_word)[1]:
+                fixed = self.brains[chat["owner"]].speller.fix(msg["you"], self._is_word)[0]
+                msg["fix_by"] = "brain"                        # ✏️ your spelling brain knew every typo: no AI call (feature 22)
             else:
                 self._set("fixing")
                 t_fix = time.time()
@@ -3708,7 +3739,10 @@ class Chat:
                     ok_ = lambda w: len(w) < 3 or w[:1].isupper() or self.known.get(w.lower()) or self.known.setdefault(
                         w.lower(), self.bot.llm.count_tokens(" " + w.lower()) == 1)
                     clean_ = " ".join(w for w in re.findall(r"[A-Za-z0-9']+", raw_) if ok_(w))
-                    if lookup.needs_lookup(clean_, "") or re.search(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b", raw_[1:]):
+                    guess_ = self.brains[chat["owner"]].router.guess(clean_) if self.brains.get(chat.get("owner")) else (None, 0)
+                    if guess_[0]:
+                        msg["route_guess"] = [guess_[0], round(guess_[1], 2)]    # 🧭 your router brain's guess (feature 21)
+                    if lookup.needs_lookup(clean_, "") or re.search(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b", raw_[1:]) or guess_[0] == "wikipedia" and guess_[1] >= 0.7:
                         wsite_ = chat.get("wiki") or "en"
                         site_ = opensrc.site(wsite_, simple=wsite_ == "simple") if wsite_ != "en" else (None, None)
                         flt_ = opensrc.FILTERS.get(chat.get("filter"))
@@ -4753,14 +4787,24 @@ class Chat:
             answered = [m for m in chat["messages"] if m["answers"]]
             if not chat.get("titled") and answered == [msg] and questions and not self.stop_asked:
                 self._set("titling")
+                brain_title = self.brains[chat["owner"]].titler.title(questions[0]) if self.brains.get(chat.get("owner")) else None
                 try:
-                    title = llm.ask(TITLE_PROMPT.format(question=questions[0]), max_tokens=16, temperature=0.3,
-                                    stop=lambda: self.stop_asked)      # (you can send your next question while it does this)
+                    title = brain_title or llm.ask(TITLE_PROMPT.format(question=questions[0]), max_tokens=16, temperature=0.3,
+                                                   stop=lambda: self.stop_asked)      # (you can send your next question while it does this)
                 except Exception:
-                    title = ""                                         # keep the answer; the title is just the first words
+                    title = ""
+                if brain_title:
+                    chat["title_by"] = "brain"                 # 🏷️ your title brain wrote it, instantly (feature 23)                                         # keep the answer; the title is just the first words
                 with self.lock:
                     if not chat.get("titled"):                         # (unless you renamed it in the meantime)
                         chat["title"], chat["titled"] = clean_title(title, fixed), True
+            b_ = self.brains.get(chat.get("owner"))               # 🧠 retrain the tiny brains after every 10 new messages
+            if b_ and not chat.get("incognito"):
+                with self.lock:
+                    n_ = sum(1 for c_ in self.chats.values() if c_.get("owner") == chat.get("owner") for m_ in c_["messages"] if m_.get("answers"))
+                if n_ >= b_.messages_then + 10:
+                    b_.messages_then = n_
+                    threading.Thread(target=self._train_brains, args=(chat["owner"],), daemon=True).start()
             # 6. follow-up questions you might ask next
             if suggest and not self.stop_asked and not msg.get("suggestions"):
                 last = next((a for a in reversed(msg["answers"]) if a["a"] and not a.get("refused") and not a.get("stopped")), None)
