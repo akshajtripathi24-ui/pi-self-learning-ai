@@ -55,7 +55,9 @@ mkdir -p ~/voice/whisper-small.en && cd ~/voice/whisper-small.en && for f in con
 ```
 Its log: `journalctl --user -u pi-ai-speaker -f` shows how long each step took. If it misses you, stop it
 (`systemctl --user stop pi-ai-speaker`), run `python3 speaker.py --debug` to see what it heard, then start it again.
-Keep the speaker a metre or so from the microphone.
+Keep the speaker a metre or so from the microphone. If its log shows answers but you hear nothing, check where the sound goes:
+`python3 ~/selflearning/speaker.py --test-sound` lists the Pi's speakers, reconnects a paired Bluetooth speaker if it dropped,
+and says "Can you hear me?".
 
 ## 🔁 Accounts
 - **Switch accounts:** click your name at the bottom of the menu. Up to 4 accounts can stay signed in on one browser, and one tap switches between them. **＋ Add another account** signs in a new one without signing out the others. Anyone using that browser can switch, so log out on shared computers.

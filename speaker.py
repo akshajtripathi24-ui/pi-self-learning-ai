@@ -74,13 +74,46 @@ def mic_cmd():
     return ["arecord", "-q", "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"]
 
 
+SINK = None                                       # the echo canceller's speaker input ("pi-ai-speaker"), when there is one
+
+
 def play_cmd(path):
     if os.environ.get("PLAY_CMD"):
         return os.environ["PLAY_CMD"].split() + [path]
-    for exe in ("pw-play", "paplay"):                 # (PipeWire/PulseAudio: a paired Bluetooth speaker is the default output)
-        if shutil.which(exe):
-            return [exe, path]
+    # (through the echo canceller when there is one; it passes the sound on to your normal speaker, a paired Bluetooth one)
+    if shutil.which("pw-play"):
+        return ["pw-play"] + (["--target", SINK] if SINK else []) + [path]
+    if shutil.which("paplay"):
+        return ["paplay"] + (["--device=" + SINK] if SINK else []) + [path]
     return ["aplay", "-q", path]
+
+
+def sound_out():
+    """(what's connected, where the sound goes) and reconnects a paired Bluetooth speaker if it dropped. (On Akshaj's Pi the
+    answers were made and "played", but nothing came out: the setup restarts the sound system, which disconnects Bluetooth,
+    and many speakers also switch themselves off when they're quiet.)"""
+    if os.environ.get("PLAY_CMD") or not shutil.which("pactl"):
+        return True, "test speaker"
+    run = lambda *c: subprocess.run(list(c), capture_output=True, text=True, timeout=20).stdout
+    sinks = [l.split("\t")[1] for l in run("pactl", "list", "short", "sinks").splitlines() if "\t" in l]
+    real = [x for x in sinks if not x.startswith("pi-ai")]
+    bt = [x for x in real if x.startswith("bluez")]
+    if not bt and shutil.which("bluetoothctl"):
+        paired = [l.split()[1] for l in run("bluetoothctl", "devices", "Paired").splitlines() if l.startswith("Device ")]
+        for mac in paired:
+            log("🔈 the Bluetooth speaker isn't connected: reconnecting %s…" % mac)
+            try:
+                run("bluetoothctl", "connect", mac)
+            except subprocess.TimeoutExpired:
+                pass
+        if paired:
+            time.sleep(3)
+            sinks = [l.split("\t")[1] for l in run("pactl", "list", "short", "sinks").splitlines() if "\t" in l]
+            real = [x for x in sinks if not x.startswith("pi-ai")]
+            bt = [x for x in real if x.startswith("bluez")]
+            if bt:
+                run("pactl", "set-default-sink", bt[0])            # (your speaker is where the sound goes)
+    return bool(bt), (bt or real or ["nothing"])[0]
 
 
 def level(chunk):
@@ -377,6 +410,11 @@ class Speaker:
 
     def answer(self, question):
         """Speaks the answer a sentence at a time. Returns True if you talked over it."""
+        if time.time() - getattr(self, "last_out_check", 0) > 60:
+            self.last_out_check = time.time()
+            ok, where = sound_out()
+            if not ok and where != "test speaker":
+                log("⚠️  no Bluetooth speaker connected: this answer goes to %s" % where)
         sentences, stop, t0 = queue.Queue(), threading.Event(), time.time()
         self.echo, self.echo_boost, self.answer_t0 = [], 1.0, None
 
@@ -432,7 +470,15 @@ class Speaker:
         """Many Bluetooth speakers switch off after a few minutes of silence (and then cut off the first word): a quiet
         moment of silence every 4 minutes keeps them on."""
         if self.cfg.get("keep_awake", True) and time.time() - self.last_sound > 240:
-            self.play(wav_bytes(b"\0\0" * RATE), interrupt=False)
+            # (a very quiet hiss, too quiet to hear: many speakers switch off when they detect no sound at all, even if
+            #  something is "playing" pure silence)
+            import random
+            self.play(wav_bytes(b"".join(struct.pack("<h", random.randint(-12, 12)) for _ in range(RATE))), interrupt=False)
+            if time.time() - getattr(self, "last_out_check", 0) > 600:
+                self.last_out_check = time.time()
+                ok, where = sound_out()
+                if not ok:
+                    log("⚠️  no Bluetooth speaker connected: answers go to %s" % where)
 
     def hear_wake(self, pcm):
         """(question or None, what it heard). The quick model listens for "Hey Pi"; if what it heard was nearly that ("Hey.",
@@ -467,6 +513,14 @@ class Speaker:
         return q
 
     def run(self):
+        global SINK
+        if not os.environ.get("PLAY_CMD") and shutil.which("pactl"):
+            SINK = "pi-ai-speaker" if "pi-ai-speaker" in subprocess.run(["pactl", "list", "short", "sinks"], capture_output=True, text=True).stdout else None
+        ok, where = sound_out()
+        log("🔈 answers play on: %s%s" % (where, " (through the echo canceller)" if SINK else ""))
+        if not ok and where != "test speaker":
+            log("⚠️  no Bluetooth speaker connected. Turn it on (it reconnects by itself, or run: bash setup-all.sh)")
+        self.last_out_check = time.time()
         self.calibrate()
         log("👂 ready: say \"Hey Pi\"")
         while True:
@@ -522,7 +576,40 @@ class Speaker:
             self.mic.flush()                                       # (don't listen to what was recorded while it spoke)
 
 
+def test_sound():
+    """python3 speaker.py --test-sound : where the sound goes, and says "Can you hear me?" there."""
+    global SINK
+    if shutil.which("pactl"):
+        out = subprocess.run(["pactl", "list", "short", "sinks"], capture_output=True, text=True).stdout
+        print("Speakers the Pi has:\n" + "".join("  " + l.split("\t")[1] + "\n" for l in out.splitlines() if "\t" in l))
+        print("Default:", subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip())
+        SINK = "pi-ai-speaker" if "pi-ai-speaker" in out else None
+    ok, where = sound_out()
+    print("Bluetooth speaker connected:" , "yes, " + where if ok else "NO (answers would go to %s)" % where)
+    try:
+        from piper_tts import PiperVoice
+    except ImportError:
+        from piper import PiperVoice
+    v = PiperVoice.load(os.path.join(VOICE, "en_US-lessac-medium.onnx"))
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        v.synthesize_wav("This is Pi AI. Can you hear me?", w)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+        f.write(b.getvalue())
+    plain = ["pw-play", f.name] if shutil.which("pw-play") else (["paplay", f.name] if shutil.which("paplay") else ["aplay", "-q", f.name])
+    for name, cmd in (("through the echo canceller", play_cmd(f.name)), ("straight to the default speaker", plain)):
+        print("Playing", name, "...")
+        subprocess.run(cmd)
+        if not SINK:
+            break
+        time.sleep(1)
+    os.unlink(f.name)
+    print("Did you hear \"Can you hear me?\" (once or twice)? If not, check the speaker is on and connected.")
+
+
 def main():
+    if "--test-sound" in sys.argv:
+        return test_sound()
     try:
         with open(CONF) as f:
             cfg = json.load(f)

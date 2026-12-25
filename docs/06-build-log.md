@@ -2531,3 +2531,26 @@ Akshaj's log after #143 (the accurate model was finally running):
 - **I can't measure the Pi's speed here,** so how fast it is with the practice paused needs Akshaj's next log.
 - **More wrong questions will now be answered** instead of asked again; that's the price of not refusing the right ones.
 - **The practice now pauses whenever there's talking in the room** (TV too), for 30 s at a time, so it practices less when the room is loud.
+
+### 145. Answers in the log, but no sound
+
+Akshaj's log showed answers being made and spoken ("💬 I'm doing great, thanks for asking! How about you?"), but he heard nothing from his Bluetooth speaker.
+
+**Likely causes** (I can't see his speaker from here):
+1. **The setup restarts the Pi's sound system** to turn on echo cancelling, and **that disconnects Bluetooth.** Speakers don't always reconnect by themselves.
+2. **Many Bluetooth speakers switch off when they hear no sound at all,** even if pure silence is "playing". The keep-awake played pure silence.
+3. **The setup made the echo canceller the Pi's default speaker.** If the Bluetooth speaker dropped even once, the answers had nowhere real to go.
+
+**Fixes:**
+- **The speaker program checks that the Bluetooth speaker is connected** when it starts, before answers (at most once a minute), and every 10 minutes. If it dropped, it reconnects any paired speaker and makes it the default again. Its log says where answers play: "🔈 answers play on: bluez_output…".
+- **The setup reconnects paired Bluetooth speakers** after restarting the sound system, and says whether one is connected.
+- **Your speaker stays the default.** The speaker program sends its sound through the echo canceller itself (`pw-play --target pi-ai-speaker`).
+- **Keep-awake plays a very quiet hiss** (too quiet to hear) instead of pure silence.
+- **New: `python3 speaker.py --test-sound`** lists the Pi's speakers, says whether Bluetooth is connected, and says "Can you hear me?" twice: through the echo canceller, then straight to the default speaker. If only the second one is heard, the echo canceller is the problem.
+
+**Tested** (pretend `pactl` and `bluetoothctl`):
+- With the Bluetooth speaker "dropped", it reconnected AA:BB:CC:DD:EE:FF and made it the default again.
+- Checking again found it already connected and didn't reconnect.
+- The pretend-microphone test still answers "Paris", and `--test-sound` runs.
+
+**Not tested:** real Bluetooth and PipeWire. Akshaj's sound test will show which of the 3 causes it was.

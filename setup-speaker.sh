@@ -83,8 +83,21 @@ systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null; sleep 
 for SRC in $(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i "usb" | grep -v "monitor"); do
   pactl set-source-volume "$SRC" 90% && echo "✅ microphone volume 90%: $SRC"
 done
+# Restarting the sound system disconnects Bluetooth, and a speaker doesn't always reconnect by itself: reconnect it now
+for BTMAC in $(bluetoothctl devices Paired 2>/dev/null | awk '/^Device/ {print $2}'); do
+  bluetoothctl connect "$BTMAC" >/dev/null 2>&1 || true
+done
+sleep 3
+BT_SINK=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep "^bluez_output" | head -1)
+if [ -n "$BT_SINK" ]; then
+  pactl set-default-sink "$BT_SINK"; echo "✅ Bluetooth speaker connected: $BT_SINK"
+else
+  echo "⚠️  No Bluetooth speaker connected: turn it on (and in pairing mode if it's new), then run this again."
+fi
 if pactl list short sources 2>/dev/null | grep -q pi-ai-mic; then
-  pactl set-default-source pi-ai-mic; pactl set-default-sink pi-ai-speaker; echo "✅ echo cancelling on"
+  # (your speaker stays the default; the speaker program plays through the echo canceller itself. Before, the echo
+  #  canceller was made the default speaker, so if Bluetooth dropped, the answers had nowhere real to go)
+  pactl set-default-source pi-ai-mic; echo "✅ echo cancelling on"
 else
   [ -n "$MIC_SRC" ] && pactl set-default-source "$MIC_SRC"
   echo "ℹ️  Echo cancelling isn't available on this system: keep the speaker a metre or more from the microphone."
