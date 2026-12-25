@@ -104,7 +104,8 @@ sudo apt update && sudo apt install -y git && git clone https://github.com/aksha
 It installs and sets up **everything** (about 30-60 minutes the first time), starts Pi AI, starts it on every boot, and checks the web page opens:
 the AI model server (llama.cpp) · pictures (SD-Turbo) · voice (Whisper, with the multilingual model for language practice, and Piper) ·
 circuit boards (KiCad) · the Arduino compiler (avr-gcc) · the 3D printer slicer (Slic3r) · STEP files (CadQuery) · offline Wikipedia
-(Simple English, about 1 GB, if there's 8 GB free) · Word, Excel, PowerPoint and PDF tools. At the end it lists what worked (✅) and what didn't (❌).
+(Simple English, about 1 GB, if there's 8 GB free) · Word, Excel, PowerPoint and PDF tools · smart speaker mode, if a USB
+microphone is plugged in (it asks you to pick your Bluetooth speaker and paste an API key). At the end it lists what worked (✅) and what didn't (❌).
 
 Then open **http://raspberrypi.local:8100** (or `http://YOUR-PI-IP:8100`).
 
@@ -152,6 +153,8 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `sharedproj.py` | Family projects with owner, member and viewer roles |
 | `voicepractice.py` | Language practice by voice: phrases and word-by-word checking |
 | `mcpclient.py` | Uses tools from MCP servers on your network (@name in a chat) |
+| `speaker.py` | Smart speaker mode: a USB microphone and a speaker (Bluetooth works) on the Pi, "Hey Pi" always on |
+| `setup-speaker.sh` | Sets up smart speaker mode (run by `setup-all.sh` when a USB microphone is plugged in) |
 | `codefolder.py` | The coding helper: runs tests, finds the failing line, proposes and tries fixes on a copy |
 | `picpractice.py` | Picture practice at night: plain vs detailed prompts, checked by the vision model |
 | `homecam.py` | The Pi Smart Home (door, alarm, lights, its camera) and a camera on the Pi, look-only and off by default |

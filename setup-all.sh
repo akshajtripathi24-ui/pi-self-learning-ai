@@ -58,6 +58,14 @@ else
   step "Voice (Whisper and Piper)" bash setup-voice.sh
 fi
 
+# 3a. Smart speaker mode (feature 395): if a USB microphone is plugged in, it's set up here too. In a terminal it asks you
+#     to pick your Bluetooth speaker (the first time) and paste an API key; then it starts on every boot.
+if grep -qi "usb" /proc/asound/cards 2>/dev/null; then
+  step "Smart speaker (a USB microphone is plugged in)" bash setup-speaker.sh
+else
+  OK+=("Smart speaker skipped (no USB microphone plugged in: plug one in and run this again)")
+fi
+
 # 3b. Offline Wikipedia: Simple English Wikipedia without pictures (about 1 GB), if there's room and you don't have one yet.
 #     (SKIP_WIKI=1 bash setup-all.sh skips it. Bigger ones, like all of English Wikipedia, are at library.kiwix.org: put them in ~/kiwix)
 mkdir -p "$HOME/kiwix"
@@ -77,7 +85,7 @@ if [ -z "$SKIP_WIKI" ] && ! ls "$HOME/kiwix"/*.zim >/dev/null 2>&1; then
 fi
 
 # 4. Check the code can start before starting it (a missing package shows up here, with its name)
-step "Checking the AI's code loads" python3 -c "import chat, files, images, makefiles, analyze, convert, pcb, threed, apikeys, selftrain, arduino, kiwix, smallbrains, builds, sharedproj, voicepractice, mcpclient, codefolder, homecam, storage, autotune, picpractice; print('All the parts load.')"
+step "Checking the AI's code loads" python3 -c "import speaker, chat, files, images, makefiles, analyze, convert, pcb, threed, apikeys, selftrain, arduino, kiwix, smallbrains, builds, sharedproj, voicepractice, mcpclient, codefolder, homecam, storage, autotune, picpractice; print('All the parts load.')"
 
 # 5. Start it, and start it on every boot
 step "Starting the AI (and on every boot)" bash setup-autostart.sh

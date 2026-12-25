@@ -1,0 +1,93 @@
+#!/bin/bash
+# 🔊 Smart speaker mode (feature 395): a USB microphone and a speaker (a Bluetooth one works) on the Pi.
+#
+#   bash setup-speaker.sh                     (pairs a Bluetooth speaker if you haven't, asks for an API key, starts it on every boot)
+#   bash setup-speaker.sh AA:BB:CC:DD:EE:FF   (pairs that Bluetooth speaker)
+#
+# Needs voice set up first (bash setup-voice.sh, which setup-all.sh runs). Safe to run again.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+CONF="$HOME/.config/pi-ai/speaker.json"
+mkdir -p "$HOME/.config/pi-ai" "$HOME/.config/systemd/user" "$HOME/.config/pipewire/pipewire.conf.d"
+
+echo "════════ Sound tools ════════"
+sudo apt-get install -y alsa-utils pulseaudio-utils pipewire-pulse wireplumber bluez >/dev/null && echo "✅ installed"
+
+echo "════════ The microphone ════════"
+if arecord -l 2>/dev/null | grep -qi "usb"; then echo "✅ found a USB microphone"; else echo "⚠️  No USB microphone found: plug it in and run this again."; fi
+
+echo "════════ The Bluetooth speaker ════════"
+MAC="$1"
+if [ -z "$MAC" ] && ! bluetoothctl devices Paired 2>/dev/null | grep -q .; then
+  if [ -t 0 ]; then
+    echo "Put your Bluetooth speaker in pairing mode now (usually: hold its Bluetooth button until it flashes). Looking for 20 seconds..."
+    bluetoothctl --timeout 20 scan on >/dev/null 2>&1
+    mapfile -t FOUND < <(bluetoothctl devices | grep -v "^$" | sed 's/^Device //')
+    if [ ${#FOUND[@]} -eq 0 ]; then echo "⚠️  Nothing found. Check it's in pairing mode and run this again."; else
+      for i in "${!FOUND[@]}"; do echo "  $((i+1))) ${FOUND[$i]}"; done
+      read -r -p "Which one is your speaker? (number, or Enter to skip) " PICK
+      [ -n "$PICK" ] && MAC="$(echo "${FOUND[$((PICK-1))]}" | awk '{print $1}')"
+    fi
+  else
+    echo "ℹ️  No Bluetooth speaker paired yet. Run  bash setup-speaker.sh  yourself to pick one (or a wired/USB speaker works too)."
+  fi
+fi
+if [ -n "$MAC" ]; then
+  bluetoothctl pair "$MAC" && bluetoothctl trust "$MAC" && bluetoothctl connect "$MAC" && echo "✅ paired and connected: $MAC (it reconnects by itself)"
+fi
+
+echo "════════ Echo cancelling (so it doesn't hear itself) ════════"
+cat > "$HOME/.config/pipewire/pipewire.conf.d/60-pi-ai-echo-cancel.conf" << 'ECHO'
+# Pi AI smart speaker: cancels the speaker's own sound from the microphone (PipeWire's built-in echo canceller)
+context.modules = [
+  { name = libpipewire-module-echo-cancel
+    args = {
+      library.name = aec/libspa-aec-webrtc
+      capture.props  = { node.name = "pi-ai-capture" }
+      source.props   = { node.name = "pi-ai-mic", node.description = "Pi AI microphone (echo cancelled)" }
+      sink.props     = { node.name = "pi-ai-speaker", node.description = "Pi AI speaker (echo cancelled)" }
+      playback.props = { node.name = "pi-ai-playback" }
+    }
+  }
+]
+ECHO
+systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null; sleep 2
+if pactl list short sources 2>/dev/null | grep -q pi-ai-mic; then
+  pactl set-default-source pi-ai-mic; pactl set-default-sink pi-ai-speaker; echo "✅ echo cancelling on"
+else
+  echo "ℹ️  Echo cancelling isn't available on this system: keep the speaker a metre or more from the microphone."
+fi
+
+echo "════════ Your API key ════════"
+if [ -s "$CONF" ] && grep -q '"key": "piai-' "$CONF"; then echo "✅ already set"; else
+  if [ -t 0 ]; then
+    echo "In Pi AI, open Settings → API keys, make a key called \"speaker\", and paste it here:"
+    read -r KEY
+    printf '{"url": "http://127.0.0.1:8100", "key": "%s", "keep_awake": true, "interrupt": true}\n' "$KEY" > "$CONF"; chmod 600 "$CONF"
+    echo "✅ saved in $CONF"
+  else
+    echo "ℹ️  Run  bash setup-speaker.sh  yourself to add an API key."
+  fi
+fi
+
+echo "════════ Starting it (and on every boot) ════════"
+cat > "$HOME/.config/systemd/user/pi-ai-speaker.service" << SERVICE
+[Unit]
+Description=Pi AI smart speaker (USB microphone + speaker)
+After=pipewire.service pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/python3 $HERE/speaker.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+SERVICE
+sudo loginctl enable-linger "$USER"                   # (so it runs after a reboot, without anyone logging in)
+systemctl --user daemon-reload
+if [ -s "$CONF" ]; then
+  systemctl --user enable --now pi-ai-speaker && echo "✅ running. Say \"Hey Pi, what's the capital of France?\"" && \
+    echo "   (its log:  journalctl --user -u pi-ai-speaker -f )"
+else
+  echo "ℹ️  Not started yet: it needs an API key first."
+fi

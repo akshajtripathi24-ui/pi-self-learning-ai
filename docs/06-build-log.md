@@ -2174,3 +2174,39 @@ and what a Pi can't match are in [19-like-claude.md](19-like-claude.md).
 - **The test computer's stand-in Wikipedia only has a few saved articles,** so "latest" questions often couldn't be looked up in testing. On a Pi with internet, they're looked up for real.
 - **Not tested here:** the offline Wikipedia download step in `setup-all.sh`. This test computer isn't allowed to reach download.kiwix.org. If it fails on a Pi, the setup says so and points to library.kiwix.org.
 - **The final bug check:** all 9 pages at 5 sizes (iPhone 13, a 360 px phone, iPad, a laptop and a wide screen), plus the account menu. No errors, no sideways scrolling, nothing wider than the screen, and every image loaded. The features were smoke-tested in the real chat: math, currency, "what can you do?", a 3D model, a PCB, a drawing, chit-chat, writing and a follow-up question.
+
+### 134. Smart speaker mode: a USB microphone and a Bluetooth speaker on the Pi
+
+Akshaj has a USB microphone and a Bluetooth speaker, so I built smart speaker mode (feature 395): you talk to the Pi itself, with no phone or browser.
+
+**How it works** (`speaker.py`, always running on the Pi):
+1. It listens all the time for **"Hey Pi"**. Whisper runs on the Pi; nothing you say leaves it, and anything that doesn't start with "Hey Pi" is ignored.
+2. **🔔 A short beep** means it heard you. Say the question in the same breath ("Hey Pi, what's the capital of France?") or after the beep.
+3. Pi AI answers through its API (like any other app, with an API key). It's one ongoing conversation, so follow-ups work.
+4. **Piper reads the answer aloud** on the speaker. ✋ Start talking while it speaks, and it stops to listen.
+
+**Built in for a Bluetooth speaker:**
+- **It stays awake:** a moment of silence every 4 minutes, because many speakers switch off when quiet and then cut off the first word.
+- **Echo cancelling:** PipeWire's echo canceller, so it doesn't hear its own voice.
+- **It reconnects by itself:** the speaker is paired once and trusted.
+
+**Setup is part of the one command** (Akshaj's rule: all setup goes in `setup-all.sh`). When it finds a USB microphone, `setup-all.sh` runs `setup-speaker.sh`, which:
+- installs the sound tools
+- finds your Bluetooth speaker and lets you pick it (the first time)
+- asks you to paste an API key from Settings → API keys
+- turns on echo cancelling
+- starts it on every boot
+
+**Problems found while building it:**
+1. **The test's pretend microphone recording wasn't made:** I pointed it at the wrong folder. (A test problem, not a Pi AI one.)
+2. **The first word could be cut off** (the same problem the browser's talk screen had in #132). It now keeps the 0.3 s before you started talking.
+
+**Tested:** a pretend USB microphone played a recording in real time (first "What is the capital of France?", then "Hey Pi, what is the capital of France?"), into a pretend speaker that saved what it played:
+- the plain question was ignored
+- "Hey Pi…" got the beep (0.12 s), then the answer was spoken (1.9 s)
+- Whisper heard the spoken answer as exactly "The capital of France is Paris."
+
+**Honest notes:**
+- **Not tested with real hardware:** I don't have a real USB microphone, Bluetooth speaker or a Pi here. Pairing the speaker, PipeWire's echo canceller and starting on boot have to be tried on Akshaj's Pi. That's why feature 395 isn't ticked yet: it will be once it works there.
+- **On a Pi, Whisper takes a few seconds** to write down each thing you say, so there's a pause before the beep.
+- **Ports:** the mic works in any USB port (a black USB 2 port is plenty).
