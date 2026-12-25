@@ -79,10 +79,10 @@ monitor.alsa.rules = [
 ]
 AWAKE
 systemctl --user restart pipewire pipewire-pulse wireplumber 2>/dev/null; sleep 3
-# The USB microphone's volume up (many start quiet, and then it doesn't always hear you)
-for SRC in $(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i "usb" | grep -v "monitor"); do
-  pactl set-source-volume "$SRC" 90% && echo "✅ microphone volume 90%: $SRC"
-done
+# The USB microphone's volume: 60% to start (90% made Akshaj's K66 clip: too loud, words came out wrong). The speaker turns it
+# down when a recording clips and up when it's very quiet, and saves it here, so running this again keeps that.
+MICVOL=$(cat "$HOME/.config/pi-ai/mic-volume" 2>/dev/null | tr -dc 0-9); MICVOL=${MICVOL:-60}
+[ -n "$MIC_SRC" ] && pactl set-source-volume "$MIC_SRC" "$MICVOL%" && echo "✅ microphone volume $MICVOL%: $MIC_SRC"
 # Restarting the sound system disconnects Bluetooth, and a speaker doesn't always reconnect by itself: reconnect it now
 for BTMAC in $(bluetoothctl devices Paired 2>/dev/null | awk '/^Device/ {print $2}'); do
   bluetoothctl connect "$BTMAC" >/dev/null 2>&1 || true

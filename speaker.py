@@ -74,6 +74,44 @@ def usb_mic():
     return usb[0] if usb else None
 
 
+VOLUME_FILE = os.path.expanduser("~/.config/pi-ai/mic-volume")
+
+
+def mic_volume(change=0):
+    """The USB mic's volume (%), changed by `change` (kept between 25% and 90%) and saved for the setup. On Akshaj's Pi the
+    setup's 90% made almost every recording clip (too loud for the mic: the tops of the voice cut off), and words came out
+    wrong: "what's robotics?" became "what's up?"."""
+    dev = usb_mic()
+    if not dev or os.environ.get("MIC_CMD"):
+        return None
+    out = subprocess.run(["pactl", "get-source-volume", dev], capture_output=True, text=True).stdout
+    m = re.search(r"(\d+)%", out)
+    cur = int(m.group(1)) if m else 60
+    if change:
+        new = max(25, min(90, cur + change))
+        if new != cur:
+            subprocess.run(["pactl", "set-source-volume", dev, "%d%%" % new])
+            try:
+                os.makedirs(os.path.dirname(VOLUME_FILE), exist_ok=True)
+                with open(VOLUME_FILE, "w") as f:
+                    f.write(str(new))
+            except OSError:
+                pass
+        return new
+    return cur
+
+
+def loudness_check(pcm):
+    """'clip' if the recording was too loud for the mic, 'quiet' if very quiet, else None."""
+    import numpy as np
+    a = np.abs(np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16).astype(np.int32))
+    if not len(a):
+        return None
+    if (a >= 32000).mean() > 0.0005:
+        return "clip"
+    return "quiet" if a.max() < 3000 else None
+
+
 def mic_cmd(device=None):
     """The command that streams raw 16 kHz mono 16-bit sound from the microphone (MIC_CMD to choose another)."""
     if os.environ.get("MIC_CMD"):
@@ -495,6 +533,26 @@ class Speaker:
                 if not ok:
                     log("⚠️  no Bluetooth speaker connected: answers go to %s" % where)
 
+    def gain(self, pcm):
+        """Turns the mic down when a recording clips, and up after 3 very quiet ones in a row."""
+        if self.cfg.get("auto_volume", True) is False:
+            return
+        what = loudness_check(pcm)
+        if what == "clip":
+            self.quiet_n = 0
+            v = mic_volume(-10)
+            if v:
+                log("🎚️  that was too loud for the mic (clipping): mic volume down to %d%%" % v)
+        elif what == "quiet":
+            self.quiet_n = getattr(self, "quiet_n", 0) + 1
+            if self.quiet_n >= 3:
+                self.quiet_n = 0
+                v = mic_volume(+10)
+                if v:
+                    log("🎚️  very quiet 3 times: mic volume up to %d%%" % v)
+        else:
+            self.quiet_n = 0
+
     def hear_wake(self, pcm):
         """(question or None, what it heard). The quick model listens for "Hey Pi"; if what it heard was nearly that ("Hey.",
         "Pi.", "Hi pie", a few words), the careful model gets a second listen, with the same hint."""
@@ -540,6 +598,7 @@ class Speaker:
         log("👂 ready: say \"Hey Pi\"")
         while True:
             pcm, _ = self.listen()
+            self.gain(pcm)
             t = time.time()
             question, text, second = self.hear_wake(pcm)
             if question is None and not text.strip(" .,!?"):          # (no words at all: it was the room's noise, so learn it now)
@@ -654,15 +713,19 @@ def test_mic():
                              compute_type="int8", cpu_threads=max(1, (os.cpu_count() or 4) - 1), download_root=VOICE)
         words = lambda t: re.findall(r"[a-z0-9']+", t.lower().replace("what is", "what's"))
         score = {m[0]: [0, 0] for m in mics}
-        print("\nSit where you'd normally talk to it, and read each sentence when it says GO. (Each recording is 5 seconds.)\n")
+        v = mic_volume()
+        if v:
+            print("Mic volume: %d%%" % v)
+        print("\nSit where you'd normally talk to it, and read each sentence when it says GO. (Each recording is 6 seconds.)\n")
         for sent in sentences:
             print("Next:  \"%s\"" % sent)
             time.sleep(2)
             print("   GO!")
             procs = [subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) for _, cmd in mics]
-            time.sleep(5)
+            time.sleep(6)
             for pr in procs:
                 pr.terminate()
+            clipped = False
             for (name, _), pr in zip(mics, procs):
                 pcm = pr.stdout.read()
                 a = np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16).astype(np.float32) / 32768.0
@@ -677,12 +740,21 @@ def test_mic():
                 ref, hyp = words(sent), words(heard)
                 right = sum(1 for w in ref if w in hyp)
                 score[name][0] += right; score[name][1] += len(ref)
-                note = " (very quiet: move closer or turn the mic up)" if peak < 0.05 else (" (too loud: it's clipping)" if peak > 0.98 else "")
+                lc = loudness_check(pcm)
+                clipped = clipped or lc == "clip"
+                note = " (very quiet: move closer)" if lc == "quiet" else (" (too loud: it's clipping)" if lc == "clip" else "")
                 print("   %-45s heard %-42r %d/%d words%s" % (name, heard[:42], right, len(ref), note))
+            if clipped:
+                v = mic_volume(-15)
+                if v:
+                    print("   🎚️  clipping: mic volume down to %d%% for the next one" % v)
             print()
         print("Words heard right:")
         for name, (r, n) in score.items():
             print("   %-45s %d of %d (%d%%)" % (name, r, n, 100 * r // max(n, 1)))
+        v = mic_volume()
+        if v:
+            print("\nMic volume now: %d%% (saved; the speaker keeps adjusting it)" % v)
         print("\nSend a photo of this, so the speaker can be set up for your room.")
     finally:
         if stopped:

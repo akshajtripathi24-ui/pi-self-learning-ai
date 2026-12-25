@@ -2577,3 +2577,24 @@ The sound test (#145) worked: Akshaj heard "Can you hear me?" both times, and th
 - With Akshaj's real device names, it picks the K66 for "usb_mic".
 
 **Next:** Akshaj's mic test results decide what to change.
+
+### 147. The mic test found it: the microphone was turned up so far that every recording clipped
+
+Akshaj ran `--test-mic` (#146). Almost every recording, on both mics, said **"too loud: it's clipping"**.
+- **Words heard right:** 22 of 33 (66%) through the echo canceller, 18 of 33 (54%) straight from the K66.
+- **What it heard:** "what's robotics?" became "what's up?", and "what's the capital of France?" became "you're here".
+
+**Clipping** means the sound is louder than the microphone can record: the loudest parts of the voice are cut flat, which distorts the words. **The cause was my setup (#136): it turned the USB microphone up to 90%** to make sure quiet voices were heard. Akshaj's K66 is a sensitive mic, and at 90% his normal voice clipped.
+
+**Fixes:**
+- **The setup starts the mic at 60%** (not 90%), and only sets the mic the speaker uses (not the webcam's).
+- **The speaker adjusts the mic volume itself:** after a recording that clips, it turns the mic down 10%; after 3 very quiet ones in a row, it turns it up 10% (between 25% and 90%). It logs each change ("🎚️ mic volume down to 50%") and saves the level, so running the setup again keeps it. `"auto_volume": false` in `speaker.json` turns this off.
+- **The mic test turns the volume down 15% when a sentence clips** and shows the level it ends on. Each recording is 6 s instead of 5, because "tell me a joke about-" was cut off.
+- **Clipping is now counted properly:** more than 0.05% of the sound at the very top, not just one loud spike.
+
+**Tested** (pretend `pactl`):
+- Two clipping recordings took it 90% → 80% → 70%; three quiet ones brought it back to 80%. It saved 80, and it never goes below 25%.
+- With a saved 25%, the setup set the K66 to 25%.
+- The pretend-microphone speaker test still answers "Paris".
+
+**Next:** Akshaj runs the mic test again. With the mic turned down, the clipping (and most of the mishearing) should go away.
