@@ -2554,3 +2554,26 @@ Akshaj's log showed answers being made and spoken ("💬 I'm doing great, thanks
 - The pretend-microphone test still answers "Paris", and `--test-sound` runs.
 
 **Not tested:** real Bluetooth and PipeWire. Akshaj's sound test will show which of the 3 causes it was.
+
+### 146. It works out loud, but still mishears: a mic test to find out why
+
+The sound test (#145) worked: Akshaj heard "Can you hear me?" both times, and the Bluetooth speaker was connected and set as the default. Then the speaker answered out loud, but it still misheard things.
+
+**Before guessing again, measure it in his room.** The likely suspects:
+- **Distance:** how far he sits from the K66 mic.
+- **The echo canceller:** besides removing the speaker's sound, its noise cleaning changes your voice too, and that can confuse Whisper.
+
+**New: `python3 speaker.py --test-mic`.**
+- **He reads 5 "Hey Pi" sentences out loud** when it says GO.
+- **Each one is recorded through the echo-cancelled mic and straight from the USB mic, at the same time,** and written down with the accurate model.
+- **It shows what each heard and how many words were right,** and warns if the recording was very quiet or clipping.
+- **It pauses the speaker during the test** (so it doesn't answer the sentences), then starts it again.
+
+**New setting:** `"listen_through": "usb_mic"` in `speaker.json` makes the speaker listen to the USB mic directly. Talking over it is turned off then, because there's no echo cancelling to stop it hearing itself.
+
+**Tested** (pretend microphone reading the 5 sentences after each GO):
+- 32 of 33 words right; it heard "tell me **the** joke about robots" for "a joke".
+- The pretend-microphone speaker test still answers "Paris".
+- With Akshaj's real device names, it picks the K66 for "usb_mic".
+
+**Next:** Akshaj's mic test results decide what to change.

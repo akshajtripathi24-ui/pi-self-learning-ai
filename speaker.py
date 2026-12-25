@@ -65,12 +65,21 @@ def wake(text):
     return None
 
 
-def mic_cmd():
+def usb_mic():
+    """The USB microphone's name (not a webcam's), straight from the Pi's sound system."""
+    if not shutil.which("pactl"):
+        return None
+    names = [l.split("\t")[1] for l in subprocess.run(["pactl", "list", "short", "sources"], capture_output=True, text=True).stdout.splitlines() if "\t" in l]
+    usb = [n for n in names if "usb" in n.lower() and "monitor" not in n and not re.search(r"webcam|cam|c9\d\d|brio", n, re.I)]
+    return usb[0] if usb else None
+
+
+def mic_cmd(device=None):
     """The command that streams raw 16 kHz mono 16-bit sound from the microphone (MIC_CMD to choose another)."""
     if os.environ.get("MIC_CMD"):
         return os.environ["MIC_CMD"].split()
     if shutil.which("parecord"):
-        return ["parecord", "--raw", "--format=s16le", "--rate=%d" % RATE, "--channels=1", "--latency-msec=50"]
+        return ["parecord", "--raw", "--format=s16le", "--rate=%d" % RATE, "--channels=1", "--latency-msec=50"] + (["--device=" + device] if device else [])
     return ["arecord", "-q", "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"]
 
 
@@ -156,9 +165,9 @@ class Mic(threading.Thread):
     """Reads the microphone ALL the time, into a queue. (Before, nothing read it while it was writing down what you said or
     waiting for the AI: the sound backed up, the oldest was lost, and then it was listening to sound from seconds ago.)"""
 
-    def __init__(self):
+    def __init__(self, device=None):
         super().__init__(daemon=True)
-        self.proc = subprocess.Popen(mic_cmd(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.proc = subprocess.Popen(mic_cmd(device), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.q = queue.Queue(maxsize=600)              # (30 s at most)
         self.start()
 
@@ -214,7 +223,13 @@ class Speaker:
         self.tts = PiperVoice.load(os.path.join(VOICE, "en_US-lessac-medium.onnx"))
         self.url, self.key = cfg.get("url", "http://127.0.0.1:8100").rstrip("/"), cfg["key"]
         self.history = []                                           # (one conversation, so follow-ups work)
-        self.mic = Mic()
+        # "listen_through": "usb_mic" in speaker.json listens to the USB mic directly, not through the echo canceller (whose
+        # noise cleaning can muddy a voice: python3 speaker.py --test-mic compares the two). Talking over it is off then.
+        self.direct = cfg.get("listen_through") == "usb_mic" and not os.environ.get("MIC_CMD")
+        device = usb_mic() if self.direct else None
+        if self.direct:
+            log("🎙️  listening to the USB mic directly: %s" % device)
+        self.mic = Mic(device)
         self.idle = collections.deque(maxlen=100)                   # the room's last 5 s (while not recording), to keep up with its noise
         self.th = MIN_TH
         self.heard_over = []
@@ -228,7 +243,7 @@ class Speaker:
             echo = b"pi-ai-mic" in subprocess.run(["pactl", "list", "short", "sources"], capture_output=True).stdout
         else:
             echo = False
-        self.can_interrupt = self.cfg.get("interrupt", True) and echo
+        self.can_interrupt = self.cfg.get("interrupt", True) and echo and not self.direct
         if self.cfg.get("interrupt", True) and not echo:
             log("ℹ️  echo cancelling isn't on, so talking over it is off (it would hear itself and stop)")
 
@@ -607,9 +622,78 @@ def test_sound():
     print("Did you hear \"Can you hear me?\" (once or twice)? If not, check the speaker is on and connected.")
 
 
+def test_mic():
+    """python3 speaker.py --test-mic : read 5 sentences out loud. Each is recorded through the echo-cancelled microphone (what
+    the speaker uses) AND straight from the USB microphone at the same time, written down with the accurate model, and scored:
+    so you can see, on your own Pi, how many words each gets right, and whether the echo canceller muddies your voice."""
+    import numpy as np
+    from faster_whisper import WhisperModel
+    sentences = ["Hey Pi, what's robotics?", "Hey Pi, how does an Arduino work?", "Hey Pi, why is the sky blue?",
+                 "Hey Pi, what's the capital of France?", "Hey Pi, tell me a joke about robots."]
+    mics = []
+    if os.environ.get("MIC_CMD"):
+        mics = [("test microphone", os.environ["MIC_CMD"].split())]
+    elif shutil.which("parecord") and shutil.which("pactl"):
+        names = [l.split("\t")[1] for l in subprocess.run(["pactl", "list", "short", "sources"], capture_output=True, text=True).stdout.splitlines() if "\t" in l]
+        usb = [n for n in names if "usb" in n.lower() and "monitor" not in n and not re.search(r"webcam|cam|c9\d\d|brio", n, re.I)]
+        rec = lambda dev: ["parecord", "--raw", "--format=s16le", "--rate=%d" % RATE, "--channels=1", "--device=" + dev]
+        if "pi-ai-mic" in names:
+            mics.append(("echo-cancelled mic (what the speaker uses)", rec("pi-ai-mic")))
+        if usb:
+            mics.append(("the USB mic directly (%s)" % usb[0][:40], rec(usb[0])))
+    if not mics:
+        mics = [("microphone", mic_cmd())]
+    stopped = False
+    if not os.environ.get("MIC_CMD") and subprocess.run(["systemctl", "--user", "is-active", "--quiet", "pi-ai-speaker"]).returncode == 0:
+        subprocess.run(["systemctl", "--user", "stop", "pi-ai-speaker"])      # (so it doesn't answer while you read)
+        stopped = True
+    try:
+        print("Loading the speech model...")
+        folder = os.path.join(VOICE, "whisper-small.en")
+        model = WhisperModel(folder if os.path.isfile(os.path.join(folder, "model.bin")) else "small.en", device="cpu",
+                             compute_type="int8", cpu_threads=max(1, (os.cpu_count() or 4) - 1), download_root=VOICE)
+        words = lambda t: re.findall(r"[a-z0-9']+", t.lower().replace("what is", "what's"))
+        score = {m[0]: [0, 0] for m in mics}
+        print("\nSit where you'd normally talk to it, and read each sentence when it says GO. (Each recording is 5 seconds.)\n")
+        for sent in sentences:
+            print("Next:  \"%s\"" % sent)
+            time.sleep(2)
+            print("   GO!")
+            procs = [subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) for _, cmd in mics]
+            time.sleep(5)
+            for pr in procs:
+                pr.terminate()
+            for (name, _), pr in zip(mics, procs):
+                pcm = pr.stdout.read()
+                a = np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16).astype(np.float32) / 32768.0
+                if not len(a):
+                    print("   %-45s (recorded nothing)" % name)
+                    continue
+                peak, rms = float(np.abs(a).max()), float(np.sqrt((a ** 2).mean()))
+                a = np.clip(a * (0.08 / max(rms, 1e-4)), -1, 1).astype(np.float32)
+                segs, _ = model.transcribe(a, language="en", beam_size=1, vad_filter=False, without_timestamps=True,
+                                           condition_on_previous_text=False, prefix="Hey Pi,")
+                heard = " ".join(x.text.strip() for x in segs).strip()
+                ref, hyp = words(sent), words(heard)
+                right = sum(1 for w in ref if w in hyp)
+                score[name][0] += right; score[name][1] += len(ref)
+                note = " (very quiet: move closer or turn the mic up)" if peak < 0.05 else (" (too loud: it's clipping)" if peak > 0.98 else "")
+                print("   %-45s heard %-42r %d/%d words%s" % (name, heard[:42], right, len(ref), note))
+            print()
+        print("Words heard right:")
+        for name, (r, n) in score.items():
+            print("   %-45s %d of %d (%d%%)" % (name, r, n, 100 * r // max(n, 1)))
+        print("\nSend a photo of this, so the speaker can be set up for your room.")
+    finally:
+        if stopped:
+            subprocess.run(["systemctl", "--user", "start", "pi-ai-speaker"])
+
+
 def main():
     if "--test-sound" in sys.argv:
         return test_sound()
+    if "--test-mic" in sys.argv:
+        return test_mic()
     try:
         with open(CONF) as f:
             cfg = json.load(f)
