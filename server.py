@@ -379,9 +379,9 @@ class Lab:
                            "stt": can("faster_whisper")}
         return self._voice
 
-    def voice_run(self, what, arg, text=None, timeout=120, lang=None):
+    def voice_run(self, what, arg, text=None, timeout=120, lang=None, hint=None):
         env = dict(os.environ, VOICE_DIR=self.VOICE_DIR)
-        r = subprocess.run([self.VOICE_PY, os.path.join(HERE, "voice_worker.py"), what, arg] + ([lang] if lang else []), input=(text or "").encode(), capture_output=True,
+        r = subprocess.run([self.VOICE_PY, os.path.join(HERE, "voice_worker.py"), what, arg] + ([lang or "en"] if lang or hint else []) + ([hint] if hint else []), input=(text or "").encode(), capture_output=True,
                            timeout=timeout, env=env, preexec_fn=lambda: os.nice(5))
         if r.returncode != 0:
             raise RuntimeError(r.stderr.decode("utf-8", "ignore").strip().splitlines()[-1][:200] if r.stderr else "the voice program stopped")
@@ -1444,7 +1444,8 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         lang = parse_qs(urlparse(self.path).query).get("lang", ["en"])[0]
                         lang = lang if lang in voicepractice.LANGS or lang == "en" else "en"
-                        return self._send(200, {"text": lab.voice_run("stt", f.name, lang=lang)})
+                        hint = "Hey Pi, set a timer. Hey Pi, what's the weather?" if parse_qs(urlparse(self.path).query).get("wake") else None    # 👂 feature 386: examples help Whisper hear "Pi"
+                        return self._send(200, {"text": lab.voice_run("stt", f.name, lang=lang, hint=hint)})
                     except Exception as e:
                         return self._send(500, {"error": "The recording couldn't be read: %s" % str(e)[:150]})
             if path == "/api/voice/note":                     # 🎙️ voice notes (feature 389): a recording -> what you said + a short summary

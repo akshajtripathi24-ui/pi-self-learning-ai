@@ -25,7 +25,7 @@ def tts(out):
         voice.synthesize_wav(text, w)
 
 
-def stt(path, lang="en"):
+def stt(path, lang="en", hint=None):
     """English uses the English-only model (more accurate); other languages (feature 391) the multilingual "base" model."""
     from faster_whisper import WhisperModel
     name = "base.en" if lang == "en" else "base"
@@ -40,9 +40,10 @@ def stt(path, lang="en"):
     audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
     if audio.size < 1600:
         return
-    segments, _ = model.transcribe(audio, language=lang, beam_size=1, vad_filter=True)
+    # (a hint like "Hey Pi," helps Whisper hear a name it doesn't know: without it, "Hey Pi" came out as "Hi")
+    segments, _ = model.transcribe(audio, language=lang, beam_size=1, vad_filter=True, initial_prompt=hint or None)
     print(" ".join(s.text.strip() for s in segments).strip())
 
 
 if __name__ == "__main__":
-    {"tts": tts, "stt": stt}[sys.argv[1]](*sys.argv[2:4])
+    {"tts": tts, "stt": stt}[sys.argv[1]](*sys.argv[2:5])

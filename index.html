@@ -3073,6 +3073,7 @@ function talkUI() {
   box = document.createElement('div'); box.id = 'talkbox'; box.className = 'talkbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Voice conversation');
   box.innerHTML = `<div class="talkpanel"><div class="talkrow"><select id="talkmode" aria-label="What to do"><option value="chat">💬 Conversation</option><option value="practice">🗣️ Language practice</option></select>
     <select id="talklang" aria-label="Language to practise" class="hide"><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="hi">Hindi (AI-written)</option><option value="ja">Japanese (AI-written)</option><option value="zh">Chinese (AI-written)</option></select>
+    <select id="talkwake" aria-label="Wake word"><option value="0">👂 Wake word: off</option><option value="1">👂 Wait for “Hey Pi”</option></select>
     <select id="talkbarge" aria-label="Interrupt by talking"><option value="1.8">✋ Talk to interrupt: on</option><option value="1.4">✋ Interrupt: sensitive</option><option value="0">✋ Interrupt: off</option></select></div>
     <div class="talkorb" id="talkorb" aria-hidden="true"></div><div class="talkstate" id="talkstate" aria-live="polite">Starting…</div>
     <div class="muted" id="talkhint" style="font-size:13px;margin-top:4px"></div><div class="talklog" id="talklog"></div>
@@ -3083,6 +3084,7 @@ function talkUI() {
   $('talkmode').onchange = () => { $('talklang').classList.toggle('hide', $('talkmode').value !== 'practice'); $('talknext').classList.toggle('hide', $('talkmode').value !== 'practice'); talk.seen = []; talkHush(false); talkLoop(); };
   $('talklang').onchange = () => { talk.seen = []; talkHush(false); talkLoop(); };
   $('talknext').onclick = () => { talk.phrase = null; talkHush(false); talkLoop(); };
+  $('talkwake').value = store.get('talkwake') || '0'; $('talkwake').onchange = () => { store.set('talkwake', $('talkwake').value); talkHush(false); talkLoop(); };
   $('talkbarge').value = store.get('talkbarge') || '1.8'; $('talkbarge').onchange = () => store.set('talkbarge', $('talkbarge').value);
   box.addEventListener('keydown', e => { if (e.key === 'Escape') talkStop(); });
   return box;
@@ -3117,22 +3119,36 @@ function talkHush(interrupted) {                         // stop speaking (✋ t
   if (talk.audio) { talk.audio.pause(); talk.audio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (talk.speakDone) { const d = talk.speakDone; talk.speakDone = null; d(interrupted); }
 }
-function talkListen(lang) {                              // waits for you to talk, records until 1.1 s of quiet, then writes it down
+// 👂 the wake word (feature 386, off unless you choose it): only what starts with "Hey Pi" is answered
+const WAKE = /^\s*(?:hey|hi|hay|okay|ok|a)[\s,.!-]+(?:pi|pie|py|pye|p)\b[\s,.!?-]*(.*)$/i;
+function talkListen(lang, waiting) {                     // records from the start (so your first word isn't cut off) until 1.1 s of quiet after you talk
   return new Promise(resolve => {
-    const gen = talk.gen; let rec = null, chunks = [], loud = 0, quiet = 0, t0 = 0;
-    talkState('listen', lang && lang !== 'en' ? 'Your turn: say it' : 'Listening…', 'Just talk. I\'ll answer when you stop.');
+    const gen = talk.gen; let rec = null, chunks = [], loud = 0, quiet = 0, spoke = 0, t0 = 0, done = false;
+    if (waiting) talkState('listen', '👂 Say “Hey Pi” and your question', 'Nothing is answered until you say “Hey Pi”.');
+    else talkState('listen', lang && lang !== 'en' ? 'Your turn: say it' : 'Listening…', 'Just talk. I\'ll answer when you stop.');
+    const start = () => {
+      rec = talk.rec = new MediaRecorder(talk.stream); chunks = []; t0 = Date.now(); spoke = 0; loud = 0; quiet = 0;
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = async () => {
+        if (!spoke) { if (!done) start(); return; }     // (20 s of nothing: start a fresh recording, so it doesn't grow forever)
+        done = true; clearInterval(iv); const blob = new Blob(chunks, {type: rec.mimeType}); talkState('think', 'Writing down what you said…', '');
+        try { const q = new URLSearchParams(); if (lang) q.set('lang', lang); if (waiting) q.set('wake', '1');
+          const r = await fetch('/api/voice/stt' + (q.toString() ? '?' + q : ''), {method: 'POST', body: blob}); const j = await r.json(); if (!r.ok) throw new Error(j.error); resolve(j.text || ''); }
+        catch (e) { talkState('think', '⚠️ ' + e.message, ''); resolve(''); }
+      };
+      rec.start();
+    };
+    start();
     const iv = setInterval(() => {
-      if (!talk.on || gen !== talk.gen) { clearInterval(iv); if (rec && rec.state !== 'inactive') rec.stop(); resolve(null); return; }
+      if (!talk.on || gen !== talk.gen) { clearInterval(iv); done = true; if (rec && rec.state !== 'inactive') rec.stop(); resolve(null); return; }
       const lv = talkLevel();
-      if (!rec) {
+      if (!spoke) {
         loud = lv > talk.th ? loud + 50 : 0;
-        if (loud >= 150) { rec = talk.rec = new MediaRecorder(talk.stream); chunks = []; t0 = Date.now(); rec.ondataavailable = e => chunks.push(e.data); rec.start();
-          rec.onstop = async () => { clearInterval(iv); const blob = new Blob(chunks, {type: rec.mimeType}); talkState('think', 'Writing down what you said…', '');
-            try { const r = await fetch('/api/voice/stt' + (lang ? '?lang=' + lang : ''), {method: 'POST', body: blob}); const j = await r.json(); if (!r.ok) throw new Error(j.error); resolve(j.text || ''); }
-            catch (e) { talkState('think', '⚠️ ' + e.message, ''); resolve(''); } }; }
+        if (loud >= 150) spoke = Date.now();
+        else if (Date.now() - t0 > 20000 && rec.state !== 'inactive') rec.stop();
       } else {
         quiet = lv < talk.th ? quiet + 50 : 0;
-        if (quiet >= 1100 || Date.now() - t0 > 30000) { rec.stop(); }
+        if ((quiet >= 1100 || Date.now() - spoke > 30000) && rec.state !== 'inactive') rec.stop();
       }
     }, 50);
   });
@@ -3196,8 +3212,16 @@ async function talkLoop() {
       if (r.score >= 75 || talk.tries >= 3) talk.phrase = null;
       continue;
     }
-    const heard = await talkListen(); if (gen !== talk.gen || heard === null) return;
+    const wake = $('talkwake').value === '1' && !talk.awake;
+    let heard = await talkListen(null, wake); if (gen !== talk.gen || heard === null) return;
+    talk.awake = false;
     if (!heard || heard.length < 2) continue;
+    if (wake) {
+      const w = heard.match(WAKE);
+      if (!w) continue;                                  // (not for Pi AI: ignored, and nothing is kept)
+      heard = w[1].trim();
+      if (heard.length < 2) { talk.awake = true; await talkSpeak('Yes?'); continue; }   // "Hey Pi" on its own: now it listens for the question
+    }
     if (/^\s*(stop|goodbye|bye|end( the)? (conversation|chat))[.!]?\s*$/i.test(heard)) { talkLog('<p>👋 Bye!</p>'); await talkSpeak('Bye!'); talkStop(); return; }
     talkLog(`<p><b>You:</b> ${esc(heard)}</p>`); talkState('think', 'Thinking…', 'The answer is also written in the chat');
     const ans = await talkAsk(heard); if (gen !== talk.gen) return;
