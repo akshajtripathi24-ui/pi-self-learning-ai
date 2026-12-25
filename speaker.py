@@ -551,10 +551,14 @@ class Speaker:
         what = loudness_check(pcm)
         if what == "clip":
             self.quiet_n = 0
-            v = mic_volume(-10)
-            if v:
-                log("🎚️  that was too loud for the mic (clipping): mic volume down to %d%%" % v)
+            self.clip_n = getattr(self, "clip_n", 0) + 1
+            cur = mic_volume()
+            if self.clip_n >= 2 and cur and cur > 50:              # (2 in a row, and never below 50%: it went to 30%, too quiet)
+                self.clip_n = 0
+                v = mic_volume(max(50, cur - 10) - cur)
+                log("🎚️  too loud for the mic twice (clipping): mic volume down to %d%%" % v)
         elif what == "quiet":
+            self.clip_n = 0
             self.quiet_n = getattr(self, "quiet_n", 0) + 1
             if self.quiet_n >= 3:
                 self.quiet_n = 0
@@ -563,6 +567,7 @@ class Speaker:
                     log("🎚️  very quiet 3 times: mic volume up to %d%%" % v)
         else:
             self.quiet_n = 0
+            self.clip_n = 0
 
     def hear_wake(self, pcm):
         """(question or None, what it heard). The quick model listens for "Hey Pi"; if what it heard was nearly that ("Hey.",
@@ -812,11 +817,8 @@ def test_mic():
                 clipped = clipped or lc == "clip"
                 note = " (very quiet: move closer)" if lc == "quiet" else (" (too loud: it's clipping)" if lc == "clip" else "")
                 print("   %-45s heard %-42r %d/%d words%s" % (name, heard[:42], right, len(ref), note))
-            if clipped:
-                v = mic_volume(-15)
-                if v:
-                    print("   🎚️  clipping: mic volume down to %d%% for the next one" % v)
-            print()
+            print()                                                 # (the volume stays where your voice set it: turning it down
+                                                                    #  after each "clip" went to 30% on Akshaj's Pi, too quiet)
         print("Words heard right:")
         for name, (r, n) in score.items():
             print("   %-45s %d of %d (%d%%)" % (name, r, n, 100 * r // max(n, 1)))

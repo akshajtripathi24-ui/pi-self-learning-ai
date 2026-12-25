@@ -2641,3 +2641,25 @@ Akshaj's mic test after #147:
 - The pretend-microphone speaker test still answers "Paris".
 
 **Honest note:** even in recordings that didn't clip, words came out wrong ("tell me a joke about **the ball**"). So the level isn't the whole story. The next mic test, with the level set from his voice, will show how much is left.
+
+### 150. The mic test with the level set from his voice: what's left is the model
+
+Akshaj's mic test after #149:
+- **The mic's two channels are fine:** left 28476, right 28545, alike 0.94 (not opposite).
+- **His voice reached 87% of the mic's limit at 90%,** so the volume was set to 75%.
+- **Words right:** 23 of 33 (69%) through the echo canceller, 22 of 33 (66%) straight from the mic, up a little from 60%.
+- **It still said "clipping" at 75%, 60% and 45%, then "very quiet" at 30%.** If his voice only reached 87% at 90%, it can't really clip at 45%, so those warnings can't be trusted (I don't know what sets them off). Turning the volume down for each one made it too quiet.
+- **Recordings at a good level still came out wrong:** "why is the sky blue?" became "why did you just cry out blue?", and "what's robotics?" became "what's your bettin'?".
+
+**Changes:**
+1. **The mic test no longer turns the volume down after each "clip".** Your voice sets it once, and all 5 sentences are tested at that level.
+2. **The speaker's own volume control only turns down after 2 clipped recordings in a row, and never below 50%** (it reached 30%, too quiet). A normal recording resets the count.
+
+**Tested** (pretend `pactl`, starting at 75%): one clip changed nothing; a normal recording reset the count; then pairs of clips took it 75% → 65% → 55% → 50%, and it stayed at 50%. The pretend-microphone speaker test still answers "Paris".
+
+**Honest notes:**
+- **About 2 words in 3 right is close to what this speech model (small.en, the biggest that's quick enough on a Pi) does with a mic across a desk** in a real room. The bigger models are too slow on a Pi (a few times slower than small.en, which already takes seconds there).
+- **Phone assistants use much bigger models on big servers,** and microphones designed to pick out one voice.
+- **What helps most now:** being closer to the mic, saying the question clearly and not too fast, and short questions. The "Sorry, I didn't catch that" safety net catches some of the rest.
+- **For important questions, the chat's 🎤 talk button on a phone is more accurate,** because the phone's mic is close to your mouth.
+- **Not explained:** what sets off the "clipping" warnings. A recording saved from the Pi would show it.
