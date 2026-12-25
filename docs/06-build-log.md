@@ -2381,3 +2381,47 @@ Akshaj sent a photo of the speaker's log: he said "What's robotics?" and it hear
 - **It still misses some:** about 1 in 4 wrong ones get through, usually close calls like "how do I learn robots?" for "robotics".
 - **My "across the room" is a simulation** (my voices, my echo and noise). On Akshaj's Pi the right cut-off may be a little different.
 - **Each step on the Pi takes about 4× as long as here:** the log photo showed 1.7 s to write a question down with the quick model, against about 0.4 s on this computer. So the careful model may take about 3-4 s on the Pi.
+
+### 139. "Ignored" when Akshaj said "Hey Pi": the "someone's talking" level could never go up
+
+Akshaj's log photo had many "(ignored … no 'Hey Pi')" lines, and he asked me to fix them.
+- **From 9:30:52 to 9:31:04:** four ignored sounds of 1.2–1.4 s, 4 s apart, and then it heard "Hey Pi". That looks like him saying "Hey Pi" again and again.
+- **Others:** 3.7–4.5 s, about as long as a whole question.
+
+**First check:** is the quick model mishearing "Hey Pi"?
+- I made 324 test clips: 3 voices (2 new ones: a male US voice and a British one), 2 speeds, 3 distances, with "Hey Pi" said alone and with questions, plus 10 phrases that shouldn't wake it, like "Hey Peter" and "What is pi equal to?".
+- It heard "Hey Pi" 141 of 144 times. In 216 noisier, faster clips: 96 of 96.
+
+So mishearing wasn't it. **The 1.2 s recordings were the clue:** it always keeps 0.8 s of silence at the end, so those had only about half a second of talking. So I tested the whole listening code with a pretend room: a fan, and a soft, breathy "Hey" (much quieter than "Pi").
+
+**What the old version did in that room:**
+1. It never heard a "Hey Pi" said on its own.
+2. It answered "Hey" with "Hey there! How's it going?".
+3. It ignored two recordings of 15.1 s and 11.4 s: they never ended.
+
+**Problems found (all fixed):**
+1. **The level could never go up.** It was worked out from the room's quiet moments, but a sound only counted if it was already under the level. A fan or computer louder than a quiet room was never measured, so the noise counted as talking and recordings ran on. It's now worked out from all the room's sound.
+2. **My first fix also counted the room's loud moments, and "Hey Pi" pushed the level up while it was being said** (0.011 → 0.029 in under a second), so "Pi" stopped counting as talking. It now uses the room's typical (middle) loudness × 3, which a short word can't move.
+3. **"Pi" is short:** it needed 3 loud moments *in a row*. Now 3 of 4.
+4. **Fans and hum** now count less: voices are mostly higher-pitched, so low rumble is filtered out before measuring loudness.
+5. **A soft "Hey" was cut off:** it kept 0.4 s from before the start. Now 1 s.
+6. **When a fan or the TV started,** the level had been set before it, and recordings ran the full 15 s (the level doesn't change while recording). Now a recording also ends when the sound stays near the quietest part of that recording, which is the room's noise. A recording where Whisper hears no words now counts as room noise straight away, and the room level catches up in about 2.5 s instead of 5.
+7. **A second chance:** if the quick model heard something nearly "Hey Pi" ("Hey.", "Pi.", "Hi pie", or a few words), the careful model listens again. A recording of only "Pi." counts as "Hey Pi" (the soft "Hey" was lost).
+8. **Whisper can imagine the hint's words in near-silence:** the second listen once produced "Hey Pi, what's up?" from nothing. The second listen now has to be fairly sure.
+9. **A question after the beep** drops a leading "Hey, hi," ("Hey, hi, why is the sky blue?").
+10. **The log now shows what it heard when it was nearly "Hey Pi"**, so a misheard "Hey Pi" can be seen.
+
+**Tested:**
+
+| | Before | After |
+| --- | --- | --- |
+| 144 "Hey Pi" clips (3 voices, 3 distances) | 141 heard | **144** heard |
+| 96 noisier, faster "Hey Pi" clips | 96 | 96 |
+| Woke up when it shouldn't (180 + 180 clips) | 1 and 5 | 3 and 6 (almost all "Hey **Peter**") |
+| The fan room, with a soft "Hey" (whole speaker program) | 1 of 4 heard, "Hey" answered, two 11-15 s ignored recordings | **4 of 4 heard** (the 2 said alone beeped and waited for the question) |
+| The quiet voice, talking over it, "robotics" from far away (earlier tests) | ✅ | ✅ |
+
+**Honest notes:**
+- **My fan room is a guess at what's in Akshaj's room;** the real cause there might be something else. The new log lines show what it nearly heard, so the next log photo will tell.
+- **Near-misses take a bit longer:** they get checked by the careful model too, about 2× the work on those (likely a few seconds on the Pi).
+- **"Hey Peter" can still wake it.**

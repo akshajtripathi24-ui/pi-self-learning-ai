@@ -35,13 +35,15 @@ sys.path.insert(0, HERE)
 CONF = os.path.expanduser("~/.config/pi-ai/speaker.json")
 VOICE = os.environ.get("VOICE_DIR", os.path.expanduser("~/voice"))
 RATE, CHUNK = 16000, 800                      # 16 kHz mono, 50 ms chunks
-MIN_TH = 0.006                                # (the quietest sound that counts as talking: a USB mic across the room is quiet)
+MIN_TH = 0.002                                # (the quietest sound that counts as talking: a USB mic across the room is quiet)
 # "Hey Pi" anywhere in the first few words, the way Whisper writes it down ("Hey Pi", "Hey, pie", "Hi Pi", "A pie", "Hey P.I."…)
 WAKE = re.compile(r"\b(?:hey|hi|hay|heyy|okay|ok|a|eh)[\s,.!-]+(?:pi|pie|pies|py|pye|pai|p\.\s?i\.?|p)(?=\W|$)[\s,.!?-]*(.*)$", re.I | re.S)
 HINT = "Hey Pi, set a timer. Hey Pi, what's the weather?"   # (helps Whisper hear "Pi": without it, "Hey Pi" came out as "Hi")
 SPOKEN = ("You are Pi AI, a voice assistant on a Raspberry Pi, answering out loud. Answer in one to three short, plain sentences, "
           "like you'd say them. No lists, no markdown, no emoji, no code.")
 DEBUG = "--debug" in sys.argv
+NEAR = {"hey", "hi", "hay", "a", "ok", "okay", "eh", "pi", "pie", "py", "pye", "bye", "buy", "pay", "happy", "hippie", "high", "hapi", "pipe"}
+LONE = {"pi", "pie", "py", "pye"}                 # (a recording of only "Pi." means the soft "Hey" before it was lost)
 # Below this, it asks you to say it again. Tested on 80 questions (20 phrases, close and at 3 distances): it asked again on 15 of
 # the 20 it got wrong, and on about 1 of the 60 it got right. Without "Hey Pi," at the start it's less sure of everything, so a
 # question asked after the beep is held to a lower bar (-0.25: 19 of 30 wrong caught, 1 of 54 right asked again, in another test)
@@ -82,11 +84,14 @@ def play_cmd(path):
 
 
 def level(chunk):
-    n = len(chunk) // 2
-    if not n:
+    """How loud a 50 ms chunk is, leaving out low rumble (fans, hum): voices are mostly higher-pitched. (Each sample minus 0.95
+    of the one before is a simple filter that keeps the high sounds and drops the low ones.)"""
+    import numpy as np
+    a = np.frombuffer(chunk[: len(chunk) // 2 * 2], np.int16).astype(np.float32) / 32768.0
+    if len(a) < 2:
         return 0.0
-    s = struct.unpack("<%dh" % n, chunk[:n * 2])
-    return math.sqrt(sum(x * x for x in s) / n) / 32768.0
+    d = a[1:] - 0.95 * a[:-1]
+    return float(np.sqrt((d * d).mean()))
 
 
 def wav_bytes(pcm, rate=RATE):
@@ -175,7 +180,7 @@ class Speaker:
         self.url, self.key = cfg.get("url", "http://127.0.0.1:8100").rstrip("/"), cfg["key"]
         self.history = []                                           # (one conversation, so follow-ups work)
         self.mic = Mic()
-        self.quiet = collections.deque(maxlen=200)                  # the last 10 s of quiet, to keep up with the room's noise
+        self.idle = collections.deque(maxlen=100)                   # the room's last 5 s (while not recording), to keep up with its noise
         self.th = MIN_TH
         self.heard_over = []
         self.sure = 0.0
@@ -192,31 +197,33 @@ class Speaker:
             log("ℹ️  echo cancelling isn't on, so talking over it is off (it would hear itself and stop)")
 
     def room(self, lv):
-        self.quiet.append(lv)
-        if len(self.quiet) % 20 == 0 or len(self.quiet) < 20:
-            q = sorted(self.quiet)
-            self.th = max(MIN_TH, q[len(q) // 4] * 2.5)
+        """Keeps the "someone's talking" level above the room's noise. Every sound counts here, not only ones already under the
+        level: before, only those did, so the level could never go up. With a fan on, the noise counted as talking, recordings
+        didn't end (15 s of fan), and a short "Hey Pi" got lost in them."""
+        self.idle.append(lv)
+        if len(self.idle) % 10 == 0 or len(self.idle) < 20:
+            q = sorted(self.idle)
+            # (the middle of the room's loudness: a short word can't move it. A first try also used the loud moments, and the
+            #  "Pi" in "Hey Pi" pushed the level up while it was being said, so "Pi" stopped counting as talking)
+            self.th = max(MIN_TH, q[len(q) // 2] * 3)
 
     def calibrate(self):
         for _ in range(20):                                         # 1 second of the room
             self.room(level(self.mic.read()))
-        log("listening above %.4f (it keeps adjusting to the room)" % self.th)
+        log("listening above %.4f (it keeps adjusting to the room's noise)" % self.th)
 
     def listen(self, max_s=15, wait_s=None, already=None):
         """Waits for speech, then records until 0.8 s of quiet. (pcm, True) or (b"", False) if nobody spoke within wait_s.
         already: sound you'd started saying before (talking over an answer), so the start of your question isn't lost."""
-        pre, rec, loud, quiet, t0, spoke = [], list(already or []), 0, 0, time.time(), bool(already)
+        pre, rec, recent, quiet, t0, spoke, levels = [], list(already or []), [], 0, time.time(), bool(already), []
         while True:
             c = self.mic.read()
             lv = level(c)
             if not spoke:
-                pre = (pre + [c])[-8:]                             # 0.4 s before you started, so the first word isn't cut off
-                if lv > self.th:
-                    loud += 1
-                else:
-                    loud = 0
-                    self.room(lv)
-                if loud >= 3:
+                pre = (pre + [c])[-20:]                            # 1 s before you started, so a soft "Hey" isn't cut off
+                recent = (recent + [lv > self.th])[-4:]
+                self.room(lv)
+                if sum(recent) >= 3:                               # (3 of 4 loud moments: "Pi" is short)
                     spoke, rec = True, pre[:]
                 elif wait_s and time.time() - t0 > wait_s:
                     return b"", False
@@ -224,8 +231,14 @@ class Speaker:
                     self.keep_awake()
             else:
                 rec.append(c)
-                quiet = quiet + 1 if lv < self.th else 0
+                levels.append(lv)
+                # quiet = under the level, OR close to the quietest part of this recording: if a fan or the TV started, the
+                # level was set before it and the noise counted as talking, so recordings ran the full 15 s (and "Hey Pi" in
+                # them was missed). The quietest moments of a recording are the room's noise: speech is clearly louder.
+                floor = sorted(levels)[len(levels) // 10] if len(levels) >= 20 else 0
+                quiet = quiet + 1 if lv < max(self.th, floor * 2) else 0
                 if quiet >= 16 or len(rec) * CHUNK / RATE > max_s:
+                    self.last_levels = levels
                     return b"".join(rec), True
 
     def write_down(self, pcm, wake_hint=True, accurate=False, starts_with=None):
@@ -367,6 +380,25 @@ class Speaker:
         if self.cfg.get("keep_awake", True) and time.time() - self.last_sound > 240:
             self.play(wav_bytes(b"\0\0" * RATE), interrupt=False)
 
+    def hear_wake(self, pcm):
+        """(question or None, what it heard). The quick model listens for "Hey Pi"; if what it heard was nearly that ("Hey.",
+        "Pi.", "Hi pie", a few words), the careful model gets a second listen, with the same hint."""
+        text = self.write_down(pcm)
+        q = wake(text)
+        if q is not None:
+            return q, text, False
+        words = [w.strip(",.!?;:'\"").lower() for w in text.split()]
+        if words and set(words) <= LONE:                            # just "Pi." or "Pie!": the "Hey" was lost
+            return "", text, False
+        if self.stt_q and (len(words) <= 4 or any(w in NEAR for w in words[:3])):
+            text2 = self.write_down(pcm, accurate=True)
+            if self.sure < -0.45:                                   # (Whisper can imagine the hint's words in near-silence)
+                return None, text, False
+            q = wake(text2)
+            if q is not None or (text2 and set(w.strip(",.!?;:'\"").lower() for w in text2.split()) <= LONE):
+                return q or "", text2, True
+        return None, text, False
+
     def question_after_beep(self, already=None):
         pcm, spoke = self.listen(wait_s=6, already=already)
         if not spoke:
@@ -375,7 +407,10 @@ class Speaker:
             return ""
         text = self.write_down(pcm, wake_hint=False, accurate=True)
         self.sure += 0.10                                          # (see SURE)
-        return wake(text) or text                                  # (in case you said "Hey Pi" again)
+        q = wake(text)                                             # (in case you said "Hey Pi" again)
+        if q is None:
+            q = re.sub(r"^(?:(?:hey|hi|okay|ok|um|uh)[\s,.!-]+)+", "", text, flags=re.I)   # ("Hey, hi, why is the sky blue?")
+        return q
 
     def run(self):
         self.calibrate()
@@ -383,11 +418,18 @@ class Speaker:
         while True:
             pcm, _ = self.listen()
             t = time.time()
-            text = self.write_down(pcm)
-            question = wake(text)
+            question, text, second = self.hear_wake(pcm)
+            if question is None and not text.strip(" .,!?"):          # (no words at all: it was the room's noise, so learn it now)
+                for lv in getattr(self, "last_levels", []):
+                    self.room(lv)
             if question is None:
-                log("(ignored %.1f s of sound: no \"Hey Pi\"%s)" % (len(pcm) / 2 / RATE, (": " + repr(text)) if DEBUG else ""))
+                words = text.lower().split()
+                near = len(words) <= 4 or any(w.strip(",.!?") in NEAR for w in words[:3])
+                log("(ignored %.1f s of sound: no \"Hey Pi\"%s)" % (len(pcm) / 2 / RATE,
+                    (": heard " + repr(text[:60])) if (DEBUG or near) and text else ""))     # (what it nearly heard, to see what it mishears)
                 continue
+            if second:
+                log("   (heard on a second listen: %r)" % text[:60])
             self.play_now(tone())                                  # 🔔 heard you (while the question is written down properly)
             log("🎤 heard \"Hey Pi\" (%.1f s)" % (time.time() - t))
             sure = None
