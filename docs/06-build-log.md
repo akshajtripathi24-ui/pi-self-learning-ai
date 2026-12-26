@@ -2808,3 +2808,25 @@ Akshaj's Pi passed 20 checked facts (35), so the helper brain trained for real f
 **To get it:** on the Pi, `git pull` and restart (or `bash setup-all.sh`). On the PC, the helper is updated by running `setup-pc-helper.ps1` again (it was updated directly on Akshaj's PC).
 
 **One more, found right after:** Akshaj said "it doesn't let me train the brain". The button worked, but **its answer appeared next to "Save settings", far down the page**, so pressing it looked like nothing happened (for example "Please sign in first." after the Pi restarted). The answers of Start, Test the memory and Train the helper brain now appear right under those buttons. Tested at phone and desktop width with a pretend Pi: the message shows directly under the button, no console errors, no sideways scroll.
+
+### 157. The helper brain was undone: it only remembered 20%, so it now trains 8 rounds with "replay"
+
+With the download fixed (#156), the first helper brain made it all the way to the exam on Akshaj's Pi, and the safety check threw it away: **"v1 undone: remembered 20% of what it learned, 11% on held-out questions."** The undo worked as planned. The training was the problem.
+
+**Why:** it went through the 68 examples only **twice** (18 steps). A model needs many repetitions to remember a new fact, and the training loss ended at 1.4, still mostly guessing. Also, the collapse guard (at least half real Wikipedia sentences) **cut facts** when there were fewer sentences than facts, so 1 of the 35 was never taught.
+
+**The experiment,** on Akshaj's PC with his Pi's 35 real facts, quizzed with the same answer check as the Pi's exam:
+
+| Training | Facts remembered | General questions right |
+|---|---|---|
+| Before training | 4 of 35 (11%) | 5 of 6 |
+| 3 rounds | 51% | 5 of 6 |
+| 6 rounds | 89% | **3 of 6** (it started forgetting) |
+| 12 rounds | 100% | **3 of 6** |
+| **8 rounds with replay** | **97% (34 of 35)** | **10 of 12** (9 of 12 before training) |
+
+More rounds fixed remembering, but the model forgot general things it knew (it said the Atlantic is the largest ocean). **Replay** fixed that: before training, the original model answers 35 everyday questions, and its own answers are mixed into the training, so it keeps practising what it already knew. The general questions it was tested on are different from the replay ones.
+
+**Fixes:** 8 rounds instead of 2, replay, the collapse guard repeats real sentences instead of dropping facts, and the time limit now stops the whole training (it only stopped the current round). On the PC, 8 rounds with replay takes about 16 minutes for 35 facts.
+
+**Still honest:** a few general answers got worse in odd ways (once "An octopus has eight legs" for a spider). The Pi's exam with held-out questions is still what decides whether a version is kept.

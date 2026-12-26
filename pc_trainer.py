@@ -24,6 +24,24 @@ import zipfile
 BASE = "Qwen/Qwen2.5-0.5B-Instruct"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYSTEM = "You are Pi AI's helper brain. Answer in one short, correct sentence."
+# Replay (#157): everyday questions the ORIGINAL model answers before training; its own answers are mixed into the
+# training so it keeps practising what it already knew. Tested on Akshaj's PC with his Pi's 35 real facts:
+#   2 rounds (what it did first): 20% of the facts remembered on the Pi's exam, so it was undone;
+#   12 rounds, no replay: 100% of the facts, but general questions fell from 5 of 6 to 3 of 6 (it forgot things);
+#   8 rounds with replay: 97% of the facts, and 10 of 12 general questions (9 of 12 before training).
+# (None of these are in the general questions it was tested on.)
+REPLAY_Q = ["What is the capital of Italy?", "How many days are in a week?", "What color is the sky on a clear day?",
+            "Who was the first person to walk on the Moon?", "What is the freezing point of water in Celsius?",
+            "What is the tallest mountain in the world?", "What do bees make?", "How many hours are in a day?",
+            "What is the capital of Germany?", "Which animal is known as the king of the jungle?",
+            "What is H2O?", "Who invented the telephone?", "What is the longest river in Africa?", "How many sides does a triangle have?",
+            "What is the capital of Canada?", "What does a thermometer measure?", "Which organ pumps blood around the body?",
+            "What is the opposite of hot?", "What language is spoken in Brazil?", "What is the largest mammal?",
+            "What is a resistor used for in a circuit?", "What does CPU stand for?", "What is the capital of Australia?",
+            "How many minutes are in an hour?", "What is the closest star to Earth?", "What is photosynthesis?",
+            "Who wrote the theory of relativity?", "What is the capital of Spain?", "What does an Arduino do?",
+            "What is the speed of light?", "Which metal is liquid at room temperature?", "What is the main gas in Earth's air?",
+            "What is the capital of Egypt?", "How many planets are in our solar system?", "What is gravity?"]
 
 
 def examples(data):
@@ -32,8 +50,10 @@ def examples(data):
              if f.get("q") and f.get("a")]
     real = [("Tell me a fact about %s." % r["title"], r["text"]) for r in data.get("real", []) if r.get("title") and r.get("text")]
     random.Random(1).shuffle(real)
-    if len(real) < len(facts):                                   # (the collapse guard: never less than half real text)
-        facts = facts[: len(real)]
+    if real and len(real) < len(facts):                          # (the collapse guard: never less than half real text.
+        real = (real * (len(facts) // len(real) + 1))[: len(facts)]   #  Real sentences are repeated: it used to drop facts
+    elif not real:                                               #  instead, so one of 35 was never taught, #157)
+        facts = []
     out = facts + real
     random.Random(2).shuffle(out)
     return out
@@ -61,7 +81,7 @@ def converter():
     return script
 
 
-def train(data_path, out_dir, minutes=180, epochs=2, status=None):
+def train(data_path, out_dir, minutes=180, epochs=8, status=None):     # (8 rounds: 2 was far too few to remember, #157)
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -82,6 +102,16 @@ def train(data_path, out_dir, minutes=180, epochs=2, status=None):
     say(state="loading", examples=len(pairs))
     tok = AutoTokenizer.from_pretrained(BASE, cache_dir=os.path.join(HERE, "models"))
     model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, cache_dir=os.path.join(HERE, "models"))
+    model.eval()
+    replay = []
+    for q in REPLAY_Q:                                           # (replay: the original model's own answers, see above)
+        p = tok.apply_chat_template([{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}], tokenize=False, add_generation_prompt=True)
+        ids = tok(p, return_tensors="pt")
+        with torch.no_grad():
+            g = model.generate(**ids, max_new_tokens=40, do_sample=False)
+        replay.append((q, tok.decode(g[0][ids["input_ids"].shape[1]:], skip_special_tokens=True).strip()))
+    pairs = pairs + [(q, a) for q, a in replay if a]
+    model.train()
     model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM",
                                              target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
 
@@ -116,6 +146,8 @@ def train(data_path, out_dir, minutes=180, epochs=2, status=None):
             say(state="training", step=step, steps=steps, loss=round(float(loss), 3), seconds=round(time.time() - t0))
             if time.time() - t0 > minutes * 60:                    # (stops in time for the morning)
                 break
+        if time.time() - t0 > minutes * 60:                        # (and doesn't start another round: it used to)
+            break
     say(state="saving", steps_done=step, seconds=round(time.time() - t0))
     merged = model.merge_and_unload()
     hf_dir = os.path.join(out_dir, "hf")
