@@ -13,7 +13,7 @@ import tempfile
 
 BED = (220, 220, 250)                      # a common 3D printer's bed (like an Ender 3), in mm
 ASK = re.compile(r"\b(?:3d[\s-]*(?:print(?:able|ed|er)?|model|file|part|design)|stl\b|openscad|\.scad\b|3mf\b)", re.I)
-NOTE = ("\nThey want a 3D model. Write it as OpenSCAD code in ONE ```openscad block. Use millimeters. Put every size in a variable at "
+NOTE = ("\nThey want a 3D model. If they didn't give sizes, choose sensible ones yourself (don't ask). Write it as OpenSCAD code in ONE ```openscad block. Use millimeters. Put every size in a variable at "
         "the top (like width = 40;). Use only cube, cylinder, sphere, translate, rotate, scale, mirror, union, difference, intersection, "
         "hull, linear_extrude and polygon. Use $fn = 64; for round parts. Put the model on the build plate (z from 0 up). "
         "Then one short sentence saying what the sizes are.")
@@ -25,6 +25,8 @@ def wanted(text):
 
 def code_from(answer):
     m = re.search(r"```(?:openscad|scad)?\s*\n(.*?)```", answer or "", re.S | re.I)
+    if not m:       # (the answer ran out of room before the closing ```: the code so far, if it builds, is still the model)
+        m = re.search(r"```(?:openscad|scad)\s*\n(.+)$", answer or "", re.S | re.I)
     return m.group(1).strip() if m else None
 
 

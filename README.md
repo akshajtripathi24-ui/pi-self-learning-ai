@@ -188,6 +188,7 @@ It uses port **8100**, so it runs next to the [Pi Stock Tracker](https://github.
 | `server.py` | Runs everything and serves the website |
 | `index.html` | The website |
 | `setup-autostart.sh` | Makes it start by itself when the Pi boots |
+| `robotkit.py` | 🤖 Robot kits: "make a line-following robot" gets instructions, a spreadsheet, a 3D-printable chassis and compiled Arduino code, all checked by Python |
 | `helperbrain.py` | 🧠 The nightly helper brain: sends checked facts to the PC, downloads the trained brain (picking up where a slow download stopped), gives it an exam, and keeps it only if it passes |
 | `pc_helper.py` | Runs on a Windows PC (optional): writes down "Hey Pi" questions faster for the smart speaker, and trains the helper brain |
 | `pc_trainer.py` | On the PC: trains the helper brain (LoRA on a 0.5B model, 8 rounds with replay) and turns it into one GGUF file |

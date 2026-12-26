@@ -51,6 +51,7 @@ import knowledge
 import articles
 import safety
 import filetools
+import robotkit
 import claims
 import diagrams
 import creators
@@ -65,7 +66,9 @@ from chatbot import FIX_PROMPT, similar
 # interests to work in, and no offers of other help unless it really can't answer.)
 ANSWER_SYSTEM = """You are a friendly helper for a high school student. Answer the question directly in 2 to 4 short
 sentences, with no extra offers or jokes. If you're not sure about something, say so. Don't make up facts about people,
-and don't guess someone's reasons or feelings as if you knew them. If you can't help, say why in one sentence."""
+and don't guess someone's reasons or feelings as if you knew them. If you can't help, say why in one sentence.
+If they ask you to make, plan or design something and leave details open (sizes, parts, names...), choose sensible, common
+ones yourself, say in one line what you chose, and do it. Never ask them for details they left to you."""
 # with an exact answer (math or Python), only the date: the note about training made it add "since my training ended,
 # I can't verify..." to Roman numerals
 DATE_ONLY = "\nToday is %s."
@@ -639,6 +642,36 @@ def fallback_reason(question):
             "risky, and sometimes we're too careful with normal questions. If it's a normal question, try asking it a different way.")
 
 
+# 🛠️ "I cannot provide a 3D model because I don't know your specific design. Please provide the dimensions": the small AI
+# asks for details instead of choosing them (Akshaj asked for a line-following robot and got this 3 times, even after
+# "you create the plan"). Any make/plan/design request: it's asked again, told to choose sensible details itself.
+NEEDS_DETAILS = re.compile(
+    r"(?:\b(?:can(?:'|no)?t|can not|unable to|not able to|won't be able to)\b[^.]{0,160}\b(?:without|since|because|as|unless)\b[^.]{0,80}"
+    r"\b(?:know|have|access|details?|information|specific|exact|requirements?|specifications?|dimensions?|design|plan)\b"
+    r"|\bplease\s+(?:provide|give|share|tell|specify|send)\b[^.]{0,60}\b(?:details?|specific|exact|dimensions?|sizes?|requirements?|specifications?|information|list|names?|plan|design)\b"
+    r"|\bi\s+(?:would\s+)?need\s+(?:to\s+know\b|more|the|your|some)\s*(?:details?|information|specific|exact|dimensions?|requirements?)?"
+    r"|\bonce\s+you\s+(?:provide|share|give|tell|send|let\s+me\s+know)\b|\blet\s+me\s+know\s+(?:the|your|what|which|how)\b"
+    r"|\bcould\s+you\s+(?:please\s+)?(?:provide|share|tell|specify|give)\b)", re.I)
+DO_ASK = re.compile(r"\b(?:make|create|build|design|plan|write|draw|generate|give|list|draft|come\s+up\s+with|put\s+together|"
+                    r"you\s+(?:decide|choose|pick)|do\s+it|just\s+do|yourself)\b", re.I)
+DECIDE_SYSTEM = """You are a helpful maker and teacher for a high school student. They asked you to make, plan or design
+something and left the details to you. Do it now: choose sensible, common details yourself (sizes in mm, real part names,
+numbers, names), say in one short line what you chose, then give the whole thing, with short headings and numbered steps
+or lists. Don't say you can't, and don't ask them for any details."""
+
+
+# a request to make something ("make a line following robot", "design a phone stand", "plan a party"), or "you decide" after one:
+# it gets the maker instructions from the start (the usual "2 to 4 short sentences" made it say "I will design..." and stop)
+MAKE_REQ = re.compile(r"^\W*(?:please\s+|hey\s+|ok(?:ay)?\s+|now\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?|i\s+(?:want|need)\s+you\s+to\s+)?"
+                      r"(?:make|create|build|design|plan|draft|put\s+together|come\s+up\s+with|generate)\b"
+                      r"|\b(?:you\s+(?:decide|choose|pick|create|make|design|do)\s+(?:it|the|everything|them|all)|do\s+it\s+(?:by\s+)?your\s*self|just\s+(?:do|make|build|create)\s+it)\b", re.I)
+
+
+def asks_for_details(answer, q):
+    """Did the AI dodge a make/plan request by asking for details it could choose itself?"""
+    return bool(answer) and bool(DO_ASK.search(q or "")) and bool(NEEDS_DETAILS.search(answer[:600]))
+
+
 def is_refusal(text):
     """Small models sometimes refuse harmless questions ("I'm sorry, but I can't assist with that.").
     Only short answers count: "I can't check live data, but the ISS goes about 28,000 km/h..." is a real answer."""
@@ -652,7 +685,7 @@ COMMON = {"what", "when", "where", "which", "while", "with", "would", "could", "
           "some", "than", "then", "make", "made", "like", "just", "also", "very", "really", "work", "works", "tell", "explain",
           "please", "thanks", "know", "think", "want", "need", "help", "answer", "question"}
 # Questions that need the smart model (when there are two): writing, explaining, reasoning, advice.
-SMART_ASK = re.compile(r"\b(?:explain|why|how\s+(?:does|do|did|can|could|would|should|to)|essay|story|poem|write|rewrite|compare|summari[sz]e|"
+SMART_ASK = re.compile(r"\b(?:explain|why|make\s+(?:me\s+)?(?:a|an|the|my)|create|design|build\s+(?:me\s+)?(?:a|an)|how\s+(?:does|do|did|can|could|would|should|to)|essay|story|poem|write|rewrite|compare|summari[sz]e|"
                        r"describe|plan|analy[sz]e|code|program|script|letter|email|debug|prove|steps|difference\s+between|"
                        r"pros\s+and\s+cons|advice|help\s+me|brainstorm|ideas?|teach|translate|improve|review)\b", re.I)
 def clean_read(t):
@@ -2045,6 +2078,38 @@ class Chat:
             msg["answers"].append(e)
             self._save(chat)
         return True
+
+    def _robot_kit(self, chat, msg, kind, text):
+        """🤖 A whole robot kit, designed by Python (robotkit.py): instructions, a spreadsheet, the 3D parts and the Arduino code."""
+        self._set("designing the robot")
+        owner = chat.get("owner")
+        entry = {"q": text, "a": "", "writing": False, "confidence": None}
+        try:
+            files, rep = robotkit.build(kind, arduino.compile_sketch if arduino.available() else None)
+            _, doc = makefiles.make("docx", rep["md"], "Build instructions")
+            makefiles.verify("docx", doc)
+            files["instructions.docx"] = doc
+            names = list(files) + ["parts and steps.xlsx"]
+            files["parts and steps.xlsx"] = robotkit.spreadsheet(kind, rep, names)
+            makefiles.verify("xlsx", files["parts and steps.xlsx"])
+            base = robotkit.KITS[kind]["name"]
+            z = self.files.add(owner, base + ".zip", robotkit.zip_of(files), made=True)
+            extra = []
+            for name in ("instructions.docx", "parts and steps.xlsx", "robot/robot.ino", "robot.scad") + tuple("%s.stl" % p["part"] for p in rep["parts3d"]):
+                f = self.files.add(owner, name.split("/")[-1], files[name], made=True)
+                extra.append({"id": f["id"], "name": f["name"]})
+            ch = next(p for p in rep["parts3d"] if p["part"] == "chassis")
+            entry.update(a=robotkit.chat_text(kind, rep, asked_google=bool(re.search(r"\bgoogle\b", text, re.I))), confidence="checked", checked_by="python",
+                         made={"id": z["id"], "name": z["name"], "kind": "zip", "size": z["size"]}, extra_files=extra,
+                         made3d={"stl": next(e["id"] for e in extra if e["name"] == "chassis.stl"), "name": base + " chassis", "size": ch["size"],
+                                 "triangles": ch["triangles"], "watertight": True, "warnings": [], "size_ok": False})
+        except Exception as e:                                     # (a part that won't build is said, not hidden)
+            entry["a"] = "🤖 I designed the robot, but couldn't finish its files: %s" % str(e)[:200]
+        with self.lock:
+            entry["seconds"] = round(time.time() - msg["time"], 1)
+            msg["answers"].append(entry)
+            chat["updated"] = time.time()
+            self._save(chat)
 
     def _step_file(self, owner, stl, base):
         """📐 A STEP file of the model for CAD programs (feature 585), or None if CadQuery's OCP isn't installed."""
@@ -4114,12 +4179,19 @@ class Chat:
             questions, extra = split_questions(fixed)
             with self.lock:
                 msg["fixed"], msg["skipped"] = fixed, extra
-                # this chat's last 3 answered messages (not refusals: a small AI copies those)
-                history = [m for m in chat["messages"] if m is not msg and any(a["a"] for a in m["answers"])
-                           and not all(a.get("refused") or is_refusal(a["a"]) for a in m["answers"])][-3:]
+                # this chat's last 3 answered messages. A refused one keeps YOUR question but not the refusal (a small AI
+                # copies refusals): "you create the plan" used to arrive with no robot attached, because the request it
+                # answers had been left out with its refusal
+                history = [m for m in chat["messages"] if m is not msg and any(a["a"] for a in m["answers"])][-3:]
             if self.stop_asked:
                 with self.lock:
                     msg["stopped"] = True
+                return
+            # 🤖 "make a line following robot with the parts, a 3D chassis and a sheet": the whole message, before it's split up
+            # ("also make a google sheet" would otherwise be answered on its own), or "you decide" after asking for one
+            kit = robotkit.wanted(fixed, [m.get("fixed") or m.get("you") for m in chat["messages"] if m is not msg][-3:]) if self.files else None
+            if kit:
+                self._robot_kit(chat, msg, kit, fixed)
                 return
             # 3 and 4. check the math, then answer each question
             for q in questions:
@@ -4900,7 +4972,7 @@ class Chat:
                 goal = None if chat.get("incognito") else self.goal_for(chat.get("owner"), q)
                 # (the parts that stay the same come first, so llama.cpp can reuse what it already read: feature 681)
                 kb_note, kb_used = self.kb_note(chat.get("owner"), q)
-                system = (ANSWER_SYSTEM + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + date_note + kb_note + math_note + guess_note
+                system = ((DECIDE_SYSTEM if MAKE_REQ.search(q) and not want_file and not want_3d else ANSWER_SYSTEM) + self.notes.get(chat.get("owner"), "") + self.level_note(chat.get("owner")) + date_note + kb_note + math_note + guess_note
                           + (MISTAKE_NOTE % " ".join(a.get("a", "") for a in history[-1]["answers"])[:400] if MISTAKE.search(q) and history else "")
                           + look_note + (CAUTION_NOTE if CAUTION.search(q) and not found else "") + self._msg_style(chat, msg)
                           + MODES.get(chat.get("mode", "normal"), MODES["normal"])[1] + (CODE_NOTE + (APP_NOTE if APPY.search(q) else "") if CODEY.search(q) and not found and not want_file and not want_3d else "")
@@ -4979,7 +5051,8 @@ class Chat:
                     if m["answers"] and all(a.get("skill_made") for a in m["answers"]):
                         continue                                  # ("make a skill…" isn't part of the conversation)
                     convo.append({"role": "user", "content": (m["fixed"] or m["you"])[:300]})
-                    convo.append({"role": "assistant", "content": " ".join(a["a"] for a in m["answers"])[:400]})
+                    dodged = all(a.get("refused") or is_refusal(a["a"]) or asks_for_details(a["a"], m["fixed"] or m["you"]) for a in m["answers"])
+                    convo.append({"role": "assistant", "content": "(I didn't do that yet.)" if dodged else " ".join(a["a"] for a in m["answers"])[:400]})
                 with self.lock:
                     earlier = [(a["q"], a["a"]) for a in msg["answers"] if a["a"]]   # questions answered earlier in this message
                 for eq, ea in earlier:
@@ -5044,6 +5117,17 @@ class Chat:
                 if wants_next and entry.get("next_q"):
                     with self.lock:
                         msg["suggestions"] = entry["next_q"]        # shown the moment the answer is done
+                if not stopped and not self.stop_asked and asks_for_details(entry["a"], q) and not safety.unkind(q):
+                    first = entry["a"]
+                    with self.lock:
+                        entry["a"], entry["writing"], entry["decided"] = "", True, True
+                    # (its own instructions: the usual "2 to 4 short sentences" fought "do the whole task", and the retry came out as nonsense)
+                    c0 = convo[0]["content"]
+                    again = [dict(convo[0], content=c0.replace(ANSWER_SYSTEM, DECIDE_SYSTEM, 1) if ANSWER_SYSTEM in c0 else DECIDE_SYSTEM + "\n" + c0)] + convo[1:]
+                    stopped = self._write(entry, again, 0.6, stage="deciding the details")
+                    if not stopped and (not entry["a"].strip() or asks_for_details(entry["a"], q)):
+                        with self.lock:
+                            entry["a"] = first                         # (it asked again: keep the first answer, nothing lost)
                 if not stopped and not self.stop_asked and is_refusal(entry["a"]):
                     # small models sometimes refuse harmless questions: try once more, simply, without the extras
                     first = entry["a"]

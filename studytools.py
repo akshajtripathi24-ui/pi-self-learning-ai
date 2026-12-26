@@ -64,13 +64,16 @@ def plan(q, today=None):
     today = today or datetime.date.today()
     test = _when(q, today)
     topics = _topics(q if ":" in q else re.sub(r"^.*?\b(?:for|before)\b", "", q, count=1, flags=re.I))
-    if not test:
-        return {"ask": "📅 When is the test? Tell me the day, like: *study plan for my science test on Friday: cells, atoms, forces*"}
+    assumed = []
+    if not test:          # (no date: a week from today, and it says so, instead of asking: "decide it yourself", #159)
+        test = today + datetime.timedelta(days=7)
+        assumed.append("the test is in a week (%s)" % test.strftime("%A, %B %-d"))
     days = (test - today).days
     if days < 1:
         return {"ask": "📅 That date is today or already past (%s). Which day is the test?" % tools._date_text(test)}
-    if not topics:
-        return {"ask": "📅 Which topics are on the test? Like: *study plan for my test on %s: fractions, decimals, percents*" % test.strftime("%A")}
+    if not topics:        # (topics that work for any subject)
+        topics = ["your class notes", "key words and definitions", "practice problems", "past quizzes and homework mistakes"]
+        assumed.append("general topics, since you didn't list any")
     study_days = [today + datetime.timedelta(days=k) for k in range(days)]          # today .. the day before the test
     rows = []
     if len(study_days) == 1:
@@ -97,6 +100,9 @@ def plan(q, today=None):
             "breakfast, and you're ready.\n\n*Python worked out the dates and spread the topics evenly; the last day is for review.*" % (
                 len(topics), "" if len(topics) == 1 else "s", days, "" if days == 1 else "s", test.strftime("%A, %B ") + str(test.day),
                 table, test.strftime("%a %b ") + str(test.day)))
+    if assumed:
+        text = "*I assumed %s. Tell me the real %s to change it, like: study plan for my science test on Friday: cells, atoms, forces.*\n\n" % (
+            " and ".join(assumed), "day and topics" if len(assumed) > 1 else "day" if "week" in assumed[0] else "topics") + text
     return {"text": text, "days": rows}
 
 
