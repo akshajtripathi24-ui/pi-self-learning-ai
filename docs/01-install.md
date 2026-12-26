@@ -11,6 +11,8 @@
 > ```
 > `SKIP_WIKI=1 bash setup-all.sh` skips the offline Wikipedia download (about 1 GB).
 
+## Or step by step (only the basics)
+If you'd rather see each step, this installs the core project without the AI models, pictures, voice and the rest.
 Run every command on the Pi, one line at a time.
 
 ```bash

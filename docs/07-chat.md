@@ -88,7 +88,7 @@ While you chat, the Chatbot's practice **pauses**, so your answers come faster. 
 - **Shorter instructions.** Every word of instructions is read before the first word of the answer. They're now about 100 words (tokens) shorter for a looked-up answer.
 - **Shorter answers** for facts, and no extra offers ("…or we could dive into some Python projects!").
 - (Not possible: re-using the start of the last prompt. Qwen3.5 is a "hybrid" model, and llama.cpp re-reads its whole prompt every time: 0 tokens were re-used in the test.)
-A Pi 4 writes about 5 words a second, so every step counts. What it does to save time:
+A Pi only writes a few words a second, so every step counts. What it does to save time:
 - **It cuts in line.** When you press Send, the Chatbot practice hangs up on the AI model straight away (the question it was on is dropped and doesn't count), instead of making you wait up to a minute for it to finish.
 - **It skips the spelling fix when nothing's misspelled.** It asks the model's tokenizer how it splits each word: common words are one piece (" planet"), but misspelled ones get chopped up (" big" + "est"). If every word is one piece, it skips the fixing step, which saves a whole AI step.
 - **Tapped suggestions skip the fix too,** because the AI wrote them, so they're already spelled right.
@@ -101,7 +101,7 @@ How fast the words themselves come out depends on the Pi's processor. A Pi 5 is 
 
 ## Good to know
 - **It's a small AI, so it can be wrong about facts,** especially dates, names and numbers that Python didn't check. Double-check anything important.
-- **How the training helps the chat, honestly:** the chat AI (Qwen) doesn't change its brain. Training a 500-million-number model needs far more than a Pi 4 has (see [3. The chatbot](03-chatbot.md)). What *does* carry over: your math AI really is trained on the Pi, and it answers next to Qwen; and the Chatbot's checked practice problems become examples Qwen reads before answering (*in-context learning*). The math itself comes from the math engine, which is always exact.
+- **How the training helps the chat, honestly:** the chat AI (Qwen) doesn't change its brain. Training a 500-million-number model needs far more than a Pi 4 has (see [3. The chatbot](03-chatbot.md)). A Windows PC can, though: with the PC helper on, a small helper brain is trained on the checked facts every night (see [11. Self-training](11-self-training.md)). What *does* carry over: your math AI really is trained on the Pi, and it answers next to Qwen; and the Chatbot's checked practice problems become examples Qwen reads before answering (*in-context learning*). The math itself comes from the math engine, which is always exact.
 - Each answer takes about 20–60 seconds on a Pi 4.
 - Chats are saved in `data/chats/` on the Pi, which never goes to GitHub.
 

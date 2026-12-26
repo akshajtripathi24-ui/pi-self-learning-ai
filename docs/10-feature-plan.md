@@ -857,8 +857,8 @@ I can't promise an exact "1000× more accurate", because nobody can measure accu
 
 ---
 
-## How we'd build it
-700 features is a lot, so we'd build in stages and test each one:
+## How it was built
+700 features is a lot, so it was built in stages, and each one was tested:
 1. ✅ **Stage 1:** Accuracy tests first (to get the "before" score), the new UI design (501–525), the self-training engine (1–50) and accuracy (51–110).
 2. ✅ **Stage 2:** Making images (111–150) and reading images and files (151–180).
 3. ✅ **Stage 3:** Chat features, thinking and tools (181–295), plus Claude's research, thinking, chat and style features (R).

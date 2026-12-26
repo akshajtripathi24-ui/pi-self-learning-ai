@@ -3,7 +3,7 @@
 Pi AI quizzes itself on Wikipedia, checks every answer, and learns from the checked ones. Open the **🔁 Self-training** page and press **▶ Start self-training**.
 
 ## The honest part first
-A Raspberry Pi can't retrain the AI model's brain (its weights). That needs a big graphics card. What grows is a **memory of checked facts**. When you ask the Chat about something it practiced, it reads the facts that fit, and the answer shows "🔁 Used 1 fact it checked in self-training".
+A Raspberry Pi can't retrain the AI model's brain (its weights). That needs a big graphics card. What grows is a **memory of checked facts**. When you ask the Chat about something it practiced, it reads the facts that fit, and the answer shows "🔁 Used 1 fact it checked in self-training". **A PC can change the weights, though:** with the PC helper on, a small helper brain is trained on these facts every night (see the end of this guide).
 
 ## One practice round
 1. **Pick a topic.** The weaker its score, the more often a topic comes up. A learning goal comes first until it's reached, and your own topic comes up a third of the time.
@@ -53,3 +53,23 @@ The results show up in the training log.
 
 ## Settings
 Topic packs (space, science, biology, geography, history, technology, robotics, AI, sports, art and trick questions), your own topic, night-only, a learning goal (like 95% on space) and the strict checker. **Export memory** saves everything it learned as a file, and **Import memory** adds it on another Pi.
+
+## 🧠 The helper brain (trained on your PC every night)
+The Pi can't change its own model's weights, but a Windows PC can train a **small helper brain** (a 0.5B model) on the facts
+self-training has checked. Set up the PC helper once with its one command (see [guide 17](17-voice-tools-and-family.md)) and leave the PC on at night.
+
+**Every night at 1 am** (or when you press **🧠 Train the helper brain now**):
+1. The Pi sends the PC its checked facts (never your "about you" ones), plus the real Wikipedia sentence each one came from.
+2. The PC trains the helper brain: **8 rounds**, with at least half real sentences (so it can't collapse) and **replay**: the
+   original model's own answers to 35 everyday questions are mixed in, so it doesn't forget what it already knew.
+   It takes about 15 minutes for 35 facts.
+3. The Pi downloads the brain (one file, about 530 MB). On slow Wi-Fi this can take 20 minutes or more: the page shows
+   "downloading … / 531 MB", and if the Wi-Fi stalls, it picks up where it stopped.
+4. **The exam:** the Pi asks it 20 facts it learned and up to 20 questions it never practised. It's **kept only if it remembers
+   at least 60%** and doesn't do worse than the last kept one on the never-practised questions. Otherwise it's undone by itself.
+   Only the newest kept brain is stored.
+
+**Real results on my Pi:** the first try (2 rounds) remembered only 20% and was undone. With 8 rounds and replay, the next two
+(including one the Pi started by itself at 1 am) remembered **100%**, and the never-practised score stayed the same (11%).
+**Honest note:** the helper brain isn't used for answers yet. It's trained and tested every night, and will be used for quick
+questions once it has proved itself over more nights and more facts.
