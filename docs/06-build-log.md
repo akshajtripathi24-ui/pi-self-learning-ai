@@ -2806,3 +2806,5 @@ Akshaj's Pi passed 20 checked facts (35), so the helper brain trained for real f
 **Tested:** a pretend PC that cut the connection twice (at 6 MB and 14 MB of 25 MB). The Pi picked up at 6 MB and at 14 MB, and the finished file was identical to the original (same SHA-256). An old half file was thrown away first.
 
 **To get it:** on the Pi, `git pull` and restart (or `bash setup-all.sh`). On the PC, the helper is updated by running `setup-pc-helper.ps1` again (it was updated directly on Akshaj's PC).
+
+**One more, found right after:** Akshaj said "it doesn't let me train the brain". The button worked, but **its answer appeared next to "Save settings", far down the page**, so pressing it looked like nothing happened (for example "Please sign in first." after the Pi restarted). The answers of Start, Test the memory and Train the helper brain now appear right under those buttons. Tested at phone and desktop width with a pretend Pi: the message shows directly under the button, no console errors, no sideways scroll.

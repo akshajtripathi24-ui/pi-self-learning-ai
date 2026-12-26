@@ -1063,6 +1063,7 @@ Australia => Canberra</textarea>
       after 1, 3, 7 and 30 days, like flashcards. <b>Honest note:</b> its brain (the model's weights) doesn't change on a Pi. What grows is a memory of checked facts. With the PC helper on, those facts also train a small <b>helper brain</b> on your PC every night (below): that one's weights really do change.</p>
     <div class="bar"><button id="tstart">▶ Start self-training</button><button class="ghost" id="texam">🧪 Test the memory now</button><button class="ghost" id="tbrain">🧠 Train the helper brain now</button>
       <span class="muted" id="tstage"></span></div>
+    <p class="msg" id="tbmsg" style="margin:6px 0 0"></p>
     <p class="muted" id="tbraininfo" style="margin:8px 0 0"></p>
     <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px">
       <div class="stat"><div class="k">Facts learned</div><div class="v" id="tfacts">0</div></div>
@@ -2423,13 +2424,13 @@ async function loadTrain() {
     $('tgoal').value = s.goal ? s.goal.topic : ''; if (s.goal) $('ttarget').value = s.goal.target;
   }
 }
-async function trainPost(path, body) {
-  try { await post(path, body); $('tmsg').textContent = ''; return true; }
-  catch (e) { $('tmsg').innerHTML = `<span class="no">⚠️ ${esc(e.message)}</span>`; return false; }
+async function trainPost(path, body, out = 'tmsg') {   // (out: where the answer shows: next to the button that was pressed)
+  try { await post(path, body); $(out).textContent = ''; return true; }
+  catch (e) { $(out).innerHTML = `<span class="no">⚠️ ${esc(e.message)}</span>`; return false; }
 }
-$('tstart').onclick = async () => { await trainPost(train && train.enabled ? '/api/train/stop' : '/api/train/start'); loadTrain(); };
-$('tbrain').onclick = async () => { if (await trainPost('/api/train/brain')) $('tmsg').innerHTML = '<span class="ok">🧠 Sent to your PC: training takes about 10 minutes, then it takes an exam here.</span>'; loadTrain(); };
-$('texam').onclick = async () => { if (await trainPost('/api/train/exam')) $('tmsg').innerHTML = '<span class="ok">🧪 The test starts after its current question.</span>'; loadTrain(); };
+$('tstart').onclick = async () => { await trainPost(train && train.enabled ? '/api/train/stop' : '/api/train/start', null, 'tbmsg'); loadTrain(); };
+$('tbrain').onclick = async () => { if (await trainPost('/api/train/brain', null, 'tbmsg')) $('tbmsg').innerHTML = '<span class="ok">🧠 Sent to your PC: it trains for a few minutes, downloads to the Pi (slow Wi-Fi can take 20+ minutes), then takes an exam here.</span>'; loadTrain(); };
+$('texam').onclick = async () => { if (await trainPost('/api/train/exam', null, 'tbmsg')) $('tbmsg').innerHTML = '<span class="ok">🧪 The test starts after its current question.</span>'; loadTrain(); };
 $('tsave').onclick = async () => {
   const packs = [...document.querySelectorAll('#tpacks input:checked')].map(i => i.value);
   const ok = await trainPost('/api/train/settings', {packs, custom: $('tcustom').value, hours: $('thours').value, strict: $('tstrict').checked, heat: +$('theat').value, digest: $('tdigest').value,
