@@ -2379,6 +2379,7 @@ async function loadTrain() {
   $('tstage').textContent = t.stage ? `Now: ${t.stage} (${t.stage_seconds} s)` : '';
   const b = t.brain || {}, bv = (b.versions || [])[0];
   $('tbraininfo').textContent = '🧠 Helper brain (trained on your PC every night at 1 am): ' + (b.busy ? b.note : !b.pc ? 'the PC helper isn\'t on right now.' :
+    (b.last_error && (!bv || b.last_error.time > bv.time)) ? `the last try ${b.last_error.text} (${ago(b.last_error.time)}). It tries again tonight at 1 am, or press the button.` :
     bv ? `v${bv.v} ${bv.kept ? 'kept' : 'undone'}: remembered ${pct(bv.remember)} of what it learned${bv.held == null ? '' : ', ' + pct(bv.held) + ' on held-out questions'}.` : 'not trained yet.');
   $('tbrain').disabled = !!b.busy || !b.pc;
   $('tfacts').textContent = t.facts.toLocaleString(); $('trounds').textContent = t.rounds.toLocaleString();

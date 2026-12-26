@@ -2788,3 +2788,21 @@ The last feature in the plan: **a small 0.5B helper model fine-tuned overnight (
 **Not yet:**
 - **A run on Akshaj's Pi with its real checked facts.** Feature 9 gets ✅ once that works.
 - **The helper brain isn't used for answers yet:** it's trained, tested and versioned. Using it for quick questions comes after it proves itself.
+
+### 156. The first real helper-brain night: the download over weak Wi-Fi
+
+Akshaj's Pi passed 20 checked facts (35), so the helper brain trained for real for the first time.
+
+**What worked:** the PC trained version 1 from 35 facts and 34 real sentences (68 examples, 18 steps) in about 165 seconds, and made the 531 MB brain file.
+
+**Problem:** the page then showed nothing, and the button came back. The Pi's log said **"stopped: timed out"**, about 4 minutes after the PC finished. Measured on the second try: **the PC was sending at only 0.4 MB/s** (its Wi-Fi link was 34 Mbps), so the 531 MB download takes over 20 minutes. The Pi gave up as soon as the connection stalled for 2 minutes, and threw the whole download away. And the page only showed the error while the Pi was busy, so once it stopped, the error disappeared and it looked like nothing had happened.
+
+**Fixes:**
+1. **The download picks up where it stopped.** The PC helper now answers "Range" requests (send from byte N), and the Pi keeps what it has and asks for the rest. It gives up only after 10 tries in a row with no progress at all, and then says the PC's Wi-Fi may be weak. A half download from an older try is thrown away first, because it belongs to a different brain.
+2. **The page shows the progress:** "downloading the new helper brain: 230 / 531 MB", and "the Wi-Fi stalled at … MB: picking up where it stopped".
+3. **The last error stays on the page** after the Pi stops being busy, with how long ago it was.
+4. **The exam waits for its llama.cpp properly:** if it can't open the brain, or doesn't start within 2 minutes, it says so, and each exam answer may take up to 3 minutes (the Pi may be answering a question at the same time).
+
+**Tested:** a pretend PC that cut the connection twice (at 6 MB and 14 MB of 25 MB). The Pi picked up at 6 MB and at 14 MB, and the finished file was identical to the original (same SHA-256). An old half file was thrown away first.
+
+**To get it:** on the Pi, `git pull` and restart (or `bash setup-all.sh`). On the PC, the helper is updated by running `setup-pc-helper.ps1` again (it was updated directly on Akshaj's PC).

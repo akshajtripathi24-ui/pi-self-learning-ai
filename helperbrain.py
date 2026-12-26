@@ -93,6 +93,7 @@ class HelperBrain:
 
     def status(self):
         return {"busy": self.busy, "note": self.note, "pc": self.pc_url(), "active": self.state["active"],
+                "last_error": self.state.get("last_error"),
                 "versions": self.state["versions"][-10:][::-1], "last_night": self.state["last_night"]}
 
     def now(self):
@@ -120,6 +121,8 @@ class HelperBrain:
             self._run(why)
         except Exception as e:
             self.note = "stopped: %s" % str(e)[:200]
+            self.state["last_error"] = {"time": time.time(), "text": self.note}
+            self._save()
             self.train.log("🧠 Helper brain: %s" % self.note)
         finally:
             self.busy = False
@@ -151,9 +154,7 @@ class HelperBrain:
                 raise RuntimeError("the training took more than 4 hours")
         self.note = "downloading the new helper brain"
         path = os.path.join(self.dir, "v%d.gguf" % n)
-        with urllib.request.urlopen(url + "/train/result", timeout=120) as r, open(path + ".part", "wb") as f:
-            shutil.copyfileobj(r, f, 1 << 20)
-        os.replace(path + ".part", path)
+        self._download(url + "/train/result", path)
         self.note = "the exam"
         remember, held, n_learned, n_held = self.exam(path)
         last = next((v for v in reversed(self.state["versions"]) if v.get("kept")), None)
@@ -178,6 +179,43 @@ class HelperBrain:
             n, len(data["facts"]), len(data["real"]), round(remember * 100), n_learned,
             "" if held is None else ", %d%% on %d held-out questions" % (round(held * 100), n_held), res))
 
+    def _download(self, url, path):
+        """Downloads the new helper brain (about 530 MB), picking up where it stopped when the Wi-Fi stalls.
+        (On Akshaj's PC the Wi-Fi sent only 0.4 MB/s, so it takes over 20 minutes, and the first real try stopped with
+        "timed out" when the connection stalled for 2 minutes: it used to give up and throw the whole download away.)"""
+        part = path + ".part"
+        if os.path.exists(part):
+            os.remove(part)                                        # (a half download from an older try is a different brain)
+        have, total, last_have, tries = 0, None, -1, 0
+        while total is None or have < total:
+            if have == last_have:
+                tries += 1                                         # (no progress since the last try)
+                if tries > 10:
+                    raise RuntimeError("the download from the PC kept stalling (%d of %s MB): is the PC's Wi-Fi weak?" % (
+                        have // 1000000, "?" if total is None else total // 1000000))
+            else:
+                tries = 0
+            last_have = have
+            req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    if have and r.status != 206:
+                        have = 0                                   # (an old PC helper that can't resume: start over)
+                    cr = r.headers.get("Content-Range") or ""
+                    total = int(cr.rsplit("/", 1)[1]) if "/" in cr else have + int(r.headers.get("Content-Length") or 0)
+                    with open(part, "ab" if have else "wb") as f:
+                        while True:
+                            chunk = r.read(1 << 20)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            have += len(chunk)
+                            self.note = "downloading the new helper brain: %d / %d MB" % (have // 1000000, total // 1000000)
+            except OSError as e:                                   # (timeouts and dropped connections)
+                self.note = "the Wi-Fi stalled at %d MB (%s): picking up where it stopped" % (have // 1000000, str(e)[:60])
+                time.sleep(10)
+        os.replace(part, path)
+
     def exam(self, path):
         """(share of learned facts it answers right, share of held-out questions right or None, how many of each)."""
         if not os.path.exists(LLAMA):
@@ -196,13 +234,17 @@ class HelperBrain:
                         break
                 except Exception:
                     pass
+                if p.poll() is not None:
+                    raise RuntimeError("the exam's llama.cpp couldn't open the new helper brain")
                 time.sleep(1)
+            else:
+                raise RuntimeError("the exam's llama.cpp didn't start within 2 minutes")
 
             def ask(q):
                 body = {"messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": q}], "max_tokens": 40, "temperature": 0,
                         "chat_template_kwargs": {"enable_thinking": False}}
                 req = urllib.request.Request("http://127.0.0.1:%d/v1/chat/completions" % PORT, json.dumps(body).encode(), {"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=180) as r:      # (the Pi may be busy answering a question too)
                     return json.load(r)["choices"][0]["message"]["content"]
             right = sum(selftrain.is_right(ask(f["q"]), f["a"]) for f in sample)
             held_right = sum(selftrain.is_right(ask(f["q"]), f["a"]) for f in held)

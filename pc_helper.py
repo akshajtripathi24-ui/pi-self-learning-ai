@@ -13,6 +13,7 @@ asleep, the Pi writes the question down itself.
 """
 import ipaddress
 import json
+import re
 import os
 import socket
 import sys
@@ -86,11 +87,19 @@ class Handler(BaseHTTPRequestHandler):
             f = os.path.join(TRAIN_DIR, "helper-brain.gguf")
             if TRAIN.get("state") != "done" or not os.path.exists(f):
                 return self.send(404, {"error": "no finished helper brain"})
-            self.send_response(200)
+            size, start = os.path.getsize(f), 0
+            m = re.match(r"bytes=(\d+)-$", self.headers.get("Range") or "")
+            if m and int(m.group(1)) < size:                        # (the Pi picks up where a stalled download stopped)
+                start = int(m.group(1))
+                self.send_response(206)
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, size - 1, size))
+            else:
+                self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(os.path.getsize(f)))
+            self.send_header("Content-Length", str(size - start))
             self.end_headers()
             with open(f, "rb") as fh:
+                fh.seek(start)
                 while True:
                     chunk = fh.read(1 << 20)
                     if not chunk:
