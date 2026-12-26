@@ -2830,3 +2830,22 @@ More rounds fixed remembering, but the model forgot general things it knew (it s
 **Fixes:** 8 rounds instead of 2, replay, the collapse guard repeats real sentences instead of dropping facts, and the time limit now stops the whole training (it only stopped the current round). On the PC, 8 rounds with replay takes about 16 minutes for 35 facts.
 
 **Still honest:** a few general answers got worse in odd ways (once "An octopus has eight legs" for a spider). The Pi's exam with held-out questions is still what decides whether a version is kept.
+
+### 158. Feature 9 works on the real Pi: the helper brain remembered 100%, and that's all 700 features
+
+With 8 rounds and replay (#157), the helper brain was trained twice on Akshaj's real Pi and PC:
+
+| Version | Started by | Training on the PC | Facts remembered (Pi's exam) | Held-out questions | Result |
+|---|---|---|---|---|---|
+| v1 | the button (old training: 2 rounds) | 160 s | 20% | 11% | undone |
+| v2 | the button | 851 s | **100%** (20 of 20) | 11% | **kept** |
+| v3 | **the nightly training at 1 am, by itself** | 729 s | **100%** | 11% | **kept**, and v2's file was deleted |
+
+Everything ran on its own: the Pi sent its checked facts, the PC trained, the Pi downloaded the 531 MB brain over the slow Wi-Fi (#156), gave it the exam, kept it, and only kept the newest file. The 1 am run happened while Akshaj was asleep.
+
+**Feature 9: ✅. That's 700 of 700.**
+
+**Honest notes:**
+- **Held-out questions stayed at 11%**, the same as before training. These are hard questions it never practised, so the training didn't make it better at them (it was never meant to), and it didn't make it worse either, which is what the check is for.
+- **The exam has 20 learned facts and 18 held-out questions:** small numbers, so one answer is 5%. It will get more meaningful as Pi AI learns more facts.
+- **The helper brain isn't used for answers yet.** It's trained, tested and versioned every night. Using it for quick questions is the next step, once it has proved itself over more nights and more facts.

@@ -1,6 +1,6 @@
 # 🧠 Self-Learning AI 2.0: the 700-feature plan
 
-**Progress: 699 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
+**Progress: all 700 of 700 features done (✅).** Marked by going through the list and checking the code; a feature only gets ✅ when it really works.
 
 Stage 1 is being built now (the new design, the accuracy test and the self-training engine). The rest comes stage by stage.
 Everything runs on the **Raspberry Pi 5 (16 GB)** with free, open tools.
@@ -58,7 +58,7 @@ It trains itself, and something always checks its work.
 6. ✅ **Weak-topic finder:** it tracks its score for each topic (science, history, math, spelling and more) and practices the weakest ones most.
 7. ✅ **Difficulty levels:** easy, medium and hard questions. It moves up a level at 90% correct.
 8. ✅ **Spaced repetition:** it re-quizzes old mistakes after 1, 3, 7 and 30 days, like flashcards.
-9. **Nightly helper-brain training:** a small 0.5B helper model is fine-tuned overnight (LoRA) on checked answers.
+9. ✅ **Nightly helper-brain training:** a small 0.5B helper model is fine-tuned overnight (LoRA) on checked answers. (On Akshaj's PC, with 8 rounds and replay; the first real versions on his Pi remembered 100% of their facts, see build log #158.)
 10. ✅ **Test before keeping:** a new helper brain is kept only if it beats the old one on a test it never practiced on.
 11. ✅ **Automatic undo:** if a new brain does worse, it goes back to the old one by itself.
 12. ✅ **Brain versions:** every saved brain gets a version number (v1, v2, v3…) and a date.
