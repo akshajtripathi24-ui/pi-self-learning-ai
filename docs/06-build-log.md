@@ -2865,3 +2865,13 @@ Building a special maker for every kind of request would never end (Akshaj point
 **Tested with the same kind of model (Qwen 3.5):** before, a study plan, a robot and a poem got "please provide the details". After: a study plan, a bird house design (and "you decide everything, just do it" right after it), a packing list and a party plan were all answered straight away, with what it chose. **Honest:** the small 2B model's own choices can be odd (a 600 mm bird house), and it sometimes writes OpenSCAD that doesn't build. Those are the model's limits, not refusals.
 
 **The robot kit:** a robot kit maker (`robotkit.py`) was already finished and tested before the general fix, so it stays. Line-following and obstacle-avoiding robots get a ZIP with Word instructions, an Excel sheet (Parts with a real total formula, Printed parts, Wiring, Steps, Files), the Arduino code (compiled: 2,566 and 3,590 bytes), the OpenSCAD model and 4 STL parts (a 160 × 110 mm chassis with motor tabs, a ball caster and a sensor holder). Every part was built and checked, using the TT motor's measured sizes from the LitterBot. Akshaj's exact message now gets all of it in 6 seconds. There's no Google Sheet, because Pi AI sends nothing to Google: the Excel file opens in Google Sheets (File → Import).
+
+### 160. Short QR codes crashed
+
+**What happened:** "Make a QR code for hello" gave no answer at all. We found it while testing the same code on a Windows PC for Akshaj Chatbot.
+
+**Why:** for short text, the QR library picks a tiny kind called a *Micro QR*. Its version is a name like "M3", not a number, so the message that shows the version crashed. Phone cameras usually can't scan Micro QR codes anyway.
+
+**The fix:** `moretools.py` now always asks for a normal QR code.
+
+**Tested:** of 8 texts, the 6 short ones crashed before, and none do now. A QR reader program read the codes back correctly. **Honest:** this wasn't tested on the real Pi or with a phone camera yet.

@@ -513,7 +513,7 @@ def qr(q):
         import segno
     except ImportError:
         return {"kind": "qr", "text": "🔳 I can't make QR codes yet: the Pi needs the `segno` package (`pip install segno`, or run setup-all.sh again).", "steps": []}
-    code = segno.make(text, error="m")
+    code = segno.make(text, error="m", micro=False)      # (short text became a Micro QR, which crashed here, and phones can't scan those)
     buf = io.BytesIO()
     code.save(buf, kind="png", scale=8, border=3)
     what = "web address" if re.match(r"https?://|www\.", text, re.I) else "Wi-Fi login" if text.upper().startswith("WIFI:") else "text"
